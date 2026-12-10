@@ -24,7 +24,8 @@ import { NO_WORKSPACE_YET } from './nowhere.js'
 import { approveLink, confirmLink, masked, peekLink, tellWayIn } from '../auth/address.js'
 import { tellInviter } from '../notify.js'
 import { letter, mailOn, send } from '../mail.js'
-import { heard, languageFor, say } from '../words.js'
+import { heard, languageFor } from '../words.js'
+import { pick, SAID } from '../sent/said.js'
 import { attempt, clientOf, guess, metaOf, onThisMachine, spendOn } from './limits.js'
 import { isClosed, orClosed, serverClaimed, SignUpClosed, signUpOpen } from '../instance.js'
 import { checkIdToken, oidcName, oidcOn, provider as ownProvider, tradeCode, whoTheTokenSays } from '../auth/oidc.js'
@@ -1412,28 +1413,8 @@ export async function sendAlreadyHere(c: Context, actorId: string, email: string
   if (!(await spendOn(`mail:already:${actorId}`, 3, 3600))) return
   const language = await languageFor(actorId, heard(c))
   if (await confirmed(actorId)) {
-    const w = say(
-      {
-        subject: ['You already have a Tuff account', 'Vous avez déjà un compte Tuff', 'Você já tem uma conta do Tuff'],
-        what: [
-          'Someone tried to sign up for Tuff with this email address, but it already has an account.',
-          'Quelqu’un a essayé de s’inscrire à Tuff avec cette adresse e-mail, mais un compte existe déjà.',
-          'Alguém tentou criar uma conta no Tuff com este e-mail, mas ele já tem uma conta.',
-        ],
-        how: [
-          `Sign in with this address. If you’ve forgotten your password, set a new one at ${origin(c)}/forgot.`,
-          `Connectez-vous avec cette adresse. Si vous avez oublié votre mot de passe, choisissez-en un nouveau sur ${origin(c)}/forgot.`,
-          `Entre com este endereço. Se você esqueceu sua senha, defina uma nova em ${origin(c)}/forgot.`,
-        ],
-        then: [
-          'If this wasn’t you, nothing has changed and you don’t need to do anything.',
-          'Si ce n’était pas vous, rien n’a changé et vous n’avez rien à faire.',
-          'Se não foi você, nada mudou e não é preciso fazer nada.',
-        ],
-        signIn: ['Sign in', 'Se connecter', 'Entrar'],
-      },
-      language,
-    )
+    const said = pick(SAID.alreadyHere, language)
+    const w = { ...said, how: said.how(origin(c)) }
     await send({
       to: email,
       subject: w.subject,
@@ -1466,23 +1447,7 @@ export async function sendChoosePassword(
   const [n] = await asAuth((tx) => tx<{ n: number }[]>`select auth_ticket_recent(${actorId}, 'reset') as n`)
   if ((n?.n ?? 0) >= 5) return
   const token = await chooseTicket(actorId)
-  const w = say(
-    {
-      subject: ['Confirm your email for Tuff', 'Confirmez votre adresse e-mail pour Tuff', 'Confirme seu e-mail no Tuff'],
-      what: [
-        'Welcome to Tuff. Confirm your email and choose a password to finish signing up.',
-        'Bienvenue sur Tuff. Confirmez votre adresse e-mail et choisissez un mot de passe pour terminer votre inscription.',
-        'Boas-vindas ao Tuff. Confirme seu e-mail e escolha uma senha para concluir o cadastro.',
-      ],
-      then: [
-        'The link expires in 24 hours. If you didn’t sign up for Tuff, ignore this email. Nothing happens until the link is used.',
-        'Le lien expire dans 24 heures. Si vous ne vous êtes pas inscrit à Tuff, ignorez cet e-mail. Rien ne se passe tant que le lien n’est pas utilisé.',
-        'O link expira em 24 horas. Se você não criou uma conta no Tuff, ignore este e-mail. Nada acontece até o link ser usado.',
-      ],
-      confirm: ['Choose a password', 'Choisir un mot de passe', 'Escolher uma senha'],
-    },
-    language,
-  )
+  const w = pick(SAID.choosePassword, language)
   await send({
     to: email,
     subject: w.subject,
@@ -1640,23 +1605,7 @@ access.post('/password/forgot', async (c) => {
          The language is asked first all the same — one more query of our
          own, not a wait on somebody else's service. */
       const language = await languageFor(u.actor_id, heard(c))
-      const w = say(
-        {
-          subject: ['Set a new password for Tuff', 'Choisissez un nouveau mot de passe pour Tuff', 'Defina uma nova senha para o Tuff'],
-          what: [
-            'Someone asked to set a new password for your Tuff account.',
-            'Quelqu’un a demandé à changer le mot de passe de votre compte Tuff.',
-            'Alguém pediu para definir uma nova senha para sua conta do Tuff.',
-          ],
-          then: [
-            'The link expires in 1 hour and can only be used once. If this wasn’t you, ignore this email and nothing will change.',
-            'Le lien expire dans 1 heure et ne peut servir qu’une fois. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera.',
-            'O link expira em 1 hora e só pode ser usado uma vez. Se não foi você, ignore este e-mail e nada vai mudar.',
-          ],
-          set: ['Set a new password', 'Choisir un nouveau mot de passe', 'Definir uma nova senha'],
-        },
-        language,
-      )
+      const w = pick(SAID.resetLink, language)
       void send({ to: email, subject: w.subject, ...letter([w.what, w.then], { label: w.set, url }, language) })
     }
   }
@@ -1730,39 +1679,8 @@ access.post('/password/reset', async (c) => {
   if (was?.email) {
     const language = await languageFor(t.actor_id, heard(c))
     const support = edition.vendor?.support ?? null
-    const w = say(
-      {
-        subject: [
-          'Your Tuff password was reset',
-          'Le mot de passe de votre compte Tuff a été réinitialisé',
-          'A senha do seu Tuff foi redefinida',
-        ],
-        reset: [
-          'The password for your Tuff account was just reset. Every device was signed out, and tokens for connected tools were revoked.',
-          'Le mot de passe de votre compte Tuff vient d’être réinitialisé. Tous les appareils ont été déconnectés, et les jetons des outils connectés ont été révoqués.',
-          'A senha da sua conta do Tuff acabou de ser redefinida. A sessão foi encerrada em todos os dispositivos, e os tokens das ferramentas conectadas foram revogados.',
-        ],
-        set: [
-          'A password was just set for your Tuff account. Every device was signed out.',
-          'Un mot de passe vient d’être défini pour votre compte Tuff. Tous les appareils ont été déconnectés.',
-          'Uma senha acabou de ser definida para sua conta do Tuff. A sessão foi encerrada em todos os dispositivos.',
-        ],
-        /* The service's own address, or on your own server its owner — `edition.vendor`. */
-        then: support
-          ? [
-              `If this wasn’t you, reset your password again and email ${support}.`,
-              `Si ce n’était pas vous, réinitialisez de nouveau votre mot de passe et écrivez à ${support}.`,
-              `Se não foi você, redefina sua senha de novo e escreva para ${support}.`,
-            ]
-          : [
-              'If this wasn’t you, reset your password again and tell the owner of this server.',
-              'Si ce n’était pas vous, réinitialisez de nouveau votre mot de passe et prévenez le propriétaire de ce serveur.',
-              'Se não foi você, redefina sua senha de novo e avise o proprietário deste servidor.',
-            ],
-        again: ['Reset password', 'Réinitialiser le mot de passe', 'Redefinir senha'],
-      },
-      language,
-    )
+    const said = pick(SAID.passwordReset, language)
+    const w = { ...said, then: support ? said.thenSupport(support) : said.thenOwner }
     void send({
       to: was.email,
       subject: w.subject,

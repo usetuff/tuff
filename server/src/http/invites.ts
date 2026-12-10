@@ -16,7 +16,8 @@ import { generateToken, hashToken, hashPassword } from '../auth/crypto.js'
 import { checkedNow, confirmed, credentials, startSession, takeInvite, type Session } from '../auth/flows.js'
 import { hostOf } from '../host.js'
 import { tellInviter } from '../notify.js'
-import { heard, languageFor, one, say } from '../words.js'
+import { heard, languageFor } from '../words.js'
+import { pick, SAID } from '../sent/said.js'
 
 type Vars = { ctx: AuthContext }
 
@@ -522,62 +523,7 @@ async function mailInvite(
        said one in, and is most likely somebody the sender works with in
        it. */
   const language = await languageFor(ctx.actorId, heard(c))
-  const w = say(
-    {
-      /* A person's note, not an announcement: "You're invited" is how
-           a sale opens, and Gmail reads the subject too. */
-      subject: [
-        'Invitation to join a workspace on Tuff',
-        'Invitation à rejoindre un espace de travail sur Tuff',
-        'Convite para participar de um espaço de trabalho no Tuff',
-      ],
-      /* A branded workspace's: the same, with nobody's name — the
-         workspace's least of all, which is what a stranger would type
-         to look like somebody else. */
-      subjectBranded: [
-        'Invitation to join a workspace',
-        'Invitation à rejoindre un espace de travail',
-        'Convite para participar de um espaço de trabalho',
-      ],
-      someone: ['Someone', 'Quelqu’un', 'Alguém'],
-      theirs: ['their workspace', 'son espace de travail', 'o espaço de trabalho dele'],
-      invited: [
-        (sender: string, ws: string) => `${sender} invited you to join “${ws}” on Tuff.`,
-        (sender: string, ws: string) => `${sender} vous invite à rejoindre « ${ws} » sur Tuff.`,
-        (sender: string, ws: string) => `${sender} convidou você para participar de “${ws}” no Tuff.`,
-      ],
-      invitedBranded: [
-        (sender: string, ws: string) => `${sender} invited you to join “${ws}”.`,
-        (sender: string, ws: string) => `${sender} vous invite à rejoindre « ${ws} ».`,
-        (sender: string, ws: string) => `${sender} convidou você para participar de “${ws}”.`,
-      ],
-      project: [
-        (names: string[]) =>
-          names.length === 1
-            ? `You’ll have access to the project “${names[0]}”.`
-            : `You’ll have access to these projects: ${names.map((n) => `“${n}”`).join(', ')}.`,
-        (names: string[]) =>
-          names.length === 1
-            ? `Vous aurez accès au projet « ${names[0]} ».`
-            : `Vous aurez accès à ces projets : ${names.map((n) => `« ${n} »`).join(', ')}.`,
-        (names: string[]) =>
-          names.length === 1
-            ? `Você terá acesso ao projeto “${names[0]}”.`
-            : `Você terá acesso a estes projetos: ${names.map((n) => `“${n}”`).join(', ')}.`,
-      ],
-      expires: [
-        (n: number) => `The invitation expires in ${n} ${n === 1 ? 'day' : 'days'}.`,
-        (n: number) => `L’invitation expire dans ${n} ${one(n, 'fr') ? 'jour' : 'jours'}.`,
-        (n: number) => `O convite expira em ${n} ${one(n, 'pt') ? 'dia' : 'dias'}.`,
-      ],
-      join: ['Accept the invitation', 'Accepter l’invitation', 'Aceitar o convite'],
-      /* A branded invitation's foot: the product it was sent with, so a
-         letter that opens a password form under a stranger's uploaded logo
-         always says whose form it is. */
-      sentWith: ['Sent with Tuff.', 'Envoyé avec Tuff.', 'Enviado com o Tuff.'],
-    },
-    language,
-  )
+  const w = pick(SAID.invite, language)
   const name = oneLine(who?.name ?? '')
   const sender = `${name || w.someone}${from ? ` (${from})` : ''}`
   /*

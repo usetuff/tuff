@@ -6,7 +6,8 @@ import { allow, type AuthContext } from '../auth/context.js'
 import { asksOf, byInbox, codeFromInbox, emailOf, itIsThem } from '../auth/address.js'
 import { letter, mailOn, mailSetup, send } from '../mail.js'
 import { clearMail, mailChanged, MailInput, refusalBody, saveMail } from './mailSettings.js'
-import { heard, languageFor, say } from '../words.js'
+import { heard, languageFor } from '../words.js'
+import { pick, SAID } from '../sent/said.js'
 import { reask, spendOn } from './limits.js'
 import { origin } from './access.js'
 import { serverVersion } from '../updates.js'
@@ -155,18 +156,7 @@ instanceApi.post('/instance/test-letter', async (c) => {
   const { email } = await emailOf(ctx.actorId)
   if (!email) return c.json({ error: { code: 'invalid', message: 'Your account has no email.' } }, 400)
   const language = await languageFor(ctx.actorId, heard(c))
-  const w = say(
-    {
-      subject: ['A test letter from Tuff', 'Un e-mail de test de Tuff', 'Um e-mail de teste do Tuff'],
-      line: [
-        'Mail from your Tuff server works. You asked for this letter in Server settings.',
-        'L’envoi d’e-mails de votre serveur Tuff fonctionne. Vous avez demandé cet e-mail depuis les paramètres du serveur.',
-        'O envio de e-mails do seu servidor Tuff funciona. Você pediu este e-mail nas configurações do servidor.',
-      ],
-      open: ['Open Tuff', 'Ouvrir Tuff', 'Abrir o Tuff'],
-    },
-    language,
-  )
+  const w = pick(SAID.instanceTest, language)
   const sent = await send({ to: email, subject: w.subject, ...letter([w.line], { label: w.open, url: origin(c) }, language) })
   return c.json({ sent, mail: await mailOn() })
 })

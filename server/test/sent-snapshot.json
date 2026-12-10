@@ -1,0 +1,1658 @@
+{
+  "en": {
+    "letters": {
+      "mailCode.leave": {
+        "subject": "123456 is your Tuff code",
+        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Tuff account asked to delete it or to hand a workspace over. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "32877270e9c0066f7bcde9394853eb4be9c5eb97bc8e12f12475ad0ffcb1674e 1275"
+      },
+      "mailCode.ways": {
+        "subject": "123456 is your Tuff code",
+        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Tuff account asked to add or remove a way to sign in. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "8ed79785644cdab42b3946300e278fd2f67509b9f202ad9a5f16b4f7c4405984 1268"
+      },
+      "mailCode.twofa": {
+        "subject": "123456 is your Tuff code",
+        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Tuff account asked to turn on two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "70081f61d540103021c6310974d4ab6b25f699f3e6ce9e15d5b00c7f54ceab96 1271"
+      },
+      "mailCode.twofa-off": {
+        "subject": "123456 is your Tuff code",
+        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Tuff account asked to turn off two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "c4cf8d96915dd079addc83a8cbf57b13cb53d333a8ef56317922b3a751782af2 1272"
+      },
+      "mailCode.mail": {
+        "subject": "123456 is your Tuff code",
+        "text": "Your code is 123456. It works for ten minutes.\nSomeone signed in to your Tuff account asked to change how this server sends email. If this wasn’t you, don’t share the code, and sign out your other devices from your account.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "92363eeccdfefc0257dce8ebc385f2676b7dca25554dffbf62a3c34f372789f0 1272"
+      },
+      "factorOn": {
+        "subject": "Two-factor authentication is on for your Tuff account",
+        "text": "Signing in to your Tuff account now asks for a code from an authenticator app.\nIf this wasn’t you, reset your password from the sign-in page within seven days. That turns two-factor authentication off and signs everyone out.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "18c7eb58c665c15fbd7389ed1a395d8541dfd7ca45b0ed62b93865ef57619292 1273"
+      },
+      "wayIn.added": {
+        "subject": "Google can now sign in to your Tuff account",
+        "text": "Google (ana@example.com) was added as a way to sign in to your Tuff account.\nIf this wasn’t you, change your password and sign out your other devices from your account settings.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "3ba5b9e15c4ca54e65d10372f2697647f215f8ae48d7eb3d7ef3319e5b3f1c0f 1226"
+      },
+      "wayIn.removed": {
+        "subject": "Apple was removed from your Tuff account",
+        "text": "Apple can no longer sign in to your Tuff account.\nIf this wasn’t you, change your password and sign out your other devices from your account settings.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "9b3c1931710d70520ca8be0dd638b3533a6be9921634dfe8c9f7e2373cfd8189 1199"
+      },
+      "emailTaken": {
+        "subject": "Someone tried to use this email for another Tuff account",
+        "text": "Someone asked to change the email of a Tuff account to this address. This address already has an account, so nothing changed.\nIf you meant to use this address, sign in with it instead. If this wasn’t you, you don’t need to do anything.\n\nSign in: https://usetuff.com/signin\n\n— Tuff",
+        "html": "5d0a1e9c1e940ee0ed347a8117e69f46bb6316bd6612a06d13f9ea712ca824ab 1296"
+      },
+      "emailConfirm": {
+        "subject": "Confirm your new email for Tuff",
+        "text": "Someone asked to change the email of a Tuff account to this address.\nConfirm the change to sign in with this address from now on. The link expires in 24 hours. If this wasn’t you, ignore this email and nothing will change.\nDon’t forward this email to anyone.\n\nConfirm the new email: https://usetuff.com/verify/eml_x\n\n— Tuff",
+        "html": "ea0eca79811ae0c89a036cd037558ceed4c33a6d8539c8966ec4a8129d66b7ff 1435"
+      },
+      "emailApprove": {
+        "subject": "Approve a new email for your Tuff account",
+        "text": "Someone signed in to your Tuff account asked to change its email to new@example.com.\nIf this was you, approve the change and we’ll send a link to the new address to finish. If it wasn’t you, ignore this email and nothing will change. Then go to Account and sign out any devices that aren’t yours.\n\nApprove the change: https://usetuff.com/verify/apv_x\n\n— Tuff",
+        "html": "05e20744df1ba57933228e2680a57c681bc4c7a6448485191232ffc6b9a7c1f1 1380"
+      },
+      "emailChanged.support": {
+        "subject": "Your Tuff email was changed",
+        "text": "The email for your Tuff account was changed to n…@example.com.\nIf this was you, you don’t need to do anything. If it wasn’t, email hello@usetuff.com from this address and we’ll change it back.\n\nSign in: https://usetuff.com/signin\n\n— Tuff",
+        "html": "58b7cca6e98bce5413ba5d3a088e390510842873a0dbd75fe84852e39266e964 1253"
+      },
+      "emailChanged.owner": {
+        "subject": "Your Tuff email was changed",
+        "text": "The email for your Tuff account was changed to n…@example.com.\nIf this was you, you don’t need to do anything. If it wasn’t, tell the owner of this server.\n\nSign in: https://usetuff.com/signin\n\n— Tuff",
+        "html": "2943f78e27d8484652c66f162b8b5b8182f72769ddbac72b22e52c1486855da6 1216"
+      },
+      "emailNowSignsIn.support": {
+        "subject": "This email now signs in to a Tuff account",
+        "text": "This address now signs in to the Tuff account Ana Lima.\nIf this wasn’t you, don’t use that account, and email hello@usetuff.com from this address.\n\nSign in: https://usetuff.com/signin\n\n— Tuff",
+        "html": "d519fbef55053ec1b67880ee930fd07b837f9ee8b18cc7105fdb0c6a72d7cde3 1207"
+      },
+      "emailNowSignsIn.owner": {
+        "subject": "This email now signs in to a Tuff account",
+        "text": "This address now signs in to the Tuff account Ana Lima.\nIf this wasn’t you, don’t use that account, and tell the owner of this server.\n\nSign in: https://usetuff.com/signin\n\n— Tuff",
+        "html": "d59b41c4deff0e7a9df29dabd6e73656a031a9683d6e42f4930afb234f19ca4c 1195"
+      },
+      "passwordChanged": {
+        "subject": "Your Tuff password was changed",
+        "text": "The password for your Tuff account was just changed, and your other devices were signed out.\nIf this wasn’t you, reset your password now and check the devices under Account.\n\nReset password: https://usetuff.com/forgot\n\n— Tuff",
+        "html": "63825de9b5dba2fccfeab04cda1432c85e2fb445ef5e376f8793d67fc2ce64a4 1241"
+      },
+      "alreadyHere": {
+        "subject": "You already have a Tuff account",
+        "text": "Someone tried to sign up for Tuff with this email address, but it already has an account.\nSign in with this address. If you’ve forgotten your password, set a new one at https://usetuff.com/forgot.\nIf this wasn’t you, nothing has changed and you don’t need to do anything.\n\nSign in: https://usetuff.com/signin\n\n— Tuff",
+        "html": "4db4b32560a418c0cd63830ec5bc68a6380b75f3a3dea815ff65f5bce8a55715 1422"
+      },
+      "choosePassword": {
+        "subject": "Confirm your email for Tuff",
+        "text": "Welcome to Tuff. Confirm your email and choose a password to finish signing up.\nThe link expires in 24 hours. If you didn’t sign up for Tuff, ignore this email. Nothing happens until the link is used.\n\nChoose a password: https://usetuff.com/reset/chs_x\n\n— Tuff",
+        "html": "b3c4e475fb2fb33443a209487264383a740d57e0d1a1842a53dd284447810fc5 1281"
+      },
+      "resetLink": {
+        "subject": "Set a new password for Tuff",
+        "text": "Someone asked to set a new password for your Tuff account.\nThe link expires in 1 hour and can only be used once. If this wasn’t you, ignore this email and nothing will change.\n\nSet a new password: https://usetuff.com/reset/rst_x\n\n— Tuff",
+        "html": "4a2b3179178e3031141234a29686e4cf86e037c44930bcfa3114834c1c9dce17 1257"
+      },
+      "passwordReset.reset.support": {
+        "subject": "Your Tuff password was reset",
+        "text": "The password for your Tuff account was just reset. Every device was signed out, and tokens for connected tools were revoked.\nIf this wasn’t you, reset your password again and email hello@usetuff.com.\n\nReset password: https://usetuff.com/forgot\n\n— Tuff",
+        "html": "e6b1aa7561385ef7477bef8601ac9bbc19c8d49a8e9ca860152681499feef500 1267"
+      },
+      "passwordReset.set.owner": {
+        "subject": "Your Tuff password was reset",
+        "text": "A password was just set for your Tuff account. Every device was signed out.\nIf this wasn’t you, reset your password again and tell the owner of this server.\n\nReset password: https://usetuff.com/forgot\n\n— Tuff",
+        "html": "2f6e157aff79390b68d6cd6163817e858baca8a89322af850036c7b0e1577586 1224"
+      },
+      "setupTest": {
+        "subject": "A test email from Tuff",
+        "text": "Email from your Tuff server works. You sent this from the setup screen.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "669a1e3bbebe5392771e485d0931ae7c48941aa2f8a0beaa1661d89123b9d88b 1030"
+      },
+      "instanceTest": {
+        "subject": "A test letter from Tuff",
+        "text": "Mail from your Tuff server works. You asked for this letter in Server settings.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "f3cb6d5f33332a429da1423a0c4e8d10b181dc559ff0a585724c356249511c96 1038"
+      },
+      "handOver.gave": {
+        "subject": "You handed over a workspace on Tuff",
+        "text": "You made Bea Costa the owner of “Acme”. You’re a member now, on every project you could open.\nIf this wasn’t you, ask them to hand it back and change your password.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "4e0026fd5a9a0e47201eaecb165ee24710e1b502cb4962cb19c269d358152e78 1213"
+      },
+      "handOver.gave.unnamed": {
+        "subject": "You handed over a workspace on Tuff",
+        "text": "You made them the owner of “your workspace”. You’re a member now, on every project you could open.\nIf this wasn’t you, ask them to hand it back and change your password.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "74c8b684141455d33a4d28754af9f233f049992979f059b8c146f44aefa0b4c4 1218"
+      },
+      "handOver.took": {
+        "subject": "You’re the owner of a workspace on Tuff",
+        "text": "You’re now the owner of “Acme”: its people and every project in it.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "edd0e3f27bc81c3c9de1c25cc11a163185dfa643f2d00904f814de6bc9512775 1026"
+      },
+      "workspaceDeleted.gone": {
+        "subject": "A workspace was deleted on Tuff",
+        "text": "Ana Lima deleted the workspace “Acme”. Its projects, tasks, chats and files are gone with it.\nYour account, and any other workspace you’re in, are untouched.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "3c618939e2e262a0fcea1bb756f82d5baaea84eb5071f6c338358f01b735f8ce 1206"
+      },
+      "workspaceDeleted.gone.nobody": {
+        "subject": "A workspace was deleted on Tuff",
+        "text": "The workspace “Acme” was deleted. Its projects, tasks, chats and files are gone with it.\nYour account, and any other workspace you’re in, are untouched.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "b49f7ca7a2d751a3a3653fc41cc5ff70545e2db2138b06ac559295624569167f 1201"
+      },
+      "workspaceDeleted.mine.support": {
+        "subject": "You deleted a workspace on Tuff",
+        "text": "You deleted the workspace “Acme”. Everybody in it has been told.\nWe keep it for 30 days. To bring it back, write to hello@usetuff.com. If this wasn’t you, write to us now and change your password.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "6ccf947e3273b94dcb69f33356b98c42428ff815af0994b94d26d709e88869d5 1245"
+      },
+      "workspaceDeleted.mine.owner": {
+        "subject": "You deleted a workspace on Tuff",
+        "text": "You deleted the workspace “Acme”. Everybody in it has been told.\nIt isn’t gone for good straight away. To bring it back, ask the owner of this server. If this wasn’t you, tell them now and change your password.\n\nOpen Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "a39b36b6f9f4c94be90707b54167dceb332140005fb2a25d7669361e2a208dd9 1259"
+      },
+      "feedback": {
+        "subject": "Confirm your request",
+        "text": "Someone using this address sent a request on the Acme feedback page.\nOpen the link to see it and confirm it, so the team gets it. The link works for two days.\nIf you didn’t ask for this, ignore this email.\n\nConfirm request: https://usetuff.com/f/acme/confirm/x\n\n— Tuff",
+        "html": "3d980bbfd6c8ce9b4ec65773b92c6f0e46466eeec11a96b0988562d28908d8a3 1384"
+      },
+      "invite.plain": {
+        "subject": "Invitation to join a workspace on Tuff",
+        "text": "Ana Lima (ana@example.com) invited you to join “Acme” on Tuff.\n\nAccept the invitation: https://usetuff.com/invite/x\n\nThe invitation expires in 7 days.",
+        "html": "89205fdc6d016b38f5a9e47ac1a904cf027b1b2e87eb993ef6e036e696905874 398"
+      },
+      "invite.one": {
+        "subject": "Invitation to join a workspace on Tuff",
+        "text": "Ana Lima (ana@example.com) invited you to join “Acme” on Tuff.\n\nYou’ll have access to the project “Alpha”.\n\nAccept the invitation: https://usetuff.com/invite/x\n\nThe invitation expires in 1 day.",
+        "html": "1020bf9dfc3f0c10360dd52d6ab844e5473465de3eb220e8005f29670a9b5847 471"
+      },
+      "invite.branded": {
+        "subject": "Invitation to join a workspace",
+        "text": "Ana Lima (ana@example.com) invited you to join “Acme”.\n\nYou’ll have access to these projects: “Alpha”, “Beta”.\n\nAccept the invitation: https://usetuff.com/invite/x\n\nThe invitation expires in 3 days.\n\nSent with Tuff.",
+        "html": "968ddbabb5b2b4eb4a1dda1bbdd6d0eec4fb7227cc5500b5df4e69419445831f 523"
+      },
+      "invite.someone": {
+        "subject": "Invitation to join a workspace on Tuff",
+        "text": "Someone invited you to join “their workspace” on Tuff.\n\nAccept the invitation: https://usetuff.com/invite/x\n\nThe invitation expires in 2 days.",
+        "html": "e595642b1b52b98c474ae33d659a82f1345c70be5752b611310d7e002dae779c 390"
+      },
+      "digest.one": {
+        "subject": "One thing is waiting for you on Tuff",
+        "text": "Hi Ana, this is what you haven’t read yet.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n\nStop these emails: https://usetuff.com/digest/off?u=x&t=y\n\n— Tuff",
+        "html": "07ca876e8a8731eb1f1ae7aa1300bc8c32b0a82b24c98fc07db9c6610eb4ba19 1233"
+      },
+      "digest.many": {
+        "subject": "15 things are waiting for you on Tuff",
+        "text": "Hi Ana, this is what you haven’t read yet.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nBeta\n- Launch — New announcement · BET-2: https://usetuff.com/beta/site/posts/2\n\nAnd 12 more in Tuff.\n\nStop these emails: https://usetuff.com/digest/off?u=x&t=y\n\n— Tuff",
+        "html": "8ba0ee76114fbf053126c7f61fe3cf4dca730e9f037440fd26bb550633f282b5 1988"
+      },
+      "digest.branded": {
+        "subject": "3 things are waiting for you",
+        "text": "Hi Ana, this is what you haven’t read yet.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nAnd 1 more in Acme.\n\nStop these emails: https://usetuff.com/digest/off?u=x&t=y\n\n— Acme",
+        "html": "5189114f3e0602dd2b8fae68c51c7e4b02e6d43d39f54a21f14dbf5e7de38131 1601"
+      },
+      "newSignIn": {
+        "subject": "New sign-in to your Tuff account",
+        "text": "Your Tuff account was signed in on Chrome on Mac · France, 10 December 2026, 14:03 CET.\nIf this was you, there’s nothing to do. If it wasn’t, sign out of that device in Account and change your password.\n\nReview devices: https://usetuff.com/acme/account\n\n— Tuff",
+        "html": "03852cc060253d9f9b32cac3ecd6b9de17415bdcbdf706757cdbd42804d80371 1282"
+      }
+    },
+    "words": {
+      "letter.colon": ":",
+      "letter.noteColon": ":",
+      "letter.fallback": "If the button doesn’t work, open this link:",
+      "mailCode.subject": [
+        "⟨a⟩ is your Tuff code"
+      ],
+      "mailCode.code": [
+        "Your code is ⟨a⟩. It works for ten minutes."
+      ],
+      "mailCode.whoTwofaOff": "Someone signed in to your Tuff account asked to turn off two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
+      "mailCode.whoTwofa": "Someone signed in to your Tuff account asked to turn on two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
+      "mailCode.whoWays": "Someone signed in to your Tuff account asked to add or remove a way to sign in. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
+      "mailCode.whoMail": "Someone signed in to your Tuff account asked to change how this server sends email. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
+      "mailCode.whoLeave": "Someone signed in to your Tuff account asked to delete it or to hand a workspace over. If this wasn’t you, don’t share the code, and sign out your other devices from your account.",
+      "mailCode.open": "Open Tuff",
+      "factorOn.subject": "Two-factor authentication is on for your Tuff account",
+      "factorOn.what": "Signing in to your Tuff account now asks for a code from an authenticator app.",
+      "factorOn.then": "If this wasn’t you, reset your password from the sign-in page within seven days. That turns two-factor authentication off and signs everyone out.",
+      "factorOn.open": "Open Tuff",
+      "wayIn.addedSubject": [
+        "⟨a⟩ can now sign in to your Tuff account"
+      ],
+      "wayIn.removedSubject": [
+        "⟨a⟩ was removed from your Tuff account"
+      ],
+      "wayIn.added": [
+        "⟨a⟩ was added as a way to sign in to your Tuff account."
+      ],
+      "wayIn.removed": [
+        "⟨a⟩ can no longer sign in to your Tuff account."
+      ],
+      "wayIn.then": "If this wasn’t you, change your password and sign out your other devices from your account settings.",
+      "wayIn.open": "Open Tuff",
+      "emailTaken.subject": "Someone tried to use this email for another Tuff account",
+      "emailTaken.what": "Someone asked to change the email of a Tuff account to this address. This address already has an account, so nothing changed.",
+      "emailTaken.then": "If you meant to use this address, sign in with it instead. If this wasn’t you, you don’t need to do anything.",
+      "emailTaken.signIn": "Sign in",
+      "emailConfirm.subject": "Confirm your new email for Tuff",
+      "emailConfirm.what": "Someone asked to change the email of a Tuff account to this address.",
+      "emailConfirm.then": "Confirm the change to sign in with this address from now on. The link expires in 24 hours. If this wasn’t you, ignore this email and nothing will change.",
+      "emailConfirm.forward": "Don’t forward this email to anyone.",
+      "emailConfirm.confirm": "Confirm the new email",
+      "emailApprove.subject": "Approve a new email for your Tuff account",
+      "emailApprove.what": [
+        "Someone signed in to your Tuff account asked to change its email to ⟨a⟩."
+      ],
+      "emailApprove.then": "If this was you, approve the change and we’ll send a link to the new address to finish. If it wasn’t you, ignore this email and nothing will change. Then go to Account and sign out any devices that aren’t yours.",
+      "emailApprove.approve": "Approve the change",
+      "emailChanged.subject": "Your Tuff email was changed",
+      "emailChanged.what": [
+        "The email for your Tuff account was changed to ⟨a⟩."
+      ],
+      "emailChanged.thenSupport": [
+        "If this was you, you don’t need to do anything. If it wasn’t, email ⟨a⟩ from this address and we’ll change it back."
+      ],
+      "emailChanged.thenOwner": "If this was you, you don’t need to do anything. If it wasn’t, tell the owner of this server.",
+      "emailChanged.signIn": "Sign in",
+      "emailNowSignsIn.subject": "This email now signs in to a Tuff account",
+      "emailNowSignsIn.what": [
+        "This address now signs in to the Tuff account ⟨a⟩."
+      ],
+      "emailNowSignsIn.thenSupport": [
+        "If this wasn’t you, don’t use that account, and email ⟨a⟩ from this address."
+      ],
+      "emailNowSignsIn.thenOwner": "If this wasn’t you, don’t use that account, and tell the owner of this server.",
+      "emailNowSignsIn.signIn": "Sign in",
+      "passwordChanged.subject": "Your Tuff password was changed",
+      "passwordChanged.what": "The password for your Tuff account was just changed, and your other devices were signed out.",
+      "passwordChanged.then": "If this wasn’t you, reset your password now and check the devices under Account.",
+      "passwordChanged.reset": "Reset password",
+      "alreadyHere.subject": "You already have a Tuff account",
+      "alreadyHere.what": "Someone tried to sign up for Tuff with this email address, but it already has an account.",
+      "alreadyHere.how": [
+        "Sign in with this address. If you’ve forgotten your password, set a new one at ⟨a⟩/forgot."
+      ],
+      "alreadyHere.then": "If this wasn’t you, nothing has changed and you don’t need to do anything.",
+      "alreadyHere.signIn": "Sign in",
+      "choosePassword.subject": "Confirm your email for Tuff",
+      "choosePassword.what": "Welcome to Tuff. Confirm your email and choose a password to finish signing up.",
+      "choosePassword.then": "The link expires in 24 hours. If you didn’t sign up for Tuff, ignore this email. Nothing happens until the link is used.",
+      "choosePassword.confirm": "Choose a password",
+      "resetLink.subject": "Set a new password for Tuff",
+      "resetLink.what": "Someone asked to set a new password for your Tuff account.",
+      "resetLink.then": "The link expires in 1 hour and can only be used once. If this wasn’t you, ignore this email and nothing will change.",
+      "resetLink.set": "Set a new password",
+      "passwordReset.subject": "Your Tuff password was reset",
+      "passwordReset.reset": "The password for your Tuff account was just reset. Every device was signed out, and tokens for connected tools were revoked.",
+      "passwordReset.set": "A password was just set for your Tuff account. Every device was signed out.",
+      "passwordReset.thenSupport": [
+        "If this wasn’t you, reset your password again and email ⟨a⟩."
+      ],
+      "passwordReset.thenOwner": "If this wasn’t you, reset your password again and tell the owner of this server.",
+      "passwordReset.again": "Reset password",
+      "setupTest.subject": "A test email from Tuff",
+      "setupTest.line": "Email from your Tuff server works. You sent this from the setup screen.",
+      "setupTest.open": "Open Tuff",
+      "instanceTest.subject": "A test letter from Tuff",
+      "instanceTest.line": "Mail from your Tuff server works. You asked for this letter in Server settings.",
+      "instanceTest.open": "Open Tuff",
+      "handOver.open": "Open Tuff",
+      "handOver.yours": "your workspace",
+      "handOver.them": "them",
+      "handOver.gaveSubject": "You handed over a workspace on Tuff",
+      "handOver.gave": [
+        "You made ⟨a⟩ the owner of “⟨b⟩”. You’re a member now, on every project you could open."
+      ],
+      "handOver.gaveThen": "If this wasn’t you, ask them to hand it back and change your password.",
+      "handOver.tookSubject": "You’re the owner of a workspace on Tuff",
+      "handOver.took": [
+        "You’re now the owner of “⟨a⟩”: its people and every project in it."
+      ],
+      "workspaceDeleted.open": "Open Tuff",
+      "workspaceDeleted.subject": "A workspace was deleted on Tuff",
+      "workspaceDeleted.mineSubject": "You deleted a workspace on Tuff",
+      "workspaceDeleted.gone": [
+        "Ana deleted the workspace “Acme”. Its projects, tasks, chats and files are gone with it.",
+        "The workspace “Acme” was deleted. Its projects, tasks, chats and files are gone with it."
+      ],
+      "workspaceDeleted.yoursStay": "Your account, and any other workspace you’re in, are untouched.",
+      "workspaceDeleted.mine": [
+        "You deleted the workspace “⟨a⟩”. Everybody in it has been told."
+      ],
+      "workspaceDeleted.backSupport": [
+        "We keep it for 30 days. To bring it back, write to ⟨a⟩. If this wasn’t you, write to us now and change your password."
+      ],
+      "workspaceDeleted.backOwner": "It isn’t gone for good straight away. To bring it back, ask the owner of this server. If this wasn’t you, tell them now and change your password.",
+      "testPush.reach": "Notifications reach this device.",
+      "someone.somebody": "Somebody",
+      "lines.commented": [
+        "⟨a⟩ commented"
+      ],
+      "lines.addedYou": [
+        "⟨a⟩ added you"
+      ],
+      "lines.sharedYou": [
+        "⟨a⟩ shared a document with you"
+      ],
+      "lines.posted": [
+        "⟨a⟩ posted"
+      ],
+      "lines.replied": [
+        "⟨a⟩ replied in a thread"
+      ],
+      "lines.gaveYou": [
+        "⟨a⟩ gave it to you"
+      ],
+      "lines.hookGaveYou": [
+        "Webhook ⟨a⟩ gave it to you"
+      ],
+      "lines.finished": [
+        "⟨a⟩ finished it"
+      ],
+      "lines.reopened": [
+        "⟨a⟩ reopened it"
+      ],
+      "lines.moved": [
+        "⟨a⟩ moved it to ⟨b⟩"
+      ],
+      "lines.gave": [
+        "⟨a⟩ gave it to ⟨b⟩"
+      ],
+      "lines.tookOff": [
+        "Ana took Bea off it",
+        "Ana took the assignee off it"
+      ],
+      "lines.dated": [
+        "⟨a⟩ set the due date to ⟨b⟩"
+      ],
+      "lines.undated": [
+        "⟨a⟩ took the due date off"
+      ],
+      "lines.wrote": [
+        "⟨a⟩ wrote in the description"
+      ],
+      "lines.dueTomorrow": "Due tomorrow",
+      "lines.overdue": [
+        "Overdue since ⟨a⟩"
+      ],
+      "lines.reminder": "Reminder",
+      "lines.unsent": "A scheduled message wasn’t sent",
+      "lines.unblocked": [
+        "⟨a⟩ is done — you can start ⟨b⟩"
+      ],
+      "lines.deployFailed": [
+        "Deploy to ⟨a⟩ failed"
+      ],
+      "lines.deployFailedAgent": "A deploy of this task failed",
+      "lines.asked": [
+        "⟨a⟩ asked a question"
+      ],
+      "lines.askedYou": [
+        "⟨a⟩ asked you a question"
+      ],
+      "lines.answered": [
+        "⟨a⟩ answered your question"
+      ],
+      "lines.askedApproval": [
+        "⟨a⟩ asked for approval: ⟨b⟩"
+      ],
+      "lines.asksYouToApprove": [
+        "⟨a⟩ asks for your approval: ⟨b⟩"
+      ],
+      "lines.approvalGitPush": "lets it push to the remote, once",
+      "lines.approvalBranchDelete": "lets it delete a branch on the remote, once",
+      "lines.approvalGithubMerge": "lets it merge a pull request, once",
+      "lines.handedOff": "Agents handed this back and forth 3 times. Take a look.",
+      "lines.addedToEvent": [
+        "⟨a⟩ added you to an event"
+      ],
+      "lines.movedEvent": [
+        "Ana moved an event to 3 Nov",
+        "Ana moved an event"
+      ],
+      "lines.cancelledEvent": [
+        "⟨a⟩ cancelled an event"
+      ],
+      "lines.linkedEvent": [
+        "⟨a⟩ changed the link of an event"
+      ],
+      "lines.startsNow": "Starts now",
+      "lines.startsInMinutes": [
+        "Starts in 1 minute",
+        "Starts in 2 minutes",
+        "Starts in 5 minutes",
+        "Starts in 15 minutes",
+        "Starts in 21 minutes"
+      ],
+      "lines.startsInHours": [
+        "Starts in 1 hour",
+        "Starts in 2 hours",
+        "Starts in 5 hours",
+        "Starts in 24 hours"
+      ],
+      "lines.tomorrowAt": [
+        "Tomorrow at ⟨a⟩"
+      ],
+      "lines.today": "Today",
+      "lines.tomorrow": "Tomorrow",
+      "lines.scheduledRun": "It’s time for its scheduled run",
+      "lines.handoffCap": "Agents handed work to each other 60 times in the last hour, so they were paused. Take a look.",
+      "lines.aiBudgetWarned": "80% of this month’s AI budget is used",
+      "lines.aiBudgetReached": "This month’s AI budget is used up. Agents won’t start new runs until it’s raised or the month ends.",
+      "why.mentioned": "Mentioned you",
+      "why.assigned": "Assigned to you",
+      "why.subscribed": "New activity",
+      "why.messaged": "Sent you a message",
+      "why.joined": "Accepted your invitation",
+      "why.posted": "New announcement",
+      "why.replied": "Replied in a thread",
+      "why.due": "Due soon",
+      "why.added": "Added you to a project",
+      "why.shared": "Shared a document with you",
+      "why.reminder": "Reminder",
+      "why.unblocked": "Ready to start",
+      "why.asked": "Asked you a question",
+      "why.unsent": "Message not sent",
+      "why.deploy_failed": "Deploy failed",
+      "why.signed_in": "New sign-in",
+      "why.aMessage": "A message",
+      "why.something": "Something",
+      "signIn.newSignIn": "New sign-in",
+      "signIn.unknownDevice": "Unknown device",
+      "signIn.app": "Tuff app",
+      "signIn.on": [
+        "⟨a⟩ on ⟨b⟩"
+      ],
+      "signIn.subject": "New sign-in to your Tuff account",
+      "signIn.what": [
+        "Your Tuff account was signed in on ⟨a⟩, ⟨b⟩."
+      ],
+      "signIn.then": "If this was you, there’s nothing to do. If it wasn’t, sign out of that device in Account and change your password.",
+      "signIn.review": "Review devices",
+      "digest.subject": [
+        "One thing is waiting for you on Tuff",
+        "2 things are waiting for you on Tuff",
+        "5 things are waiting for you on Tuff",
+        "21 things are waiting for you on Tuff"
+      ],
+      "digest.subjectBranded": [
+        "One thing is waiting for you",
+        "2 things are waiting for you",
+        "5 things are waiting for you",
+        "21 things are waiting for you"
+      ],
+      "digest.hi": [
+        "Hi ⟨a⟩, this is what you haven’t read yet."
+      ],
+      "digest.more": [
+        "And 1 more in Tuff.",
+        "And 3 more in Acme."
+      ],
+      "digest.stop": "Stop these emails",
+      "digest.colon": ":",
+      "digest.daily": "One email a day, for what you haven’t read.",
+      "invite.subject": "Invitation to join a workspace on Tuff",
+      "invite.subjectBranded": "Invitation to join a workspace",
+      "invite.someone": "Someone",
+      "invite.theirs": "their workspace",
+      "invite.invited": [
+        "⟨a⟩ invited you to join “⟨b⟩” on Tuff."
+      ],
+      "invite.invitedBranded": [
+        "⟨a⟩ invited you to join “⟨b⟩”."
+      ],
+      "invite.project": [
+        "You’ll have access to the project “Alpha”.",
+        "You’ll have access to these projects: “Alpha”, “Beta”, “Gamma”."
+      ],
+      "invite.expires": [
+        "The invitation expires in 1 day.",
+        "The invitation expires in 2 days.",
+        "The invitation expires in 5 days.",
+        "The invitation expires in 7 days.",
+        "The invitation expires in 21 days."
+      ],
+      "invite.join": "Accept the invitation",
+      "invite.sentWith": "Sent with Tuff.",
+      "feedback.subject": "Confirm your request",
+      "feedback.asked": [
+        "Someone using this address sent a request on the ⟨a⟩ feedback page."
+      ],
+      "feedback.why": "Open the link to see it and confirm it, so the team gets it. The link works for two days.",
+      "feedback.button": "Confirm request",
+      "feedback.notYou": "If you didn’t ask for this, ignore this email.",
+      "feedbackArrived.line": "New request from the feedback page",
+      "push.why": {
+        "mentioned": "Mentioned you",
+        "assigned": "Assigned to you",
+        "subscribed": "New activity",
+        "messaged": "Sent you a message",
+        "joined": "Accepted your invitation",
+        "posted": "New announcement",
+        "replied": "Replied in a thread",
+        "due": "Due soon",
+        "added": "Added you to a project",
+        "shared": "Shared a document with you",
+        "reminder": "Reminder",
+        "unblocked": "Ready to start",
+        "asked": "Asked you a question",
+        "unsent": "Message not sent",
+        "deploy_failed": "Deploy failed",
+        "signed_in": "New sign-in",
+        "aMessage": "A message",
+        "something": "Something"
+      },
+      "newSignIn.devices": [
+        "Chrome on Mac",
+        "Tuff app on iPhone",
+        "Unknown device",
+        "Unknown device"
+      ]
+    }
+  },
+  "fr": {
+    "letters": {
+      "mailCode.leave": {
+        "subject": "123456 est votre code Tuff",
+        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Tuff a demandé à le supprimer ou à transférer un espace de travail. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "17d05cae0190672b016c6c7a3b30fe304c93050645814d1ac261228811cdcbfe 1330"
+      },
+      "mailCode.ways": {
+        "subject": "123456 est votre code Tuff",
+        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Tuff a demandé à ajouter ou à retirer un moyen de connexion. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "0af19e1fd8431b807fa9e850bd6cf441d77e7ed38548d53bc21a077d3a1c5f86 1323"
+      },
+      "mailCode.twofa": {
+        "subject": "123456 est votre code Tuff",
+        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Tuff a demandé à activer l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "f10c46a7378d5d206633c5adf57f3aff5c94cc4635aeb88cf123519f23b2e20f 1323"
+      },
+      "mailCode.twofa-off": {
+        "subject": "123456 est votre code Tuff",
+        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Tuff a demandé à désactiver l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "7caed6294cdf318f73cebb54246cd5068dddc3af6bb9e71b8acb8024ef220efa 1326"
+      },
+      "mailCode.mail": {
+        "subject": "123456 est votre code Tuff",
+        "text": "Votre code est 123456. Il est valable dix minutes.\nUne personne connectée à votre compte Tuff a demandé à modifier la façon dont ce serveur envoie les e-mails. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "ce9e06b2897d47e76ebca3d6f3d9377b5d6b5f100caf6512aadb5ae89c007357 1333"
+      },
+      "factorOn": {
+        "subject": "L’authentification à deux facteurs est activée sur votre compte Tuff",
+        "text": "La connexion à votre compte Tuff demande maintenant un code d’une application d’authentification.\nSi ce n’était pas vous, réinitialisez votre mot de passe depuis la page de connexion dans les sept jours. Cela désactive l’authentification à deux facteurs et déconnecte tout le monde.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "44c6aab4c61cca504118082ed236d9191f41e16d3be5b61a5135cffb9d1f2762 1348"
+      },
+      "wayIn.added": {
+        "subject": "Google peut maintenant vous connecter à votre compte Tuff",
+        "text": "Google (ana@example.com) a été ajouté comme moyen de connexion à votre compte Tuff.\nSi ce n’était pas vous, changez votre mot de passe et déconnectez vos autres appareils depuis les paramètres de votre compte.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "68e0986a2d44ab3525e4ab386efb006806eaee37135014181d939310e71c1a7e 1275"
+      },
+      "wayIn.removed": {
+        "subject": "Apple a été retiré de votre compte Tuff",
+        "text": "Apple ne peut plus vous connecter à votre compte Tuff.\nSi ce n’était pas vous, changez votre mot de passe et déconnectez vos autres appareils depuis les paramètres de votre compte.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "6d07d2596a22fa35a920dabbef9d3281bc6bc271ef983ce22568c79586869fcd 1246"
+      },
+      "emailTaken": {
+        "subject": "Quelqu’un a essayé d’utiliser cette adresse pour un autre compte Tuff",
+        "text": "Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Tuff par celle-ci. Un compte existe déjà avec cette adresse, donc rien n’a changé.\nSi vous vouliez utiliser cette adresse, connectez-vous plutôt avec elle. Si ce n’était pas vous, vous n’avez rien à faire.\n\nSe connecter : https://usetuff.com/signin\n\n— Tuff",
+        "html": "4a395937ebbbe32ca076d2c011cee8e2f50e030729f20eef31221f623c4c6d85 1347"
+      },
+      "emailConfirm": {
+        "subject": "Confirmez votre nouvelle adresse e-mail pour Tuff",
+        "text": "Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Tuff par celle-ci.\nConfirmez le changement pour vous connecter désormais avec cette adresse. Le lien expire dans 24 heures. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera.\nNe transférez cet e-mail à personne.\n\nConfirmer la nouvelle adresse : https://usetuff.com/verify/eml_x\n\n— Tuff",
+        "html": "6daa7b828d8caa9f93e64e9a7f0c460b74c3999b5f1ddb708922197a92d57098 1485"
+      },
+      "emailApprove": {
+        "subject": "Approuvez une nouvelle adresse e-mail pour votre compte Tuff",
+        "text": "Une personne connectée à votre compte Tuff a demandé à remplacer son adresse e-mail par new@example.com.\nSi c’était vous, approuvez le changement et nous enverrons un lien à la nouvelle adresse pour terminer. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera. Allez ensuite dans Compte et déconnectez les appareils qui ne sont pas les vôtres.\n\nApprouver le changement : https://usetuff.com/verify/apv_x\n\n— Tuff",
+        "html": "2b32511bced2f06f7c99727075ab8dcbcaa3d7427454b151c9d0c08e23ee9051 1459"
+      },
+      "emailChanged.support": {
+        "subject": "L’adresse e-mail de votre compte Tuff a été modifiée",
+        "text": "L’adresse e-mail de votre compte Tuff a été remplacée par n…@example.com.\nSi c’était vous, vous n’avez rien à faire. Sinon, écrivez à hello@usetuff.com depuis cette adresse et nous rétablirons l’ancienne.\n\nSe connecter : https://usetuff.com/signin\n\n— Tuff",
+        "html": "a20e697e64535c927135790b0df282152f1dd447dd693731ecdd94d053146eb1 1285"
+      },
+      "emailChanged.owner": {
+        "subject": "L’adresse e-mail de votre compte Tuff a été modifiée",
+        "text": "L’adresse e-mail de votre compte Tuff a été remplacée par n…@example.com.\nSi c’était vous, vous n’avez rien à faire. Sinon, prévenez le propriétaire de ce serveur.\n\nSe connecter : https://usetuff.com/signin\n\n— Tuff",
+        "html": "12aaff6a43e096ab15f38048b8983dde6fe91e99a0cbf3553de5592458fcf162 1244"
+      },
+      "emailNowSignsIn.support": {
+        "subject": "Cette adresse e-mail permet maintenant de se connecter à un compte Tuff",
+        "text": "Cette adresse permet maintenant de se connecter au compte Tuff Ana Lima.\nSi ce n’était pas vous, n’utilisez pas ce compte, et écrivez à hello@usetuff.com depuis cette adresse.\n\nSe connecter : https://usetuff.com/signin\n\n— Tuff",
+        "html": "ef90eb65f11439f0fca39a254329da97613475cad83119ff26fbca4cef0326f8 1256"
+      },
+      "emailNowSignsIn.owner": {
+        "subject": "Cette adresse e-mail permet maintenant de se connecter à un compte Tuff",
+        "text": "Cette adresse permet maintenant de se connecter au compte Tuff Ana Lima.\nSi ce n’était pas vous, n’utilisez pas ce compte, et prévenez le propriétaire de ce serveur.\n\nSe connecter : https://usetuff.com/signin\n\n— Tuff",
+        "html": "05af9948773c9fb97f709f75a0f7f4a726ae766e2d37c74b8e1e154ba1ce4275 1246"
+      },
+      "passwordChanged": {
+        "subject": "Le mot de passe de votre compte Tuff a été modifié",
+        "text": "Le mot de passe de votre compte Tuff vient d’être modifié, et vos autres appareils ont été déconnectés.\nSi ce n’était pas vous, réinitialisez votre mot de passe maintenant et vérifiez les appareils dans Compte.\n\nRéinitialiser le mot de passe : https://usetuff.com/forgot\n\n— Tuff",
+        "html": "1b6ced50b2001bb9832484864df21bb3324c6344692faf130737310ec62812af 1308"
+      },
+      "alreadyHere": {
+        "subject": "Vous avez déjà un compte Tuff",
+        "text": "Quelqu’un a essayé de s’inscrire à Tuff avec cette adresse e-mail, mais un compte existe déjà.\nConnectez-vous avec cette adresse. Si vous avez oublié votre mot de passe, choisissez-en un nouveau sur https://usetuff.com/forgot.\nSi ce n’était pas vous, rien n’a changé et vous n’avez rien à faire.\n\nSe connecter : https://usetuff.com/signin\n\n— Tuff",
+        "html": "b422ff4e520aac6e06fea198a0212cf514b25922bafdd7ffe686c59f27f0a633 1466"
+      },
+      "choosePassword": {
+        "subject": "Confirmez votre adresse e-mail pour Tuff",
+        "text": "Bienvenue sur Tuff. Confirmez votre adresse e-mail et choisissez un mot de passe pour terminer votre inscription.\nLe lien expire dans 24 heures. Si vous ne vous êtes pas inscrit à Tuff, ignorez cet e-mail. Rien ne se passe tant que le lien n’est pas utilisé.\n\nChoisir un mot de passe : https://usetuff.com/reset/chs_x\n\n— Tuff",
+        "html": "295553ee2af71bd4023e25e96586710925d33c5d4dd4dd058ea19c7d707ee507 1360"
+      },
+      "resetLink": {
+        "subject": "Choisissez un nouveau mot de passe pour Tuff",
+        "text": "Quelqu’un a demandé à changer le mot de passe de votre compte Tuff.\nLe lien expire dans 1 heure et ne peut servir qu’une fois. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera.\n\nChoisir un nouveau mot de passe : https://usetuff.com/reset/rst_x\n\n— Tuff",
+        "html": "a50ddd18b82565fc48c724f43d47bf914f50f40280fe57e93d900363db801f75 1300"
+      },
+      "passwordReset.reset.support": {
+        "subject": "Le mot de passe de votre compte Tuff a été réinitialisé",
+        "text": "Le mot de passe de votre compte Tuff vient d’être réinitialisé. Tous les appareils ont été déconnectés, et les jetons des outils connectés ont été révoqués.\nSi ce n’était pas vous, réinitialisez de nouveau votre mot de passe et écrivez à hello@usetuff.com.\n\nRéinitialiser le mot de passe : https://usetuff.com/forgot\n\n— Tuff",
+        "html": "5cac59b767f40ac46115e7545ed9b88921157dc4bbee5dcb9f25a012e6d4ec5c 1354"
+      },
+      "passwordReset.set.owner": {
+        "subject": "Le mot de passe de votre compte Tuff a été réinitialisé",
+        "text": "Un mot de passe vient d’être défini pour votre compte Tuff. Tous les appareils ont été déconnectés.\nSi ce n’était pas vous, réinitialisez de nouveau votre mot de passe et prévenez le propriétaire de ce serveur.\n\nRéinitialiser le mot de passe : https://usetuff.com/forgot\n\n— Tuff",
+        "html": "6d98ed944dada81c1e8ad94cbaa7b7565f19e04652c672b4ed3fc9e60fd72e45 1308"
+      },
+      "setupTest": {
+        "subject": "Un e-mail de test de Tuff",
+        "text": "L’envoi d’e-mails de votre serveur Tuff fonctionne. Vous l’avez envoyé depuis l’écran de configuration.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "83f2ec92c59d7912a930e4798b30b76ddcf838c9ed88dc7b80d7dc807e00bdcb 1079"
+      },
+      "instanceTest": {
+        "subject": "Un e-mail de test de Tuff",
+        "text": "L’envoi d’e-mails de votre serveur Tuff fonctionne. Vous avez demandé cet e-mail depuis les paramètres du serveur.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "eb6b81f015b594b7a946589b8319701afe7ef3a90ca00b8bfcc4f5f2facc438c 1090"
+      },
+      "handOver.gave": {
+        "subject": "Vous avez transféré un espace de travail sur Tuff",
+        "text": "Vous avez fait de Bea Costa le propriétaire de « Acme ». Vous êtes désormais membre, sur tous les projets que vous pouviez ouvrir.\nSi ce n’était pas vous, demandez-lui de vous le rendre et changez votre mot de passe.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "ad088c3c13f1f19b9951c97e6428a3bb8ddeba3912a20a889af625ea0906ca55 1282"
+      },
+      "handOver.gave.unnamed": {
+        "subject": "Vous avez transféré un espace de travail sur Tuff",
+        "text": "Vous avez fait de cette personne le propriétaire de « votre espace de travail ». Vous êtes désormais membre, sur tous les projets que vous pouviez ouvrir.\nSi ce n’était pas vous, demandez-lui de vous le rendre et changez votre mot de passe.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "e0c1bffa586ae2b6aa256f487f1d532bc5d0f8037ca79ef6024d554b6f5f7365 1306"
+      },
+      "handOver.took": {
+        "subject": "Vous êtes propriétaire d’un espace de travail sur Tuff",
+        "text": "Vous êtes désormais propriétaire de « Acme » : ses membres et tous ses projets.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "09a8a22d6e937b835cdd65b343027dbfa75a3c094952173eb38d1b399483a17b 1055"
+      },
+      "workspaceDeleted.gone": {
+        "subject": "Un espace de travail a été supprimé sur Tuff",
+        "text": "Ana Lima a supprimé l’espace de travail « Acme ». Ses projets, tâches, discussions et fichiers ont disparu avec lui.\nVotre compte et vos autres espaces de travail ne sont pas touchés.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "cd3f11286503927feec91117ff207610740f31e0511accb415bfc37d3d8b4a7f 1249"
+      },
+      "workspaceDeleted.gone.nobody": {
+        "subject": "Un espace de travail a été supprimé sur Tuff",
+        "text": "L’espace de travail « Acme » a été supprimé. Ses projets, tâches, discussions et fichiers ont disparu avec lui.\nVotre compte et vos autres espaces de travail ne sont pas touchés.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "1d9a7d1c976e7158d8d798408622907ab0d3d6f6df3cec6ac2fe9a6bab59067b 1244"
+      },
+      "workspaceDeleted.mine.support": {
+        "subject": "Vous avez supprimé un espace de travail sur Tuff",
+        "text": "Vous avez supprimé l’espace de travail « Acme ». Tous ses membres ont été prévenus.\nNous le gardons 30 jours. Pour le récupérer, écrivez à hello@usetuff.com. Si ce n’était pas vous, écrivez-nous tout de suite et changez votre mot de passe.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "97ce35ed2ab2c54d3b79838fa5808442fa8a6d74703b3815ecc4951d2f76b3d4 1305"
+      },
+      "workspaceDeleted.mine.owner": {
+        "subject": "Vous avez supprimé un espace de travail sur Tuff",
+        "text": "Vous avez supprimé l’espace de travail « Acme ». Tous ses membres ont été prévenus.\nIl n’est pas supprimé définitivement tout de suite. Pour le récupérer, demandez au propriétaire de ce serveur. Si ce n’était pas vous, prévenez-le tout de suite et changez votre mot de passe.\n\nOuvrir Tuff : https://usetuff.com\n\n— Tuff",
+        "html": "c2d429c0773f677ae81e34a667028ec182213bfde0e3a316982e028f2a4e63d8 1341"
+      },
+      "feedback": {
+        "subject": "Confirmez votre demande",
+        "text": "Quelqu’un a envoyé une demande depuis cette adresse sur la page de retours de Acme.\nOuvrez le lien pour la voir et la confirmer, afin que l’équipe la reçoive. Le lien est valable deux jours.\nSi vous n’avez rien demandé, ignorez cet e-mail.\n\nConfirmer la demande : https://usetuff.com/f/acme/confirm/x\n\n— Tuff",
+        "html": "6ab3319fda6866c31ec2aaadab76f3da612b680fb092c05581cdfffa5f15fb2d 1438"
+      },
+      "invite.plain": {
+        "subject": "Invitation à rejoindre un espace de travail sur Tuff",
+        "text": "Ana Lima (ana@example.com) vous invite à rejoindre « Acme » sur Tuff.\n\nAccepter l’invitation : https://usetuff.com/invite/x\n\nL’invitation expire dans 7 jours.",
+        "html": "9579dae7a8338944044358203c7c77a32e8fddeac7c66ce5a8b738bcc8cdddea 415"
+      },
+      "invite.one": {
+        "subject": "Invitation à rejoindre un espace de travail sur Tuff",
+        "text": "Ana Lima (ana@example.com) vous invite à rejoindre « Acme » sur Tuff.\n\nVous aurez accès au projet « Alpha ».\n\nAccepter l’invitation : https://usetuff.com/invite/x\n\nL’invitation expire dans 1 jour.",
+        "html": "14851f7f3f7a57bc1c81c569d96f87ea2fc01e4d9195abcafd53d6b6cec898bd 483"
+      },
+      "invite.branded": {
+        "subject": "Invitation à rejoindre un espace de travail",
+        "text": "Ana Lima (ana@example.com) vous invite à rejoindre « Acme ».\n\nVous aurez accès à ces projets : « Alpha », « Beta ».\n\nAccepter l’invitation : https://usetuff.com/invite/x\n\nL’invitation expire dans 3 jours.\n\nEnvoyé avec Tuff.",
+        "html": "7a6008b00f1511a3760cd8663b67152cfbd9c3633bb523795e1345368da4fb7b 540"
+      },
+      "invite.someone": {
+        "subject": "Invitation à rejoindre un espace de travail sur Tuff",
+        "text": "Quelqu’un vous invite à rejoindre « son espace de travail » sur Tuff.\n\nAccepter l’invitation : https://usetuff.com/invite/x\n\nL’invitation expire dans 2 jours.",
+        "html": "e40d57dc2a4bed9e97c237c4a71d2eab73f3d454619f7e87bc6f8e1223d065f0 415"
+      },
+      "digest.one": {
+        "subject": "Un élément vous attend sur Tuff",
+        "text": "Bonjour Ana, voici ce que vous n’avez pas encore lu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n\nNe plus recevoir ces e-mails : https://usetuff.com/digest/off?u=x&t=y\n\n— Tuff",
+        "html": "cb5dcc319419c843d6c2b98ce85c6d6065faf3ea6f839b667978a8b7158e0ba8 1272"
+      },
+      "digest.many": {
+        "subject": "15 éléments vous attendent sur Tuff",
+        "text": "Bonjour Ana, voici ce que vous n’avez pas encore lu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nBeta\n- Launch — New announcement · BET-2: https://usetuff.com/beta/site/posts/2\n\nEt 12 de plus dans Tuff.\n\nNe plus recevoir ces e-mails : https://usetuff.com/digest/off?u=x&t=y\n\n— Tuff",
+        "html": "4b3aeebb5c7674cddeef32e308fe26feda4e1b332796baf6aeab82676047e63b 2031"
+      },
+      "digest.branded": {
+        "subject": "3 éléments vous attendent",
+        "text": "Bonjour Ana, voici ce que vous n’avez pas encore lu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nEt 1 de plus dans Acme.\n\nNe plus recevoir ces e-mails : https://usetuff.com/digest/off?u=x&t=y\n\n— Acme",
+        "html": "aa902fbfc71ed1e40d8bb3b42590e6ce60a56527ba2cbb435ed5ccaffacb0f36 1644"
+      },
+      "newSignIn": {
+        "subject": "Nouvelle connexion à votre compte Tuff",
+        "text": "Votre compte Tuff a été connecté sur Chrome sur Mac · France, 10 December 2026, 14:03 CET.\nSi c’était vous, vous n’avez rien à faire. Sinon, déconnectez cet appareil dans Compte et changez votre mot de passe.\n\nVoir les appareils : https://usetuff.com/acme/account\n\n— Tuff",
+        "html": "a71add5b7b12a56cdc2a700fbd7c3dcbfe0e71d9107c3f48a030f699e7de39fe 1307"
+      }
+    },
+    "words": {
+      "letter.colon": " :",
+      "letter.noteColon": " :",
+      "letter.fallback": "Si le bouton ne fonctionne pas, ouvrez ce lien :",
+      "mailCode.subject": [
+        "⟨a⟩ est votre code Tuff"
+      ],
+      "mailCode.code": [
+        "Votre code est ⟨a⟩. Il est valable dix minutes."
+      ],
+      "mailCode.whoTwofaOff": "Une personne connectée à votre compte Tuff a demandé à désactiver l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
+      "mailCode.whoTwofa": "Une personne connectée à votre compte Tuff a demandé à activer l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
+      "mailCode.whoWays": "Une personne connectée à votre compte Tuff a demandé à ajouter ou à retirer un moyen de connexion. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
+      "mailCode.whoMail": "Une personne connectée à votre compte Tuff a demandé à modifier la façon dont ce serveur envoie les e-mails. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
+      "mailCode.whoLeave": "Une personne connectée à votre compte Tuff a demandé à le supprimer ou à transférer un espace de travail. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.",
+      "mailCode.open": "Ouvrir Tuff",
+      "factorOn.subject": "L’authentification à deux facteurs est activée sur votre compte Tuff",
+      "factorOn.what": "La connexion à votre compte Tuff demande maintenant un code d’une application d’authentification.",
+      "factorOn.then": "Si ce n’était pas vous, réinitialisez votre mot de passe depuis la page de connexion dans les sept jours. Cela désactive l’authentification à deux facteurs et déconnecte tout le monde.",
+      "factorOn.open": "Ouvrir Tuff",
+      "wayIn.addedSubject": [
+        "⟨a⟩ peut maintenant vous connecter à votre compte Tuff"
+      ],
+      "wayIn.removedSubject": [
+        "⟨a⟩ a été retiré de votre compte Tuff"
+      ],
+      "wayIn.added": [
+        "⟨a⟩ a été ajouté comme moyen de connexion à votre compte Tuff."
+      ],
+      "wayIn.removed": [
+        "⟨a⟩ ne peut plus vous connecter à votre compte Tuff."
+      ],
+      "wayIn.then": "Si ce n’était pas vous, changez votre mot de passe et déconnectez vos autres appareils depuis les paramètres de votre compte.",
+      "wayIn.open": "Ouvrir Tuff",
+      "emailTaken.subject": "Quelqu’un a essayé d’utiliser cette adresse pour un autre compte Tuff",
+      "emailTaken.what": "Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Tuff par celle-ci. Un compte existe déjà avec cette adresse, donc rien n’a changé.",
+      "emailTaken.then": "Si vous vouliez utiliser cette adresse, connectez-vous plutôt avec elle. Si ce n’était pas vous, vous n’avez rien à faire.",
+      "emailTaken.signIn": "Se connecter",
+      "emailConfirm.subject": "Confirmez votre nouvelle adresse e-mail pour Tuff",
+      "emailConfirm.what": "Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Tuff par celle-ci.",
+      "emailConfirm.then": "Confirmez le changement pour vous connecter désormais avec cette adresse. Le lien expire dans 24 heures. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera.",
+      "emailConfirm.forward": "Ne transférez cet e-mail à personne.",
+      "emailConfirm.confirm": "Confirmer la nouvelle adresse",
+      "emailApprove.subject": "Approuvez une nouvelle adresse e-mail pour votre compte Tuff",
+      "emailApprove.what": [
+        "Une personne connectée à votre compte Tuff a demandé à remplacer son adresse e-mail par ⟨a⟩."
+      ],
+      "emailApprove.then": "Si c’était vous, approuvez le changement et nous enverrons un lien à la nouvelle adresse pour terminer. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera. Allez ensuite dans Compte et déconnectez les appareils qui ne sont pas les vôtres.",
+      "emailApprove.approve": "Approuver le changement",
+      "emailChanged.subject": "L’adresse e-mail de votre compte Tuff a été modifiée",
+      "emailChanged.what": [
+        "L’adresse e-mail de votre compte Tuff a été remplacée par ⟨a⟩."
+      ],
+      "emailChanged.thenSupport": [
+        "Si c’était vous, vous n’avez rien à faire. Sinon, écrivez à ⟨a⟩ depuis cette adresse et nous rétablirons l’ancienne."
+      ],
+      "emailChanged.thenOwner": "Si c’était vous, vous n’avez rien à faire. Sinon, prévenez le propriétaire de ce serveur.",
+      "emailChanged.signIn": "Se connecter",
+      "emailNowSignsIn.subject": "Cette adresse e-mail permet maintenant de se connecter à un compte Tuff",
+      "emailNowSignsIn.what": [
+        "Cette adresse permet maintenant de se connecter au compte Tuff ⟨a⟩."
+      ],
+      "emailNowSignsIn.thenSupport": [
+        "Si ce n’était pas vous, n’utilisez pas ce compte, et écrivez à ⟨a⟩ depuis cette adresse."
+      ],
+      "emailNowSignsIn.thenOwner": "Si ce n’était pas vous, n’utilisez pas ce compte, et prévenez le propriétaire de ce serveur.",
+      "emailNowSignsIn.signIn": "Se connecter",
+      "passwordChanged.subject": "Le mot de passe de votre compte Tuff a été modifié",
+      "passwordChanged.what": "Le mot de passe de votre compte Tuff vient d’être modifié, et vos autres appareils ont été déconnectés.",
+      "passwordChanged.then": "Si ce n’était pas vous, réinitialisez votre mot de passe maintenant et vérifiez les appareils dans Compte.",
+      "passwordChanged.reset": "Réinitialiser le mot de passe",
+      "alreadyHere.subject": "Vous avez déjà un compte Tuff",
+      "alreadyHere.what": "Quelqu’un a essayé de s’inscrire à Tuff avec cette adresse e-mail, mais un compte existe déjà.",
+      "alreadyHere.how": [
+        "Connectez-vous avec cette adresse. Si vous avez oublié votre mot de passe, choisissez-en un nouveau sur ⟨a⟩/forgot."
+      ],
+      "alreadyHere.then": "Si ce n’était pas vous, rien n’a changé et vous n’avez rien à faire.",
+      "alreadyHere.signIn": "Se connecter",
+      "choosePassword.subject": "Confirmez votre adresse e-mail pour Tuff",
+      "choosePassword.what": "Bienvenue sur Tuff. Confirmez votre adresse e-mail et choisissez un mot de passe pour terminer votre inscription.",
+      "choosePassword.then": "Le lien expire dans 24 heures. Si vous ne vous êtes pas inscrit à Tuff, ignorez cet e-mail. Rien ne se passe tant que le lien n’est pas utilisé.",
+      "choosePassword.confirm": "Choisir un mot de passe",
+      "resetLink.subject": "Choisissez un nouveau mot de passe pour Tuff",
+      "resetLink.what": "Quelqu’un a demandé à changer le mot de passe de votre compte Tuff.",
+      "resetLink.then": "Le lien expire dans 1 heure et ne peut servir qu’une fois. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera.",
+      "resetLink.set": "Choisir un nouveau mot de passe",
+      "passwordReset.subject": "Le mot de passe de votre compte Tuff a été réinitialisé",
+      "passwordReset.reset": "Le mot de passe de votre compte Tuff vient d’être réinitialisé. Tous les appareils ont été déconnectés, et les jetons des outils connectés ont été révoqués.",
+      "passwordReset.set": "Un mot de passe vient d’être défini pour votre compte Tuff. Tous les appareils ont été déconnectés.",
+      "passwordReset.thenSupport": [
+        "Si ce n’était pas vous, réinitialisez de nouveau votre mot de passe et écrivez à ⟨a⟩."
+      ],
+      "passwordReset.thenOwner": "Si ce n’était pas vous, réinitialisez de nouveau votre mot de passe et prévenez le propriétaire de ce serveur.",
+      "passwordReset.again": "Réinitialiser le mot de passe",
+      "setupTest.subject": "Un e-mail de test de Tuff",
+      "setupTest.line": "L’envoi d’e-mails de votre serveur Tuff fonctionne. Vous l’avez envoyé depuis l’écran de configuration.",
+      "setupTest.open": "Ouvrir Tuff",
+      "instanceTest.subject": "Un e-mail de test de Tuff",
+      "instanceTest.line": "L’envoi d’e-mails de votre serveur Tuff fonctionne. Vous avez demandé cet e-mail depuis les paramètres du serveur.",
+      "instanceTest.open": "Ouvrir Tuff",
+      "handOver.open": "Ouvrir Tuff",
+      "handOver.yours": "votre espace de travail",
+      "handOver.them": "cette personne",
+      "handOver.gaveSubject": "Vous avez transféré un espace de travail sur Tuff",
+      "handOver.gave": [
+        "Vous avez fait de ⟨a⟩ le propriétaire de « ⟨b⟩ ». Vous êtes désormais membre, sur tous les projets que vous pouviez ouvrir."
+      ],
+      "handOver.gaveThen": "Si ce n’était pas vous, demandez-lui de vous le rendre et changez votre mot de passe.",
+      "handOver.tookSubject": "Vous êtes propriétaire d’un espace de travail sur Tuff",
+      "handOver.took": [
+        "Vous êtes désormais propriétaire de « ⟨a⟩ » : ses membres et tous ses projets."
+      ],
+      "workspaceDeleted.open": "Ouvrir Tuff",
+      "workspaceDeleted.subject": "Un espace de travail a été supprimé sur Tuff",
+      "workspaceDeleted.mineSubject": "Vous avez supprimé un espace de travail sur Tuff",
+      "workspaceDeleted.gone": [
+        "Ana a supprimé l’espace de travail « Acme ». Ses projets, tâches, discussions et fichiers ont disparu avec lui.",
+        "L’espace de travail « Acme » a été supprimé. Ses projets, tâches, discussions et fichiers ont disparu avec lui."
+      ],
+      "workspaceDeleted.yoursStay": "Votre compte et vos autres espaces de travail ne sont pas touchés.",
+      "workspaceDeleted.mine": [
+        "Vous avez supprimé l’espace de travail « ⟨a⟩ ». Tous ses membres ont été prévenus."
+      ],
+      "workspaceDeleted.backSupport": [
+        "Nous le gardons 30 jours. Pour le récupérer, écrivez à ⟨a⟩. Si ce n’était pas vous, écrivez-nous tout de suite et changez votre mot de passe."
+      ],
+      "workspaceDeleted.backOwner": "Il n’est pas supprimé définitivement tout de suite. Pour le récupérer, demandez au propriétaire de ce serveur. Si ce n’était pas vous, prévenez-le tout de suite et changez votre mot de passe.",
+      "testPush.reach": "Les notifications arrivent sur cet appareil.",
+      "someone.somebody": "Quelqu’un",
+      "lines.commented": [
+        "⟨a⟩ a commenté"
+      ],
+      "lines.addedYou": [
+        "⟨a⟩ vous a ajouté"
+      ],
+      "lines.sharedYou": [
+        "⟨a⟩ a partagé un document avec vous"
+      ],
+      "lines.posted": [
+        "⟨a⟩ a publié une annonce"
+      ],
+      "lines.replied": [
+        "⟨a⟩ a répondu dans un fil de discussion"
+      ],
+      "lines.gaveYou": [
+        "⟨a⟩ vous l’a attribuée"
+      ],
+      "lines.hookGaveYou": [
+        "Le webhook ⟨a⟩ vous l’a attribuée"
+      ],
+      "lines.finished": [
+        "⟨a⟩ l’a terminée"
+      ],
+      "lines.reopened": [
+        "⟨a⟩ l’a rouverte"
+      ],
+      "lines.moved": [
+        "⟨a⟩ l’a déplacée dans ⟨b⟩"
+      ],
+      "lines.gave": [
+        "⟨a⟩ l’a attribuée à ⟨b⟩"
+      ],
+      "lines.tookOff": [
+        "Ana a retiré Bea de la tâche",
+        "Ana a retiré le responsable"
+      ],
+      "lines.dated": [
+        "⟨a⟩ a fixé l’échéance au ⟨b⟩"
+      ],
+      "lines.undated": [
+        "⟨a⟩ a retiré l’échéance"
+      ],
+      "lines.wrote": [
+        "⟨a⟩ a écrit dans la description"
+      ],
+      "lines.dueTomorrow": "Échéance demain",
+      "lines.overdue": [
+        "En retard depuis le ⟨a⟩"
+      ],
+      "lines.reminder": "Rappel",
+      "lines.unsent": "Un message programmé n’a pas été envoyé",
+      "lines.unblocked": [
+        "⟨a⟩ est terminée — vous pouvez commencer ⟨b⟩"
+      ],
+      "lines.deployFailed": [
+        "Échec du déploiement sur ⟨a⟩"
+      ],
+      "lines.deployFailedAgent": "Un déploiement de cette tâche a échoué",
+      "lines.asked": [
+        "⟨a⟩ a posé une question"
+      ],
+      "lines.askedYou": [
+        "⟨a⟩ vous pose une question"
+      ],
+      "lines.answered": [
+        "⟨a⟩ a répondu à votre question"
+      ],
+      "lines.askedApproval": [
+        "⟨a⟩ a demandé une autorisation : ⟨b⟩"
+      ],
+      "lines.asksYouToApprove": [
+        "⟨a⟩ vous demande votre autorisation : ⟨b⟩"
+      ],
+      "lines.approvalGitPush": "lui permet de pousser vers le dépôt distant, une fois",
+      "lines.approvalBranchDelete": "lui permet de supprimer une branche distante, une fois",
+      "lines.approvalGithubMerge": "lui permet de fusionner une pull request, une fois",
+      "lines.handedOff": "Des agents se sont passé ceci 3 fois de suite. Jetez-y un œil.",
+      "lines.addedToEvent": [
+        "⟨a⟩ vous a ajouté à un événement"
+      ],
+      "lines.movedEvent": [
+        "Ana a déplacé un événement au 3 Nov",
+        "Ana a déplacé un événement"
+      ],
+      "lines.cancelledEvent": [
+        "⟨a⟩ a annulé un événement"
+      ],
+      "lines.linkedEvent": [
+        "⟨a⟩ a modifié le lien d’un événement"
+      ],
+      "lines.startsNow": "Commence maintenant",
+      "lines.startsInMinutes": [
+        "Commence dans 1 minute",
+        "Commence dans 2 minutes",
+        "Commence dans 5 minutes",
+        "Commence dans 15 minutes",
+        "Commence dans 21 minutes"
+      ],
+      "lines.startsInHours": [
+        "Commence dans 1 heure",
+        "Commence dans 2 heures",
+        "Commence dans 5 heures",
+        "Commence dans 24 heures"
+      ],
+      "lines.tomorrowAt": [
+        "Demain à ⟨a⟩"
+      ],
+      "lines.today": "Aujourd’hui",
+      "lines.tomorrow": "Demain",
+      "lines.scheduledRun": "C’est l’heure de son exécution programmée",
+      "lines.handoffCap": "Des agents se sont passé du travail 60 fois en une heure, ils ont donc été mis en pause. Jetez-y un œil.",
+      "lines.aiBudgetWarned": "80 % du budget IA du mois est utilisé",
+      "lines.aiBudgetReached": "Le budget IA du mois est épuisé. Les agents ne lanceront plus d’exécutions avant qu’il soit augmenté ou que le mois se termine.",
+      "why.mentioned": "Vous a mentionné",
+      "why.assigned": "Vous a été attribuée",
+      "why.subscribed": "Nouvelle activité",
+      "why.messaged": "Vous a envoyé un message",
+      "why.joined": "A accepté votre invitation",
+      "why.posted": "Nouvelle annonce",
+      "why.replied": "A répondu dans un fil de discussion",
+      "why.due": "Échéance proche",
+      "why.added": "Vous a ajouté à un projet",
+      "why.shared": "A partagé un document avec vous",
+      "why.reminder": "Rappel",
+      "why.unblocked": "Prête à commencer",
+      "why.asked": "Vous pose une question",
+      "why.unsent": "Message non envoyé",
+      "why.deploy_failed": "Échec du déploiement",
+      "why.signed_in": "Nouvelle connexion",
+      "why.aMessage": "Un message",
+      "why.something": "Sans titre",
+      "signIn.newSignIn": "Nouvelle connexion",
+      "signIn.unknownDevice": "Appareil inconnu",
+      "signIn.app": "App Tuff",
+      "signIn.on": [
+        "⟨a⟩ sur ⟨b⟩"
+      ],
+      "signIn.subject": "Nouvelle connexion à votre compte Tuff",
+      "signIn.what": [
+        "Votre compte Tuff a été connecté sur ⟨a⟩, ⟨b⟩."
+      ],
+      "signIn.then": "Si c’était vous, vous n’avez rien à faire. Sinon, déconnectez cet appareil dans Compte et changez votre mot de passe.",
+      "signIn.review": "Voir les appareils",
+      "digest.subject": [
+        "Un élément vous attend sur Tuff",
+        "2 éléments vous attendent sur Tuff",
+        "5 éléments vous attendent sur Tuff",
+        "21 éléments vous attendent sur Tuff"
+      ],
+      "digest.subjectBranded": [
+        "Un élément vous attend",
+        "2 éléments vous attendent",
+        "5 éléments vous attendent",
+        "21 éléments vous attendent"
+      ],
+      "digest.hi": [
+        "Bonjour ⟨a⟩, voici ce que vous n’avez pas encore lu."
+      ],
+      "digest.more": [
+        "Et 1 de plus dans Tuff.",
+        "Et 3 de plus dans Acme."
+      ],
+      "digest.stop": "Ne plus recevoir ces e-mails",
+      "digest.colon": " :",
+      "digest.daily": "Un e-mail par jour, pour ce que vous n’avez pas lu.",
+      "invite.subject": "Invitation à rejoindre un espace de travail sur Tuff",
+      "invite.subjectBranded": "Invitation à rejoindre un espace de travail",
+      "invite.someone": "Quelqu’un",
+      "invite.theirs": "son espace de travail",
+      "invite.invited": [
+        "⟨a⟩ vous invite à rejoindre « ⟨b⟩ » sur Tuff."
+      ],
+      "invite.invitedBranded": [
+        "⟨a⟩ vous invite à rejoindre « ⟨b⟩ »."
+      ],
+      "invite.project": [
+        "Vous aurez accès au projet « Alpha ».",
+        "Vous aurez accès à ces projets : « Alpha », « Beta », « Gamma »."
+      ],
+      "invite.expires": [
+        "L’invitation expire dans 1 jour.",
+        "L’invitation expire dans 2 jours.",
+        "L’invitation expire dans 5 jours.",
+        "L’invitation expire dans 7 jours.",
+        "L’invitation expire dans 21 jours."
+      ],
+      "invite.join": "Accepter l’invitation",
+      "invite.sentWith": "Envoyé avec Tuff.",
+      "feedback.subject": "Confirmez votre demande",
+      "feedback.asked": [
+        "Quelqu’un a envoyé une demande depuis cette adresse sur la page de retours de ⟨a⟩."
+      ],
+      "feedback.why": "Ouvrez le lien pour la voir et la confirmer, afin que l’équipe la reçoive. Le lien est valable deux jours.",
+      "feedback.button": "Confirmer la demande",
+      "feedback.notYou": "Si vous n’avez rien demandé, ignorez cet e-mail.",
+      "feedbackArrived.line": "Nouvelle demande depuis la page de retours",
+      "push.why": {
+        "mentioned": "Vous a mentionné",
+        "assigned": "Vous a été attribuée",
+        "subscribed": "Nouvelle activité",
+        "messaged": "Vous a envoyé un message",
+        "joined": "A accepté votre invitation",
+        "posted": "Nouvelle annonce",
+        "replied": "A répondu dans un fil de discussion",
+        "due": "Échéance proche",
+        "added": "Vous a ajouté à un projet",
+        "shared": "A partagé un document avec vous",
+        "reminder": "Rappel",
+        "unblocked": "Prête à commencer",
+        "asked": "Vous pose une question",
+        "unsent": "Message non envoyé",
+        "deploy_failed": "Échec du déploiement",
+        "signed_in": "Nouvelle connexion",
+        "aMessage": "Un message",
+        "something": "Sans titre"
+      },
+      "newSignIn.devices": [
+        "Chrome sur Mac",
+        "App Tuff sur iPhone",
+        "Appareil inconnu",
+        "Appareil inconnu"
+      ]
+    }
+  },
+  "pt": {
+    "letters": {
+      "mailCode.leave": {
+        "subject": "123456 é seu código do Tuff",
+        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Tuff pediu para excluí-la ou para transferir um espaço de trabalho. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "1b7971985174bfa0ed5a3487db3b890daa38b15ac197981591377d9c63713b02 1315"
+      },
+      "mailCode.ways": {
+        "subject": "123456 é seu código do Tuff",
+        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Tuff pediu para adicionar ou remover uma forma de entrar. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "823d5466743c3535ee53265803cf24762641f8154acd8a0ff4bac0e0f9104f37 1305"
+      },
+      "mailCode.twofa": {
+        "subject": "123456 é seu código do Tuff",
+        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Tuff pediu para ativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "9477244ab197a62357858896e3eef6ef74636ef59f842ae6b6fa5e3aad284e47 1302"
+      },
+      "mailCode.twofa-off": {
+        "subject": "123456 é seu código do Tuff",
+        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Tuff pediu para desativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "1f9eb9d750307189e7a7239894ac80db0c4ddf89729f776cd0bc1677a1f21764 1305"
+      },
+      "mailCode.mail": {
+        "subject": "123456 é seu código do Tuff",
+        "text": "Seu código é 123456. Ele vale por dez minutos.\nAlguém conectado à sua conta do Tuff pediu para mudar a forma como este servidor envia e-mails. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "9ab3eda820fefe067e7549c15a5b1452e2561a83d36e062457317c6933d444b1 1311"
+      },
+      "factorOn": {
+        "subject": "A autenticação de dois fatores está ativada na sua conta do Tuff",
+        "text": "Para entrar na sua conta do Tuff, agora é preciso um código de um app autenticador.\nSe não foi você, redefina sua senha na página de entrada em até sete dias. Isso desativa a autenticação de dois fatores e encerra a sessão de todos.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "2465761ce19c91fc4d20fce53efb47829e4e71c6888c2c7af981c7463fd5fe61 1295"
+      },
+      "wayIn.added": {
+        "subject": "Agora é possível entrar na sua conta do Tuff com Google",
+        "text": "Google (ana@example.com) agora é uma forma de entrar na sua conta do Tuff.\nSe não foi você, altere sua senha e encerre a sessão nos seus outros dispositivos nas configurações da sua conta.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "5741a643da11227a61289bca2ad046115ebe31d3de10de656c981c026cf73370 1251"
+      },
+      "wayIn.removed": {
+        "subject": "Apple foi removido da sua conta do Tuff",
+        "text": "Não é mais possível entrar na sua conta do Tuff com Apple.\nSe não foi você, altere sua senha e encerre a sessão nos seus outros dispositivos nas configurações da sua conta.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "3811bd748a4d516d8f2cf04042b0bb370835b918b3e4affbebb48e991a858e20 1235"
+      },
+      "emailTaken": {
+        "subject": "Alguém tentou usar este e-mail em outra conta do Tuff",
+        "text": "Alguém pediu para mudar o e-mail de uma conta do Tuff para este endereço. Este endereço já tem uma conta, então nada mudou.\nSe você queria usar este endereço, entre com ele. Se não foi você, não é preciso fazer nada.\n\nEntrar: https://usetuff.com/signin\n\n— Tuff",
+        "html": "93d055af3adf0e329f6a1b7b638a3554c067e323fc8fbcfefd082a7541da8ee7 1287"
+      },
+      "emailConfirm": {
+        "subject": "Confirme seu novo e-mail no Tuff",
+        "text": "Alguém pediu para mudar o e-mail de uma conta do Tuff para este endereço.\nConfirme a mudança para entrar com este endereço daqui em diante. O link expira em 24 horas. Se não foi você, ignore este e-mail e nada vai mudar.\nNão encaminhe este e-mail para ninguém.\n\nConfirmar o novo e-mail: https://usetuff.com/verify/eml_x\n\n— Tuff",
+        "html": "5333e594c47f43f50fa31cafdec2cc9e496e7ac7f58d2a70927681f6227e796f 1450"
+      },
+      "emailApprove": {
+        "subject": "Aprove um novo e-mail para sua conta do Tuff",
+        "text": "Alguém conectado à sua conta do Tuff pediu para mudar o e-mail dela para new@example.com.\nSe foi você, aprove a mudança e enviaremos um link para o novo endereço para concluir. Se não foi você, ignore este e-mail e nada vai mudar. Depois, vá em Conta e encerre a sessão em qualquer dispositivo que não seja seu.\n\nAprovar a mudança: https://usetuff.com/verify/apv_x\n\n— Tuff",
+        "html": "9b3f5368194f550e1687fb91e38b732f1835b2aa048cfb8a5b26f393bb641f1b 1405"
+      },
+      "emailChanged.support": {
+        "subject": "O e-mail do seu Tuff foi alterado",
+        "text": "O e-mail da sua conta do Tuff foi alterado para n…@example.com.\nSe foi você, não é preciso fazer nada. Se não foi, escreva para hello@usetuff.com a partir deste endereço e vamos desfazer a mudança.\n\nEntrar: https://usetuff.com/signin\n\n— Tuff",
+        "html": "fd7da29f7d9e8972017959b5618f9371081420c884fb7b2b0fc5a687793c4245 1268"
+      },
+      "emailChanged.owner": {
+        "subject": "O e-mail do seu Tuff foi alterado",
+        "text": "O e-mail da sua conta do Tuff foi alterado para n…@example.com.\nSe foi você, não é preciso fazer nada. Se não foi, avise o proprietário deste servidor.\n\nEntrar: https://usetuff.com/signin\n\n— Tuff",
+        "html": "599639705374c45c0cd62d7043df0592c1ec57f34a449fb4034e3bc8a3043185 1222"
+      },
+      "emailNowSignsIn.support": {
+        "subject": "Este e-mail agora entra em uma conta do Tuff",
+        "text": "Este endereço agora entra na conta do Tuff Ana Lima.\nSe não foi você, não use essa conta e escreva para hello@usetuff.com a partir deste endereço.\n\nEntrar: https://usetuff.com/signin\n\n— Tuff",
+        "html": "1fea21243928fb90aa14300d5627224b2132e20da6ae4b02091b33295025890a 1217"
+      },
+      "emailNowSignsIn.owner": {
+        "subject": "Este e-mail agora entra em uma conta do Tuff",
+        "text": "Este endereço agora entra na conta do Tuff Ana Lima.\nSe não foi você, não use essa conta e avise o proprietário deste servidor.\n\nEntrar: https://usetuff.com/signin\n\n— Tuff",
+        "html": "80c304da7498c354a9966dc5769b1984cbec7236315fe5e4b2795359c382ac49 1198"
+      },
+      "passwordChanged": {
+        "subject": "A senha do seu Tuff foi alterada",
+        "text": "A senha da sua conta do Tuff acabou de ser alterada, e a sessão foi encerrada nos seus outros dispositivos.\nSe não foi você, redefina sua senha agora e confira os dispositivos em Conta.\n\nRedefinir senha: https://usetuff.com/forgot\n\n— Tuff",
+        "html": "2ffe63a6a4d692b41da6758ba7fcc076be4d0fb754fa8544369affde32fa680e 1265"
+      },
+      "alreadyHere": {
+        "subject": "Você já tem uma conta do Tuff",
+        "text": "Alguém tentou criar uma conta no Tuff com este e-mail, mas ele já tem uma conta.\nEntre com este endereço. Se você esqueceu sua senha, defina uma nova em https://usetuff.com/forgot.\nSe não foi você, nada mudou e não é preciso fazer nada.\n\nEntrar: https://usetuff.com/signin\n\n— Tuff",
+        "html": "5e86f5c33b30f8455ae7e83ff2feb036a359deb22d5a89e323ebf77250e5e788 1397"
+      },
+      "choosePassword": {
+        "subject": "Confirme seu e-mail no Tuff",
+        "text": "Boas-vindas ao Tuff. Confirme seu e-mail e escolha uma senha para concluir o cadastro.\nO link expira em 24 horas. Se você não criou uma conta no Tuff, ignore este e-mail. Nada acontece até o link ser usado.\n\nEscolher uma senha: https://usetuff.com/reset/chs_x\n\n— Tuff",
+        "html": "713136a1d8cc06d47bd5ae1555e45882ed6e60d027b68f5819cd0317dfa5559b 1299"
+      },
+      "resetLink": {
+        "subject": "Defina uma nova senha para o Tuff",
+        "text": "Alguém pediu para definir uma nova senha para sua conta do Tuff.\nO link expira em 1 hora e só pode ser usado uma vez. Se não foi você, ignore este e-mail e nada vai mudar.\n\nDefinir uma nova senha: https://usetuff.com/reset/rst_x\n\n— Tuff",
+        "html": "3b0dfc0d5af84ae180f846481cc895e1244daf019b8cc9b5f70c2c7efec98edd 1268"
+      },
+      "passwordReset.reset.support": {
+        "subject": "A senha do seu Tuff foi redefinida",
+        "text": "A senha da sua conta do Tuff acabou de ser redefinida. A sessão foi encerrada em todos os dispositivos, e os tokens das ferramentas conectadas foram revogados.\nSe não foi você, redefina sua senha de novo e escreva para hello@usetuff.com.\n\nRedefinir senha: https://usetuff.com/forgot\n\n— Tuff",
+        "html": "dd75b0f11be1236e2ab60870492f5b0291abeabd466bd6171162802b7fb95a3e 1317"
+      },
+      "passwordReset.set.owner": {
+        "subject": "A senha do seu Tuff foi redefinida",
+        "text": "Uma senha acabou de ser definida para sua conta do Tuff. A sessão foi encerrada em todos os dispositivos.\nSe não foi você, redefina sua senha de novo e avise o proprietário deste servidor.\n\nRedefinir senha: https://usetuff.com/forgot\n\n— Tuff",
+        "html": "28c8c7620653cd438be0c11c658498b62ab6ae6dca431a078b7d072c7050013b 1268"
+      },
+      "setupTest": {
+        "subject": "Um e-mail de teste do Tuff",
+        "text": "O envio de e-mails do seu servidor Tuff funciona. Você enviou este e-mail pela tela de configuração.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "ac8fd8d06f2dc4adcf988acf3536b181b1df7d2c347c1ae33d9bb20436b42a2d 1073"
+      },
+      "instanceTest": {
+        "subject": "Um e-mail de teste do Tuff",
+        "text": "O envio de e-mails do seu servidor Tuff funciona. Você pediu este e-mail nas configurações do servidor.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "dc6571c295449834ccb88f5dc502f627fcc71a81071fb616b11149b000af971c 1076"
+      },
+      "handOver.gave": {
+        "subject": "Você transferiu um espaço de trabalho no Tuff",
+        "text": "Você tornou Bea Costa proprietário de “Acme”. Agora você é membro, em todos os projetos que podia abrir.\nSe não foi você, peça a essa pessoa que devolva o espaço de trabalho e altere sua senha.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "554fcd6149a3eee22cce25dc50cb01decfd35830588849ef68a0b65eef056768 1256"
+      },
+      "handOver.gave.unnamed": {
+        "subject": "Você transferiu um espaço de trabalho no Tuff",
+        "text": "Você tornou essa pessoa proprietário de “seu espaço de trabalho”. Agora você é membro, em todos os projetos que podia abrir.\nSe não foi você, peça a essa pessoa que devolva o espaço de trabalho e altere sua senha.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "43c657f06d6d490076c1be3bb838c05ae0715a959edddc28cdf62e9bb60f39f6 1276"
+      },
+      "handOver.took": {
+        "subject": "Você é proprietário de um espaço de trabalho no Tuff",
+        "text": "Agora você é proprietário de “Acme”: das pessoas e de todos os projetos dele.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "b452f4686644fbf98aaaedf3524f1759183eb34624b0bd692453eeb0ff809181 1050"
+      },
+      "workspaceDeleted.gone": {
+        "subject": "Um espaço de trabalho foi excluído no Tuff",
+        "text": "Ana Lima excluiu o espaço de trabalho “Acme”. Os projetos, tarefas, conversas e arquivos dele foram excluídos junto.\nSua conta e os outros espaços de trabalho de que você participa não foram afetados.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "c6f145e8de57815e655c370ad70d70b7a1e3faef922d71be7565b09a7c401ebc 1263"
+      },
+      "workspaceDeleted.gone.nobody": {
+        "subject": "Um espaço de trabalho foi excluído no Tuff",
+        "text": "O espaço de trabalho “Acme” foi excluído. Os projetos, tarefas, conversas e arquivos dele foram excluídos junto.\nSua conta e os outros espaços de trabalho de que você participa não foram afetados.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "fccfe5c44e7c4e97c067b7425745c4ed0b3716ba9edceb0b3b92d7be4a6425be 1259"
+      },
+      "workspaceDeleted.mine.support": {
+        "subject": "Você excluiu um espaço de trabalho no Tuff",
+        "text": "Você excluiu o espaço de trabalho “Acme”. Todos os membros foram avisados.\nFicamos com ele por 30 dias. Para recuperá-lo, escreva para hello@usetuff.com. Se não foi você, escreva para nós agora e altere sua senha.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "ec5bad1464ccfbc3c8c7aa8e116f37ad2c877bcb76be723eca2a6f0f2252fc26 1276"
+      },
+      "workspaceDeleted.mine.owner": {
+        "subject": "Você excluiu um espaço de trabalho no Tuff",
+        "text": "Você excluiu o espaço de trabalho “Acme”. Todos os membros foram avisados.\nEle não é excluído permanentemente de imediato. Para recuperá-lo, peça ao proprietário deste servidor. Se não foi você, avise-o agora e altere sua senha.\n\nAbrir o Tuff: https://usetuff.com\n\n— Tuff",
+        "html": "61f247229e9dd33d421dd6f78587d5ba559aed9219f6a8c4410e5e56f9703af6 1291"
+      },
+      "feedback": {
+        "subject": "Confirme seu pedido",
+        "text": "Alguém usando este endereço enviou um pedido na página de feedback de Acme.\nAbra o link para ver e confirmar o pedido, para que a equipe o receba. O link vale por dois dias.\nSe você não pediu isso, ignore este e-mail.\n\nConfirmar pedido: https://usetuff.com/f/acme/confirm/x\n\n— Tuff",
+        "html": "f4d98e1dcda3fb4ebda2b4de568f55c6f7d0c4a36af5884fb56e9031471328e2 1408"
+      },
+      "invite.plain": {
+        "subject": "Convite para participar de um espaço de trabalho no Tuff",
+        "text": "Ana Lima (ana@example.com) convidou você para participar de “Acme” no Tuff.\n\nAceitar o convite: https://usetuff.com/invite/x\n\nO convite expira em 7 dias.",
+        "html": "4fbed219c1f9c46eef8e415b64ace6eac71ab5a348264665e14cf2dc3fab42ed 414"
+      },
+      "invite.one": {
+        "subject": "Convite para participar de um espaço de trabalho no Tuff",
+        "text": "Ana Lima (ana@example.com) convidou você para participar de “Acme” no Tuff.\n\nVocê terá acesso ao projeto “Alpha”.\n\nAceitar o convite: https://usetuff.com/invite/x\n\nO convite expira em 1 dia.",
+        "html": "527a0547c5ae1eea47b91cedc637d3652ade850d7c27404af7db7099082eb589 481"
+      },
+      "invite.branded": {
+        "subject": "Convite para participar de um espaço de trabalho",
+        "text": "Ana Lima (ana@example.com) convidou você para participar de “Acme”.\n\nVocê terá acesso a estes projetos: “Alpha”, “Beta”.\n\nAceitar o convite: https://usetuff.com/invite/x\n\nO convite expira em 3 dias.\n\nEnviado com o Tuff.",
+        "html": "67e4bd888ae9b465cacefa86b0286e77e168f385401f49aeb4b91e39ad1a62bf 540"
+      },
+      "invite.someone": {
+        "subject": "Convite para participar de um espaço de trabalho no Tuff",
+        "text": "Alguém convidou você para participar de “o espaço de trabalho dele” no Tuff.\n\nAceitar o convite: https://usetuff.com/invite/x\n\nO convite expira em 2 dias.",
+        "html": "4e5ced51fa650149f9fed2c03e416469ca3a8bcfc0168c9afe80f1c17b69aac2 415"
+      },
+      "digest.one": {
+        "subject": "Um item está esperando por você no Tuff",
+        "text": "Olá, Ana, isto é o que você ainda não leu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n\nParar de receber estes e-mails: https://usetuff.com/digest/off?u=x&t=y\n\n— Tuff",
+        "html": "5556bc5f28849523ca8573ab2df3836a8d209092ef3339e4a4c29da70ee89a62 1263"
+      },
+      "digest.many": {
+        "subject": "15 itens estão esperando por você no Tuff",
+        "text": "Olá, Ana, isto é o que você ainda não leu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nBeta\n- Launch — New announcement · BET-2: https://usetuff.com/beta/site/posts/2\n\nE mais 12 em Tuff.\n\nParar de receber estes e-mails: https://usetuff.com/digest/off?u=x&t=y\n\n— Tuff",
+        "html": "2f555591cadf3a27997340b3b5b9b545ec047eb3aedb933a5ff2fb6d4f28a941 2016"
+      },
+      "digest.branded": {
+        "subject": "3 itens estão esperando por você",
+        "text": "Olá, Ana, isto é o que você ainda não leu.\n\nAcme\n- Fix the login — Ana commented · ACM-41: https://usetuff.com/acme/web/tasks/41\n- #general — Mentioned you: https://usetuff.com/acme/chat/x\n\nE mais 1 em Acme.\n\nParar de receber estes e-mails: https://usetuff.com/digest/off?u=x&t=y\n\n— Acme",
+        "html": "01bbd3027c94701cbe396fe85851cc59ce33f2572d1f75df85ced6b428b1b2e3 1629"
+      },
+      "newSignIn": {
+        "subject": "Novo login na sua conta do Tuff",
+        "text": "Sua conta do Tuff foi acessada em Chrome no Mac · France, 10 December 2026, 14:03 CET.\nSe foi você, não precisa fazer nada. Se não foi, encerre a sessão nesse dispositivo em Conta e altere sua senha.\n\nVer dispositivos: https://usetuff.com/acme/account\n\n— Tuff",
+        "html": "ac93bdb224ee2b67079009c0132edce6ec295333330b4135baa682f1924bb786 1292"
+      }
+    },
+    "words": {
+      "letter.colon": ":",
+      "letter.noteColon": ":",
+      "letter.fallback": "Se o botão não funcionar, abra este link:",
+      "mailCode.subject": [
+        "⟨a⟩ é seu código do Tuff"
+      ],
+      "mailCode.code": [
+        "Seu código é ⟨a⟩. Ele vale por dez minutos."
+      ],
+      "mailCode.whoTwofaOff": "Alguém conectado à sua conta do Tuff pediu para desativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
+      "mailCode.whoTwofa": "Alguém conectado à sua conta do Tuff pediu para ativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
+      "mailCode.whoWays": "Alguém conectado à sua conta do Tuff pediu para adicionar ou remover uma forma de entrar. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
+      "mailCode.whoMail": "Alguém conectado à sua conta do Tuff pediu para mudar a forma como este servidor envia e-mails. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
+      "mailCode.whoLeave": "Alguém conectado à sua conta do Tuff pediu para excluí-la ou para transferir um espaço de trabalho. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.",
+      "mailCode.open": "Abrir o Tuff",
+      "factorOn.subject": "A autenticação de dois fatores está ativada na sua conta do Tuff",
+      "factorOn.what": "Para entrar na sua conta do Tuff, agora é preciso um código de um app autenticador.",
+      "factorOn.then": "Se não foi você, redefina sua senha na página de entrada em até sete dias. Isso desativa a autenticação de dois fatores e encerra a sessão de todos.",
+      "factorOn.open": "Abrir o Tuff",
+      "wayIn.addedSubject": [
+        "Agora é possível entrar na sua conta do Tuff com ⟨a⟩"
+      ],
+      "wayIn.removedSubject": [
+        "⟨a⟩ foi removido da sua conta do Tuff"
+      ],
+      "wayIn.added": [
+        "⟨a⟩ agora é uma forma de entrar na sua conta do Tuff."
+      ],
+      "wayIn.removed": [
+        "Não é mais possível entrar na sua conta do Tuff com ⟨a⟩."
+      ],
+      "wayIn.then": "Se não foi você, altere sua senha e encerre a sessão nos seus outros dispositivos nas configurações da sua conta.",
+      "wayIn.open": "Abrir o Tuff",
+      "emailTaken.subject": "Alguém tentou usar este e-mail em outra conta do Tuff",
+      "emailTaken.what": "Alguém pediu para mudar o e-mail de uma conta do Tuff para este endereço. Este endereço já tem uma conta, então nada mudou.",
+      "emailTaken.then": "Se você queria usar este endereço, entre com ele. Se não foi você, não é preciso fazer nada.",
+      "emailTaken.signIn": "Entrar",
+      "emailConfirm.subject": "Confirme seu novo e-mail no Tuff",
+      "emailConfirm.what": "Alguém pediu para mudar o e-mail de uma conta do Tuff para este endereço.",
+      "emailConfirm.then": "Confirme a mudança para entrar com este endereço daqui em diante. O link expira em 24 horas. Se não foi você, ignore este e-mail e nada vai mudar.",
+      "emailConfirm.forward": "Não encaminhe este e-mail para ninguém.",
+      "emailConfirm.confirm": "Confirmar o novo e-mail",
+      "emailApprove.subject": "Aprove um novo e-mail para sua conta do Tuff",
+      "emailApprove.what": [
+        "Alguém conectado à sua conta do Tuff pediu para mudar o e-mail dela para ⟨a⟩."
+      ],
+      "emailApprove.then": "Se foi você, aprove a mudança e enviaremos um link para o novo endereço para concluir. Se não foi você, ignore este e-mail e nada vai mudar. Depois, vá em Conta e encerre a sessão em qualquer dispositivo que não seja seu.",
+      "emailApprove.approve": "Aprovar a mudança",
+      "emailChanged.subject": "O e-mail do seu Tuff foi alterado",
+      "emailChanged.what": [
+        "O e-mail da sua conta do Tuff foi alterado para ⟨a⟩."
+      ],
+      "emailChanged.thenSupport": [
+        "Se foi você, não é preciso fazer nada. Se não foi, escreva para ⟨a⟩ a partir deste endereço e vamos desfazer a mudança."
+      ],
+      "emailChanged.thenOwner": "Se foi você, não é preciso fazer nada. Se não foi, avise o proprietário deste servidor.",
+      "emailChanged.signIn": "Entrar",
+      "emailNowSignsIn.subject": "Este e-mail agora entra em uma conta do Tuff",
+      "emailNowSignsIn.what": [
+        "Este endereço agora entra na conta do Tuff ⟨a⟩."
+      ],
+      "emailNowSignsIn.thenSupport": [
+        "Se não foi você, não use essa conta e escreva para ⟨a⟩ a partir deste endereço."
+      ],
+      "emailNowSignsIn.thenOwner": "Se não foi você, não use essa conta e avise o proprietário deste servidor.",
+      "emailNowSignsIn.signIn": "Entrar",
+      "passwordChanged.subject": "A senha do seu Tuff foi alterada",
+      "passwordChanged.what": "A senha da sua conta do Tuff acabou de ser alterada, e a sessão foi encerrada nos seus outros dispositivos.",
+      "passwordChanged.then": "Se não foi você, redefina sua senha agora e confira os dispositivos em Conta.",
+      "passwordChanged.reset": "Redefinir senha",
+      "alreadyHere.subject": "Você já tem uma conta do Tuff",
+      "alreadyHere.what": "Alguém tentou criar uma conta no Tuff com este e-mail, mas ele já tem uma conta.",
+      "alreadyHere.how": [
+        "Entre com este endereço. Se você esqueceu sua senha, defina uma nova em ⟨a⟩/forgot."
+      ],
+      "alreadyHere.then": "Se não foi você, nada mudou e não é preciso fazer nada.",
+      "alreadyHere.signIn": "Entrar",
+      "choosePassword.subject": "Confirme seu e-mail no Tuff",
+      "choosePassword.what": "Boas-vindas ao Tuff. Confirme seu e-mail e escolha uma senha para concluir o cadastro.",
+      "choosePassword.then": "O link expira em 24 horas. Se você não criou uma conta no Tuff, ignore este e-mail. Nada acontece até o link ser usado.",
+      "choosePassword.confirm": "Escolher uma senha",
+      "resetLink.subject": "Defina uma nova senha para o Tuff",
+      "resetLink.what": "Alguém pediu para definir uma nova senha para sua conta do Tuff.",
+      "resetLink.then": "O link expira em 1 hora e só pode ser usado uma vez. Se não foi você, ignore este e-mail e nada vai mudar.",
+      "resetLink.set": "Definir uma nova senha",
+      "passwordReset.subject": "A senha do seu Tuff foi redefinida",
+      "passwordReset.reset": "A senha da sua conta do Tuff acabou de ser redefinida. A sessão foi encerrada em todos os dispositivos, e os tokens das ferramentas conectadas foram revogados.",
+      "passwordReset.set": "Uma senha acabou de ser definida para sua conta do Tuff. A sessão foi encerrada em todos os dispositivos.",
+      "passwordReset.thenSupport": [
+        "Se não foi você, redefina sua senha de novo e escreva para ⟨a⟩."
+      ],
+      "passwordReset.thenOwner": "Se não foi você, redefina sua senha de novo e avise o proprietário deste servidor.",
+      "passwordReset.again": "Redefinir senha",
+      "setupTest.subject": "Um e-mail de teste do Tuff",
+      "setupTest.line": "O envio de e-mails do seu servidor Tuff funciona. Você enviou este e-mail pela tela de configuração.",
+      "setupTest.open": "Abrir o Tuff",
+      "instanceTest.subject": "Um e-mail de teste do Tuff",
+      "instanceTest.line": "O envio de e-mails do seu servidor Tuff funciona. Você pediu este e-mail nas configurações do servidor.",
+      "instanceTest.open": "Abrir o Tuff",
+      "handOver.open": "Abrir o Tuff",
+      "handOver.yours": "seu espaço de trabalho",
+      "handOver.them": "essa pessoa",
+      "handOver.gaveSubject": "Você transferiu um espaço de trabalho no Tuff",
+      "handOver.gave": [
+        "Você tornou ⟨a⟩ proprietário de “⟨b⟩”. Agora você é membro, em todos os projetos que podia abrir."
+      ],
+      "handOver.gaveThen": "Se não foi você, peça a essa pessoa que devolva o espaço de trabalho e altere sua senha.",
+      "handOver.tookSubject": "Você é proprietário de um espaço de trabalho no Tuff",
+      "handOver.took": [
+        "Agora você é proprietário de “⟨a⟩”: das pessoas e de todos os projetos dele."
+      ],
+      "workspaceDeleted.open": "Abrir o Tuff",
+      "workspaceDeleted.subject": "Um espaço de trabalho foi excluído no Tuff",
+      "workspaceDeleted.mineSubject": "Você excluiu um espaço de trabalho no Tuff",
+      "workspaceDeleted.gone": [
+        "Ana excluiu o espaço de trabalho “Acme”. Os projetos, tarefas, conversas e arquivos dele foram excluídos junto.",
+        "O espaço de trabalho “Acme” foi excluído. Os projetos, tarefas, conversas e arquivos dele foram excluídos junto."
+      ],
+      "workspaceDeleted.yoursStay": "Sua conta e os outros espaços de trabalho de que você participa não foram afetados.",
+      "workspaceDeleted.mine": [
+        "Você excluiu o espaço de trabalho “⟨a⟩”. Todos os membros foram avisados."
+      ],
+      "workspaceDeleted.backSupport": [
+        "Ficamos com ele por 30 dias. Para recuperá-lo, escreva para ⟨a⟩. Se não foi você, escreva para nós agora e altere sua senha."
+      ],
+      "workspaceDeleted.backOwner": "Ele não é excluído permanentemente de imediato. Para recuperá-lo, peça ao proprietário deste servidor. Se não foi você, avise-o agora e altere sua senha.",
+      "testPush.reach": "As notificações chegam a este dispositivo.",
+      "someone.somebody": "Alguém",
+      "lines.commented": [
+        "⟨a⟩ comentou"
+      ],
+      "lines.addedYou": [
+        "⟨a⟩ adicionou você"
+      ],
+      "lines.sharedYou": [
+        "⟨a⟩ compartilhou um documento com você"
+      ],
+      "lines.posted": [
+        "⟨a⟩ publicou um comunicado"
+      ],
+      "lines.replied": [
+        "⟨a⟩ respondeu em um tópico"
+      ],
+      "lines.gaveYou": [
+        "⟨a⟩ atribuiu a tarefa a você"
+      ],
+      "lines.hookGaveYou": [
+        "O webhook ⟨a⟩ atribuiu a tarefa a você"
+      ],
+      "lines.finished": [
+        "⟨a⟩ concluiu a tarefa"
+      ],
+      "lines.reopened": [
+        "⟨a⟩ reabriu a tarefa"
+      ],
+      "lines.moved": [
+        "⟨a⟩ moveu a tarefa para ⟨b⟩"
+      ],
+      "lines.gave": [
+        "⟨a⟩ atribuiu a tarefa a ⟨b⟩"
+      ],
+      "lines.tookOff": [
+        "Ana removeu Bea da tarefa",
+        "Ana removeu o responsável"
+      ],
+      "lines.dated": [
+        "⟨a⟩ definiu o prazo para ⟨b⟩"
+      ],
+      "lines.undated": [
+        "⟨a⟩ removeu o prazo"
+      ],
+      "lines.wrote": [
+        "⟨a⟩ escreveu na descrição"
+      ],
+      "lines.dueTomorrow": "Prazo amanhã",
+      "lines.overdue": [
+        "Atrasada desde ⟨a⟩"
+      ],
+      "lines.reminder": "Lembrete",
+      "lines.unsent": "Uma mensagem agendada não foi enviada",
+      "lines.unblocked": [
+        "⟨a⟩ foi concluída — você pode começar ⟨b⟩"
+      ],
+      "lines.deployFailed": [
+        "Falha no deploy para ⟨a⟩"
+      ],
+      "lines.deployFailedAgent": "Um deploy desta tarefa falhou",
+      "lines.asked": [
+        "⟨a⟩ fez uma pergunta"
+      ],
+      "lines.askedYou": [
+        "⟨a⟩ fez uma pergunta para você"
+      ],
+      "lines.answered": [
+        "⟨a⟩ respondeu à sua pergunta"
+      ],
+      "lines.askedApproval": [
+        "⟨a⟩ pediu uma aprovação: ⟨b⟩"
+      ],
+      "lines.asksYouToApprove": [
+        "⟨a⟩ pede sua aprovação: ⟨b⟩"
+      ],
+      "lines.approvalGitPush": "permite que ele faça push para o remoto, uma vez",
+      "lines.approvalBranchDelete": "permite que ele exclua um branch no remoto, uma vez",
+      "lines.approvalGithubMerge": "permite que ele faça o merge de um pull request, uma vez",
+      "lines.handedOff": "Agentes passaram isto de um para o outro 3 vezes. Dê uma olhada.",
+      "lines.addedToEvent": [
+        "⟨a⟩ adicionou você a um evento"
+      ],
+      "lines.movedEvent": [
+        "Ana moveu um evento para 3 Nov",
+        "Ana moveu um evento"
+      ],
+      "lines.cancelledEvent": [
+        "⟨a⟩ cancelou um evento"
+      ],
+      "lines.linkedEvent": [
+        "⟨a⟩ alterou o link de um evento"
+      ],
+      "lines.startsNow": "Começa agora",
+      "lines.startsInMinutes": [
+        "Começa em 1 minuto",
+        "Começa em 2 minutos",
+        "Começa em 5 minutos",
+        "Começa em 15 minutos",
+        "Começa em 21 minutos"
+      ],
+      "lines.startsInHours": [
+        "Começa em 1 hora",
+        "Começa em 2 horas",
+        "Começa em 5 horas",
+        "Começa em 24 horas"
+      ],
+      "lines.tomorrowAt": [
+        "Amanhã às ⟨a⟩"
+      ],
+      "lines.today": "Hoje",
+      "lines.tomorrow": "Amanhã",
+      "lines.scheduledRun": "Chegou a hora da execução agendada",
+      "lines.handoffCap": "Agentes passaram trabalho uns para os outros 60 vezes na última hora, então foram pausados. Dê uma olhada.",
+      "lines.aiBudgetWarned": "80% do orçamento de IA deste mês foi usado",
+      "lines.aiBudgetReached": "O orçamento de IA deste mês acabou. Os agentes não vão começar novas execuções até que ele seja aumentado ou o mês termine.",
+      "why.mentioned": "Mencionou você",
+      "why.assigned": "Atribuída a você",
+      "why.subscribed": "Nova atividade",
+      "why.messaged": "Enviou uma mensagem para você",
+      "why.joined": "Aceitou seu convite",
+      "why.posted": "Novo comunicado",
+      "why.replied": "Respondeu em um tópico",
+      "why.due": "Prazo próximo",
+      "why.added": "Adicionou você a um projeto",
+      "why.shared": "Compartilhou um documento com você",
+      "why.reminder": "Lembrete",
+      "why.unblocked": "Pronta para começar",
+      "why.asked": "Fez uma pergunta para você",
+      "why.unsent": "Mensagem não enviada",
+      "why.deploy_failed": "Falha no deploy",
+      "why.signed_in": "Novo login",
+      "why.aMessage": "Uma mensagem",
+      "why.something": "Sem título",
+      "signIn.newSignIn": "Novo login",
+      "signIn.unknownDevice": "Dispositivo desconhecido",
+      "signIn.app": "App do Tuff",
+      "signIn.on": [
+        "⟨a⟩ no ⟨b⟩"
+      ],
+      "signIn.subject": "Novo login na sua conta do Tuff",
+      "signIn.what": [
+        "Sua conta do Tuff foi acessada em ⟨a⟩, ⟨b⟩."
+      ],
+      "signIn.then": "Se foi você, não precisa fazer nada. Se não foi, encerre a sessão nesse dispositivo em Conta e altere sua senha.",
+      "signIn.review": "Ver dispositivos",
+      "digest.subject": [
+        "Um item está esperando por você no Tuff",
+        "2 itens estão esperando por você no Tuff",
+        "5 itens estão esperando por você no Tuff",
+        "21 itens estão esperando por você no Tuff"
+      ],
+      "digest.subjectBranded": [
+        "Um item está esperando por você",
+        "2 itens estão esperando por você",
+        "5 itens estão esperando por você",
+        "21 itens estão esperando por você"
+      ],
+      "digest.hi": [
+        "Olá, ⟨a⟩, isto é o que você ainda não leu."
+      ],
+      "digest.more": [
+        "E mais 1 em Tuff.",
+        "E mais 3 em Acme."
+      ],
+      "digest.stop": "Parar de receber estes e-mails",
+      "digest.colon": ":",
+      "digest.daily": "Um e-mail por dia com o que você ainda não leu.",
+      "invite.subject": "Convite para participar de um espaço de trabalho no Tuff",
+      "invite.subjectBranded": "Convite para participar de um espaço de trabalho",
+      "invite.someone": "Alguém",
+      "invite.theirs": "o espaço de trabalho dele",
+      "invite.invited": [
+        "⟨a⟩ convidou você para participar de “⟨b⟩” no Tuff."
+      ],
+      "invite.invitedBranded": [
+        "⟨a⟩ convidou você para participar de “⟨b⟩”."
+      ],
+      "invite.project": [
+        "Você terá acesso ao projeto “Alpha”.",
+        "Você terá acesso a estes projetos: “Alpha”, “Beta”, “Gamma”."
+      ],
+      "invite.expires": [
+        "O convite expira em 1 dia.",
+        "O convite expira em 2 dias.",
+        "O convite expira em 5 dias.",
+        "O convite expira em 7 dias.",
+        "O convite expira em 21 dias."
+      ],
+      "invite.join": "Aceitar o convite",
+      "invite.sentWith": "Enviado com o Tuff.",
+      "feedback.subject": "Confirme seu pedido",
+      "feedback.asked": [
+        "Alguém usando este endereço enviou um pedido na página de feedback de ⟨a⟩."
+      ],
+      "feedback.why": "Abra o link para ver e confirmar o pedido, para que a equipe o receba. O link vale por dois dias.",
+      "feedback.button": "Confirmar pedido",
+      "feedback.notYou": "Se você não pediu isso, ignore este e-mail.",
+      "feedbackArrived.line": "Novo pedido na página de feedback",
+      "push.why": {
+        "mentioned": "Mencionou você",
+        "assigned": "Atribuída a você",
+        "subscribed": "Nova atividade",
+        "messaged": "Enviou uma mensagem para você",
+        "joined": "Aceitou seu convite",
+        "posted": "Novo comunicado",
+        "replied": "Respondeu em um tópico",
+        "due": "Prazo próximo",
+        "added": "Adicionou você a um projeto",
+        "shared": "Compartilhou um documento com você",
+        "reminder": "Lembrete",
+        "unblocked": "Pronta para começar",
+        "asked": "Fez uma pergunta para você",
+        "unsent": "Mensagem não enviada",
+        "deploy_failed": "Falha no deploy",
+        "signed_in": "Novo login",
+        "aMessage": "Uma mensagem",
+        "something": "Sem título"
+      },
+      "newSignIn.devices": [
+        "Chrome no Mac",
+        "App do Tuff no iPhone",
+        "Dispositivo desconhecido",
+        "Dispositivo desconhecido"
+      ]
+    }
+  }
+}

@@ -13,7 +13,8 @@ import { env } from '../env.js'
 import { letter, send } from '../mail.js'
 import { notify } from '../notify.js'
 import { linkFor } from '../storage.js'
-import { heard, say, type Language } from '../words.js'
+import { heard, type Language } from '../words.js'
+import { pick, SAID } from '../sent/said.js'
 import { record } from './activity.js'
 import { fromOurPage, machineOf, networksOf } from './machine.js'
 import { attempt, clientOf, fromInside, spendOn } from './limits.js'
@@ -94,44 +95,11 @@ const ERR = {
 }
 
 /** The mail a request's link comes in, in the language of the page it was asked on. */
-const MAIL = (language: Language) =>
-  say(
-    {
-      /* Neutral, and from Tuff: a page's name in the From or the subject
-         would let anybody with a page write "PayPal" where an inbox
-         puts its trust. The name is in the body only. */
-      subject: ['Confirm your request', 'Confirmez votre demande', 'Confirme seu pedido'],
-      /* Never what they wrote: a mail from our address carries no text a
-         stranger chose. The confirm page shows it, to whoever opens the link. */
-      asked: [
-        (page: string) => `Someone using this address sent a request on the ${page} feedback page.`,
-        (page: string) => `Quelqu’un a envoyé une demande depuis cette adresse sur la page de retours de ${page}.`,
-        (page: string) => `Alguém usando este endereço enviou um pedido na página de feedback de ${page}.`,
-      ],
-      why: [
-        'Open the link to see it and confirm it, so the team gets it. The link works for two days.',
-        'Ouvrez le lien pour la voir et la confirmer, afin que l’équipe la reçoive. Le lien est valable deux jours.',
-        'Abra o link para ver e confirmar o pedido, para que a equipe o receba. O link vale por dois dias.',
-      ],
-      button: ['Confirm request', 'Confirmer la demande', 'Confirmar pedido'],
-      notYou: [
-        'If you didn’t ask for this, ignore this email.',
-        'Si vous n’avez rien demandé, ignorez cet e-mail.',
-        'Se você não pediu isso, ignore este e-mail.',
-      ],
-    },
-    language,
-  )
+const MAIL = (language: Language) => pick(SAID.feedback, language)
 
 /** The note a follower gets — never what the stranger wrote, which a push
     would put on a lock screen. */
-const ARRIVED = (language: Language) =>
-  say(
-    {
-      line: ['New request from the feedback page', 'Nouvelle demande depuis la page de retours', 'Novo pedido na página de feedback'],
-    },
-    language,
-  ).line
+const ARRIVED = (language: Language) => pick(SAID.feedbackArrived, language).line
 
 /* --------------------------------------------------------- the page row */
 

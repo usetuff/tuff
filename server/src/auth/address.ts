@@ -6,7 +6,8 @@ import { randomInt } from 'node:crypto'
 import { generateToken, hashToken, verifyPassword } from './crypto.js'
 import { secondFactor } from './flows.js'
 import { oidcName } from './oidc.js'
-import { languageFor, say, type Language } from '../words.js'
+import { languageFor, type Language } from '../words.js'
+import { pick, SAID } from '../sent/said.js'
 
 /**
  * A person's address, changed by them.
@@ -110,48 +111,22 @@ export async function mailCode(
       tx`select auth_ticket_make(${hashToken(`${actorId}:${purpose}:${code}`)}, 'reauth', ${actorId}, ${null}, interval '10 minutes')`,
   )
   const language = await languageFor(actorId, screen)
-  const w = say(
-    {
-      subject: [`${code} is your Tuff code`, `${code} est votre code Tuff`, `${code} é seu código do Tuff`],
-      code: [
-        `Your code is ${code}. It works for ten minutes.`,
-        `Votre code est ${code}. Il est valable dix minutes.`,
-        `Seu código é ${code}. Ele vale por dez minutos.`,
-      ],
-      who:
-        purpose === 'twofa-off'
-          ? [
-              'Someone signed in to your Tuff account asked to turn off two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
-              'Une personne connectée à votre compte Tuff a demandé à désactiver l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.',
-              'Alguém conectado à sua conta do Tuff pediu para desativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.',
-            ]
-          : purpose === 'twofa'
-            ? [
-                'Someone signed in to your Tuff account asked to turn on two-factor authentication. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
-                'Une personne connectée à votre compte Tuff a demandé à activer l’authentification à deux facteurs. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.',
-                'Alguém conectado à sua conta do Tuff pediu para ativar a autenticação de dois fatores. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.',
-              ]
-            : purpose === 'ways'
-              ? [
-                  'Someone signed in to your Tuff account asked to add or remove a way to sign in. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
-                  'Une personne connectée à votre compte Tuff a demandé à ajouter ou à retirer un moyen de connexion. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.',
-                  'Alguém conectado à sua conta do Tuff pediu para adicionar ou remover uma forma de entrar. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.',
-                ]
-              : purpose === 'mail'
-                ? [
-                    'Someone signed in to your Tuff account asked to change how this server sends email. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
-                    'Une personne connectée à votre compte Tuff a demandé à modifier la façon dont ce serveur envoie les e-mails. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.',
-                    'Alguém conectado à sua conta do Tuff pediu para mudar a forma como este servidor envia e-mails. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.',
-                  ]
-                : [
-                    'Someone signed in to your Tuff account asked to delete it or to hand a workspace over. If this wasn’t you, don’t share the code, and sign out your other devices from your account.',
-                    'Une personne connectée à votre compte Tuff a demandé à le supprimer ou à transférer un espace de travail. Si ce n’était pas vous, ne communiquez pas ce code et déconnectez vos autres appareils depuis votre compte.',
-                    'Alguém conectado à sua conta do Tuff pediu para excluí-la ou para transferir um espaço de trabalho. Se não foi você, não compartilhe o código e encerre a sessão nos seus outros dispositivos pela sua conta.',
-                  ],
-      open: ['Open Tuff', 'Ouvrir Tuff', 'Abrir o Tuff'],
-    },
-    language,
-  )
+  const said = pick(SAID.mailCode, language)
+  const w = {
+    subject: said.subject(code),
+    code: said.code(code),
+    who:
+      purpose === 'twofa-off'
+        ? said.whoTwofaOff
+        : purpose === 'twofa'
+          ? said.whoTwofa
+          : purpose === 'ways'
+            ? said.whoWays
+            : purpose === 'mail'
+              ? said.whoMail
+              : said.whoLeave,
+    open: said.open,
+  }
   await send({
     to: email,
     subject: w.subject,
@@ -169,27 +144,7 @@ export async function tellFactorOn(base: string, actorId: string, screen: Langua
   const email = (await emailOf(actorId)).email
   if (!email) return
   const language = await languageFor(actorId, screen)
-  const w = say(
-    {
-      subject: [
-        'Two-factor authentication is on for your Tuff account',
-        'L’authentification à deux facteurs est activée sur votre compte Tuff',
-        'A autenticação de dois fatores está ativada na sua conta do Tuff',
-      ],
-      what: [
-        'Signing in to your Tuff account now asks for a code from an authenticator app.',
-        'La connexion à votre compte Tuff demande maintenant un code d’une application d’authentification.',
-        'Para entrar na sua conta do Tuff, agora é preciso um código de um app autenticador.',
-      ],
-      then: [
-        'If this wasn’t you, reset your password from the sign-in page within seven days. That turns two-factor authentication off and signs everyone out.',
-        'Si ce n’était pas vous, réinitialisez votre mot de passe depuis la page de connexion dans les sept jours. Cela désactive l’authentification à deux facteurs et déconnecte tout le monde.',
-        'Se não foi você, redefina sua senha na página de entrada em até sete dias. Isso desativa a autenticação de dois fatores e encerra a sessão de todos.',
-      ],
-      open: ['Open Tuff', 'Ouvrir Tuff', 'Abrir o Tuff'],
-    },
-    language,
-  )
+  const w = pick(SAID.factorOn, language)
   await send({ to: email, subject: w.subject, ...letter([w.what, w.then], { label: w.open, url: base }, language) })
 }
 
@@ -213,41 +168,13 @@ export async function tellWayIn(
   const name = provider === 'oidc' ? oidcName() : (PROVIDER_NAMES[provider as keyof typeof PROVIDER_NAMES] ?? provider)
   const as = there ? ` (${there})` : ''
   const language = await languageFor(actorId)
-  const w = say(
-    {
-      subject:
-        what === 'added'
-          ? [
-              `${name} can now sign in to your Tuff account`,
-              `${name} peut maintenant vous connecter à votre compte Tuff`,
-              `Agora é possível entrar na sua conta do Tuff com ${name}`,
-            ]
-          : [
-              `${name} was removed from your Tuff account`,
-              `${name} a été retiré de votre compte Tuff`,
-              `${name} foi removido da sua conta do Tuff`,
-            ],
-      what:
-        what === 'added'
-          ? [
-              `${name}${as} was added as a way to sign in to your Tuff account.`,
-              `${name}${as} a été ajouté comme moyen de connexion à votre compte Tuff.`,
-              `${name}${as} agora é uma forma de entrar na sua conta do Tuff.`,
-            ]
-          : [
-              `${name}${as} can no longer sign in to your Tuff account.`,
-              `${name}${as} ne peut plus vous connecter à votre compte Tuff.`,
-              `Não é mais possível entrar na sua conta do Tuff com ${name}${as}.`,
-            ],
-      then: [
-        'If this wasn’t you, change your password and sign out your other devices from your account settings.',
-        'Si ce n’était pas vous, changez votre mot de passe et déconnectez vos autres appareils depuis les paramètres de votre compte.',
-        'Se não foi você, altere sua senha e encerre a sessão nos seus outros dispositivos nas configurações da sua conta.',
-      ],
-      open: ['Open Tuff', 'Ouvrir Tuff', 'Abrir o Tuff'],
-    },
-    language,
-  )
+  const said = pick(SAID.wayIn, language)
+  const w = {
+    subject: what === 'added' ? said.addedSubject(name) : said.removedSubject(name),
+    what: what === 'added' ? said.added(`${name}${as}`) : said.removed(`${name}${as}`),
+    then: said.then,
+    open: said.open,
+  }
   void send({ to: email, subject: w.subject, ...letter([w.what, w.then], { label: w.open, url: base }, language) }).catch(() => {})
 }
 
@@ -290,27 +217,7 @@ export async function sendToNew(base: string, actorId: string, to: string, scree
     /* Read by whoever has that account, in their language and not in the
        asker's screen's. */
     const language = await languageFor(taken.actor_id)
-    const w = say(
-      {
-        subject: [
-          'Someone tried to use this email for another Tuff account',
-          'Quelqu’un a essayé d’utiliser cette adresse pour un autre compte Tuff',
-          'Alguém tentou usar este e-mail em outra conta do Tuff',
-        ],
-        what: [
-          'Someone asked to change the email of a Tuff account to this address. This address already has an account, so nothing changed.',
-          'Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Tuff par celle-ci. Un compte existe déjà avec cette adresse, donc rien n’a changé.',
-          'Alguém pediu para mudar o e-mail de uma conta do Tuff para este endereço. Este endereço já tem uma conta, então nada mudou.',
-        ],
-        then: [
-          'If you meant to use this address, sign in with it instead. If this wasn’t you, you don’t need to do anything.',
-          'Si vous vouliez utiliser cette adresse, connectez-vous plutôt avec elle. Si ce n’était pas vous, vous n’avez rien à faire.',
-          'Se você queria usar este endereço, entre com ele. Se não foi você, não é preciso fazer nada.',
-        ],
-        signIn: ['Sign in', 'Se connecter', 'Entrar'],
-      },
-      language,
-    )
+    const w = pick(SAID.emailTaken, language)
     await send({
       to,
       subject: w.subject,
@@ -319,26 +226,7 @@ export async function sendToNew(base: string, actorId: string, to: string, scree
     return
   }
   const language = await languageFor(actorId, screen)
-  const w = say(
-    {
-      subject: ['Confirm your new email for Tuff', 'Confirmez votre nouvelle adresse e-mail pour Tuff', 'Confirme seu novo e-mail no Tuff'],
-      what: [
-        'Someone asked to change the email of a Tuff account to this address.',
-        'Quelqu’un a demandé à remplacer l’adresse e-mail d’un compte Tuff par celle-ci.',
-        'Alguém pediu para mudar o e-mail de uma conta do Tuff para este endereço.',
-      ],
-      then: [
-        'Confirm the change to sign in with this address from now on. The link expires in 24 hours. If this wasn’t you, ignore this email and nothing will change.',
-        'Confirmez le changement pour vous connecter désormais avec cette adresse. Le lien expire dans 24 heures. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera.',
-        'Confirme a mudança para entrar com este endereço daqui em diante. O link expira em 24 horas. Se não foi você, ignore este e-mail e nada vai mudar.',
-      ],
-      /* A review: the account that asked can confirm it, so a
-         forwarded letter hands the address over. */
-      forward: ['Don’t forward this email to anyone.', 'Ne transférez cet e-mail à personne.', 'Não encaminhe este e-mail para ninguém.'],
-      confirm: ['Confirm the new email', 'Confirmer la nouvelle adresse', 'Confirmar o novo e-mail'],
-    },
-    language,
-  )
+  const w = pick(SAID.emailConfirm, language)
   await send({
     to,
     subject: w.subject,
@@ -351,27 +239,8 @@ export async function sendForApproval(base: string, actorId: string, current: st
   const token = generateToken('apv')
   await asAuth((tx) => tx`select auth_email_ticket(${hashToken(token)}, 'approve', ${actorId}, ${to}, interval '1 day')`)
   const language = await languageFor(actorId, screen)
-  const w = say(
-    {
-      subject: [
-        'Approve a new email for your Tuff account',
-        'Approuvez une nouvelle adresse e-mail pour votre compte Tuff',
-        'Aprove um novo e-mail para sua conta do Tuff',
-      ],
-      what: [
-        `Someone signed in to your Tuff account asked to change its email to ${to}.`,
-        `Une personne connectée à votre compte Tuff a demandé à remplacer son adresse e-mail par ${to}.`,
-        `Alguém conectado à sua conta do Tuff pediu para mudar o e-mail dela para ${to}.`,
-      ],
-      then: [
-        'If this was you, approve the change and we’ll send a link to the new address to finish. If it wasn’t you, ignore this email and nothing will change. Then go to Account and sign out any devices that aren’t yours.',
-        'Si c’était vous, approuvez le changement et nous enverrons un lien à la nouvelle adresse pour terminer. Si ce n’était pas vous, ignorez cet e-mail et rien ne changera. Allez ensuite dans Compte et déconnectez les appareils qui ne sont pas les vôtres.',
-        'Se foi você, aprove a mudança e enviaremos um link para o novo endereço para concluir. Se não foi você, ignore este e-mail e nada vai mudar. Depois, vá em Conta e encerre a sessão em qualquer dispositivo que não seja seu.',
-      ],
-      approve: ['Approve the change', 'Approuver le changement', 'Aprovar a mudança'],
-    },
-    language,
-  )
+  const said = pick(SAID.emailApprove, language)
+  const w = { ...said, what: said.what(to) }
   await send({
     to: current,
     subject: w.subject,
@@ -491,34 +360,8 @@ export async function confirmLink(
        company's. */
     const language = await languageFor(t.actor_id, screen)
     const support = edition.vendor?.support ?? null
-    const w = say(
-      {
-        subject: [
-          'Your Tuff email was changed',
-          'L’adresse e-mail de votre compte Tuff a été modifiée',
-          'O e-mail do seu Tuff foi alterado',
-        ],
-        what: [
-          `The email for your Tuff account was changed to ${masked(t.email)}.`,
-          `L’adresse e-mail de votre compte Tuff a été remplacée par ${masked(t.email)}.`,
-          `O e-mail da sua conta do Tuff foi alterado para ${masked(t.email)}.`,
-        ],
-        /* The service's own address, or on your own server its owner — `edition.vendor`. */
-        then: support
-          ? [
-              `If this was you, you don’t need to do anything. If it wasn’t, email ${support} from this address and we’ll change it back.`,
-              `Si c’était vous, vous n’avez rien à faire. Sinon, écrivez à ${support} depuis cette adresse et nous rétablirons l’ancienne.`,
-              `Se foi você, não é preciso fazer nada. Se não foi, escreva para ${support} a partir deste endereço e vamos desfazer a mudança.`,
-            ]
-          : [
-              'If this was you, you don’t need to do anything. If it wasn’t, tell the owner of this server.',
-              'Si c’était vous, vous n’avez rien à faire. Sinon, prévenez le propriétaire de ce serveur.',
-              'Se foi você, não é preciso fazer nada. Se não foi, avise o proprietário deste servidor.',
-            ],
-        signIn: ['Sign in', 'Se connecter', 'Entrar'],
-      },
-      language,
-    )
+    const said = pick(SAID.emailChanged, language)
+    const w = { ...said, what: said.what(masked(t.email)), then: support ? said.thenSupport(support) : said.thenOwner }
     await send({
       to: old,
       subject: w.subject,
@@ -538,32 +381,7 @@ async function tellNewAddress(base: string, actorId: string, to: string, screen:
   const name = (who?.name ?? '').slice(0, 80)
   const language = await languageFor(actorId, screen)
   const support = edition.vendor?.support ?? null
-  const w = say(
-    {
-      subject: [
-        'This email now signs in to a Tuff account',
-        'Cette adresse e-mail permet maintenant de se connecter à un compte Tuff',
-        'Este e-mail agora entra em uma conta do Tuff',
-      ],
-      what: [
-        `This address now signs in to the Tuff account ${name}.`,
-        `Cette adresse permet maintenant de se connecter au compte Tuff ${name}.`,
-        `Este endereço agora entra na conta do Tuff ${name}.`,
-      ],
-      then: support
-        ? [
-            `If this wasn’t you, don’t use that account, and email ${support} from this address.`,
-            `Si ce n’était pas vous, n’utilisez pas ce compte, et écrivez à ${support} depuis cette adresse.`,
-            `Se não foi você, não use essa conta e escreva para ${support} a partir deste endereço.`,
-          ]
-        : [
-            'If this wasn’t you, don’t use that account, and tell the owner of this server.',
-            'Si ce n’était pas vous, n’utilisez pas ce compte, et prévenez le propriétaire de ce serveur.',
-            'Se não foi você, não use essa conta e avise o proprietário deste servidor.',
-          ],
-      signIn: ['Sign in', 'Se connecter', 'Entrar'],
-    },
-    language,
-  )
+  const said = pick(SAID.emailNowSignsIn, language)
+  const w = { ...said, what: said.what(name), then: support ? said.thenSupport(support) : said.thenOwner }
   await send({ to, subject: w.subject, ...letter([w.what, w.then], { label: w.signIn, url: `${base}/signin` }, language) })
 }

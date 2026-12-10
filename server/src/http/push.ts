@@ -8,7 +8,8 @@ import { reachable, sayToDesktop, sendTo, vapidPublicKey, type DeviceKind } from
 import { freshPushKey } from '../pushKey.js'
 import { apnsConfigured, apnsEndpoint, askPhone, phones } from '../apns.js'
 import { askAndroid, fcmConfigured } from '../fcm.js'
-import { heard, languageFor, say } from '../words.js'
+import { heard, languageFor } from '../words.js'
+import { pick, SAID } from '../sent/said.js'
 
 type Vars = { ctx: AuthContext }
 export const push = new Hono<{ Variables: Vars }>()
@@ -230,16 +231,7 @@ push.post('/push/test', async (c) => {
       order by created_at`,
   )
   /* Asked for from a screen, so its language when the account never said. */
-  const { reach } = say(
-    {
-      reach: [
-        'Notifications reach this device.',
-        'Les notifications arrivent sur cet appareil.',
-        'As notificações chegam a este dispositivo.',
-      ],
-    },
-    await languageFor(ctx.actorId, heard(c)),
-  )
+  const { reach } = pick(SAID.testPush, await languageFor(ctx.actorId, heard(c)))
   const told = { title: 'Tuff', body: reach, url: '/' }
   const apple = trial.phones()
   try {

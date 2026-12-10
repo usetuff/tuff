@@ -5,7 +5,8 @@ import type { Meta } from './auth/flows.js'
 import { letter, send } from './mail.js'
 import { publicUrl } from './publicUrl.js'
 import { publish } from './realtime.js'
-import { asLanguage, LOCALES, say, type Language } from './words.js'
+import { asLanguage, LOCALES, type Language } from './words.js'
+import { pick, SAID } from './sent/said.js'
 
 /**
  * A sign-in on a new browser, told to the person's other devices, `docs/specs/new-sign-in.md`.
@@ -25,39 +26,7 @@ import { asLanguage, LOCALES, say, type Language } from './words.js'
  */
 
 /* The words, in the reader's language. */
-const WORDS = {
-  newSignIn: ['New sign-in', 'Nouvelle connexion', 'Novo login'],
-  unknownDevice: ['Unknown device', 'Appareil inconnu', 'Dispositivo desconhecido'],
-  app: ['Tuff app', 'App Tuff', 'App do Tuff'],
-  on: [
-    (browser: string, system: string) => `${browser} on ${system}`,
-    (browser: string, system: string) => `${browser} sur ${system}`,
-    (browser: string, system: string) => `${browser} no ${system}`,
-  ],
-  subject: ['New sign-in to your Tuff account', 'Nouvelle connexion à votre compte Tuff', 'Novo login na sua conta do Tuff'],
-  what: [
-    (where: string, when: string) => `Your Tuff account was signed in on ${where}, ${when}.`,
-    (where: string, when: string) => `Votre compte Tuff a été connecté sur ${where}, ${when}.`,
-    (where: string, when: string) => `Sua conta do Tuff foi acessada em ${where}, ${when}.`,
-  ],
-  then: [
-    'If this was you, there’s nothing to do. If it wasn’t, sign out of that device in Account and change your password.',
-    'Si c’était vous, vous n’avez rien à faire. Sinon, déconnectez cet appareil dans Compte et changez votre mot de passe.',
-    'Se foi você, não precisa fazer nada. Se não foi, encerre a sessão nesse dispositivo em Conta e altere sua senha.',
-  ],
-  review: ['Review devices', 'Voir les appareils', 'Ver dispositivos'],
-} as const
-export const signInWords = (language: Language) =>
-  say<{
-    newSignIn: string
-    unknownDevice: string
-    app: string
-    on: (browser: string, system: string) => string
-    subject: string
-    what: (where: string, when: string) => string
-    then: string
-    review: string
-  }>(WORDS, language)
+export const signInWords = (language: Language) => pick(SAID.signIn, language)
 
 /**
  * The device, said as a person names it — "Chrome on Mac" — from the
