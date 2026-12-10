@@ -2,7 +2,7 @@ import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { membersDoor } from '../data/doors.js'
 import { warm, membersReads } from '../data/ahead.js'
 import { readPutAway } from './Projects.jsx'
-import { BAR, HEADS, LOCALE, MAKE, PLACES, SAYS, dayMonth } from '../data/words.js'
+import { BAR, HEADS, MAKE, PLACES, SAYS, dayMonth, weekday } from '../data/words.js'
 import { CHANNELS as CH } from '../words/channels.js'
 import { clockIn, daysFromToday } from '../data/zone.js'
 import { timeOf } from './RemindMe.jsx'
@@ -134,7 +134,7 @@ export function mutedWords(iso: string): string {
   if (n === 1) return CH.mutedUntil(CH.tomorrowAt(time))
   const c = clockIn(at)
   const noon = new Date(c.y, c.m - 1, c.d, 12)
-  const day = n < 7 ? noon.toLocaleDateString(LOCALE, { weekday: 'short' }) : dayMonth(noon, c.y !== clockIn(new Date()).y)
+  const day = n < 7 ? weekday(noon) : dayMonth(noon, c.y !== clockIn(new Date()).y)
   return CH.mutedUntil(CH.dayAt(day, time))
 }
 

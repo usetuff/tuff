@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { PROJECT_SETTINGS as W } from '../../words/projectSettings.js'
-import { LOCALE } from '../../data/words.js'
+import { weekday } from '../../data/words.js'
 import { api } from '../../data/api.js'
 import { setWeek, weekOrder } from '../../data/week.js'
 import { SectionHead, Panel, Select } from '../kit.jsx'
 
 /* The ISO days' names in the screen's language, long and short. 1 January
    2024 was a Monday. */
-const dayName = (iso: number, weekday: 'long' | 'short') => new Date(2024, 0, iso, 12).toLocaleDateString(LOCALE, { weekday })
+const dayName = (iso: number, width: 'long' | 'short') => weekday(new Date(2024, 0, iso, 12), width)
 /* "Mo", "Tu" — the chip's two letters. */
 const chipName = (iso: number) => dayName(iso, 'short').replace(/\.$/, '').slice(0, 2)
 

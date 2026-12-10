@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { LOCALE } from '../../data/words.js'
+import { dayTime } from '../../data/words.js'
 import { APP as W } from '../../words/app.js'
 import { Icon } from '../glyphs.jsx'
 import type { Note } from './notes.jsx'
@@ -49,7 +49,7 @@ export function SignInNotice({
   const shown = newest ?? last
   if (!shown) return null
   const leaving = !newest
-  const when = new Date(shown.created_at).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const when = dayTime(new Date(shown.created_at), { hour: '2-digit' })
   const answer = (notMe: boolean) =>
     onAnswer(
       fresh.map((n) => n.id),

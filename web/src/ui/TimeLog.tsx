@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { TimeLogEntry, TimeLogPage } from '@tracker/shared-schema'
-import { LOCALE } from '../data/words.js'
+import { fullDay } from '../data/words.js'
 import { TIME_LOG as W } from '../words/timeLog.js'
 import { api } from '../data/api.js'
 import { ahead, known } from '../data/ahead.js'
@@ -37,12 +37,7 @@ const RANGE_SAID: Record<(typeof TIME_RANGES)[number], string> = {
 function dayHead(on: string): string {
   const [y, m, d] = on.split('-').map(Number) as [number, number, number]
   const day = new Date(y, m - 1, d)
-  return day.toLocaleDateString(LOCALE, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    ...(y === new Date().getFullYear() ? {} : { year: 'numeric' }),
-  })
+  return fullDay(day, { year: y !== new Date().getFullYear() })
 }
 
 export function TimeLog({

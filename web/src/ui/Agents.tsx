@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AGENTS as W } from '../words/agents.js'
 import { APP } from '../words/app.js'
-import { MORE, now } from '../data/words.js'
+import { MORE, now, relative } from '../data/words.js'
 import { api, Refused, stored } from '../data/api.js'
 import { ahead, known } from '../data/ahead.js'
 import { recall, remember } from '../data/memory.js'
@@ -121,10 +121,9 @@ type Project = {
 /** How long ago, as the people list says it. */
 function since(at: string): string {
   const s = (Date.now() - new Date(at).getTime()) / 1000
-  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
-  if (s < 3600) return rtf.format(-Math.max(1, Math.round(s / 60)), 'minute')
-  if (s < 86_400) return rtf.format(-Math.round(s / 3600), 'hour')
-  return rtf.format(-Math.round(s / 86_400), 'day')
+  if (s < 3600) return relative(-Math.max(1, Math.round(s / 60)), 'minute')
+  if (s < 86_400) return relative(-Math.round(s / 3600), 'hour')
+  return relative(-Math.round(s / 86_400), 'day')
 }
 
 /**

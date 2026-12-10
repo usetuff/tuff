@@ -3,7 +3,7 @@ import type { Presence } from '@tracker/shared-schema'
 import { api, Refused } from '../data/api.js'
 import { Icon } from './glyphs.jsx'
 import { Avatar, Dialog, Hairline, Panel } from './kit.jsx'
-import { MORE, dayMonth, CLOCK } from '../data/words.js'
+import { MORE, dayMonth, time } from '../data/words.js'
 import { PERSON_CARD as W } from '../words/personCard.js'
 import { today as todayHere } from '../data/calendar.js'
 
@@ -97,7 +97,7 @@ export function personOf(actorId: string): Promise<Card | Gone | null> {
 function theirClock(zone: string | null | undefined): string | null {
   if (!zone) return null
   try {
-    return new Intl.DateTimeFormat(CLOCK, { hour: 'numeric', minute: '2-digit', timeZone: zone }).format(new Date())
+    return time(new Date(), { zone })
   } catch {
     // A zone the browser does not know is not a time worth guessing at.
     return null

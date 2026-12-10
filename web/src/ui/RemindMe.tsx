@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CLOCK, LOCALE, dayMonth } from '../data/words.js'
+import { dayMonth, time, weekday } from '../data/words.js'
 import { REMIND as W } from '../words/remind.js'
 import { SCHEDULED as WS } from '../words/scheduled.js'
 import { atClock, clockIn, dayOf, daysFromToday, myZone, presets } from '../data/zone.js'
@@ -27,7 +27,7 @@ const SCHEDULE_H = 260
 
 /** The time of day on the account's clock: `9:00`, `17:00`, or `9:00 AM` where the machine says so. */
 export function timeOf(at: Date): string {
-  return at.toLocaleTimeString(CLOCK, { hour: 'numeric', minute: '2-digit', timeZone: myZone() })
+  return time(at, { zone: myZone() })
 }
 
 /** The day as a person says it: Today, Tomorrow, a weekday this week, else the date. */
@@ -37,7 +37,7 @@ function dayWord(at: Date): string {
   if (n === 1) return W.tomorrow
   const c = clockIn(at)
   const noon = new Date(c.y, c.m - 1, c.d, 12)
-  if (n > 1 && n < 7) return noon.toLocaleDateString(LOCALE, { weekday: 'short' })
+  if (n > 1 && n < 7) return weekday(noon)
   return dayMonth(noon, c.y !== clockIn(new Date()).y)
 }
 

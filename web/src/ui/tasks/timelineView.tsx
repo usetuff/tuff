@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api, unlessOffline } from '../../data/api.js'
 import { recall, remember } from '../../data/memory.js'
-import { LOCALE, MAKE } from '../../data/words.js'
+import { MAKE, monthName as nameOfMonth, weekday } from '../../data/words.js'
 import { TIMELINE as W } from '../../words/timeline.js'
 import { Resizer, WhoPick, useWidth, whoOf, writtenDay } from '../kit.jsx'
 import { DatesMenu } from './datesMenu.jsx'
@@ -140,8 +140,7 @@ function textWidth(text: string): number {
 
 /** A day with its weekday, as the label says it: *Mon 30 Nov*. */
 function dayWithWeekday(on: string): string {
-  const weekday = new Date(`${on}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'short' })
-  return `${weekday} ${writtenDay(on)}`
+  return `${weekday(new Date(`${on}T12:00:00`))} ${writtenDay(on)}`
 }
 
 /** The words for a span of days while it is carried: *Mon 30 Nov → Wed 2 Dec*, the weekdays
@@ -994,11 +993,7 @@ export function TimelineView({
   const year = new Date().getFullYear()
   const monthName = (day: number) => {
     const d = new Date(day * 86_400_000)
-    return d.toLocaleDateString(LOCALE, {
-      month: 'long',
-      timeZone: 'UTC',
-      ...(d.getUTCFullYear() === year ? {} : { year: 'numeric' }),
-    })
+    return nameOfMonth(d, 'long', { zone: 'UTC', year: d.getUTCFullYear() !== year })
   }
 
   /* The project's week: its first day and its weekend. */

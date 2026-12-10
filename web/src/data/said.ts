@@ -9,7 +9,7 @@
  */
 import { LABEL } from './tools.js'
 import { asHours } from './hours.js'
-import { dayMonth, CLOCK } from './words.js'
+import { dayMonth, time } from './words.js'
 import { PRIORITY_SAID, type Priority } from '../ui/kit.jsx'
 import { ALONE, DETAIL, DONE, SAID as WORDS, VERBS } from '../words/said.js'
 import { recall } from './memory.js'
@@ -254,7 +254,7 @@ export function day(iso: string): string {
 }
 
 /** The hour, because a page about what happened is read with a clock. */
-export const clock = (iso: string) => new Date(iso).toLocaleTimeString(CLOCK, { hour: 'numeric', minute: '2-digit' })
+export const clock = (iso: string) => time(new Date(iso))
 
 /**
  * The verb for a line that does not name what it happened to.

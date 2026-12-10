@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { DocVersion, DocVersionRead } from '@tracker/shared-schema'
 import { api } from '../data/api.js'
 import { recall, remember } from '../data/memory.js'
-import { CLOCK, dayMonth } from '../data/words.js'
+import { dayMonth, time } from '../data/words.js'
 import { Avatar, Button, Dialog } from './kit.jsx'
 import { Doc } from './Doc.jsx'
 import { FILE_DETAIL } from '../words/fileDetail.js'
@@ -71,7 +71,7 @@ export function readyVersions(fileId: string): Promise<void> {
 /** When it was kept, as a person says it: "19 Nov, 14:05". */
 function when(iso: string): string {
   const d = new Date(iso)
-  return `${dayMonth(d, d.getFullYear() !== new Date().getFullYear())}, ${d.toLocaleTimeString(CLOCK, { hour: 'numeric', minute: '2-digit' })}`
+  return `${dayMonth(d, d.getFullYear() !== new Date().getFullYear())}, ${time(d)}`
 }
 
 export function VersionHistory({

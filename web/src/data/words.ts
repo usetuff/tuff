@@ -36,7 +36,7 @@
  * description. Those are data and they are already in whatever language
  * their author used.
  */
-import { grammarOf } from './grammar.js'
+import { grammarOf, type Grammar } from './grammar.js'
 import { HEARD, HTML_LANGS, LOCALES, SELF_NAMES, TONGUE_CODES, tongueOf, written, type Tongue } from './tongues.js'
 
 export type { Tongue } from './tongues.js'
@@ -225,7 +225,10 @@ export type Dictionary = Record<string, Record<string, Record<string, unknown>>>
  * English carries none of them. Each one a chunk of its own, kept offline
  * by the service worker as every chunk the bundle names is.
  */
-const LANGUAGES: Record<Exclude<Tongue, 'en'>, () => Promise<{ default: Dictionary }>> = {
+/** A language's chunk: its words, and its grammar — with CLDR's words for a locale the browser lacks (`data/grammar.ts`). */
+type Chunk = { default: Dictionary; grammar?: Grammar }
+
+const LANGUAGES: Record<Exclude<Tongue, 'en'>, () => Promise<Chunk>> = {
   fr: () => import('../words/fr/index.js'),
   pt: () => import('../words/pt/index.js'),
   es: () => import('../words/es/index.js'),
@@ -253,11 +256,12 @@ const LANGUAGES: Record<Exclude<Tongue, 'en'>, () => Promise<{ default: Dictiona
  */
 export async function loadTongue(
   asked: Tongue,
-  fetchWords: (t: Exclude<Tongue, 'en'>) => Promise<{ default: Dictionary }>,
-): Promise<{ tongue: Tongue; words: Dictionary }> {
+  fetchWords: (t: Exclude<Tongue, 'en'>) => Promise<Chunk>,
+): Promise<{ tongue: Tongue; words: Dictionary; grammar?: Grammar }> {
   if (asked === 'en') return { tongue: 'en', words: {} }
   try {
-    return { tongue: asked, words: (await fetchWords(asked)).default }
+    const chunk = await fetchWords(asked)
+    return { tongue: asked, words: chunk.default, ...(chunk.grammar ? { grammar: chunk.grammar } : {}) }
   } catch {
     return { tongue: 'en', words: {} }
   }
@@ -273,6 +277,13 @@ const LOADED = await loadTongue(tongue(), (t) => LANGUAGES[t]())
 export const now: Tongue = LOADED.tongue
 
 const DICTIONARY: Dictionary = LOADED.words
+
+/*
+ * Its counting, dates and numbers: the language's own grammar, which
+ * carries CLDR's words where this browser lacks the locale (`Spelled` in
+ * `data/grammar.ts`), or English's.
+ */
+const GRAMMAR: Grammar = LOADED.grammar ?? grammarOf(now)
 
 /**
  * A part's words in another language: the same keys, each the same kind of
@@ -607,13 +618,36 @@ export function todoPt<T>(en: T): T {
 export const LOCALE = LOCALES[now]
 
 /**
- * The locale a time of day is written in. English leaves it to the machine,
- * which knows whether its person reads "14:05" or "2:05 PM"; every other
- * language writes its own locale's hours — the twenty-four in French,
- * Portuguese, Spanish and most of the rest, 오후 2:05 in Korean —
- * whatever the machine was set up for.
+ * Every date, time and number a screen writes, in the page's language —
+ * `data/grammar.ts`, the one place that calls `Intl`, and that spells from
+ * CLDR's own words where the browser was built without the locale
+ * (Armenian in Chrome). A screen never calls `toLocaleDateString` or
+ * `Intl` itself: in Chrome an Armenian page would read "Dec 19" and
+ * "1:03 PM".
+ *
+ * The time of day (`time`) is the machine's clock in English, which knows
+ * whether its person reads "14:05" or "2:05 PM"; every other language
+ * writes its own locale's hours — the twenty-four in French, Portuguese,
+ * Spanish and most of the rest, 오후 2:05 in Korean — whatever the
+ * machine was set up for.
  */
-export const CLOCK: string[] = now === 'en' ? [] : [LOCALE]
+export const {
+  shortDay,
+  longDay,
+  fullDay,
+  numericDay,
+  dayFirst,
+  weekday,
+  monthName,
+  time,
+  dayTime,
+  dayTimeRange,
+  relative,
+  count,
+  number,
+  compact,
+  dollars,
+} = GRAMMAR
 
 const SHORT_MONTHS = {
   en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
@@ -629,12 +663,10 @@ const SHORT_MONTHS = {
  * which in British English has started saying "Sept", and a product that
  * wrote "Sep" for a year changing its mind on a browser update is a screen
  * moving under the reader. Every language since is the locale's own —
- * `5 oct`, `10月5日`, `10월 5일` — as `Intl` writes it.
+ * `5 oct`, `10月5日`, `10월 5일`, `5 հոկ` — as `Intl` writes it (`shortDay`).
  */
 export function dayMonth(d: Date, year = false): string {
-  if (now !== 'en' && now !== 'fr' && now !== 'pt') {
-    return d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) })
-  }
+  if (now !== 'en' && now !== 'fr' && now !== 'pt') return shortDay(d, { year })
   const months = SHORT_MONTHS[now]
   /* Portuguese joins them with "de", as CLDR's pt-BR does: 5 de out. de 2026. */
   if (now === 'pt') return `${d.getDate()} de ${months[d.getMonth()]}${year ? ` de ${d.getFullYear()}` : ''}`
@@ -645,7 +677,7 @@ export function dayMonth(d: Date, year = false): string {
 
 /** `5 October`, `5 octobre`, `5 de outubro`, `10月5日`, and the year when asked for. */
 export function dayMonthLong(d: Date, year = false): string {
-  const said = d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}) })
+  const said = longDay(d, { year })
   /* "1er novembre": the locale writes the first of the month as any other day. */
   return now === 'fr' && d.getDate() === 1 ? said.replace(/^1(?=\D)/, '1er') : said
 }
@@ -667,8 +699,6 @@ export function sayOnSite<T extends Record<string, unknown>>(words: { [K in keyo
 }
 
 export { onLinuxApp } from './grammar.js'
-
-const GRAMMAR = grammarOf(now)
 
 /**
  * One or many, by the language's own rule (`Intl.PluralRules`): English

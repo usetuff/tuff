@@ -2,4 +2,5 @@
 import { grammarOf } from '../../data/grammar.js'
 
 export { onLinuxApp } from '../../data/grammar.js'
-export const { LOCALE, one, plural, count, orList, andList, duration } = grammarOf('zh-CN')
+export const grammar = grammarOf('zh-CN')
+export const { LOCALE, one, plural, count, orList, andList, duration } = grammar

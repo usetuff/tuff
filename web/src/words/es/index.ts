@@ -186,3 +186,6 @@ const words: Dictionary = {
 }
 
 export default words
+
+/* Its dates, numbers and lists, which `data/words.ts` writes the screens' with — `data/grammar.ts`. */
+export { grammar } from './grammar.js'

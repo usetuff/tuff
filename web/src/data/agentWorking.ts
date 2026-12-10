@@ -1,4 +1,5 @@
 import type { PersonInWorkspace } from '@tracker/shared-schema'
+import { shortDay, time } from './words.js'
 
 /**
  * Whether an agent is working on a task.
@@ -46,10 +47,12 @@ export function agentAway(p: PersonInWorkspace | undefined | null, now = Date.no
   return now - at.getTime() < AROUND ? null : at
 }
 
-/** When, as the time today and the day before that. */
-export function awaySince(at: Date, locale?: string): string {
+/**
+ * When, as the time today and the day before that — in the page's
+ * language, where it was the machine's and an Armenian page read
+ * "Dec 19" in Chrome.
+ */
+export function awaySince(at: Date): string {
   const today = new Date().toDateString() === at.toDateString()
-  return today
-    ? at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
-    : at.toLocaleDateString(locale, { day: 'numeric', month: 'short' })
+  return today ? time(at, { hour: '2-digit' }) : shortDay(at)
 }

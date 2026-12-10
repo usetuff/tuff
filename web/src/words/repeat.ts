@@ -1,5 +1,5 @@
 import type { Repeat } from '@tracker/shared-schema'
-import { LOCALE, dayMonth, say } from '../data/words.js'
+import { dayMonth, say, weekday } from '../data/words.js'
 
 /**
  * How a task repeats, said. On the card, the row's
@@ -74,11 +74,11 @@ export function ordinal(n: number): string {
 /* 1 January 2024 was a Monday: ISO weekday `w` is the (w-1)th day after it. */
 const onWeekday = (w: number) => new Date(2024, 0, w, 12)
 /** `Friday`, `vendredi`. */
-export const weekdayLong = (w: number) => onWeekday(w).toLocaleDateString(LOCALE, { weekday: 'long' })
+export const weekdayLong = (w: number) => weekday(onWeekday(w), 'long')
 /** `Fri`, `ven.`. */
-export const weekdayShort = (w: number) => onWeekday(w).toLocaleDateString(LOCALE, { weekday: 'short' })
+export const weekdayShort = (w: number) => weekday(onWeekday(w), 'short')
 /** `F`, `V` — the picker's seven chips. */
-export const weekdayNarrow = (w: number) => onWeekday(w).toLocaleDateString(LOCALE, { weekday: 'narrow' })
+export const weekdayNarrow = (w: number) => weekday(onWeekday(w), 'narrow')
 
 /** `14 Nov`, `14 nov.` — a month and a day, in no year. */
 export const monthDay = (month: number, day: number) => dayMonth(new Date(2024, month - 1, day === -1 ? 28 : day, 12))

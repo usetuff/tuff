@@ -23,7 +23,7 @@ import {
 } from '../../data/runWindow.js'
 import { type Run, type Step, asLine, isLive } from '../../data/runs.js'
 import { asDollars, asTokens } from '../../data/spend.js'
-import { CLOCK, LOCALE } from '../../data/words.js'
+import { shortDay, time } from '../../data/words.js'
 import { RUNS as R } from '../../words/runs.js'
 import { RUN_WINDOW as W, spanSaid, stepTook } from '../../words/runWindow.js'
 import { Icon } from '../glyphs.jsx'
@@ -101,9 +101,9 @@ function whySaid(r: Run): string {
 function whenSaid(at: string): string {
   const d = new Date(at)
   const today = new Date().toDateString() === d.toDateString()
-  const time = new Intl.DateTimeFormat(CLOCK.length ? CLOCK : undefined, { hour: '2-digit', minute: '2-digit' }).format(d)
-  if (today) return time
-  return `${new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' }).format(d)}, ${time}`
+  const clock = time(d, { hour: '2-digit' })
+  if (today) return clock
+  return `${shortDay(d)}, ${clock}`
 }
 
 /** The words lit where they are found — as text, never as markup. */

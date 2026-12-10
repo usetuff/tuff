@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Repeat } from '@tracker/shared-schema'
-import { LOCALE } from '../../data/words.js'
+import { LOCALE, fullDay, monthName, shortDay, weekday } from '../../data/words.js'
 import { CALENDAR as W } from '../../words/calendar.js'
 import { EVENTS } from '../../words/events.js'
 import type { Drawn } from '../../data/events.js'
@@ -161,8 +161,7 @@ const inkOn = (color: string | null | undefined) => (color === 'yellow' || color
 /** A day with its weekday, as the label says it: *Mon 30 Nov*. */
 export function dayWithWeekday(day: number): string {
   const on = isoOf(day)
-  const weekday = new Date(`${on}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'short' })
-  return `${weekday} ${writtenDay(on)}`
+  return `${weekday(new Date(`${on}T12:00:00`))} ${writtenDay(on)}`
 }
 const spanSaid = (from: number, to: number) => (from === to ? dayWithWeekday(from) : `${dayWithWeekday(from)} → ${dayWithWeekday(to)}`)
 
@@ -839,20 +838,12 @@ export function CalendarView({
   const title = (() => {
     const first = scale === 'week' ? grid.from : monthStart(cal.anchor)
     const d = new Date(first * 86_400_000)
-    const name = d.toLocaleDateString(LOCALE, {
-      month: 'long',
-      timeZone: 'UTC',
-      ...(d.getUTCFullYear() === year ? {} : { year: 'numeric' }),
-    })
+    const name = monthName(d, 'long', { zone: 'UTC', year: d.getUTCFullYear() !== year })
     if (scale !== 'week') return capital(name)
     /* A week across two months names both. */
     const last = new Date(grid.to * 86_400_000)
     if (last.getUTCMonth() === d.getUTCMonth()) return capital(name)
-    return `${capital(d.toLocaleDateString(LOCALE, { month: 'short', timeZone: 'UTC' }))} – ${last.toLocaleDateString(LOCALE, {
-      month: 'short',
-      timeZone: 'UTC',
-      ...(last.getUTCFullYear() === year ? {} : { year: 'numeric' }),
-    })}`
+    return `${capital(monthName(d, 'short', { zone: 'UTC' }))} – ${monthName(last, 'short', { zone: 'UTC', year: last.getUTCFullYear() !== year })}`
   })()
   const weekdays = Array.from({ length: 7 }, (_, i) => grid.from + i)
 
@@ -953,7 +944,7 @@ export function CalendarView({
                       className="flex items-center justify-center text-xs"
                       style={{ color: off(d) ? 'var(--ink-3)' : 'var(--ink-2)' }}
                     >
-                      {capital(new Date(`${isoOf(d)}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'short' }))}
+                      {capital(weekday(new Date(`${isoOf(d)}T12:00:00`)))}
                     </span>
                   ))}
                 </div>
@@ -1254,9 +1245,8 @@ const DayCell = memo(function DayCell({
   const n = dateOf(day)
   /* The first of a month says which month, so the weeks either side of it
      read without counting. */
-  const said =
-    n === 1 ? new Date(day * 86_400_000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', timeZone: 'UTC' }) : String(n)
-  const month = n === 1 ? new Date(day * 86_400_000).toLocaleDateString(LOCALE, { month: 'short', timeZone: 'UTC' }) : null
+  const said = n === 1 ? shortDay(new Date(day * 86_400_000), { zone: 'UTC' }) : String(n)
+  const month = n === 1 ? monthName(new Date(day * 86_400_000), 'short', { zone: 'UTC' }) : null
   return (
     <div
       data-cal-day={isoOf(day)}
@@ -1675,9 +1665,7 @@ function DayList({
   useEffect(() => {
     box.current?.focus()
   }, [])
-  const heading = capital(
-    new Date(`${isoOf(at.day)}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }),
-  )
+  const heading = capital(fullDay(new Date(`${isoOf(at.day)}T12:00:00`)))
   return (
     <>
       <Over onClose={onClose} />
@@ -1938,9 +1926,7 @@ function Agenda({
               className="flex items-center gap-2 pr-4 pl-4 text-base font-medium"
               style={{ height: HEAD_H, color: d < today ? 'var(--ink-2)' : 'var(--ink)' }}
             >
-              <span>
-                {capital(new Date(`${isoOf(d)}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }))}
-              </span>
+              <span>{capital(fullDay(new Date(`${isoOf(d)}T12:00:00`)))}</span>
               {/* Today's word in the mark's red, as Apple Calendar's list says
                   it; tomorrow's quiet. */}
               {(d === today || d === today + 1) && (
@@ -2075,9 +2061,7 @@ function PhoneDays({
             style={{ background: BODY, borderRadius: 'var(--r-card)', padding: INSET }}
           >
             <div className="flex items-center gap-2 pr-4 pl-4 text-base font-medium" style={{ height: HEAD_H, color: 'var(--ink)' }}>
-              <span>
-                {capital(new Date(`${isoOf(d)}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }))}
-              </span>
+              <span>{capital(fullDay(new Date(`${isoOf(d)}T12:00:00`)))}</span>
               {d === today && (
                 <span data-today-word className="text-sm font-medium" style={{ color: 'var(--today)' }}>
                   {TIMELINE.today}

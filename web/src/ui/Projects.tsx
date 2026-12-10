@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { recall, remember } from '../data/memory.js'
-import { HEADS, LOCALE, MAKE, SAYS } from '../data/words.js'
+import { HEADS, MAKE, SAYS, shortDay } from '../data/words.js'
 import { PROJECTS_SAID as W } from '../words/projects.js'
 import type { ProjectInList } from '@tracker/shared-schema'
 import { api, everyPage } from '../data/api.js'
@@ -16,7 +16,7 @@ type Project = ProjectInList
 type Deleted = { id: string; name: string; deleted_at: string }
 
 /** "19 Oct". */
-const day = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }) : '')
+const day = (s: string | null | undefined) => (s ? shortDay(new Date(s)) : '')
 
 /* A row's actions, in place of its facts while the pointer is on it: kept
    in the layout but invisible, they pushed the facts away from the edge

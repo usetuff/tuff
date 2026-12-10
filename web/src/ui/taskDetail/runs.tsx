@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { RUNS as R } from '../../words/runs.js'
 import { SCHEDULE } from '../../words/schedule.js'
-import { LOCALE } from '../../data/words.js'
+import { dayTimeRange, relative } from '../../data/words.js'
 import { Refused, api } from '../../data/api.js'
 import { recall, remember } from '../../data/memory.js'
 import { asDollars, asTokens } from '../../data/spend.js'
@@ -52,11 +52,10 @@ export function took(ms: number): string {
 /** When, as the people list says it: a minute ago, three hours ago. */
 export function ago(at: string, now = Date.now()): string {
   const s = (now - Date.parse(at)) / 1000
-  const rtf = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' })
-  if (s < 60) return rtf.format(0, 'minute')
-  if (s < 3600) return rtf.format(-Math.round(s / 60), 'minute')
-  if (s < 86_400) return rtf.format(-Math.round(s / 3600), 'hour')
-  return rtf.format(-Math.round(s / 86_400), 'day')
+  if (s < 60) return relative(0, 'minute')
+  if (s < 3600) return relative(-Math.round(s / 60), 'minute')
+  if (s < 86_400) return relative(-Math.round(s / 3600), 'hour')
+  return relative(-Math.round(s / 86_400), 'day')
 }
 
 /** Why it failed, in words, where Tuff knows; the runner's own code otherwise. */
@@ -730,10 +729,7 @@ export function StepList({ steps, hooked = false }: { steps: Step[] | null; hook
  */
 function QuietLine({ runs, onPress }: { runs: readonly Run[]; onPress: () => void }) {
   const times = runs.map((r) => Date.parse(r.started_at ?? r.queued_at))
-  const span = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).formatRange(
-    Math.min(...times),
-    Math.max(...times),
-  )
+  const span = dayTimeRange(Math.min(...times), Math.max(...times))
   return (
     <button
       type="button"

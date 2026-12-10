@@ -4,7 +4,7 @@
  * Here rather than in the editor because the reader of a body (`Doc`) draws
  * the same card, and it should not pull the editor in to say a size.
  */
-import { LOCALE } from './words.js'
+import { number } from './words.js'
 import { BYTES as W } from '../words/bytes.js'
 
 /** Under a file's name: its size, or what kind of file it is when the size
@@ -23,6 +23,6 @@ export function bytesSaid(n: number): string {
     v /= 1024
     u++
   }
-  const shown = u === 0 ? String(v) : v.toLocaleString(LOCALE, { maximumFractionDigits: v < 10 ? 2 : 1 })
+  const shown = u === 0 ? String(v) : number(v, { max: v < 10 ? 2 : 1 })
   return `${shown} ${units[u]}`
 }

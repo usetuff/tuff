@@ -3,7 +3,7 @@ import { PersonDoorsContext } from './PersonCard.jsx'
 import { CHAT } from '../words/chat.js'
 import { FEEDBACK } from '../words/feedback.js'
 import { underWay, workingAgent } from '../data/agentWorking.js'
-import { FACTS, HEADS, LOCALE, MAKE, MORE, SAYS, dayMonthLong } from '../data/words.js'
+import { FACTS, HEADS, MAKE, MORE, SAYS, dayMonthLong, dayFirst, numericDay, dayTime } from '../data/words.js'
 import { TASK_DETAIL as W } from '../words/taskDetail.js'
 import type { Changed, TaskData } from './tasks/useTaskData.js'
 import { takenBy, type Task as Row } from './tasks/model.jsx'
@@ -96,10 +96,9 @@ export type Behind = Pick<TaskData, 'write' | 'lay' | 'takeOff' | 'settle'>
  * `12. 14.`, `12/14` — so Korean and Chinese do not read it backwards
  * (`docs/specs/languages.md`, "Grammar").
  */
-const DAY_FIRST = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'numeric' })
 function subDue(on: string): string {
   const d = new Date(Number(on.slice(0, 4)), Number(on.slice(5, 7)) - 1, Number(on.slice(8, 10)))
-  return DAY_FIRST.formatToParts(d)[0]?.type === 'day' ? `${on.slice(8, 10)}.${on.slice(5, 7)}` : DAY_FIRST.format(d)
+  return dayFirst ? `${on.slice(8, 10)}.${on.slice(5, 7)}` : numericDay(d)
 }
 
 /*
@@ -1285,7 +1284,7 @@ export function TaskDetail({
                                     {
                                       heading: HEADS.comments,
                                       items: comments.map((c) => ({
-                                        head: `${c.author_name}, ${new Date(c.created_at).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`,
+                                        head: `${c.author_name}, ${dayTime(new Date(c.created_at))}`,
                                         text: plain(c.body),
                                       })),
                                     },

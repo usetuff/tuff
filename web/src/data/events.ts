@@ -4,7 +4,7 @@ import { api } from './api.js'
 import { onCalendar } from './calendar.js'
 import { recall, remember } from './memory.js'
 import { numbered } from './route.js'
-import { LOCALE } from './words.js'
+import { time } from './words.js'
 import { isoOf } from '../ui/tasks/timeline/scale.js'
 
 /**
@@ -34,7 +34,7 @@ export type Drawn = {
   key: string
 }
 
-const clock = (at: Date) => at.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })
+const clock = (at: Date) => time(at, { hour: '2-digit', page: true })
 
 export function drawnOf(e: EventInList, o: EventOccurrence): Drawn | null {
   const key = `ev:${e.id}:${o.starts_at ?? o.starts_on}`

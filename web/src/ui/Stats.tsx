@@ -4,7 +4,7 @@ import { remember } from '../data/memory.js'
 import { writtenDay } from './kit.jsx'
 import { asHours } from '../data/hours.js'
 import { Icon } from './glyphs.jsx'
-import { LOCALE, dayMonth } from '../data/words.js'
+import { dayMonth, monthName } from '../data/words.js'
 import { STATS as W } from '../words/stats.js'
 
 /*
@@ -361,7 +361,7 @@ export function Hours({ hours, onOpen }: { hours: Spent[]; onOpen?: (projectId: 
 const month = (on: string) => {
   const d = new Date(Number(on.slice(0, 4)), Number(on.slice(5, 7)) - 1, 1)
   const said = dayMonth(d)
-  return /^1 \S+$/.test(said) ? said.slice(2) : d.toLocaleDateString(LOCALE, { month: 'short' })
+  return /^1 \S+$/.test(said) ? said.slice(2) : monthName(d, 'short')
 }
 
 /**

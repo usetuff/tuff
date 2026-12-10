@@ -9,7 +9,7 @@ import { downloadDoc } from '../data/download.js'
 import { DownloadChoices } from './DownloadChoices.jsx'
 import { useFileView } from './FileView.jsx'
 import { nearFile } from './FileDetail.jsx'
-import { LOCALE } from '../data/words.js'
+import { number } from '../data/words.js'
 import { DOCS as W } from '../words/docs.js'
 import { BYTES } from '../words/bytes.js'
 import { DOC_TEMPLATE } from '../words/docTemplates.js'
@@ -586,7 +586,7 @@ function sized(b: string | number | null | undefined): string {
   const n = Number(b ?? 0)
   if (!n) return ''
   if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} ${BYTES.units[1]}`
-  return `${(n / 1024 / 1024).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })} ${BYTES.units[2]}`
+  return `${number(n / 1024 / 1024, { min: 1, max: 1, grouping: false })} ${BYTES.units[2]}`
 }
 
 export function what(f: DocRow): string {

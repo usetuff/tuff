@@ -1,8 +1,8 @@
 import type * as en from '../preview.js'
 import type { Words } from '../../data/words.js'
-import { LOCALE } from './grammar.js'
+import { count } from './grammar.js'
 
-const n = (v: number) => v.toLocaleString(LOCALE)
+const n = (v: number) => count(v)
 
 export const PREVIEW: Words<typeof en.PREVIEW> = {
   tooBig: 'Trop volumineux pour l’aperçu. Téléchargez-le pour l’ouvrir.',

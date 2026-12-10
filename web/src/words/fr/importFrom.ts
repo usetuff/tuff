@@ -1,13 +1,12 @@
 import type * as en from '../importFrom.js'
 import type { Words } from '../../data/words.js'
-import { LOCALE, one } from './grammar.js'
+import { one, count } from './grammar.js'
 
 /* "a, b and c" — "a, b et c". */
 const andList = (parts: string[], and: string) =>
   parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} ${and} ${parts.at(-1)}`
 
 /* A count as the reader writes numbers: 1,204 here, 1 204 in French. */
-const count = (n: number) => n.toLocaleString(LOCALE)
 
 export const IMPORT_FROM: Words<typeof en.IMPORT_FROM> = {
   head: 'Importer',

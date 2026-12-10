@@ -1,18 +1,14 @@
 import { useState } from 'react'
 import type { AiBudget } from '@tracker/shared-schema'
 import { PROJECT_SETTINGS as W } from '../../words/projectSettings.js'
-import { LOCALE, MORE, now } from '../../data/words.js'
+import { MORE, monthName } from '../../data/words.js'
 import { api } from '../../data/api.js'
 import { asDollars, asTokens } from '../../data/spend.js'
 import { Avatar, Button, Field, Hairline, Panel, SectionHead } from '../kit.jsx'
 import { Said } from './rights.jsx'
 
 /** `2026-12` as a person says it: `December`, `décembre`. */
-const monthOf = (month: string) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleDateString(now === 'en' ? 'en-US' : LOCALE, {
-    month: 'long',
-    timeZone: 'UTC',
-  })
+const monthOf = (month: string) => monthName(new Date(`${month}-01T00:00:00Z`), 'long', { zone: 'UTC' })
 
 /** What a figure typed in a field says: a whole number of tokens, dollars to the cent, or nothing. */
 const tokensIn = (typed: string): number | null => {

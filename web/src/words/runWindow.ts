@@ -1,4 +1,4 @@
-import { LOCALE, one, say } from '../data/words.js'
+import { one, say, number } from '../data/words.js'
 
 /** A run's window over its task — `ui/taskDetail/runWindow.tsx`. */
 export const RUN_WINDOW = say('runWindow', 'RUN_WINDOW', {
@@ -39,12 +39,12 @@ export const RUN_WINDOW = say('runWindow', 'RUN_WINDOW', {
   showLess: 'Show less',
 })
 
-const tenths = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const tenths = (n: number) => number(n, { min: 1, max: 1 })
 
 /** How long a step took, short: `<0.1 s`, `2.6 s`, `14 s`, `3 min 05 s`. */
 export function stepTook(ms: number): string {
-  if (ms < 100) return `<${tenths.format(0.1)} s`
-  if (ms < 10_000) return `${tenths.format(Math.floor(ms / 100) / 10)} s`
+  if (ms < 100) return `<${tenths(0.1)} s`
+  if (ms < 10_000) return `${tenths(Math.floor(ms / 100) / 10)} s`
   return spanSaid(ms)
 }
 

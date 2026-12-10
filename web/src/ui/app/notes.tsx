@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { HEADS, MORE, ACTS, SAYS, LOCALE } from '../../data/words.js'
+import { HEADS, MORE, ACTS, SAYS, shortDay } from '../../data/words.js'
 import { APP as W } from '../../words/app.js'
 import { dropQuestions, useQuestions, type Question } from '../../data/needsYou.js'
 import { useShown, SLIDING, EmptyState, Panel, Hairline, Avatar, Segments } from '../kit.jsx'
@@ -556,7 +556,7 @@ function ago(at: string): string {
   if (s < 3600) return W.minutesAgo(Math.floor(s / 60))
   if (s < 86400) return W.hoursAgo(Math.floor(s / 3600))
   if (s < 7 * 86400) return W.daysAgo(Math.floor(s / 86400))
-  return new Date(at).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })
+  return shortDay(new Date(at))
 }
 
 /** A question as the note the panel already knows how to open. */

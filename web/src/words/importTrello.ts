@@ -1,6 +1,4 @@
-import { LOCALE, one, say } from '../data/words.js'
-
-const count = (n: number) => n.toLocaleString(LOCALE)
+import { one, say, count } from '../data/words.js'
 
 /** Bringing a Trello board across from its JSON export — `ui/import/Trello.tsx`. */
 export const IMPORT_TRELLO = say('importTrello', 'IMPORT_TRELLO', {

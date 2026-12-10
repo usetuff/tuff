@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AUDIT_TYPES } from '@tracker/shared-schema'
-import { HEADS, LOCALE, dayMonthLong } from '../data/words.js'
+import { HEADS, dayMonthLong, time } from '../data/words.js'
 import { ADMIN as A } from '../words/admin.js'
 import { AUDIT as W } from '../words/audit.js'
 import { api } from '../data/api.js'
@@ -316,7 +316,7 @@ export function AuditLog({
             {rows.map((e, at) => {
               const heading = at === 0 || dayOf(rows[at - 1]!.at) !== dayOf(e.at) ? dayOf(e.at) : null
               const where = [
-                new Date(e.at).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }),
+                time(new Date(e.at), { hour: '2-digit', page: true }),
                 e.origin === 'mcp' ? W.viaAgent : e.origin === 'github' ? W.viaGithub : null,
                 device(e.user_agent),
                 e.ip,

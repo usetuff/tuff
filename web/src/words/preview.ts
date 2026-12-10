@@ -1,6 +1,6 @@
-import { LOCALE, say } from '../data/words.js'
+import { say, count } from '../data/words.js'
 
-const n = (v: number) => v.toLocaleString(LOCALE)
+const n = (v: number) => count(v)
 
 /** A file opened over the page — `ui/FileView.tsx`. */
 export const PREVIEW = say('preview', 'PREVIEW', {

@@ -1,4 +1,4 @@
-import { CLOCK, dayMonthLong } from '../../data/words.js'
+import { dayMonthLong, time } from '../../data/words.js'
 import { CHAT as W } from '../../words/chat.js'
 import { type MessageInRoom } from '@tracker/shared-schema'
 import { plain } from '../../data/doc.js'
@@ -17,7 +17,7 @@ export const hand = (m: Message | undefined) => (m ? (m.author_id ?? `as:${m.sai
 /** The time somebody said it, at the precision a conversation needs —
     "2:14 PM", not "02:14 PM": a twelve-hour clock is not written with a
     nought in front, and a 24-hour one drops it too, as French writes 9:04. */
-export const clock = (iso: string) => new Date(iso).toLocaleTimeString(CLOCK, { hour: 'numeric', minute: '2-digit' })
+export const clock = (iso: string) => time(new Date(iso))
 
 /**
  * The same time for the gutter, without the half of the day.
@@ -32,13 +32,7 @@ export const clock = (iso: string) => new Date(iso).toLocaleTimeString(CLOCK, { 
  * whose first line already carries the full time, minutes after it. The
  * header keeps AM and PM, where there is room for them.
  */
-export const gutterClock = (iso: string) => {
-  const parts = new Intl.DateTimeFormat(CLOCK, { hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(iso))
-  return parts
-    .filter((p) => p.type === 'hour' || p.type === 'minute' || /^[.:]$/.test(p.value))
-    .map((p) => p.value)
-    .join('')
-}
+export const gutterClock = (iso: string) => time(new Date(iso), { hour: '2-digit', bare: true })
 
 /**
  * Today and yesterday by name, everything else by date.

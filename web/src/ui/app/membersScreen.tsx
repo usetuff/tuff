@@ -1,6 +1,6 @@
 import { doorsAway, membersDoor } from '../../data/doors.js'
 import { TOP_BAR } from '../../words/topBar.js'
-import { PLACES, HEADS, LOCALE } from '../../data/words.js'
+import { PLACES, HEADS, shortDay } from '../../data/words.js'
 import { APP as W } from '../../words/app.js'
 import { api } from '../../data/api.js'
 import { useState } from 'react'
@@ -430,7 +430,7 @@ function OutInvite({
                     .filter(Boolean)
                     .join(', ') || W.nProjects(i.project_ids.length)
                 : W.noProjectsYet,
-              W.until(new Date(i.expires_at).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })),
+              W.until(shortDay(new Date(i.expires_at))),
             ].join(' · ')}
         </span>
       </span>

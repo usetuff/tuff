@@ -1,8 +1,6 @@
 import type * as en from '../importTrello.js'
 import type { Words } from '../../data/words.js'
-import { LOCALE, one } from './grammar.js'
-
-const count = (n: number) => n.toLocaleString(LOCALE)
+import { one, count } from './grammar.js'
 
 export const IMPORT_TRELLO: Words<typeof en.IMPORT_TRELLO> = {
   title: 'Exportação de quadro do Trello',
