@@ -1,0 +1,37 @@
+import type * as en from '../chatComposer.js'
+import type { Words } from '../../data/words.js'
+
+export const COMPOSER: Words<typeof en.COMPOSER> = {
+  message: 'Повідомлення',
+  pasteLink: 'Вставте або введіть посилання',
+  bold: 'Жирний',
+  italic: 'Курсив',
+  underline: 'Підкреслений',
+  strikethrough: 'Закреслений',
+  link: 'Посилання',
+  numbered: 'Нумерований список',
+  bulleted: 'Маркований список',
+  quote: 'Цитата',
+  code: 'Код',
+  codeBlock: 'Блок коду',
+  removeGif: 'Прибрати GIF',
+  hideFormatting: 'Сховати форматування',
+  showFormatting: 'Показати форматування',
+  emoji: 'Емодзі',
+  gif: 'GIF',
+  mentionSomeone: 'Згадати когось',
+  mentionTask: 'Згадати завдання',
+  mentionDoc: 'Згадати документ',
+  matching: (only: 'task' | 'doc' | null, q: string) =>
+    `${only === 'doc' ? 'Документи' : only === 'task' ? 'Завдання' : 'Завдання й документи'} за запитом «${q}»`,
+  typeTitleWord: 'Введіть слово з назви',
+  typeTitleOrCode: (code: string | null) => `Введіть назву, номер або ${code ?? 'код'}`,
+  noDocs: 'У ваших спільних проєктах немає таких документів',
+  noTasks: 'У ваших спільних проєктах немає таких завдань',
+  noTasksOrDocs: 'У ваших спільних проєктах немає таких завдань чи документів',
+  everyone: 'усі',
+  everyoneHere: 'Усі в цьому чаті',
+  searchKlipy: 'Пошук у KLIPY',
+  gifsFailed: 'Не вдалося завантажити GIF. Спробуйте ще раз.',
+  noGifs: 'GIF не знайдено.',
+}

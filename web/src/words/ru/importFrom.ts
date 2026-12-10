@@ -1,0 +1,68 @@
+import type * as en from '../importFrom.js'
+import type { Words } from '../../data/words.js'
+import { andList, count, plural } from './grammar.js'
+
+/* A counted word in its three forms: 1 задача, 2 задачи, 5 задач. */
+const counted = (n: number, one: string, few: string, many: string) => `${count(n)} ${plural(n, { one, few, many, other: few })}`
+
+export const IMPORT_FROM: Words<typeof en.IMPORT_FROM> = {
+  head: 'Импорт',
+  linearHint: 'Каждая команда становится проектом — с задачами, номерами, статусами, метками, спринтами и комментариями.',
+  jiraHint: 'Каждый проект переносится с задачами и их номерами, статусами, эпиками, подзадачами, спринтами, комментариями и вложениями.',
+  asanaHint: 'Каждый проект переносится с разделами, задачами, подзадачами, тегами, комментариями и вложениями.',
+  linearKey: 'API-ключ Linear',
+  linearWhere:
+    'Создайте его в Linear → Settings → Security & access. Он нужен только для этого импорта и удаляется, когда импорт закончится.',
+  jiraKey: 'Сайт Jira, эл. почта и API-токен',
+  jiraWhere:
+    'Создайте токен на id.atlassian.com → Security → API tokens. Он нужен только для этого импорта и удаляется, когда импорт закончится.',
+  jiraSite: 'Сайт Jira',
+  jiraEmail: 'Эл. почта',
+  jiraToken: 'API-токен',
+  asanaKey: 'Личный токен доступа Asana',
+  asanaWhere:
+    'Создайте его в Asana → My settings → Apps → Developer apps. Он нужен только для этого импорта и удаляется, когда импорт закончится.',
+  makeKey: 'Создать ключ',
+  makeToken: 'Создать токен',
+  howToKey: 'Как создать ключ',
+  findTeams: 'Найти команды',
+  findProjects: 'Найти проекты',
+  issues: (n: number) => counted(n, 'задача', 'задачи', 'задач'),
+  tasks: (n: number) => counted(n, 'задача', 'задачи', 'задач'),
+  start: 'Импортировать',
+  running: 'Импорт…',
+  brought: (n: number) => `Перенесено: ${count(n)}`,
+  done: 'Готово',
+  failed: 'Остановлен',
+  stop: 'Остановить импорт',
+  source: 'Импорт из',
+  attachments: 'Переносить вложения',
+  attachmentsHint: 'Без них быстрее. Тогда файлы будут только названы.',
+  goOn: 'Продолжить',
+  goOnHint: 'Введите ключ ещё раз, чтобы продолжить с того места, где импорт остановился.',
+  paused: 'На паузе — выберите тот же файл, чтобы продолжить.',
+  whosWho: 'Кто есть кто',
+  whosWhoHint: 'Выберите, кто здесь каждый человек. Его задачи будут назначены ему. Никто не добавляется в рабочее пространство.',
+  nobody: 'Никто — оставить имя',
+  whoIs: (name: string) => `Кто здесь ${name}`,
+  broughtAll: (parts: string[]) => `Перенесено: ${andList(parts)}.`,
+  nTasks: (n: number) => counted(n, 'задача', 'задачи', 'задач'),
+  nComments: (n: number) => counted(n, 'комментарий', 'комментария', 'комментариев'),
+  nFiles: (n: number) => counted(n, 'файл', 'файла', 'файлов'),
+  nDocuments: (n: number) => counted(n, 'документ', 'документа', 'документов'),
+  nFolders: (n: number) => counted(n, 'папка', 'папки', 'папок'),
+  leftBehind: 'Не перенесено:',
+  filesBig: (n: number) => `файлы больше 10 МБ: ${count(n)}`,
+  filesWithheld: (n: number, from: string) => `файлы, которые не отдал ${from}: ${count(n)}`,
+  filesNamed: (n: number) => `файлы, которые только названы: ${count(n)}`,
+  commentsCapped: (n: number) => `комментарии сверх того, что вмещает задача: ${count(n)}`,
+  commentsOlder: (from: string) => `старые комментарии, которых нет в экспорте ${from}`,
+  flattened: (n: number) => `страницы глубже четырёх папок (они в четвёртой): ${count(n)}`,
+  named: (n: number) => `задачи, где люди остались только именами: ${count(n)}`,
+  numbersTaken: (numbers: string) => `задачи, чьи номера здесь уже заняты (${numbers})`,
+  partsLeft: (n: number) => `подзадачи, чья задача не перенесена: ${count(n)}`,
+  itemsPartial: (n: number, from: string) => `задачи, комментарии или файлы которых не отдал ${from}: ${count(n)}`,
+  someoneElses: 'Запущен другим человеком',
+  goOnFile: 'Выберите тот же файл, чтобы продолжить.',
+  several: (from: string) => `На одной задаче может быть несколько человек, как в ${from}.`,
+}

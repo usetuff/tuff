@@ -1,0 +1,32 @@
+import type * as en from '../calendar.js'
+import type { Words } from '../../data/words.js'
+
+export const CALENDAR: Words<typeof en.CALENDAR> = {
+  calendar: 'Календар',
+  status: 'Статус',
+  month: 'Місяць',
+  week: 'Тиждень',
+  agenda: 'Розклад',
+  tomorrow: 'Завтра',
+  show: 'Показати',
+  showTasks: 'Завдання',
+  showEvents: 'Події',
+  people: 'Люди',
+  showOnTask: 'Показувати на кожному завданні',
+  repeats: 'Повтори',
+  previousMonth: 'Попередній місяць',
+  nextMonth: 'Наступний місяць',
+  previousWeek: 'Попередній тиждень',
+  nextWeek: 'Наступний тиждень',
+  noDate: 'Без дати',
+  noneWithoutDate: 'Усі завдання мають дату',
+  more: (n: number) => `Ще ${n}`,
+  addOn: (day: string) => `Додати завдання на ${day}`,
+  addEventOn: (day: string) => `Додати подію на ${day}`,
+  nothingThisMonth: 'Цього місяця нічого',
+  nothingThisMonthBody: 'Тут з’являються завдання з датою.',
+  agendaEmpty: 'У календарі нічого немає',
+  agendaEmptyEvents: 'Тут день за днем з’являються події, які ви додаєте.',
+  agendaEmptyBoth: 'Тут день за днем з’являються події та завдання з датою.',
+  agendaEmptyTasks: 'Тут день за днем з’являються завдання з датою.',
+}

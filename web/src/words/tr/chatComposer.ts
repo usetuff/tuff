@@ -1,0 +1,37 @@
+import type * as en from '../chatComposer.js'
+import type { Words } from '../../data/words.js'
+
+export const COMPOSER: Words<typeof en.COMPOSER> = {
+  message: 'Mesaj',
+  pasteLink: 'Bir bağlantı yapıştırın veya yazın',
+  bold: 'Kalın',
+  italic: 'İtalik',
+  underline: 'Altı çizili',
+  strikethrough: 'Üstü çizili',
+  link: 'Bağlantı',
+  numbered: 'Numaralı liste',
+  bulleted: 'Madde işaretli liste',
+  quote: 'Alıntı',
+  code: 'Kod',
+  codeBlock: 'Kod bloğu',
+  removeGif: 'GIF’i kaldır',
+  hideFormatting: 'Biçimlendirmeyi gizle',
+  showFormatting: 'Biçimlendirmeyi göster',
+  emoji: 'Emoji',
+  gif: 'GIF',
+  mentionSomeone: 'Birinden bahset',
+  mentionTask: 'Bir görevden bahset',
+  mentionDoc: 'Bir belgeden bahset',
+  matching: (only: 'task' | 'doc' | null, q: string) =>
+    `“${q}” ile eşleşen ${only === 'doc' ? 'belgeler' : only === 'task' ? 'görevler' : 'görevler ve belgeler'}`,
+  typeTitleWord: 'Başlıktan bir kelime yazın',
+  typeTitleOrCode: (code: string | null) => `Bir başlık, numara veya ${code ?? 'kod'} yazın`,
+  noDocs: 'Ortak projelerde eşleşen belge yok',
+  noTasks: 'Ortak projelerde eşleşen görev yok',
+  noTasksOrDocs: 'Ortak projelerde eşleşen görev veya belge yok',
+  everyone: 'herkes',
+  everyoneHere: 'Bu sohbetteki herkes',
+  searchKlipy: 'KLIPY’de ara',
+  gifsFailed: 'GIF’ler yüklenemedi. Tekrar deneyin.',
+  noGifs: 'GIF bulunamadı.',
+}

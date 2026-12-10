@@ -51,7 +51,21 @@ which language the page is in, fetches that language's folder
 (`web/src/words/<code>/index.ts`, one chunk) and waits for it — a top-level
 `await` — so every module that imports words waits too, and nothing is
 drawn half in English. English fetches nothing. If the chunk cannot be
-fetched the page is in English rather than not there.
+fetched the page is in English rather than not there — English entirely,
+not English words over French dates: the page's language becomes `en`
+for that load, and with it `LOCALE`, `<html lang>` and the `x-tongue` the
+server answers errors in (`loadTongue`). The person's choice is kept, so
+the next load asks for their language again.
+
+The chunk is asked for with the app, not after it. A script the build
+writes into `index.html` (`wordsAhead` in `vite.config.ts`) chooses the
+language the way `tongue()` does — this device's choice when it is
+written, the browser's when it is heard — and adds a `modulepreload` for
+that language's chunk by the hashed name the build gave it, so a reader
+not in English no longer waits a round trip more than one in English
+before the first paint. A public page of the site, which is in its
+address's language, asks for nothing. A wrong guess is one wasted fetch,
+never a wrong word: `data/words.ts` still decides.
 
 That wait has a rule: a language's files import only types, and their own
 `./grammar.js` — never anything that reaches `data/words.ts`, which would

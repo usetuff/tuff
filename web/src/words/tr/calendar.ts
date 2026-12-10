@@ -1,0 +1,32 @@
+import type * as en from '../calendar.js'
+import type { Words } from '../../data/words.js'
+
+export const CALENDAR: Words<typeof en.CALENDAR> = {
+  calendar: 'Takvim',
+  status: 'Durum',
+  month: 'Ay',
+  week: 'Hafta',
+  agenda: 'Ajanda',
+  tomorrow: 'Yarın',
+  show: 'Göster',
+  showTasks: 'Görevler',
+  showEvents: 'Etkinlikler',
+  people: 'Kişiler',
+  showOnTask: 'Her görevde göster',
+  repeats: 'Tekrarlar',
+  previousMonth: 'Önceki ay',
+  nextMonth: 'Sonraki ay',
+  previousWeek: 'Önceki hafta',
+  nextWeek: 'Sonraki hafta',
+  noDate: 'Tarih yok',
+  noneWithoutDate: 'Her görevin bir tarihi var',
+  more: (n: number) => `+${n} daha`,
+  addOn: (day: string) => `Görev ekle: ${day}`,
+  addEventOn: (day: string) => `Etkinlik ekle: ${day}`,
+  nothingThisMonth: 'Bu ay bir şey yok',
+  nothingThisMonthBody: 'Tarihi olan görevler burada görünür.',
+  agendaEmpty: 'Takvimde bir şey yok',
+  agendaEmptyEvents: 'Eklediğiniz etkinlikler burada gün gün görünür.',
+  agendaEmptyBoth: 'Etkinlikler ve tarihi olan görevler burada gün gün görünür.',
+  agendaEmptyTasks: 'Tarihi olan görevler burada gün gün görünür.',
+}

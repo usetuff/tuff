@@ -2,6 +2,10 @@ import type { Context } from 'hono'
 import { withoutActor, type Tx } from './db.js'
 import { edition } from './edition.js'
 import { ERRORS_ES } from './errors/es.js'
+import { ERRORS_IT } from './errors/it.js'
+import { ERRORS_RU } from './errors/ru.js'
+import { ERRORS_UK } from './errors/uk.js'
+import { ERRORS_TR } from './errors/tr.js'
 
 /**
  * What the server says in a person's language.
@@ -1508,7 +1512,7 @@ export function portugueseError(message: string): string {
  * in English; one here has every key `ERRORS_FR` has
  * (`server/test/languages.test.ts`).
  */
-export const ERRORS: Partial<Record<Tongue, ErrorWords>> = { es: ERRORS_ES }
+export const ERRORS: Partial<Record<Tongue, ErrorWords>> = { es: ERRORS_ES, it: ERRORS_IT, ru: ERRORS_RU, uk: ERRORS_UK, tr: ERRORS_TR }
 
 /** An error's message in a language: the English as it is, or looked up by it. */
 export function errorIn(message: string, language: Tongue): string {

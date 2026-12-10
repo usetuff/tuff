@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { existsSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { inlineScripts, pageHeaders } from '../shared-schema/src/headers.js'
+import { HEARD, TONGUE_CODES, written, type Tongue } from './src/data/tongues.js'
 
 // Proxy to the server so that there is no CORS and cookies and headers behave
 // the same as they do in production behind one domain.
@@ -115,8 +116,68 @@ function laterChunks(): Plugin {
   }
 }
 
+/*
+ * The reader's words, asked for with the app rather than after it.
+ *
+ * `data/words.ts` fetches a language's chunk only once the app's own
+ * chunk has run, so every reader not in English waited one round trip
+ * more before the first paint. A small script in the page chooses the
+ * language as `tongue()` does — the choice this device kept when it is
+ * written, else the browser's language when it is heard — and adds a
+ * `modulepreload` for that language's chunk, by the hashed name this build
+ * gave it. Only where the app speaks the person's choice: a public page of
+ * the site (`/`, `/fr`, `/pt` with nobody signed in, and the pages
+ * `SITE_PAGE` in `data/words.ts` names) is in its address's language and
+ * asks for nothing. A wrong guess costs one fetch, never a wrong word: the
+ * words are still chosen by `data/words.ts`. `docs/specs/languages.md`.
+ */
+function wordsAhead(): Plugin {
+  return {
+    name: 'words-ahead',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const files: Record<string, string[]> = {}
+        for (const chunk of Object.values(ctx.bundle ?? {})) {
+          if (chunk.type !== 'chunk') continue
+          const t = chunk.facadeModuleId?.match(/\/src\/words\/([\w-]+)\/index\.ts$/)?.[1]
+          if (t && written(t as Tongue)) files[t] = [chunk.fileName, ...chunk.imports].map((f) => `/${f}`)
+        }
+        if (!Object.keys(files).length) return html
+        const source = readFileSync(new URL('./src/data/words.ts', import.meta.url), 'utf8')
+        const site = /^const SITE_PAGE = (\/.*\/)$/m.exec(source)?.[1]
+        if (!site) throw new Error('words-ahead: SITE_PAGE is not where data/words.ts kept it')
+        const script = `
+      try {
+        (function () {
+          var files = ${JSON.stringify(files)}, codes = ${JSON.stringify(TONGUE_CODES)}, heard = ${JSON.stringify(HEARD)}
+          var path = location.pathname, signedIn = localStorage.getItem('session') !== null
+          if (${site}.test(path) || /^\\/(fr|pt)\\//.test(path) || (!signedIn && /^\\/(fr|pt)?\\/?$/.test(path))) return
+          var t = localStorage.getItem('tongue')
+          if (codes.indexOf(t) < 0) {
+            var parts = String(navigator.language || '').trim().replace(/_/g, '-').toLowerCase().split('-')
+            t = parts[0] !== 'zh' ? parts[0] : parts.some(function (p) { return p === 'hant' || p === 'tw' || p === 'hk' || p === 'mo' }) ? 'zh-TW' : 'zh-CN'
+            if (heard.indexOf(t) < 0) return
+          }
+          ;(files[t] || []).forEach(function (href) {
+            var link = document.createElement('link')
+            link.rel = 'modulepreload'
+            link.crossOrigin = ''
+            link.href = href
+            document.head.appendChild(link)
+          })
+        })()
+      } catch (e) {}
+    `
+        return [{ tag: 'script', children: script, injectTo: 'head' }]
+      },
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), ownServerPage(), laterChunks()],
+  plugins: [react(), tailwindcss(), ownServerPage(), laterChunks(), wordsAhead()],
   build: {
     rollupOptions: {
       output: {

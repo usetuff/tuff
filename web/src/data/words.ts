@@ -214,9 +214,6 @@ export function site(path: string): string {
   return `${inTongue(bare, now)}${hash !== undefined ? `#${hash}` : ''}`
 }
 
-/** The language this page was built in — read once, like everything below. */
-export const now = tongue()
-
 /**
  * A language's words, as `web/src/words/<code>/index.ts` gives them: by the
  * English file's name, then by the part's (`TASKS`, `CHAT`), then by key.
@@ -242,18 +239,39 @@ const LANGUAGES: Record<Exclude<Tongue, 'en'>, () => Promise<{ default: Dictiona
   'zh-TW': () => import('../words/zh-TW/index.js'),
 }
 
+/**
+ * A language's words, or English entirely when they cannot be had.
+ *
+ * A language that cannot be fetched — a deploy that took its chunk away
+ * under an open tab, a device offline that never kept it — reads English
+ * rather than leaving the page blank. And English *entirely*: the language
+ * this page speaks becomes English too, so its dates, its numbers,
+ * `<html lang>` and the `x-tongue` the server answers errors in agree with
+ * the words, instead of an English page writing French months. The
+ * person's choice is not touched, so the next load asks for it again.
+ */
+export async function loadTongue(
+  asked: Tongue,
+  fetchWords: (t: Exclude<Tongue, 'en'>) => Promise<{ default: Dictionary }>,
+): Promise<{ tongue: Tongue; words: Dictionary }> {
+  if (asked === 'en') return { tongue: 'en', words: {} }
+  try {
+    return { tongue: asked, words: (await fetchWords(asked)).default }
+  } catch {
+    return { tongue: 'en', words: {} }
+  }
+}
+
 /*
  * Fetched before any word is read: every module with words imports this
- * one, and a module that imports one still waiting waits too. A language
- * that cannot be fetched — a deploy that took its chunk away under an open
- * tab — reads English rather than leaving the page blank.
+ * one, and a module that imports one still waiting waits too.
  */
-const DICTIONARY: Dictionary =
-  now === 'en'
-    ? {}
-    : await LANGUAGES[now]()
-        .then((m) => m.default)
-        .catch(() => ({}))
+const LOADED = await loadTongue(tongue(), (t) => LANGUAGES[t]())
+
+/** The language this page was built in — read once, like everything below. */
+export const now: Tongue = LOADED.tongue
+
+const DICTIONARY: Dictionary = LOADED.words
 
 /**
  * A part's words in another language: the same keys, each the same kind of
