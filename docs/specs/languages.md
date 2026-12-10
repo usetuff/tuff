@@ -220,7 +220,7 @@ What holds it:
   English says comes through; nothing is left in English; Russian,
   Ukrainian, Korean, Chinese and Armenian carry no Latin word but a name;
   the letter's `lang` and its text; the subjects' length; the dates.
-- `server/test/sent-escaping.test.ts`: every letter in every language
+- the hosted service's own code: every letter in every language
   with a stranger's text in each name, workspace, project and address —
   escaped in the HTML; the code and the link there once and unchanged;
   each name, number and link said as many times as the English says it;
