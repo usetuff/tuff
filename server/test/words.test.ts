@@ -402,11 +402,17 @@ test('a mail is in the language of the account it goes to, and else the screen�
   assert.equal(last(en.email)!.subject, 'Set a new password for Tuff')
   assert.doesNotMatch(last(en.email)!.html, /lang=/)
 
-  // Said a language the mail is not written in: English — docs/specs/languages.md, "What stays English".
+  // Said any other of the thirteen: that one — docs/specs/languages.md, "Mail and pushes".
   const es = await someone('reset-es')
   await request('/api/me', { method: 'PATCH', token: es.access_token, body: { language: 'es' } })
   await request('/auth/password/forgot', { method: 'POST', body: { email: es.email }, tongue: 'fr' })
-  assert.equal(last(es.email)!.subject, 'Set a new password for Tuff')
+  assert.equal(last(es.email)!.subject, 'Crea una nueva contraseña para Tuff')
+  assert.match(last(es.email)!.html, /<html lang="es">/)
+
+  // Never said, on an Armenian screen: Armenian.
+  const hy = await someone('reset-hy')
+  await request('/auth/password/forgot', { method: 'POST', body: { email: hy.email }, tongue: 'hy' })
+  assert.match(last(hy.email)!.html, /<html lang="hy">/)
 })
 
 /* ----------------------------------------------------------- the notes */
