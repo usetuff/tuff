@@ -532,3 +532,131 @@ Taiwan's word — 資料夾 not 文件夾, 連結 not 鏈接, 儲存 not 保存,
 - Numbers and dates from `LOCALE` (`zh-CN`: *10月5日*; `zh-TW`: *10月5日*,
   *下午2:05*).
 - Product names, code and things people type are never translated.
+
+## The glossary in Armenian
+
+Eastern Armenian, as Armenia writes it, in a table of its own. Taken from
+what Google Workspace, Microsoft 365, Telegram and Facebook say in
+Armenian, from their screens and help and from memory of them; Slack,
+Notion and Asana have no Armenian. Where an everyday borrowed word is what
+people say — *ֆայլ*, *չատ*, *թոքեն*, *սպրինտ* — it is the word, not a
+coined one. Like the others, it waits for a native speaker's reading.
+
+| English | Armenian | Taken from |
+| --- | --- | --- |
+| Sign in / Sign out | Մուտք գործել / Դուրս գալ | Google, Facebook |
+| Sign up / Create an account | Գրանցվել / Ստեղծել հաշիվ | Google, Facebook |
+| Password · Forgot your password? | Գաղտնաբառ · Մոռացե՞լ եք գաղտնաբառը | Google |
+| Two-factor authentication | Երկքայլ վավերացում | Google |
+| Verification code · code | Հաստատման կոդ · կոդ | Google, Telegram |
+| Recovery codes | Պահուստային կոդեր | Google |
+| Passkey | Մուտքի բանալի | Google |
+| Account · Settings | Հաշիվ · Կարգավորումներ | Google, Telegram |
+| Workspace | Աշխատանքային տարածք | Google Workspace, Microsoft |
+| Owner · Admin · Member · Guest · Client | Սեփականատեր · Ադմինիստրատոր · Անդամ · Հյուր · Հաճախորդ | Telegram, Google |
+| People & Agents (the place) | Մարդիկ և գործակալներ | — |
+| People (a project's) | Մարդիկ | — |
+| Invite · Invitation | Հրավիրել · Հրավեր | Google, Telegram |
+| Project · Projects | Նախագիծ · Նախագծեր | Microsoft |
+| My Tasks | Իմ առաջադրանքները | Google Tasks |
+| Task · Sub-task | Առաջադրանք · Ենթաառաջադրանք | Google Tasks, Microsoft To Do |
+| Assignee · Assign · Unassigned | Պատասխանատու · Նշանակել · Առանց պատասխանատուի | Google Docs (assign) |
+| Subscribe / Unsubscribe · Subscribed | Հետևել / Չհետևել · Հետևում եք | Facebook |
+| Mention · @everyone | Նշում · @բոլորը | Telegram, Facebook |
+| List · Board · Column · Card | Ցուցակ · Տախտակ · Սյունակ · Քարտ | — |
+| Label | Պիտակ | Gmail |
+| Priority | Առաջնահերթություն | Microsoft |
+| Due · Due date · Starts | Ժամկետ · Վերջնաժամկետ · Սկիզբ | Google Tasks |
+| Done · Finish · Reopen | Կատարված · Նշել կատարված · Նորից բացել | Google Tasks |
+| Overdue | Ժամկետանց | Google Tasks |
+| Repeat · Doesn’t repeat · Every day · Every weekday · Every Friday | Կրկնել · Չի կրկնվում · Ամեն օր · Աշխատանքային օրերին · Ամեն ուրբաթ | Google Calendar |
+| Sprint | Սպրինտ | — |
+| Archive / Unarchive · Restore | Արխիվացնել / Հանել արխիվից · Վերականգնել | Gmail, Google Drive |
+| Bin · Delete forever | Աղբարկղ · Ընդմիշտ ջնջել | Google Drive |
+| Notifications · Mark all as read | Ծանուցումներ · Նշել բոլորը որպես կարդացված | Gmail, Telegram |
+| Activity (a project's tab, the feed) | Ակտիվություն | Facebook |
+| Event · Calendar | Միջոցառում · Օրացույց | Google Calendar |
+| Chat (the place, every room) | Չատեր | — |
+| Chat (a project's tab) | Չատ | — |
+| Channel · Direct message | Ալիք · Անձնական հաղորդագրություն | Telegram |
+| Thread · Reply · Replies | Շղթա · Պատասխանել · Պատասխաններ | Gmail, Outlook |
+| Pin / Unpin | Ամրացնել / Ապամրացնել | Telegram |
+| Message · Send | Հաղորդագրություն · Ուղարկել | Telegram, Gmail |
+| Reaction · Comment | Արձագանք · Մեկնաբանություն | Facebook, Google Docs |
+| Announcements · Announcement · Post (verb) | Հայտարարություններ · Հայտարարություն · Հրապարակել | Facebook |
+| Files (the tab) · Docs · Images · Uploads · Links (its types) | Ֆայլեր · Փաստաթղթեր · Պատկերներ · Վերբեռնումներ · Հղումներ | Google Drive |
+| Recent · My documents · Shared with me | Վերջինները · Իմ փաստաթղթերը · Ինձ հետ կիսված | Google Drive |
+| Type · All types · Filter (Files' filters) | Տեսակ · Բոլոր տեսակները · Զտել | Google Drive |
+| Move to… · Moved to Brand | Տեղափոխել… · Տեղափոխվեց «Brand» | Google Drive |
+| Recently Deleted (a project's Files) · 30 days left | Վերջերս ջնջված · Մնաց 30 օր | Apple |
+| Document · Folder · File · Link | Փաստաթուղթ · Թղթապանակ · Ֆայլ · Հղում | Google Drive |
+| Upload | Վերբեռնել | Google Drive |
+| Download | Ներբեռնել | Google |
+| Search | Որոնել (a button) · Որոնում (a field) | Google, Telegram |
+| Keyboard shortcuts | Ստեղնային դյուրանցումներ | Google |
+| Undo | Հետարկել | Gmail, Google Docs |
+| Copy link | Պատճենել հղումը | Google |
+| Plan · Free plan · Upgrade | Պլան · Անվճար պլան · Բարելավել պլանը | Google One |
+| Billing · Seat | Վճարումներ · Տեղ | Google Workspace |
+| Token | Թոքեն | — |
+| Agent · MCP server | Գործակալ · MCP սերվեր | Microsoft Copilot |
+| Offline | Անցանց | Google |
+| Theme · Light · Dark · System | Թեմա · Բաց · Մուգ · Ինչպես համակարգում | Google, Telegram |
+| Time · Log time | Ժամանակ · Գրանցել ժամանակ | — |
+| Time log | Ժամանակի հաշվառում | — |
+| Today · Tomorrow · Yesterday | Այսօր · Վաղը · Երեկ | Google Calendar |
+| Just now · 5m ago · 2h ago | Հենց նոր · 5 ր առաջ · 2 ժ առաջ | CLDR |
+| Load more · Show all | Բեռնել ավելին · Ցույց տալ բոլորը | Google |
+| Cancel · Save · Close · Done · Continue · Back · Next | Չեղարկել · Պահել · Փակել · Պատրաստ է · Շարունակել · Հետ · Հաջորդը | Google, Microsoft |
+| Delete · Remove · Edit · Duplicate | Ջնջել · Հեռացնել · Խմբագրել · Կրկնօրինակել | Google, Microsoft |
+| Template · Save as template · Rename | Ձևանմուշ · Պահել որպես ձևանմուշ · Վերանվանել | Google Docs |
+| Leave (a project, a channel) | Լքել (*Լքել նախագիծը*) | Telegram |
+| Try again | Նորից փորձեք։ | Google |
+| Version · Release notes · Security update | Տարբերակ · Ինչ է նոր · Անվտանգության թարմացում | Google, Microsoft |
+| Backup · Dismiss (a notice) | Պահուստային պատճեն · Փակել | Google |
+| Timeline | Ժամանակագիծ | — |
+| Members (the screen) | Անդամներ | Telegram, Google |
+| Feedback (a project's page) | Հետադարձ կապ | Google |
+
+Three choices worth knowing. A task is *առաջադրանք*, as Google Tasks
+says it, not *խնդիր*, which is also a problem. The feed is
+*Ակտիվություն*, the word Armenian apps and people use, where
+*գործունեություն* reads as a company's report. And a chat is *չատ*, as
+people say it, where Telegram's *զրույց* is a conversation of any kind.
+
+## How the Armenian is written
+
+- **Դուք**, capitalised where it addresses the reader, as Google writes
+  it — never *դու*. Plain and short: *Չհաջողվեց պահել*, not *Պահպանման
+  ընթացքում տեղի ունեցավ սխալ*.
+- **Buttons are infinitives** — *Պահել*, *Ավելացնել առաջադրանք*, *Նշել
+  որպես կարդացված*. **Instructions are imperatives of Դուք** — *Ընտրեք
+  չատը։*, *Մուտքագրեք կոդը։*
+- **Sentence case**: *Նոր առաջադրանք*.
+- **Empty states**: *Առաջադրանքներ դեռ չկան*, *Հաղորդագրություններ չկան*.
+- **Errors**: *Չհաջողվեց պահել։ Նորից փորձեք։*
+- **Punctuation is Armenian's own.** A sentence ends on `։` (U+0589), not
+  a Latin colon, which reads as one. A question is `՞` (U+055E) over the
+  stressed vowel of the word asked about — *Ջնջե՞լ առաջադրանքը*,
+  *Մոռացե՞լ եք* — never a `?` at the end. Where English puts a colon
+  between a label and its value, Armenian puts `՝` (U+055D) on the label:
+  *Պատասխանատու՝ Sam*. Quotes « »; the ellipsis `…`. Nothing at the end
+  of a button or a label.
+- **Counts**: a noun after a number stays singular — *1 առաջադրանք*,
+  *5 առաջադրանք* — so a counted word has one form. `one()` reads nought
+  and one as one (CLDR), and is used only where a line drops the number.
+- **No gender** (`SAID.feminine` false), and a verb does not agree with
+  the person: one *ստեղծեց* for anybody.
+- **Somebody else's word takes no ending.** An Armenian noun takes its
+  article and its case as an ending (*նախագիծը*, *նախագծում*), and a
+  name, a title or a number put into a line cannot be given the right
+  one. The sentence is turned so it stands alone — *Նախագիծ՝ …*, *«…»
+  նախագծում* — or the ending goes on a fixed word after it. A person's
+  name stands bare before the verb, as a log reads (*Sam ստեղծեց*). A
+  product's name in Latin letters takes its ending after a hyphen, as
+  Armenian writes it: *Slack-ում*, *Tuff-ի*.
+- Numbers and dates from `LOCALE` (`hy-AM`: *հոկտեմբերի 5*, *5 հոկ*,
+  *12 345*, *14:05*).
+- Product names, code and things people type are never translated;
+  *MCP*, *webhook*, *prompt*, *pull request*, *issue* and *commit* stay in
+  Latin letters, as Armenian developers write them.
