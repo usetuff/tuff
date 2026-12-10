@@ -169,7 +169,7 @@ export const MORE: Words<typeof en.MORE> = {
   seeTheProjects: 'Տեսնել Ձեր նախագծերը',
   setUp: 'Կարգավորել',
   showMeOne: 'Ուղարկել փորձնական',
-  status: 'Կարգավիճակ',
+  status: 'Վիճակ',
   upload: 'Վերբեռնել',
   watching: 'Հետևում եք',
   yourPicture: 'Ձեր լուսանկարը',

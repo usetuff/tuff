@@ -10,7 +10,7 @@ export const STATS: Words<typeof en.STATS> = {
   nOverdue: (n: number) => `${n} ժամկետանց`,
   nFinishedFourWeeks: (n: number) => ` · ${n} կատարված, 4 շաբ.`,
   finishedByWeek: 'Կատարված՝ ըստ շաբաթների',
-  inTwelveWeeks: (n: number) => `${n}՝ 12 շաբաթում`,
+  inTwelveWeeks: (n: number) => `12 շաբաթում՝ ${n}`,
   thisWeek: 'այս շաբաթ',
   chart: (title: string, said: string) => `${title}՝ ${said}`,
   hoursThirtyDays: 'Ժամեր, 30 օր',
