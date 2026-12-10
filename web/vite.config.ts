@@ -148,12 +148,16 @@ function wordsAhead(): Plugin {
         const source = readFileSync(new URL('./src/data/words.ts', import.meta.url), 'utf8')
         const site = /^const SITE_PAGE = (\/.*\/)$/m.exec(source)?.[1]
         if (!site) throw new Error('words-ahead: SITE_PAGE is not where data/words.ts kept it')
+        /* A page of the site in another language — `/fr/…`, `/zh-CN/…` — and its front door, `/es`. */
+        const others = TONGUE_CODES.filter((t) => t !== 'en').join('|')
+        const spelled = `/^\\/(${others})\\//`
+        const front = `/^\\/(${others})?\\/?$/`
         const script = `
       try {
         (function () {
           var files = ${JSON.stringify(files)}, codes = ${JSON.stringify(TONGUE_CODES)}, heard = ${JSON.stringify(HEARD)}
           var path = location.pathname, signedIn = localStorage.getItem('session') !== null
-          if (${site}.test(path) || /^\\/(fr|pt)\\//.test(path) || (!signedIn && /^\\/(fr|pt)?\\/?$/.test(path))) return
+          if (${site}.test(path) || ${spelled}.test(path) || (!signedIn && ${front}.test(path))) return
           var t = localStorage.getItem('tongue')
           if (codes.indexOf(t) < 0) {
             var parts = String(navigator.language || '').trim().replace(/_/g, '-').toLowerCase().split('-')
@@ -195,6 +199,12 @@ export default defineConfig({
         chunkFileNames: (chunk) => {
           const words = chunk.facadeModuleId?.match(/\/src\/words\/([\w-]+)\/index\.ts$/)?.[1]
           if (words) return `assets/words/${words}/[hash].js`
+          /* The public site's words in a language, a file a page — `cloud/words/languages.ts` —
+             and whatever only one language's words share, kept with that language's. */
+          const site = chunk.facadeModuleId?.match(/\/src\/cloud\/words\/([\w-]+)\/(\w+)\.tsx?$/)
+          if (site) return `assets/words/${site[1]}/site-${site[2]}-[hash].js`
+          const one = new Set(chunk.moduleIds.map((id) => id.match(/\/src\/(?:cloud\/)?words\/([\w-]+)\//)?.[1] ?? ''))
+          if (chunk.moduleIds.length > 0 && one.size === 1 && !one.has('')) return `assets/words/${[...one][0]}/[name]-[hash].js`
           return chunk.moduleIds.length > 0 && chunk.moduleIds.every((id) => later.has(id))
             ? 'assets/later/[name]-[hash].js'
             : 'assets/[name]-[hash].js'

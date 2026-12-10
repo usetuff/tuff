@@ -80,30 +80,50 @@ export function fromSystem(): Tongue {
   }
 }
 
-/** The languages with a spelling of their own on the public site, `/fr/…` and `/pt/…`. */
-export const SITE_TONGUES = ['fr', 'pt'] as const
+/**
+ * The languages with a spelling of their own on the public site: every one
+ * but English, `/fr/…`, `/es/…`, `/zh-CN/…` — `docs/specs/languages.md`,
+ * "The public site". Never a workspace's address: those are three
+ * characters at least, and lower case.
+ */
+export const SITE_TONGUES = TONGUE_CODES.filter((t): t is Exclude<Tongue, 'en'> => t !== 'en')
 export type SiteTongue = (typeof SITE_TONGUES)[number]
-const PREFIX = /^\/(fr|pt)(?=\/|$)/
+const SPELLED = SITE_TONGUES.join('|')
+const PREFIX = new RegExp(`^/(${SPELLED})(?=/|$)`)
+const FRONT = new RegExp(`^/(${SPELLED})/?$`)
+const SPELLED_PAGE = new RegExp(`^/(${SPELLED})/`)
 
 /** The public site's pages in English: the landing, Help, the comparisons, the legal pages, what changed, the download. */
 const SITE_PAGE = /^\/(welcome|pricing|about|download|compare|alternatives|for|help|privacy|terms|refunds|changelog)(\/|$)/
 
 /**
+ * The pages the site keeps in its first three languages only — what
+ * changed, which grows every week, and the legal pages, which bind in one
+ * version. In any other language they are the English page under that
+ * language's bar, with a line saying so, and they point search engines at
+ * the English (`prerender.tsx`).
+ */
+export const ENGLISH_ONLY = /^\/(changelog|privacy|terms|refunds)(\/|$)/
+
+/** The languages the whole site is written in; the rest read `ENGLISH_ONLY`'s pages in English. */
+export const SITE_WHOLE: readonly Tongue[] = ['en', 'fr', 'pt']
+
+/**
  * The language a page of the public site is in, which is its address's —
- * `/fr/…` French, `/pt/…` Portuguese, the rest English — whoever reads it
- * and whatever they
- * chose: a link to a page is a link to the words on it, and a search
- * engine has to find the same page at the same address every time. Null
- * for the app's own screens, which speak what the person chose.
+ * `/fr/…` French, `/es/…` Spanish, `/zh-TW/…` Traditional Chinese, the rest
+ * English — whoever reads it and whatever they chose: a link to a page is
+ * a link to the words on it, and a search engine has to find the same page
+ * at the same address every time. Null for the app's own screens, which
+ * speak what the person chose.
  *
- * `/`, `/fr` and `/pt` are the landing only for somebody with no session;
- * for anybody else they are the app.
+ * `/` and `/fr`, `/es` and the rest are the landing only for somebody with
+ * no session; for anybody else they are the app.
  */
 export function siteTongue(path: string, signedIn: boolean): Tongue | null {
   if (path === '/') return signedIn ? null : 'en'
-  const front = /^\/(fr|pt)\/?$/.exec(path)
+  const front = FRONT.exec(path)
   if (front) return signedIn ? null : (front[1] as SiteTongue)
-  const spelled = /^\/(fr|pt)\//.exec(path)
+  const spelled = SPELLED_PAGE.exec(path)
   if (spelled) return spelled[1] as SiteTongue
   return SITE_PAGE.test(path) ? 'en' : null
 }
@@ -189,15 +209,19 @@ export function herePath(): string {
 
 /**
  * The same page of the public site in another language: `/compare/notion`,
- * `/fr/compare/notion` and `/pt/compare/notion`; `/`, `/fr` and `/pt`.
- * The public site is in those three only (`docs/specs/languages.md`): any
- * other language is the English page.
+ * `/fr/compare/notion` and `/zh-CN/compare/notion`; `/`, `/fr` and `/zh-CN`.
  */
 export function inTongue(path: string, to: Tongue): string {
   const bare = bareOf(path)
-  if (to !== 'fr' && to !== 'pt') return bare
+  if (to === 'en') return bare
   return bare === '/' ? `/${to}` : `/${to}${bare}`
 }
+
+/**
+ * Whether the page at `path` is in English for a reader of `to`: one of
+ * `ENGLISH_ONLY`'s, read in a language the whole site is not written in.
+ */
+export const inEnglishFor = (path: string, to: Tongue): boolean => !SITE_WHOLE.includes(to) && ENGLISH_ONLY.test(bareOf(path))
 
 /**
  * A link from one public page to another, in the language this one is in.
@@ -208,7 +232,7 @@ export function inTongue(path: string, to: Tongue): string {
 export const APP_STORE = 'https://apps.apple.com/app/id6827503722'
 
 export function site(path: string): string {
-  if (now !== 'fr' && now !== 'pt') return path
+  if (now === 'en') return path
   const [bare, hash] = path.split('#') as [string, string | undefined]
   if (bare === '' || (bare !== '/' && !SITE_PAGE.test(bare))) return path
   return `${inTongue(bare, now)}${hash !== undefined ? `#${hash}` : ''}`
@@ -586,11 +610,12 @@ export const TONGUE = say('common', 'TONGUE', { system: 'System' })
 
 /**
  * Which of a triple `[en, fr, pt]` this page reads — the public site's words,
- * `sayOnSite`. Every other language reads the English there.
+ * `sayOnSite`. Every other language reads the English there, and lays its
+ * own file over it — `onSite` in `cloud/words/theirs.ts`.
  */
 export const AT: 0 | 1 | 2 = now === 'fr' ? 1 : now === 'pt' ? 2 : 0
 
-/** The language of the public site's words this page reads: French, Portuguese, or English for every other. */
+/** Which of the site's one-line triples this page reads: French, Portuguese, or English under every other language's own file. */
 export const SITE_NOW: 'en' | 'fr' | 'pt' = now === 'fr' || now === 'pt' ? now : 'en'
 
 /** The page's language as `<html lang>`, `hreflang` and a feed name it: the Portuguese is Brazil's. */

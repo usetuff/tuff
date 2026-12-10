@@ -80,9 +80,48 @@ languages that device has read (`web/public/sw.js`).
 The words that are not a screen's — the bar, the places, the shared verbs
 — are `common.ts` in each folder, the parts of `data/words.ts`.
 
-The public site (`web/src/cloud/words/**`, the marketing pages, the
-changelog, the plans) keeps the old one-line form through `sayOnSite`, in
-English, French and Portuguese only: it is a site, not the product.
+## The public site
+
+The public site speaks all thirteen, by decision of
+10 December 2026. English, French and Portuguese keep the old one-line
+form through `sayOnSite`; every other language is a file per page,
+`web/src/cloud/words/<code>/<file>.ts`, exporting the parts the English
+lays a translation over (`onSite(T.NAME, …)` in the English file). The
+English file waits for its language's file with a top-level `await`
+(`theirs()` in `cloud/words/theirs.ts`, the loaders in
+`cloud/words/languages.ts`, written by `web/scripts/site-words-index.mjs`)
+and lays it over its own words — strings, functions, lists item by item —
+so a key the translation lacks falls back to English rather than to
+nothing. `Site<T>` makes the types refuse a key the English does not have;
+the hosted service's own code holds each language to the whole
+of the English: every file, every key, every list's length, no sentence
+left in English, every figure, address and the Railway referral code
+carried across, and imports of types and the language's own grammar only.
+A language's site words are a chunk of their own per page,
+`assets/words/<code>/site-<file>-*.js`, so the service worker keeps them
+only for a device that reads that language.
+
+Every translated page is at `/<code>/…` — `/es/pricing`,
+`/zh-CN/compare/notion`, `/hy/help/tasks` — prerendered in each language,
+with `<html lang>`, `og:locale`, a `hreflang` for each of the thirteen and
+`x-default` on English, and a line in the sitemap. The switcher at the foot
+lists the thirteen by their own names, as the product's picker does. The
+front door sends a browser that has chosen no language and asks for one
+a native speaker has read — `HEARD`, French and Spanish today — to that
+language's front page (`frontTongue` and `FRONT_DOOR` in
+And `siteBoot` in `cloud/pages.tsx` for a
+page the service worker answers). The others are offered at their
+addresses and at the foot, never imposed, as Portuguese has been since it
+went live; a language joins the front door
+when it joins `HEARD`.
+
+The changelog, the legal pages, the admin screens and AppSumo's stay in
+English beyond French and Portuguese. Their addresses exist in every
+language, with that language's bar and foot, an English body marked
+`lang="en"`, and one line in the reader's language saying the page is in
+English (`cloud/words/english.ts`, `ui/InEnglish.tsx`); the canonical is
+the English page, and neither the sitemap nor `hreflang` lists a copy in a
+language that does not have one.
 
 ## Which languages there are
 
@@ -143,10 +182,10 @@ is heard on the strength of the translation, with no native reading first. Heari
 
 Plainly, so nobody looks for it:
 
-- **The public site** at usetuff.com — the landing, the pricing, the
-  changelog, the docs — and the plan, usage and domain screens inside the
-  app that are written with it (`web/src/cloud/**`). English, French and
-  Portuguese.
+- **The public site's changelog, legal pages, admin, AppSumo and usage
+  screens** (`web/src/cloud/**`): English, French and Portuguese. The rest
+  of the site, and the plan and domain screens inside the app that
+  are written with it, speak all thirteen ("The public site", above).
 - **The MCP layer** — what an agent reads: tool descriptions, its
   answers. An agent works in English whatever its person reads.
 - **Emoji names** in the picker's search: English, and French where there

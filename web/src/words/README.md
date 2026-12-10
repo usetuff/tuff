@@ -28,9 +28,15 @@ out or one the English does not have is a build that fails, and
 `web/test/languages.test.ts` holds each language to the whole of the
 English.
 
-The public site's words (`web/src/cloud/words/`) are still kept the old
-way, `[en, fr, pt]` on one line through `sayOnSite`: the site speaks those
-three only.
+The public site's words (`web/src/cloud/words/`) keep English, French and
+Portuguese the old way, `[en, fr, pt]` on one line through `sayOnSite`,
+and every other language in a file of its own,
+`web/src/cloud/words/<code>/<file>.ts`, laid over the English by `onSite`
+(`cloud/words/theirs.ts`) and held to it by
+They use this glossary and each
+language's way of writing below; a project's lists keep their English
+names there, as a new project does for anybody who reads neither French
+nor Portuguese.
 
 ## The glossary
 
