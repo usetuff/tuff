@@ -79,7 +79,7 @@ import { comments } from './objects.js'
 import { approvals } from './approvals.js'
 import { pullMerge } from './pullMerge.js'
 import { push } from './push.js'
-import { errorIn, heard } from '../words.js'
+import { errorIn, heard, heardTongue, TONGUES } from '../words.js'
 import { yourData } from './yourdata.js'
 import { NO_WORKSPACE_YET, nowhere } from './nowhere.js'
 import { oauth, oauthApi } from './oauth.js'
@@ -229,7 +229,7 @@ edition.headers(app)
  */
 app.use('*', async (c, next) => {
   await next()
-  const language = heard(c)
+  const language = heardTongue(c)
   if (c.res.status < 400 || language === 'en') return
   if (!c.res.headers.get('content-type')?.includes('application/json')) return
   const body = (await c.res
@@ -994,7 +994,7 @@ app.patch('/api/me', async (c) => {
     .object({
       title: z.string().max(80).nullable().optional(),
       name: z.string().max(200).optional(),
-      language: z.enum(['en', 'fr', 'pt']).nullable().optional(),
+      language: z.enum(TONGUES).nullable().optional(),
     })
     .safeParse(await c.req.json().catch(() => ({})))
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)

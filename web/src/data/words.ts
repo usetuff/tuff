@@ -1,5 +1,6 @@
 /**
- * Every word the interface says, in every language it says it in.
+ * Every word the interface says, in every language it says it in —
+ * `docs/specs/languages.md`.
  *
  * The design asks for the first half of this from day one: "the product's
  * language is English … there is no localisation in v1, but every string is
@@ -8,12 +9,19 @@
  *
  * ## How it is read
  *
- * The components import `BAR`, `MAKE` and the rest exactly as they did when
- * there was one language, and get the words for the language this machine is
- * reading in. Chosen once when the module loads, like the theme and for the
- * same reason: a language that changed under a rendered screen would be a
- * second source of truth about what the screen says, and nobody switches
- * language twice in a session. Changing it reloads.
+ * The components import `BAR`, `MAKE` and the rest — and `TASKS`,
+ * `CHAT`, every screen's words under `web/src/words/` — exactly as they did
+ * when there was one language, and get the words for the language this
+ * machine is reading in. Chosen once when the module loads, like the theme
+ * and for the same reason: a language that changed under a rendered screen
+ * would be a second source of truth about what the screen says, and nobody
+ * switches language twice in a session. Changing it reloads.
+ *
+ * The English is where it always was, in the `say` that names it. Every
+ * other language is a folder beside it, `web/src/words/<code>/`, a file for
+ * each file of English with the same keys, and is fetched once, before
+ * anything that says a word is evaluated: this module waits for it (a
+ * top-level `await`), and every module with words imports this one.
  *
  * ## What belongs here
  *
@@ -27,39 +35,27 @@
  * Anything a person wrote — a task's title, a label's name, a project's
  * description. Those are data and they are already in whatever language
  * their author used.
- *
- * And the prose. The empty states explain why a screen is empty and what to
- * do about it, in several sentences, and the design is explicit that this
- * copy is *written* in the product's tone rather than translated. A
- * dictionary key for three sentences is how that becomes a calque. They stay
- * where they are read until somebody writes them in each language.
- *
- * ## A warning about the copy below
- *
- * The English is the product's own. The Spanish and the French were written
- * here, to the same rules — short verb phrases, no exclamations, an error
- * says what to do — and they have not been read by anybody who speaks those
- * languages daily. They are a working draft and should be checked before
- * they are shown to anybody who would notice.
  */
+import { grammarOf } from './grammar.js'
+import { HEARD, HTML_LANGS, LOCALES, SELF_NAMES, TONGUE_CODES, tongueOf, written, type Tongue } from './tongues.js'
 
-export type Tongue = 'en' | 'es' | 'fr' | 'pt'
+export type { Tongue } from './tongues.js'
 
 const KEY = 'tongue'
 
 /**
  * Which language, and who decided.
  *
- * Four answers rather than three: "system" is the default and the way back
- * to it, the same shape the theme has. A switch with only the three takes
- * the choice away from the machine for ever.
+ * One answer more than there are languages: "system" is the default and the
+ * way back to it, the same shape the theme has. A switch with only the
+ * languages takes the choice away from the machine for ever.
  */
 export type Chosen = Tongue | 'system'
 
 export function readTongue(): Chosen {
   try {
     const v = localStorage.getItem(KEY)
-    return v === 'en' || v === 'es' || v === 'fr' || v === 'pt' ? v : 'system'
+    return (TONGUE_CODES as readonly (string | null)[]).includes(v) ? (v as Tongue) : 'system'
   } catch {
     return 'system'
   }
@@ -68,40 +64,21 @@ export function readTongue(): Chosen {
 /**
  * What the machine says, for when nobody has said anything else.
  *
- * The first two letters only. A browser set to `es-419` or `fr-CA` is asking
- * for Spanish or French, and a product with one Spanish does not need to
- * know which one — matching the whole tag would answer English to most of
- * the people who asked for Spanish. The same for Portuguese: the product's
- * is Brazil's, and a browser set to `pt-PT` reads it too.
+ * By the language, not the whole tag. A browser set to `es-419` or `fr-CA`
+ * is asking for Spanish or French, and a product with one Spanish does not
+ * need to know which — matching the whole tag would answer English to most
+ * of the people who asked for Spanish. The same for Portuguese: the
+ * product's is Brazil's, and a browser set to `pt-PT` reads it too.
+ * Chinese is the exception, two written
+ * languages to its reader — `tongueOf` in `data/tongues.ts`.
  */
 export function fromSystem(): Tongue {
   try {
-    const said = (navigator.language || 'en').slice(0, 2).toLowerCase()
-    return said === 'es' || said === 'fr' || said === 'pt' ? said : 'en'
+    return tongueOf(navigator.language) ?? 'en'
   } catch {
     return 'en'
   }
 }
-
-/*
- * The languages the product speaks: English, French and Brazilian
- * Portuguese.
- *
- * The Spanish below is still a draft nobody fluent has read, and a product
- * that greets a Madrid browser in a draft looks unfinished to exactly the
- * people it is reaching for. So it stays here and is not listened to —
- * adding it back is adding it to this list.
- *
- * French is spoken to whoever chooses it and to a browser that says it
- * reads French. The second list is what is heard
- * from the machine, and taking a language out of it is how one is held
- * back from people who never asked for it.
- */
-const SPOKEN: readonly Tongue[] = ['en', 'fr', 'pt']
-/* Portuguese is spoken to whoever chooses it and not yet heard from a
-   browser: the translation is the machines' until a native speaker has
-   read it. */
-const HEARD: readonly Tongue[] = ['en', 'fr']
 
 /** The languages with a spelling of their own on the public site, `/fr/…` and `/pt/…`. */
 export const SITE_TONGUES = ['fr', 'pt'] as const
@@ -144,6 +121,14 @@ function signedIn(): boolean {
   }
 }
 
+/**
+ * The language this page speaks.
+ *
+ * What the page was built in, then the public site's address, then what
+ * this device chose — when it is written (`UNWRITTEN` in `data/tongues.ts`)
+ * — then what the machine says, when that language is heard (`HEARD`), and
+ * English for everything else.
+ */
 export function tongue(): Tongue {
   /* The public pages are built ahead of time once in each language
      — and say which before this is read. */
@@ -156,7 +141,7 @@ export function tongue(): Tongue {
     // No address to read: the choice and the machine below decide.
   }
   const said = readTongue()
-  if (said !== 'system') return SPOKEN.includes(said) ? said : 'en'
+  if (said !== 'system') return written(said) ? said : 'en'
   const heard = fromSystem()
   return HEARD.includes(heard) ? heard : 'en'
 }
@@ -205,6 +190,8 @@ export function herePath(): string {
 /**
  * The same page of the public site in another language: `/compare/notion`,
  * `/fr/compare/notion` and `/pt/compare/notion`; `/`, `/fr` and `/pt`.
+ * The public site is in those three only (`docs/specs/languages.md`): any
+ * other language is the English page.
  */
 export function inTongue(path: string, to: Tongue): string {
   const bare = bareOf(path)
@@ -227,361 +214,184 @@ export function site(path: string): string {
   return `${inTongue(bare, now)}${hash !== undefined ? `#${hash}` : ''}`
 }
 
+/** The language this page was built in — read once, like everything below. */
+export const now = tongue()
+
+/**
+ * A language's words, as `web/src/words/<code>/index.ts` gives them: by the
+ * English file's name, then by the part's (`TASKS`, `CHAT`), then by key.
+ */
+export type Dictionary = Record<string, Record<string, Record<string, unknown>>>
+
+/**
+ * Each language's words, fetched only by somebody reading it — a page in
+ * English carries none of them. Each one a chunk of its own, kept offline
+ * by the service worker as every chunk the bundle names is.
+ */
+const LANGUAGES: Record<Exclude<Tongue, 'en'>, () => Promise<{ default: Dictionary }>> = {
+  fr: () => import('../words/fr/index.js'),
+  pt: () => import('../words/pt/index.js'),
+  es: () => import('../words/es/index.js'),
+  it: () => import('../words/it/index.js'),
+  ru: () => import('../words/ru/index.js'),
+  uk: () => import('../words/uk/index.js'),
+  tr: () => import('../words/tr/index.js'),
+  id: () => import('../words/id/index.js'),
+  ko: () => import('../words/ko/index.js'),
+  'zh-CN': () => import('../words/zh-CN/index.js'),
+  'zh-TW': () => import('../words/zh-TW/index.js'),
+}
+
+/*
+ * Fetched before any word is read: every module with words imports this
+ * one, and a module that imports one still waiting waits too. A language
+ * that cannot be fetched — a deploy that took its chunk away under an open
+ * tab — reads English rather than leaving the page blank.
+ */
+const DICTIONARY: Dictionary =
+  now === 'en'
+    ? {}
+    : await LANGUAGES[now]()
+        .then((m) => m.default)
+        .catch(() => ({}))
+
+/**
+ * A part's words in another language: the same keys, each the same kind of
+ * thing — a string where the English is one, a function taking the same
+ * arguments where it is one. `web/src/words/fr/tasks.ts` writes
+ * `export const TASKS: Words<typeof en.TASKS> = { … }`, so a key left out
+ * or one the English does not have is a build that fails.
+ */
+export type Words<T> = { [K in keyof T]: Widened<T[K]> }
+type Widened<T> = T extends string ? string : T extends (...args: infer A) => infer R ? (...args: A) => Widened<R> : T
+
+/* Every part's English, by file and part — what `web/test/languages.test.ts`
+   holds each language to. */
+const ENGLISH: Dictionary = {}
+
+/** Every part's English the modules read so far, by file and part — for the tests. */
+export const english = (): Dictionary => ENGLISH
+
+/**
+ * A screen's words: the English, and the language this page reads.
+ *
+ * `export const TASKS = say('tasks', 'TASKS', { save: 'Save', … })` — the
+ * file's name and the part's, then the English, which is the product's
+ * own and stays where it is read. A sentence with something in it is a
+ * function, and every language's takes the same arguments. The words of
+ * the page's language are `web/src/words/<code>/tasks.ts`'s `TASKS`.
+ */
+export function say<T extends Record<string, unknown>>(file: string, part: string, words: T): T {
+  ENGLISH[file] ??= {}
+  ENGLISH[file][part] = words
+  const theirs = DICTIONARY[file]?.[part]
+  return theirs ? ({ ...words, ...theirs } as T) : words
+}
+
+/* The grouped dictionaries: the first words lifted out, before there was a
+   file a screen. Their other languages are `web/src/words/<code>/common.ts`. */
+
 /** The bar across the top, and what hangs off it. */
-const BARS = {
-  en: {
-    search: 'Search',
-    send: 'Send',
-    reply: 'Reply',
-    close: 'Close',
-    openTheNavigation: 'Open the navigation',
-    sidebarWidth: 'Sidebar width',
-    toolsWidth: 'Tools width',
-    besideWidth: 'Conversation width',
-    threadWidth: 'Thread width',
-  },
-  es: {
-    search: 'Buscar',
-    send: 'Enviar',
-    reply: 'Responder',
-    close: 'Cerrar',
-    openTheNavigation: 'Abrir la navegación',
-    sidebarWidth: 'Ancho de la barra lateral',
-    toolsWidth: 'Ancho de las herramientas',
-    besideWidth: 'Ancho de la conversación',
-    threadWidth: 'Ancho del hilo',
-  },
-  fr: {
-    search: 'Rechercher',
-    send: 'Envoyer',
-    reply: 'Répondre',
-    close: 'Fermer',
-    openTheNavigation: 'Ouvrir la navigation',
-    sidebarWidth: 'Largeur de la barre latérale',
-    toolsWidth: 'Largeur des outils',
-    besideWidth: 'Largeur de la conversation',
-    threadWidth: 'Largeur du fil',
-  },
-  pt: {
-    search: 'Pesquisar',
-    send: 'Enviar',
-    reply: 'Responder',
-    close: 'Fechar',
-    openTheNavigation: 'Abrir a navegação',
-    sidebarWidth: 'Largura da barra lateral',
-    toolsWidth: 'Largura das ferramentas',
-    besideWidth: 'Largura da conversa',
-    threadWidth: 'Largura do tópico',
-  },
-} as const
+export const BAR = say('common', 'BAR', {
+  search: 'Search',
+  send: 'Send',
+  reply: 'Reply',
+  close: 'Close',
+  openTheNavigation: 'Open the navigation',
+  sidebarWidth: 'Sidebar width',
+  toolsWidth: 'Tools width',
+  besideWidth: 'Conversation width',
+  threadWidth: 'Thread width',
+})
 
 /** The column down the side, and the screens it reaches. */
-const PLACESES = {
-  en: {
-    myTasks: 'My Tasks',
-    members: 'People & Agents',
-    project: 'Project',
-    startAConversation: 'Start a conversation',
-    goAnywhere: 'Search, or go to a project or screen',
-    findOrMakeOne: 'Find or create a label',
-    findSomebody: 'Find someone',
-    findASprint: 'Find a sprint',
-  },
-  es: {
-    myTasks: 'Mis tareas',
-    members: 'Personas y agentes',
-    project: 'Proyecto',
-    startAConversation: 'Empezar una conversación',
-    goAnywhere: 'Buscar o ir a un proyecto o una pantalla',
-    findOrMakeOne: 'Buscar o crear una etiqueta',
-    findSomebody: 'Buscar a alguien',
-    findASprint: 'Buscar un sprint',
-  },
-  fr: {
-    myTasks: 'Mes tâches',
-    members: 'Personnes et agents',
-    project: 'Projet',
-    startAConversation: 'Démarrer une conversation',
-    goAnywhere: 'Rechercher ou aller à un projet ou un écran',
-    findOrMakeOne: 'Trouver ou créer une étiquette',
-    findSomebody: 'Trouver quelqu’un',
-    findASprint: 'Trouver un sprint',
-  },
-  pt: {
-    myTasks: 'Minhas tarefas',
-    members: 'Pessoas e agentes',
-    project: 'Projeto',
-    startAConversation: 'Iniciar uma conversa',
-    goAnywhere: 'Pesquise ou vá para um projeto ou uma tela',
-    findOrMakeOne: 'Encontrar ou criar uma etiqueta',
-    findSomebody: 'Encontrar alguém',
-    findASprint: 'Encontrar um sprint',
-  },
-} as const
+export const PLACES = say('common', 'PLACES', {
+  myTasks: 'My Tasks',
+  members: 'People & Agents',
+  project: 'Project',
+  startAConversation: 'Start a conversation',
+  goAnywhere: 'Search, or go to a project or screen',
+  findOrMakeOne: 'Find or create a label',
+  findSomebody: 'Find someone',
+  findASprint: 'Find a sprint',
+})
 
 /** Making things. The label on the button and the hint in the field it opens. */
-const MAKES = {
-  en: {
-    newTask: 'New task',
-    newProject: 'New project',
-    newPost: 'New announcement',
-    newDocument: 'New document',
-    newFolder: 'New folder',
-    newToken: 'New token',
-    newWebhook: 'New webhook',
-    addTask: 'Add task',
-    addLink: 'Add link',
-    addAList: 'Add a list',
-    addALabel: 'Add a label',
-    addSomebody: 'Add someone',
-    attachAFile: 'Attach a file',
-    callItWhatItIs: 'Give it a name',
-    whatIsItAbout: 'What is it about?',
-    whatIsThisAbout: 'What is this about?',
-    whatIsItFor: 'What is it for?',
-    whatGoesInIt: 'What goes in it?',
-    nameForTheCopy: 'Name for the copy',
-    subTaskTitle: 'Sub-task title',
-    writeItHere: 'Write it here.',
-    message: 'Message',
-    cycleExample: 'Add a sprint',
-  },
-  es: {
-    newTask: 'Nueva tarea',
-    newProject: 'Nuevo proyecto',
-    newPost: 'Nuevo anuncio',
-    newDocument: 'Nuevo documento',
-    newFolder: 'Nueva carpeta',
-    newToken: 'Nuevo token',
-    newWebhook: 'Nuevo webhook',
-    addTask: 'Añadir tarea',
-    addLink: 'Añadir enlace',
-    addAList: 'Añadir una lista',
-    addALabel: 'Añadir una etiqueta',
-    addSomebody: 'Añadir a alguien',
-    attachAFile: 'Adjuntar un archivo',
-    callItWhatItIs: 'Ponle un nombre',
-    whatIsItAbout: '¿De qué trata?',
-    whatIsThisAbout: '¿De qué trata esto?',
-    whatIsItFor: '¿Para qué es?',
-    whatGoesInIt: '¿Qué va dentro?',
-    nameForTheCopy: 'Nombre de la copia',
-    subTaskTitle: 'Título de la subtarea',
-    writeItHere: 'Escríbelo aquí.',
-    message: 'Mensaje',
-    cycleExample: 'Añadir un sprint',
-  },
-  fr: {
-    newTask: 'Nouvelle tâche',
-    newProject: 'Nouveau projet',
-    newPost: 'Nouvelle annonce',
-    newDocument: 'Nouveau document',
-    newFolder: 'Nouveau dossier',
-    newToken: 'Nouveau jeton',
-    newWebhook: 'Nouveau webhook',
-    addTask: 'Ajouter une tâche',
-    addLink: 'Ajouter un lien',
-    addAList: 'Ajouter une liste',
-    addALabel: 'Ajouter une étiquette',
-    addSomebody: 'Ajouter quelqu’un',
-    attachAFile: 'Joindre un fichier',
-    callItWhatItIs: 'Donnez-lui un nom',
-    whatIsItAbout: 'De quoi s’agit-il ?',
-    whatIsThisAbout: 'De quoi s’agit-il ?',
-    whatIsItFor: 'À quoi sert-il ?',
-    whatGoesInIt: 'Qu’est-ce qui va dedans ?',
-    nameForTheCopy: 'Nom de la copie',
-    subTaskTitle: 'Titre de la sous-tâche',
-    writeItHere: 'Écrivez ici.',
-    message: 'Message',
-    cycleExample: 'Ajouter un sprint',
-  },
-  pt: {
-    newTask: 'Nova tarefa',
-    newProject: 'Novo projeto',
-    newPost: 'Novo comunicado',
-    newDocument: 'Novo documento',
-    newFolder: 'Nova pasta',
-    newToken: 'Novo token',
-    newWebhook: 'Novo webhook',
-    addTask: 'Adicionar tarefa',
-    addLink: 'Adicionar link',
-    addAList: 'Adicionar uma lista',
-    addALabel: 'Adicionar uma etiqueta',
-    addSomebody: 'Adicionar alguém',
-    attachAFile: 'Anexar um arquivo',
-    callItWhatItIs: 'Dê um nome',
-    whatIsItAbout: 'Sobre o que é?',
-    whatIsThisAbout: 'Sobre o que é isto?',
-    whatIsItFor: 'Para que serve?',
-    whatGoesInIt: 'O que vai nele?',
-    nameForTheCopy: 'Nome da cópia',
-    subTaskTitle: 'Título da subtarefa',
-    writeItHere: 'Escreva aqui.',
-    message: 'Mensagem',
-    cycleExample: 'Adicionar um sprint',
-  },
-} as const
+export const MAKE = say('common', 'MAKE', {
+  newTask: 'New task',
+  newProject: 'New project',
+  newPost: 'New announcement',
+  newDocument: 'New document',
+  newFolder: 'New folder',
+  newToken: 'New token',
+  newWebhook: 'New webhook',
+  addTask: 'Add task',
+  addLink: 'Add link',
+  addAList: 'Add a list',
+  addALabel: 'Add a label',
+  addSomebody: 'Add someone',
+  attachAFile: 'Attach a file',
+  callItWhatItIs: 'Give it a name',
+  whatIsItAbout: 'What is it about?',
+  whatIsThisAbout: 'What is this about?',
+  whatIsItFor: 'What is it for?',
+  whatGoesInIt: 'What goes in it?',
+  nameForTheCopy: 'Name for the copy',
+  subTaskTitle: 'Sub-task title',
+  writeItHere: 'Write it here.',
+  message: 'Message',
+  cycleExample: 'Add a sprint',
+})
 
 /** A task's own facts — the rows in the panel beside it. */
-const FACTSES = {
-  en: {
-    assignee: 'Assignee',
-    priority: 'Priority',
-    labels: 'Labels',
-    due: 'Due',
-    start: 'Start',
-    starts: 'Starts',
-    cycle: 'Sprint',
-    role: 'Role',
-    addADescription: 'Add a description',
-    addDescription: 'Add description…',
-  },
-  es: {
-    assignee: 'Responsable',
-    priority: 'Prioridad',
-    labels: 'Etiquetas',
-    due: 'Vence',
-    start: 'Inicio',
-    starts: 'Empieza',
-    cycle: 'Sprint',
-    role: 'Rol',
-    addADescription: 'Añadir una descripción',
-    addDescription: 'Añadir descripción…',
-  },
-  fr: {
-    assignee: 'Responsable',
-    priority: 'Priorité',
-    labels: 'Étiquettes',
-    due: 'Échéance',
-    start: 'Début',
-    starts: 'Début',
-    cycle: 'Sprint',
-    role: 'Rôle',
-    addADescription: 'Ajouter une description',
-    addDescription: 'Ajouter une description…',
-  },
-  pt: {
-    assignee: 'Responsável',
-    priority: 'Prioridade',
-    labels: 'Etiquetas',
-    due: 'Prazo',
-    start: 'Início',
-    starts: 'Início',
-    cycle: 'Sprint',
-    role: 'Função',
-    addADescription: 'Adicionar uma descrição',
-    addDescription: 'Adicionar descrição…',
-  },
-} as const
+export const FACTS = say('common', 'FACTS', {
+  assignee: 'Assignee',
+  priority: 'Priority',
+  labels: 'Labels',
+  due: 'Due',
+  start: 'Start',
+  starts: 'Starts',
+  cycle: 'Sprint',
+  role: 'Role',
+  addADescription: 'Add a description',
+  addDescription: 'Add description…',
+})
 
 /** What a project is called and what it looks like. */
-const PROJECTS = {
-  en: {
-    itsMark: 'Icon',
-    itsColour: 'Colour',
-    copyThisProject: 'Copy this project',
-    workspaceName: 'Workspace name',
-  },
-  es: {
-    itsMark: 'Icono',
-    itsColour: 'Color',
-    copyThisProject: 'Copiar este proyecto',
-    workspaceName: 'Nombre del espacio',
-  },
-  fr: {
-    itsMark: 'Icône',
-    itsColour: 'Couleur',
-    copyThisProject: 'Copier ce projet',
-    workspaceName: 'Nom de l’espace de travail',
-  },
-  pt: {
-    itsMark: 'Ícone',
-    itsColour: 'Cor',
-    copyThisProject: 'Copiar este projeto',
-    workspaceName: 'Nome do espaço de trabalho',
-  },
-} as const
+export const PROJECT = say('common', 'PROJECT', {
+  itsMark: 'Icon',
+  itsColour: 'Colour',
+  copyThisProject: 'Copy this project',
+  workspaceName: 'Workspace name',
+})
 
 /** The toolbar over a document — `docs/specs/rich-text.md`. */
-const WRITINGS = {
-  en: {
-    bold: 'Bold',
-    italic: 'Italic',
-    underline: 'Underline',
-    strike: 'Strike',
-    code: 'Code',
-    link: 'Link',
-    quote: 'Quote',
-    heading: 'Heading',
-    subheading: 'Subheading',
-    bulleted: 'Bulleted',
-    numbered: 'Numbered',
-    source: 'Source',
-    addBlock: 'Add a block',
-  },
-  es: {
-    bold: 'Negrita',
-    italic: 'Cursiva',
-    underline: 'Subrayado',
-    strike: 'Tachado',
-    code: 'Código',
-    link: 'Enlace',
-    quote: 'Cita',
-    heading: 'Título',
-    subheading: 'Subtítulo',
-    bulleted: 'Viñetas',
-    numbered: 'Numerada',
-    source: 'Fuente',
-    addBlock: 'Añadir un bloque',
-  },
-  fr: {
-    bold: 'Gras',
-    italic: 'Italique',
-    underline: 'Souligné',
-    strike: 'Barré',
-    code: 'Code',
-    link: 'Lien',
-    quote: 'Citation',
-    heading: 'Titre',
-    subheading: 'Sous-titre',
-    bulleted: 'Puces',
-    numbered: 'Numérotée',
-    source: 'Source',
-    addBlock: 'Ajouter un bloc',
-  },
-  pt: {
-    bold: 'Negrito',
-    italic: 'Itálico',
-    underline: 'Sublinhado',
-    strike: 'Tachado',
-    code: 'Código',
-    link: 'Link',
-    quote: 'Citação',
-    heading: 'Título',
-    subheading: 'Subtítulo',
-    bulleted: 'Com marcadores',
-    numbered: 'Numerada',
-    source: 'Código-fonte',
-    addBlock: 'Adicionar um bloco',
-  },
-} as const
+export const WRITING = say('common', 'WRITING', {
+  bold: 'Bold',
+  italic: 'Italic',
+  underline: 'Underline',
+  strike: 'Strike',
+  code: 'Code',
+  link: 'Link',
+  quote: 'Quote',
+  heading: 'Heading',
+  subheading: 'Subheading',
+  bulleted: 'Bulleted',
+  numbered: 'Numbered',
+  source: 'Source',
+  addBlock: 'Add a block',
+})
 
 /** The two things done to anything: change it, or throw it away. */
-const ACTSES = {
-  en: { edit: 'Edit', delete: 'Delete', duplicate: 'Duplicate', undo: 'Undo', view: 'View', list: 'List', close: 'Close' },
-  es: { edit: 'Editar', delete: 'Eliminar', duplicate: 'Duplicar', undo: 'Deshacer', view: 'Vista', list: 'Lista', close: 'Cerrar' },
-  fr: { edit: 'Modifier', delete: 'Supprimer', duplicate: 'Dupliquer', undo: 'Annuler', view: 'Vue', list: 'Liste', close: 'Fermer' },
-  pt: {
-    edit: 'Editar',
-    delete: 'Excluir',
-    duplicate: 'Duplicar',
-    undo: 'Desfazer',
-    view: 'Visualização',
-    list: 'Lista',
-    close: 'Fechar',
-  },
-} as const
+export const ACTS = say('common', 'ACTS', {
+  edit: 'Edit',
+  delete: 'Delete',
+  duplicate: 'Duplicate',
+  undo: 'Undo',
+  view: 'View',
+  list: 'List',
+  close: 'Close',
+})
 
 /**
  * The headings over a section, and the handful of bare words beside them.
@@ -590,152 +400,42 @@ const ACTSES = {
  * by the first pass: a sweep for `label=` and `placeholder=` finds the
  * controls and not the words between the tags.
  */
-const HEADINGS = {
-  en: {
-    tasks: 'Tasks',
-    activity: 'Activity',
-    settings: 'Settings',
-    tools: 'Tools',
-    lists: 'Lists',
-    cycles: 'Sprints',
-    comments: 'Comments',
-    replies: 'Replies',
-    projects: 'Projects',
-    everyProject: 'All projects',
-    notifications: 'Notifications',
-    tokens: 'Tokens',
-    webhooks: 'Webhooks',
-    hours: 'Hours',
-    bin: 'Bin',
-    archived: 'Archived',
-    mentionedIn: 'Mentioned in',
-    whoIsOnIt: 'People',
-    theProject: 'The project',
-    useAsATemplate: 'Use as a template',
-    archiveAndDelete: 'Archive and delete',
-    securityLog: 'Audit log',
-    signedIn: 'Signed in',
-    signIn: 'Sign in',
-    signOut: 'Sign out',
-    newWorkspace: 'New workspace',
-    invitationsOut: 'Pending invitations',
-    onThem: 'Open tasks',
-    messageSomebody: 'Message someone',
-    quietFrom: 'Quiet from',
-    nobody: 'Nobody',
-    none: 'None',
-    noCycle: 'No sprint',
-    importing: 'Import',
-  },
-  es: {
-    tasks: 'Tareas',
-    activity: 'Actividad',
-    settings: 'Ajustes',
-    tools: 'Herramientas',
-    lists: 'Listas',
-    cycles: 'Sprints',
-    comments: 'Comentarios',
-    replies: 'Respuestas',
-    projects: 'Proyectos',
-    everyProject: 'Todos los proyectos',
-    notifications: 'Avisos',
-    tokens: 'Tokens',
-    webhooks: 'Webhooks',
-    hours: 'Horas',
-    bin: 'Papelera',
-    archived: 'Archivados',
-    mentionedIn: 'Mencionado en',
-    whoIsOnIt: 'Personas',
-    theProject: 'El proyecto',
-    useAsATemplate: 'Usar como plantilla',
-    archiveAndDelete: 'Archivar y eliminar',
-    securityLog: 'Registro de auditoría',
-    signedIn: 'Sesiones abiertas',
-    signIn: 'Entrar',
-    signOut: 'Salir',
-    newWorkspace: 'Nuevo espacio',
-    invitationsOut: 'Invitaciones pendientes',
-    onThem: 'Tareas abiertas',
-    messageSomebody: 'Escribir a alguien',
-    quietFrom: 'En silencio desde',
-    nobody: 'Nadie',
-    none: 'Ninguna',
-    noCycle: 'Sin sprint',
-    importing: 'Importar',
-  },
-  fr: {
-    tasks: 'Tâches',
-    activity: 'Activité',
-    settings: 'Paramètres',
-    tools: 'Outils',
-    lists: 'Listes',
-    cycles: 'Sprints',
-    comments: 'Commentaires',
-    replies: 'Réponses',
-    projects: 'Projets',
-    everyProject: 'Tous les projets',
-    notifications: 'Notifications',
-    tokens: 'Jetons',
-    webhooks: 'Webhooks',
-    hours: 'Heures',
-    bin: 'Corbeille',
-    archived: 'Archivés',
-    mentionedIn: 'Mentionné dans',
-    whoIsOnIt: 'Personnes',
-    theProject: 'Le projet',
-    useAsATemplate: 'Utiliser comme modèle',
-    archiveAndDelete: 'Archiver et supprimer',
-    securityLog: 'Journal d’audit',
-    signedIn: 'Sessions ouvertes',
-    signIn: 'Se connecter',
-    signOut: 'Se déconnecter',
-    newWorkspace: 'Nouvel espace de travail',
-    invitationsOut: 'Invitations en attente',
-    onThem: 'Tâches ouvertes',
-    messageSomebody: 'Écrire à quelqu’un',
-    quietFrom: 'Silence à partir de',
-    nobody: 'Personne',
-    none: 'Aucune',
-    noCycle: 'Sans sprint',
-    importing: 'Importer',
-  },
-  pt: {
-    tasks: 'Tarefas',
-    activity: 'Atividade',
-    settings: 'Configurações',
-    tools: 'Ferramentas',
-    lists: 'Listas',
-    cycles: 'Sprints',
-    comments: 'Comentários',
-    replies: 'Respostas',
-    projects: 'Projetos',
-    everyProject: 'Todos os projetos',
-    notifications: 'Notificações',
-    tokens: 'Tokens',
-    webhooks: 'Webhooks',
-    hours: 'Horas',
-    bin: 'Lixeira',
-    archived: 'Arquivados',
-    mentionedIn: 'Mencionado em',
-    whoIsOnIt: 'Pessoas',
-    theProject: 'O projeto',
-    useAsATemplate: 'Usar como modelo',
-    archiveAndDelete: 'Arquivar e excluir',
-    securityLog: 'Registro de auditoria',
-    signedIn: 'Sessões ativas',
-    signIn: 'Entrar',
-    signOut: 'Sair',
-    newWorkspace: 'Novo espaço de trabalho',
-    invitationsOut: 'Convites pendentes',
-    onThem: 'Tarefas abertas',
-    messageSomebody: 'Enviar mensagem a alguém',
-    quietFrom: 'Silêncio a partir de',
-    nobody: 'Ninguém',
-    none: 'Nenhuma',
-    noCycle: 'Sem sprint',
-    importing: 'Importar',
-  },
-} as const
+export const HEADS = say('common', 'HEADS', {
+  tasks: 'Tasks',
+  activity: 'Activity',
+  settings: 'Settings',
+  tools: 'Tools',
+  lists: 'Lists',
+  cycles: 'Sprints',
+  comments: 'Comments',
+  replies: 'Replies',
+  projects: 'Projects',
+  everyProject: 'All projects',
+  notifications: 'Notifications',
+  tokens: 'Tokens',
+  webhooks: 'Webhooks',
+  hours: 'Hours',
+  bin: 'Bin',
+  archived: 'Archived',
+  mentionedIn: 'Mentioned in',
+  whoIsOnIt: 'People',
+  theProject: 'The project',
+  useAsATemplate: 'Use as a template',
+  archiveAndDelete: 'Archive and delete',
+  securityLog: 'Audit log',
+  signedIn: 'Signed in',
+  signIn: 'Sign in',
+  signOut: 'Sign out',
+  newWorkspace: 'New workspace',
+  invitationsOut: 'Pending invitations',
+  onThem: 'Open tasks',
+  messageSomebody: 'Message someone',
+  quietFrom: 'Quiet from',
+  nobody: 'Nobody',
+  none: 'None',
+  noCycle: 'No sprint',
+  importing: 'Import',
+})
 
 /**
  * The rest of the buttons, and the shortest of the empty states.
@@ -745,208 +445,56 @@ const HEADINGS = {
  * Three passes for one job, which is what a sweep by pattern costs when the
  * patterns are written after the code.
  */
-const MOREY = {
-  en: {
-    addCycle: 'Add sprint',
-    addSubTask: 'Add a sub-task',
-    addSomebody: 'Add someone',
-    allFiles: 'All files',
-    allOfIt: 'All of it',
-    archive: 'Archive',
-    assign: 'Assign',
-    assigned: 'Assigned',
-    backToTheLetter: 'Remove picture',
-    backToTheChannel: 'Back to the channel',
-    backToTheMark: 'Remove picture',
-    backToTheProject: 'Back to the project',
-    cancel: 'Cancel',
-    clear: 'Clear',
-    create: 'Create',
-    deleteTask: 'Delete task',
-    duplicateTask: 'Duplicate task',
-    subscribe: 'Subscribe',
-    subscribed: 'Subscribed',
-    history: 'History',
-    language: 'Language',
-    logTime: 'Log time',
-    makeALink: 'Create a link',
-    makeATask: 'Create a task',
-    markAllRead: 'Mark all as read',
-    newChannel: 'New channel',
-    openTheFile: 'Open the file',
-    save: 'Save',
-    putItBack: 'Unarchive',
-    remove: 'Remove',
-    removeTheList: 'Remove the list',
-    reset: 'Reset',
-    seeTheProjects: 'See your projects',
-    setUp: 'Set up',
-    showMeOne: 'Send a test',
-    status: 'Status',
-    upload: 'Upload',
-    watching: 'Watching',
-    yourPicture: 'Your picture',
-    profile: 'Profile',
-    subTasks: 'Sub-tasks',
-    twoFactor: 'Two-factor',
-    loading: 'Loading…',
-    pickAPerson: 'Pick a person…',
-    onlyHere: 'Only on this device.',
-    searchTip: 'Search — ⌘K',
-    newTaskTip: 'New task — c',
-    make: 'Create',
-  },
-  es: {
-    addCycle: 'Añadir sprint',
-    addSubTask: 'Añadir una subtarea',
-    addSomebody: 'Añadir a alguien',
-    allFiles: 'Todos los archivos',
-    allOfIt: 'Todo',
-    archive: 'Archivar',
-    assign: 'Asignar',
-    assigned: 'Asignada',
-    backToTheLetter: 'Quitar la foto',
-    backToTheChannel: 'Volver al canal',
-    backToTheMark: 'Quitar la imagen',
-    backToTheProject: 'Volver al proyecto',
-    cancel: 'Cancelar',
-    clear: 'Limpiar',
-    create: 'Crear',
-    deleteTask: 'Eliminar tarea',
-    duplicateTask: 'Duplicar tarea',
-    subscribe: 'Suscribirse',
-    subscribed: 'Suscrito',
-    history: 'Historial',
-    language: 'Idioma',
-    logTime: 'Anotar horas',
-    makeALink: 'Crear un enlace',
-    makeATask: 'Crear una tarea',
-    markAllRead: 'Marcar todo como leído',
-    newChannel: 'Nuevo canal',
-    openTheFile: 'Abrir el archivo',
-    save: 'Guardar',
-    putItBack: 'Desarchivar',
-    remove: 'Quitar',
-    removeTheList: 'Quitar la lista',
-    reset: 'Restablecer',
-    seeTheProjects: 'Ver tus proyectos',
-    setUp: 'Configurar',
-    showMeOne: 'Enviar una prueba',
-    status: 'Estado',
-    upload: 'Subir',
-    watching: 'Siguiendo',
-    yourPicture: 'Tu foto',
-    profile: 'Perfil',
-    subTasks: 'Subtareas',
-    twoFactor: 'Doble factor',
-    loading: 'Cargando…',
-    pickAPerson: 'Elige a alguien…',
-    onlyHere: 'Solo en este dispositivo.',
-    searchTip: 'Buscar — ⌘K',
-    newTaskTip: 'Nueva tarea — c',
-    make: 'Crear',
-  },
-  fr: {
-    addCycle: 'Ajouter un sprint',
-    addSubTask: 'Ajouter une sous-tâche',
-    addSomebody: 'Ajouter quelqu’un',
-    allFiles: 'Tous les fichiers',
-    allOfIt: 'Tout',
-    archive: 'Archiver',
-    assign: 'Attribuer',
-    assigned: 'Attribuée',
-    backToTheLetter: 'Retirer la photo',
-    backToTheChannel: 'Retour au canal',
-    backToTheMark: 'Retirer l’image',
-    backToTheProject: 'Retour au projet',
-    cancel: 'Annuler',
-    clear: 'Effacer',
-    create: 'Créer',
-    deleteTask: 'Supprimer la tâche',
-    duplicateTask: 'Dupliquer la tâche',
-    subscribe: 'Suivre',
-    subscribed: 'Suivie',
-    history: 'Historique',
-    language: 'Langue',
-    logTime: 'Saisir du temps',
-    makeALink: 'Créer un lien',
-    makeATask: 'Créer une tâche',
-    markAllRead: 'Tout marquer comme lu',
-    newChannel: 'Nouveau canal',
-    openTheFile: 'Ouvrir le fichier',
-    save: 'Enregistrer',
-    putItBack: 'Désarchiver',
-    remove: 'Retirer',
-    removeTheList: 'Retirer la liste',
-    reset: 'Réinitialiser',
-    seeTheProjects: 'Voir vos projets',
-    setUp: 'Configurer',
-    showMeOne: 'Envoyer un test',
-    status: 'Statut',
-    upload: 'Importer',
-    watching: 'Suivi',
-    yourPicture: 'Votre photo',
-    profile: 'Profil',
-    subTasks: 'Sous-tâches',
-    twoFactor: 'Authentification à deux facteurs',
-    loading: 'Chargement…',
-    pickAPerson: 'Choisir quelqu’un…',
-    onlyHere: 'Seulement sur cet appareil.',
-    searchTip: 'Rechercher — ⌘K',
-    newTaskTip: 'Nouvelle tâche — c',
-    make: 'Créer',
-  },
-  pt: {
-    addCycle: 'Adicionar sprint',
-    addSubTask: 'Adicionar uma subtarefa',
-    addSomebody: 'Adicionar alguém',
-    allFiles: 'Todos os arquivos',
-    allOfIt: 'Tudo',
-    archive: 'Arquivar',
-    assign: 'Atribuir',
-    assigned: 'Atribuída',
-    backToTheLetter: 'Remover foto',
-    backToTheChannel: 'Voltar ao canal',
-    backToTheMark: 'Remover imagem',
-    backToTheProject: 'Voltar ao projeto',
-    cancel: 'Cancelar',
-    clear: 'Limpar',
-    create: 'Criar',
-    deleteTask: 'Excluir tarefa',
-    duplicateTask: 'Duplicar tarefa',
-    subscribe: 'Seguir',
-    subscribed: 'Seguindo',
-    history: 'Histórico',
-    language: 'Idioma',
-    logTime: 'Registrar tempo',
-    makeALink: 'Criar um link',
-    makeATask: 'Criar uma tarefa',
-    markAllRead: 'Marcar tudo como lido',
-    newChannel: 'Novo canal',
-    openTheFile: 'Abrir o arquivo',
-    save: 'Salvar',
-    putItBack: 'Desarquivar',
-    remove: 'Remover',
-    removeTheList: 'Remover a lista',
-    reset: 'Redefinir',
-    seeTheProjects: 'Ver seus projetos',
-    setUp: 'Configurar',
-    showMeOne: 'Enviar um teste',
-    status: 'Status',
-    upload: 'Fazer upload',
-    watching: 'Seguindo',
-    yourPicture: 'Sua foto',
-    profile: 'Perfil',
-    subTasks: 'Subtarefas',
-    twoFactor: 'Autenticação de dois fatores',
-    loading: 'Carregando…',
-    pickAPerson: 'Escolher alguém…',
-    onlyHere: 'Somente neste dispositivo.',
-    searchTip: 'Pesquisar — ⌘K',
-    newTaskTip: 'Nova tarefa — c',
-    make: 'Criar',
-  },
-} as const
+export const MORE = say('common', 'MORE', {
+  addCycle: 'Add sprint',
+  addSubTask: 'Add a sub-task',
+  addSomebody: 'Add someone',
+  allFiles: 'All files',
+  allOfIt: 'All of it',
+  archive: 'Archive',
+  assign: 'Assign',
+  assigned: 'Assigned',
+  backToTheLetter: 'Remove picture',
+  backToTheChannel: 'Back to the channel',
+  backToTheMark: 'Remove picture',
+  backToTheProject: 'Back to the project',
+  cancel: 'Cancel',
+  clear: 'Clear',
+  create: 'Create',
+  deleteTask: 'Delete task',
+  duplicateTask: 'Duplicate task',
+  subscribe: 'Subscribe',
+  subscribed: 'Subscribed',
+  history: 'History',
+  language: 'Language',
+  logTime: 'Log time',
+  makeALink: 'Create a link',
+  makeATask: 'Create a task',
+  markAllRead: 'Mark all as read',
+  newChannel: 'New channel',
+  openTheFile: 'Open the file',
+  save: 'Save',
+  putItBack: 'Unarchive',
+  remove: 'Remove',
+  removeTheList: 'Remove the list',
+  reset: 'Reset',
+  seeTheProjects: 'See your projects',
+  setUp: 'Set up',
+  showMeOne: 'Send a test',
+  status: 'Status',
+  upload: 'Upload',
+  watching: 'Watching',
+  yourPicture: 'Your picture',
+  profile: 'Profile',
+  subTasks: 'Sub-tasks',
+  twoFactor: 'Two-factor',
+  loading: 'Loading…',
+  pickAPerson: 'Pick a person…',
+  onlyHere: 'Only on this device.',
+  searchTip: 'Search — ⌘K',
+  newTaskTip: 'New task — c',
+  make: 'Create',
+})
 
 /**
  * The sentences: what an empty screen says, and the short warnings.
@@ -962,183 +510,61 @@ const MOREY = {
  * doubly: these are the lines a person reads when they are already
  * confused, and they are the ones most worth having a native speaker read.
  */
-const SAYSES = {
-  en: {
-    nothingHereYet: 'Nothing here yet.',
-    nobodyByThatName: 'No one found.',
-    deleted: 'Deleted',
-    sortedBy: 'Sorted by',
-    nothingPostedYet: 'No announcements yet.',
-    nothingSaidYet: 'No messages yet.',
-    nothingLogged: 'No time logged yet.',
-    nothingWaiting: 'No notifications.',
-    nothingYet: 'Nothing yet.',
-    nothingOpenHere: 'No open tasks here.',
-    nothingHappenedHere: 'No activity yet.',
-    noProjectsYet: 'No projects yet.',
-    noConversations: 'No conversations.',
-    noChannelHere: 'No channel here.',
-    noLabelsYet: 'No labels yet.',
-    noneYet: 'None yet.',
-    none: 'None.',
-    pickSomebody: 'Pick someone to see their profile.',
-    whenSomethingNeedsYou: 'When something needs you, it shows up here.',
-    projectNotHere: 'Project not found.',
-    mayBeInAnother: 'It may have been deleted, or it may be in another project.',
-    mayBeOneYouAreNotOn: 'It may have been deleted, or you may not have access to it.',
-    clearedOutAfterThirty: 'Projects here are deleted for good after 30 days.',
-    copyItNow: 'Copy it now. You won’t see it again.',
-    singleUse: 'Works once and expires. You won’t see it again.',
-    couldNotMakeIt: 'Couldn’t create it. Try again.',
-    addToAuthenticator: 'Scan this code with your authenticator app, or add the key under it, then enter the 6-digit code it shows.',
-    everyDeliverySigned: 'Each delivery is signed. The signature covers its timestamp, ID and body.',
-    tooBigToSend: 'too large to upload',
-    people: 'People',
-    storage: 'Storage',
-    browserWouldNotDraw: 'Your browser didn’t show it. Notifications are no longer allowed for this site.',
-    nothingToDrawWith: 'Turn on notifications first.',
-    tellMeAboutChat: 'Also notify me about chat messages',
-    enterToKeep: 'Enter to save · Escape to cancel',
-    nothingIsNumber: 'Nothing here has the number',
-    chat: 'Chat',
-    time: 'Time',
-  },
-  es: {
-    nothingHereYet: 'Aquí no hay nada todavía.',
-    nobodyByThatName: 'No se encontró a nadie.',
-    deleted: 'Eliminada',
-    sortedBy: 'Ordenado por',
-    nothingPostedYet: 'Aún no hay anuncios.',
-    nothingSaidYet: 'Aún no hay mensajes.',
-    nothingLogged: 'Aún no hay horas anotadas.',
-    nothingWaiting: 'No hay avisos.',
-    nothingYet: 'Nada todavía.',
-    nothingOpenHere: 'No hay tareas abiertas aquí.',
-    nothingHappenedHere: 'Aún no hay actividad.',
-    noProjectsYet: 'Ningún proyecto todavía.',
-    noConversations: 'Sin conversaciones.',
-    noChannelHere: 'Sin canal aquí.',
-    noLabelsYet: 'Sin etiquetas todavía.',
-    noneYet: 'Ninguno todavía.',
-    none: 'Ninguno.',
-    pickSomebody: 'Elige a alguien para ver su perfil.',
-    whenSomethingNeedsYou: 'Cuando algo te necesite, aparecerá aquí.',
-    projectNotHere: 'No se encontró el proyecto.',
-    mayBeInAnother: 'Puede que se haya eliminado, o que esté en otro proyecto.',
-    mayBeOneYouAreNotOn: 'Puede que se haya eliminado, o que no tengas acceso.',
-    clearedOutAfterThirty: 'Los proyectos de aquí se eliminan para siempre a los 30 días.',
-    copyItNow: 'Cópialo ahora. No volverás a verlo.',
-    singleUse: 'Sirve una sola vez y caduca. No volverás a verlo.',
-    couldNotMakeIt: 'No se pudo crear. Inténtalo de nuevo.',
-    addToAuthenticator:
-      'Escanea este código con tu app de autenticación, o añade la clave de debajo, y escribe el código de 6 dígitos que muestre.',
-    everyDeliverySigned: 'Cada entrega va firmada. La firma cubre su marca de tiempo, su ID y su cuerpo.',
-    tooBigToSend: 'demasiado grande para subirlo',
-    people: 'Personas',
-    storage: 'Almacenamiento',
-    browserWouldNotDraw: 'Tu navegador no lo mostró. Este sitio ya no tiene permiso para mostrar avisos.',
-    nothingToDrawWith: 'Activa los avisos primero.',
-    tellMeAboutChat: 'Avisarme también de los mensajes del chat',
-    enterToKeep: 'Enter para guardar · Escape para cancelar',
-    nothingIsNumber: 'Aquí no hay nada con el número',
-    chat: 'Chat',
-    time: 'Tiempo',
-  },
-  fr: {
-    nothingHereYet: 'Rien ici pour l’instant.',
-    nobodyByThatName: 'Aucune personne trouvée.',
-    deleted: 'Supprimée',
-    sortedBy: 'Trié par',
-    nothingPostedYet: 'Aucune annonce pour l’instant.',
-    nothingSaidYet: 'Aucun message pour l’instant.',
-    nothingLogged: 'Aucun temps saisi pour l’instant.',
-    nothingWaiting: 'Aucune notification.',
-    nothingYet: 'Rien pour l’instant.',
-    nothingOpenHere: 'Aucune tâche ouverte ici.',
-    nothingHappenedHere: 'Aucune activité pour l’instant.',
-    noProjectsYet: 'Aucun projet pour l’instant.',
-    noConversations: 'Aucune conversation.',
-    noChannelHere: 'Aucun canal ici.',
-    noLabelsYet: 'Aucune étiquette pour l’instant.',
-    noneYet: 'Aucun pour l’instant.',
-    none: 'Aucun.',
-    pickSomebody: 'Choisissez quelqu’un pour voir son profil.',
-    whenSomethingNeedsYou: 'Quand quelque chose vous attend, cela apparaît ici.',
-    projectNotHere: 'Projet introuvable.',
-    mayBeInAnother: 'Il a peut-être été supprimé, ou il est dans un autre projet.',
-    mayBeOneYouAreNotOn: 'Il a peut-être été supprimé, ou vous n’y avez pas accès.',
-    clearedOutAfterThirty: 'Les projets ici sont supprimés définitivement au bout de 30 jours.',
-    copyItNow: 'Copiez-le maintenant. Vous ne le reverrez plus.',
-    singleUse: 'Valable une seule fois, et il expire. Vous ne le reverrez plus.',
-    couldNotMakeIt: 'Création impossible. Réessayez.',
-    addToAuthenticator:
-      'Scannez ce code avec votre application d’authentification, ou ajoutez la clé en dessous, puis saisissez le code à 6 chiffres qu’elle affiche.',
-    everyDeliverySigned: 'Chaque envoi est signé. La signature couvre son horodatage, son identifiant et son contenu.',
-    tooBigToSend: 'trop volumineux pour être importé',
-    people: 'Personnes',
-    storage: 'Stockage',
-    browserWouldNotDraw: 'Votre navigateur ne l’a pas affichée. Les notifications ne sont plus autorisées pour ce site.',
-    nothingToDrawWith: 'Activez d’abord les notifications.',
-    tellMeAboutChat: 'Me prévenir aussi pour les messages de discussion',
-    enterToKeep: 'Entrée pour enregistrer · Échap pour annuler',
-    nothingIsNumber: 'Rien ici ne porte le numéro',
-    chat: 'Discussion',
-    time: 'Temps',
-  },
-  pt: {
-    nothingHereYet: 'Nada aqui ainda.',
-    nobodyByThatName: 'Ninguém encontrado.',
-    deleted: 'Excluída',
-    sortedBy: 'Ordenado por',
-    nothingPostedYet: 'Nenhum comunicado ainda.',
-    nothingSaidYet: 'Nenhuma mensagem ainda.',
-    nothingLogged: 'Nenhum tempo registrado ainda.',
-    nothingWaiting: 'Nenhuma notificação.',
-    nothingYet: 'Nada ainda.',
-    nothingOpenHere: 'Nenhuma tarefa aberta aqui.',
-    nothingHappenedHere: 'Nenhuma atividade ainda.',
-    noProjectsYet: 'Nenhum projeto ainda.',
-    noConversations: 'Nenhuma conversa.',
-    noChannelHere: 'Nenhum canal aqui.',
-    noLabelsYet: 'Nenhuma etiqueta ainda.',
-    noneYet: 'Nenhum ainda.',
-    none: 'Nenhum.',
-    pickSomebody: 'Escolha alguém para ver o perfil.',
-    whenSomethingNeedsYou: 'Quando algo precisar de você, vai aparecer aqui.',
-    projectNotHere: 'Projeto não encontrado.',
-    mayBeInAnother: 'Talvez tenha sido excluído ou esteja em outro projeto.',
-    mayBeOneYouAreNotOn: 'Talvez tenha sido excluído ou você não tenha acesso.',
-    clearedOutAfterThirty: 'Os projetos daqui são excluídos permanentemente após 30 dias.',
-    copyItNow: 'Copie agora. Você não vai vê-lo de novo.',
-    singleUse: 'Funciona uma vez e expira. Você não vai vê-lo de novo.',
-    couldNotMakeIt: 'Não foi possível criar. Tente novamente.',
-    addToAuthenticator:
-      'Escaneie este código com seu app autenticador, ou adicione a chave abaixo dele, e digite o código de 6 dígitos que ele mostrar.',
-    everyDeliverySigned: 'Cada entrega é assinada. A assinatura cobre o horário, o ID e o corpo.',
-    tooBigToSend: 'grande demais para enviar',
-    people: 'Pessoas',
-    storage: 'Armazenamento',
-    browserWouldNotDraw: 'Seu navegador não a exibiu. As notificações não são mais permitidas para este site.',
-    nothingToDrawWith: 'Ative as notificações primeiro.',
-    tellMeAboutChat: 'Também me notificar sobre mensagens do chat',
-    enterToKeep: 'Enter para salvar · Esc para cancelar',
-    nothingIsNumber: 'Nada aqui tem o número',
-    chat: 'Chat',
-    time: 'Tempo',
-  },
-} as const
+export const SAYS = say('common', 'SAYS', {
+  nothingHereYet: 'Nothing here yet.',
+  nobodyByThatName: 'No one found.',
+  deleted: 'Deleted',
+  sortedBy: 'Sorted by',
+  nothingPostedYet: 'No announcements yet.',
+  nothingSaidYet: 'No messages yet.',
+  nothingLogged: 'No time logged yet.',
+  nothingWaiting: 'No notifications.',
+  nothingYet: 'Nothing yet.',
+  nothingOpenHere: 'No open tasks here.',
+  nothingHappenedHere: 'No activity yet.',
+  noProjectsYet: 'No projects yet.',
+  noConversations: 'No conversations.',
+  noChannelHere: 'No channel here.',
+  noLabelsYet: 'No labels yet.',
+  noneYet: 'None yet.',
+  none: 'None.',
+  pickSomebody: 'Pick someone to see their profile.',
+  whenSomethingNeedsYou: 'When something needs you, it shows up here.',
+  projectNotHere: 'Project not found.',
+  mayBeInAnother: 'It may have been deleted, or it may be in another project.',
+  mayBeOneYouAreNotOn: 'It may have been deleted, or you may not have access to it.',
+  clearedOutAfterThirty: 'Projects here are deleted for good after 30 days.',
+  copyItNow: 'Copy it now. You won’t see it again.',
+  singleUse: 'Works once and expires. You won’t see it again.',
+  couldNotMakeIt: 'Couldn’t create it. Try again.',
+  addToAuthenticator: 'Scan this code with your authenticator app, or add the key under it, then enter the 6-digit code it shows.',
+  everyDeliverySigned: 'Each delivery is signed. The signature covers its timestamp, ID and body.',
+  tooBigToSend: 'too large to upload',
+  people: 'People',
+  storage: 'Storage',
+  browserWouldNotDraw: 'Your browser didn’t show it. Notifications are no longer allowed for this site.',
+  nothingToDrawWith: 'Turn on notifications first.',
+  tellMeAboutChat: 'Also notify me about chat messages',
+  enterToKeep: 'Enter to save · Escape to cancel',
+  nothingIsNumber: 'Nothing here has the number',
+  chat: 'Chat',
+  time: 'Time',
+})
 
-/** The language this page was built in — read once, like everything above. */
-export const now = tongue()
+/** The switch's own word for letting the machine decide. */
+export const TONGUE = say('common', 'TONGUE', { system: 'System' })
 
 /**
- * Which of a triple `[en, fr, pt]` this page reads. The dormant Spanish
- * reads the English, as it always has outside its own dictionaries.
+ * Which of a triple `[en, fr, pt]` this page reads — the public site's words,
+ * `sayOnSite`. Every other language reads the English there.
  */
 export const AT: 0 | 1 | 2 = now === 'fr' ? 1 : now === 'pt' ? 2 : 0
 
+/** The language of the public site's words this page reads: French, Portuguese, or English for every other. */
+export const SITE_NOW: 'en' | 'fr' | 'pt' = now === 'fr' || now === 'pt' ? now : 'en'
+
 /** The page's language as `<html lang>`, `hreflang` and a feed name it: the Portuguese is Brazil's. */
-export const HTML_LANG = now === 'fr' ? 'fr' : now === 'pt' ? 'pt-BR' : 'en'
+export const HTML_LANG = HTML_LANGS[now]
 
 /**
  * Portuguese not written yet: the English, standing in the third place of a
@@ -1157,17 +583,18 @@ export function todoPt<T>(en: T): T {
  * language the rest of the screen speaks. British English rather than the
  * machine's own: the product has always written "3 Mar", and a browser set
  * to American English was not asking for "Mar 3" on a screen that says
- * "Sprint" and "Colour".
+ * "Sprint" and "Colour". `LOCALES` in `data/tongues.ts`.
  */
-export const LOCALE = now === 'fr' ? 'fr-FR' : now === 'pt' ? 'pt-BR' : 'en-GB'
+export const LOCALE = LOCALES[now]
 
 /**
  * The locale a time of day is written in. English leaves it to the machine,
- * which knows whether its person reads "14:05" or "2:05 PM"; French and
- * Brazilian Portuguese write the twenty-four hours, whatever the machine
- * was set up for.
+ * which knows whether its person reads "14:05" or "2:05 PM"; every other
+ * language writes its own locale's hours — the twenty-four in French,
+ * Portuguese, Spanish and most of the rest, 오후 2:05 in Korean —
+ * whatever the machine was set up for.
  */
-export const CLOCK: string[] = now === 'fr' ? ['fr-FR'] : now === 'pt' ? ['pt-BR'] : []
+export const CLOCK: string[] = now === 'en' ? [] : [LOCALE]
 
 const SHORT_MONTHS = {
   en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
@@ -1179,13 +606,17 @@ const SHORT_MONTHS = {
 /**
  * `5 Oct`, `5 oct.`, `5 de out.` — a day and its month, and the year when asked for.
  *
- * Written out rather than left to `toLocaleDateString`, which in British
- * English has started saying "Sept", and a product that wrote "Sep" for a
- * year changing its mind on a browser update is a screen moving under the
- * reader. The long form has no such quirk and is the locale's own.
+ * Written out for the first three rather than left to `toLocaleDateString`,
+ * which in British English has started saying "Sept", and a product that
+ * wrote "Sep" for a year changing its mind on a browser update is a screen
+ * moving under the reader. Every language since is the locale's own —
+ * `5 oct`, `10月5日`, `10월 5일` — as `Intl` writes it.
  */
 export function dayMonth(d: Date, year = false): string {
-  const months = SHORT_MONTHS[now === 'fr' || now === 'pt' ? now : 'en']
+  if (now !== 'en' && now !== 'fr' && now !== 'pt') {
+    return d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) })
+  }
+  const months = SHORT_MONTHS[now]
   /* Portuguese joins them with "de", as CLDR's pt-BR does: 5 de out. de 2026. */
   if (now === 'pt') return `${d.getDate()} de ${months[d.getMonth()]}${year ? ` de ${d.getFullYear()}` : ''}`
   /* The first of the month is "1er" in French. */
@@ -1193,7 +624,7 @@ export function dayMonth(d: Date, year = false): string {
   return `${day} ${months[d.getMonth()]}${year ? ` ${d.getFullYear()}` : ''}`
 }
 
-/** `5 October`, `5 octobre`, `5 de outubro`, and the year when asked for. */
+/** `5 October`, `5 octobre`, `5 de outubro`, `10月5日`, and the year when asked for. */
 export function dayMonthLong(d: Date, year = false): string {
   const said = d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}) })
   /* "1er novembre": the locale writes the first of the month as any other day. */
@@ -1201,63 +632,43 @@ export function dayMonthLong(d: Date, year = false): string {
 }
 
 /**
- * A screen's own words, each with its French and its Portuguese beside it.
+ * The public site's words, each with its French and its Portuguese beside
+ * it: `{ save: ['Save', 'Enregistrer', 'Salvar'] }`.
  *
- * `{ save: ['Save', 'Enregistrer', 'Salvar'] }` — the English first and the
- * others after it on the same line, because the person reading the French
- * or the Portuguese is reading it against the English, and two blocks a
- * screen apart is how a key gets one language and not the other. A sentence
- * with something in it is a function, and the others take the same
- * arguments — the type says so, so a word missing in one language is a
- * build that fails rather than a screen that shows a key.
- *
- * The grouped dictionaries above came first and keep their three columns;
- * everything lifted out since lives under `web/src/words/`, a file a
- * screen.
+ * How every word was kept before the product had more than three
+ * languages. The site is still in those three (`docs/specs/languages.md`,
+ * "What stays English"), so its words still are: a page of it read in any
+ * other language reads the English. The app's own words are `say`'s.
  */
-export function say<T extends Record<string, unknown>>(words: { [K in keyof T]: readonly [T[K], NoInfer<T[K]>, NoInfer<T[K]>] }): T {
+export function sayOnSite<T extends Record<string, unknown>>(words: { [K in keyof T]: readonly [T[K], NoInfer<T[K]>, NoInfer<T[K]>] }): T {
   const out = {} as T
   const at = AT
   for (const k in words) out[k] = words[k][at]
   return out
 }
 
-/**
- * Whether the page is Tuff's desktop app on Linux, as its bridge says:
- * there the app's words say this computer where the Mac's say this Mac.
- * Read once, as the words are; the
- * bridge is in the window before the page's first script runs.
- */
-export const onLinuxApp = (): boolean =>
-  typeof window !== 'undefined' && (window as Window & { tuffDesktop?: { platform?: unknown } }).tuffDesktop?.platform === 'linux'
+export { onLinuxApp } from './grammar.js'
+
+const GRAMMAR = grammarOf(now)
 
 /**
- * One or many. French counts nothing and one as one — "0 tâche", "1 tâche",
- * "2 tâches" — and so does Brazilian Portuguese (CLDR's `one` for pt is
- * i = 0..1: "0 tarefa", "1 tarefa", "2 tarefas"); English counts only one
- * as one.
+ * One or many, by the language's own rule (`Intl.PluralRules`): English
+ * counts only one as one; French and Brazilian Portuguese count nothing
+ * and one as one — "0 tâche", "1 tâche", "2 tâches"; Chinese, Korean and
+ * Indonesian have no plural at all. A language with more forms than two
+ * writes `plural` from its own `grammar.ts`.
  */
-export const one = (n: number): boolean => (now === 'fr' || now === 'pt' ? Math.abs(n) < 2 : n === 1)
+export const one = GRAMMAR.one
 
 /** Names in a line as either tongue writes a choice: *Claude Code, Codex or Grok Build* — `or` is the tongue's own word. */
 export const orList = (names: readonly string[], or: string): string =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${or} ${names[names.length - 1]}`
 
-export const BAR = BARS[now]
-export const PLACES = PLACESES[now]
-export const MAKE = MAKES[now]
-export const FACTS = FACTSES[now]
-export const PROJECT = PROJECTS[now]
-export const WRITING = WRITINGS[now]
-export const ACTS = ACTSES[now]
-export const HEADS = HEADINGS[now]
-export const MORE = MOREY[now]
-export const SAYS = SAYSES[now]
-
-/** What each language calls itself, for the switch. */
+/**
+ * What each language calls itself, for the switch: every language that is
+ * written, each in its own words, whatever the page reads.
+ */
 export const TONGUES: { id: Chosen; said: string }[] = [
-  { id: 'system', said: (['System', 'Système', 'Sistema'] as const)[AT] },
-  { id: 'en', said: 'English' },
-  { id: 'fr', said: 'Français' },
-  { id: 'pt', said: 'Português (Brasil)' },
+  { id: 'system', said: TONGUE.system },
+  ...TONGUE_CODES.filter(written).map((t) => ({ id: t, said: SELF_NAMES[t] })),
 ]

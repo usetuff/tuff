@@ -4,6 +4,7 @@ import { wearBrand } from '../../data/brand.js'
 import { setWorkspaceOrigin } from '../../data/host.js'
 import { useCallback, useState, useRef } from 'react'
 import { readTongue, now, chooseTongue } from '../../data/words.js'
+import { tongueOf, written } from '../../data/tongues.js'
 import { api, setSession, type Session, everyPage, stored } from '../../data/api.js'
 import { askedFor, known, parse } from '../../data/route.js'
 import { type Room } from '../Sidebar.jsx'
@@ -129,10 +130,11 @@ export function useAppLoad({
      */
     const said = readTongue()
     const kept = m.actor.language ?? null
-    if (said === 'en' || said === 'fr' || said === 'pt') {
+    const keptTongue = kept ? tongueOf(kept) : null
+    if (said !== 'system') {
       if (kept !== said) void api('/me', { method: 'PATCH', body: JSON.stringify({ language: said }) }).catch(() => {})
-    } else if (said === 'system' && (kept === 'en' || kept === 'fr' || kept === 'pt') && kept !== now) {
-      chooseTongue(kept)
+    } else if (keptTongue && written(keptTongue) && keptTongue !== now) {
+      chooseTongue(keptTongue)
       return
     }
     /* Set together, so the sidebar is drawn once rather than four times,

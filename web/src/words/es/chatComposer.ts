@@ -1,0 +1,37 @@
+import type * as en from '../chatComposer.js'
+import type { Words } from '../../data/words.js'
+
+export const COMPOSER: Words<typeof en.COMPOSER> = {
+  message: 'Mensaje',
+  pasteLink: 'Pega o escribe un enlace',
+  bold: 'Negrita',
+  italic: 'Cursiva',
+  underline: 'Subrayado',
+  strikethrough: 'Tachado',
+  link: 'Enlace',
+  numbered: 'Lista numerada',
+  bulleted: 'Lista con viñetas',
+  quote: 'Cita',
+  code: 'Código',
+  codeBlock: 'Bloque de código',
+  removeGif: 'Quitar GIF',
+  hideFormatting: 'Ocultar formato',
+  showFormatting: 'Mostrar formato',
+  emoji: 'Emoji',
+  gif: 'GIF',
+  mentionSomeone: 'Mencionar a alguien',
+  mentionTask: 'Mencionar una tarea',
+  mentionDoc: 'Mencionar un documento',
+  matching: (only: 'task' | 'doc' | null, q: string) =>
+    `${only === 'doc' ? 'Documentos' : only === 'task' ? 'Tareas' : 'Tareas y documentos'} que coinciden con “${q}”`,
+  typeTitleWord: 'Escribe una palabra del título',
+  typeTitleOrCode: (code: string | null) => `Escribe un título, un número o ${code ?? 'un código'}`,
+  noDocs: 'No hay documentos que coincidan en los proyectos en común',
+  noTasks: 'No hay tareas que coincidan en los proyectos en común',
+  noTasksOrDocs: 'No hay tareas ni documentos que coincidan en los proyectos en común',
+  everyone: 'todos',
+  everyoneHere: 'Todos en esta conversación',
+  searchKlipy: 'Buscar en KLIPY',
+  gifsFailed: 'No se pudieron cargar los GIF. Inténtalo de nuevo.',
+  noGifs: 'No se han encontrado GIF.',
+}

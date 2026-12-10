@@ -1,4 +1,4 @@
-import { now } from './words.js'
+import { LOCALE as PAGE_LOCALE, now } from './words.js'
 
 /**
  * AI spend as a person reads it.
@@ -8,8 +8,9 @@ import { now } from './words.js'
  * than as `$0.00`, which reads as free.
  */
 /* American English for the numbers, not the British the dates use:
-   `en-GB` writes `1.2m` and `US$4.80`, which no usage page does. */
-const LOCALE = now === 'fr' ? 'fr-FR' : now === 'pt' ? 'pt-BR' : 'en-US'
+   `en-GB` writes `1.2m` and `US$4.80`, which no usage page does. Every
+   other language in its own locale. */
+const LOCALE = now === 'en' ? 'en-US' : PAGE_LOCALE
 const short = new Intl.NumberFormat(LOCALE, { notation: 'compact', maximumFractionDigits: 1 })
 const dollars = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'USD' })
 

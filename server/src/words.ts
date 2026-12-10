@@ -1,6 +1,7 @@
 import type { Context } from 'hono'
 import { withoutActor, type Tx } from './db.js'
 import { edition } from './edition.js'
+import { ERRORS_ES } from './errors/es.js'
 
 /**
  * What the server says in a person's language.
@@ -17,6 +18,43 @@ import { edition } from './edition.js'
  * error codes, which are the contract.
  */
 export type Language = 'en' | 'fr' | 'pt'
+
+/**
+ * Every language a screen can be in — `docs/specs/languages.md` — of which
+ * the server writes mail, pushes and a new project's contents in the first
+ * three (`Language`) and answers an error in every one that is written.
+ * The web's list is `web/src/data/tongues.ts`; the column's is migration 478.
+ */
+export const TONGUES = ['en', 'fr', 'pt', 'es', 'it', 'ru', 'uk', 'tr', 'id', 'ko', 'zh-CN', 'zh-TW'] as const
+export type Tongue = (typeof TONGUES)[number]
+
+/**
+ * A language tag as one of ours, or null: by the language, and Chinese by
+ * its script or region — the web's `tongueOf`.
+ */
+export function tongueOf(tag: unknown): Tongue | null {
+  if (typeof tag !== 'string') return null
+  const parts = tag.trim().replace(/_/g, '-').toLowerCase().split('-')
+  const lang = parts[0]
+  if (lang === 'zh') return parts.some((p) => p === 'hant' || p === 'tw' || p === 'hk' || p === 'mo') ? 'zh-TW' : 'zh-CN'
+  return (TONGUES as readonly string[]).includes(lang ?? '') ? (lang as Tongue) : null
+}
+
+/**
+ * The language a screen asked an error to be in, by its `x-tongue` — any
+ * of them, where `heard` is only what a mail can be written in.
+ */
+export const heardTongue = (c: Context): Tongue => tongueOf(c.req.header('x-tongue')) ?? 'en'
+
+/**
+ * An error table: the messages matched exactly, keyed by their English, and
+ * those with something in them — a number, a name — matched whole. `again`
+ * says a message inside the message in the same language.
+ */
+export type ErrorWords = {
+  exact: Record<string, string>
+  like: [RegExp, (m: RegExpExecArray, again: (message: string) => string) => string][]
+}
 
 /**
  * A language as it is said — a column, a header — or English. By its first
@@ -1463,9 +1501,31 @@ export function portugueseError(message: string): string {
   return message
 }
 
+/**
+ * The error tables of every language since Portuguese, a file each under
+ * `errors/` — `docs/specs/languages.md`. French and Portuguese are the
+ * tables above, kept where they were written. A language not here answers
+ * in English; one here has every key `ERRORS_FR` has
+ * (`server/test/languages.test.ts`).
+ */
+export const ERRORS: Partial<Record<Tongue, ErrorWords>> = { es: ERRORS_ES }
+
 /** An error's message in a language: the English as it is, or looked up by it. */
-export const errorIn = (message: string, language: Language): string =>
-  language === 'fr' ? frenchError(message) : language === 'pt' ? portugueseError(message) : message
+export function errorIn(message: string, language: Tongue): string {
+  if (language === 'fr') return frenchError(message)
+  if (language === 'pt') return portugueseError(message)
+  const core = ERRORS[language]
+  if (!core) return message
+  /* And the edition's own routes' — `edition.errors`. */
+  const own = edition.errors[language]
+  const exact = core.exact[message] ?? own?.exact[message]
+  if (exact) return exact
+  for (const [pattern, write] of [...core.like, ...(own?.like ?? [])]) {
+    const m = pattern.exec(message)
+    if (m) return write(m, (inner) => errorIn(inner, language))
+  }
+  return message
+}
 
 /**
  * The language a browser asks for first, by its `q` — `fr-CA;q=0.9` is

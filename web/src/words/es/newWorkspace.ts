@@ -1,0 +1,32 @@
+import type * as en from '../newWorkspace.js'
+import type { Words } from '../../data/words.js'
+
+export const NEW_WORKSPACE: Words<typeof en.NEW_WORKSPACE> = {
+  addressTaken: 'Esa dirección se acaba de ocupar.',
+  couldntCreate: 'No se pudo crear el espacio de trabajo. Inténtalo de nuevo.',
+  onlyOwners: 'Solo los propietarios de este servidor pueden crear espacios de trabajo.',
+  newWorkspace: 'Nuevo espacio de trabajo',
+  creating: 'Creando…',
+  create: 'Crear espacio de trabajo',
+  name: 'Nombre',
+  address: 'Dirección',
+  icon: 'Icono',
+  removePicture: 'Quitar imagen',
+  symbol: 'Símbolo',
+  firstLetter: 'Primera letra',
+  colour: 'Color',
+  uploadPicture: 'Subir imagen',
+  available: 'Disponible',
+  shape: 'Usa de 3 a 40 letras, números y guiones.',
+  taken: 'Ocupada.',
+  isAvailable: (slug: string) => `${slug} está disponible`,
+  goToWorkspace: 'Ir al espacio de trabajo',
+  skip: 'Omitir',
+  sending: 'Enviando…',
+  sendMany: (n: number) => `Enviar ${n} invitaciones`,
+  sendOne: 'Enviar invitación',
+  isReady: (name: string) => `${name} está listo. ¿A quién quieres invitar?`,
+  peopleHint: 'Cada dirección recibe una invitación por correo, válida durante 7 días.',
+  notSentOne: 'Esta invitación no se ha enviado.',
+  notSentMany: (n: number) => `${n} invitaciones no se han enviado.`,
+}

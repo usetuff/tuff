@@ -1,0 +1,32 @@
+import type * as en from '../calendar.js'
+import type { Words } from '../../data/words.js'
+
+export const CALENDAR: Words<typeof en.CALENDAR> = {
+  calendar: 'Calendário',
+  status: 'Status',
+  month: 'Mês',
+  week: 'Semana',
+  agenda: 'Agenda',
+  tomorrow: 'Amanhã',
+  show: 'Mostrar',
+  showTasks: 'Tarefas',
+  showEvents: 'Eventos',
+  people: 'Pessoas',
+  showOnTask: 'Mostrar em cada tarefa',
+  repeats: 'Repetições',
+  previousMonth: 'Mês anterior',
+  nextMonth: 'Próximo mês',
+  previousWeek: 'Semana anterior',
+  nextWeek: 'Próxima semana',
+  noDate: 'Sem data',
+  noneWithoutDate: 'Todas as tarefas têm data',
+  more: (n: number) => `Mais ${n}`,
+  addOn: (day: string) => `Adicionar tarefa em ${day}`,
+  addEventOn: (day: string) => `Adicionar evento em ${day}`,
+  nothingThisMonth: 'Nada este mês',
+  nothingThisMonthBody: 'As tarefas com data aparecem aqui.',
+  agendaEmpty: 'Nada no calendário',
+  agendaEmptyEvents: 'Os eventos que você adicionar aparecem aqui, dia a dia.',
+  agendaEmptyBoth: 'Eventos e tarefas com data aparecem aqui, dia a dia.',
+  agendaEmptyTasks: 'As tarefas com data aparecem aqui, dia a dia.',
+}

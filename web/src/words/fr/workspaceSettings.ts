@@ -1,0 +1,68 @@
+import type * as en from '../workspaceSettings.js'
+import type { Words } from '../../data/words.js'
+
+export const WORKSPACE_SETTINGS: Words<typeof en.WORKSPACE_SETTINGS> = {
+  couldNotSave: 'Impossible d’enregistrer. Réessayez.',
+  couldNotUpload: 'Impossible d’importer. Réessayez.',
+  workspace: 'Espace de travail',
+  changeIcon: 'Changer l’icône',
+  workspaceName: 'Nom de l’espace de travail',
+  uploading: 'Importation…',
+  changePicture: 'Changer l’image',
+  uploadPicture: 'Importer une image',
+  removePicture: 'Retirer l’image',
+  symbol: 'Symbole',
+  firstLetter: 'Première lettre',
+  colour: 'Couleur',
+  branded: 'Les documents partagés, les pages de retours et les e-mails affichent ce nom et cette image à la place de Tuff.',
+  creatingProjects: 'Création de projets',
+  creatingProjectsHint:
+    'Qui peut créer des projets. Le propriétaire le peut toujours, et vous pouvez l’autoriser à certaines personnes dans Personnes et agents.',
+  invitingPeople: 'Invitation de personnes',
+  invitingPeopleHint: 'Qui peut inviter des personnes dans l’espace de travail.',
+  editingOthers: 'Modification du contenu des autres',
+  editingOthersHint:
+    'Si les membres peuvent modifier les documents et les descriptions de tâches écrits par quelqu’un d’autre. Les messages et les commentaires ne peuvent être modifiés que par leur auteur.',
+  membersPage: 'Page Personnes et agents',
+  membersPageHint:
+    'Qui peut ouvrir Personnes et agents, avec le travail, les semaines et les heures de chacun. Tout le monde peut toujours attribuer des tâches à n’importe qui et ajouter des personnes aux projets.',
+  everyone: 'Tout le monde',
+  onlyTheOwner: 'Le propriétaire seulement',
+  allowed: 'Autorisé',
+  notAllowed: 'Non autorisé',
+  permissions: 'Autorisations',
+  owner: 'Propriétaire',
+  deleteWorkspace: 'Supprimer l’espace de travail',
+  deleteWorkspaceEllipsis: 'Supprimer l’espace de travail…',
+  deleteLastOwner:
+    'C’est le dernier espace de travail du seul propriétaire de ce serveur. Ajoutez d’abord un autre propriétaire dans les paramètres du serveur.',
+  deleteHint: 'Pour tous ses membres, immédiatement. Nous le gardons 30 jours au cas où vous changeriez d’avis.',
+  deleteName: (name: string) => `Supprimer « ${name} » ?`,
+  deleteWhat: (projects: number, people: number, agents: number) =>
+    `${projects} ${projects <= 1 ? 'projet' : 'projets'} avec leurs tâches, discussions et fichiers, pour ${people} ${people <= 1 ? 'personne' : 'personnes'}${agents ? ` et ${agents} ${agents <= 1 ? 'agent' : 'agents'}` : ''}. Tout le monde le perd immédiatement et en est prévenu par e-mail.`,
+  deleteBack: (support: string) =>
+    `Nous le gardons 30 jours : pour le récupérer, écrivez à ${support}. Ensuite, il disparaît définitivement.`,
+  deleteBackOwn: 'Il n’est pas supprimé définitivement tout de suite : pour le récupérer, demandez au propriétaire de ce serveur.',
+  typeName: (name: string) => `Saisissez « ${name} » pour confirmer`,
+  deleting: 'Suppression…',
+  deleteGo: 'Supprimer l’espace de travail',
+  couldNotDelete: 'Impossible de supprimer l’espace de travail. Réessayez.',
+  handOver: 'Transférer l’espace de travail',
+  handOverHint: 'Transférez la propriété à quelqu’un d’autre. Vous resterez membre, sur chaque projet que vous pouvez ouvrir aujourd’hui.',
+  inviteFirst: 'Invitez d’abord quelqu’un. Un espace de travail ne peut être transféré qu’à l’un de ses membres.',
+  handOverEllipsis: 'Transférer…',
+  wrongPasswordOrCode: 'Mot de passe ou code incorrect. Réessayez.',
+  codeDidNotMatch: 'Ce code ne correspond pas. Réessayez, ou recevez-en un nouveau par e-mail.',
+  wrongPassword: 'Mot de passe incorrect. Réessayez.',
+  tooManyAttempts: 'Trop de tentatives. Patientez quelques minutes, puis réessayez.',
+  couldNotHandOver: 'Impossible de le transférer. Réessayez.',
+  handingOver: 'Transfert…',
+  makeTheOwner: (name: string | null) => (name ? `Transférer à ${name}` : 'Transférer'),
+  whatTheyWillDo:
+    'Cette personne gérera les personnes et tous les projets. Vous deviendrez membre, et seule elle pourra vous rendre la propriété.',
+  newOwner: 'Nouveau propriétaire',
+  yourPassword: 'Votre mot de passe',
+  password: 'Mot de passe',
+  codeFromAuthenticator: 'Code de votre application d’authentification, ou code de secours',
+  codeFromEmail: 'Code reçu par e-mail',
+}

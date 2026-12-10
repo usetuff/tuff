@@ -1,0 +1,35 @@
+import type * as en from '../project.js'
+import type { Words } from '../../data/words.js'
+import { one } from './grammar.js'
+
+export const PROJECT_SAID: Words<typeof en.PROJECT_SAID> = {
+  tooLarge: (mb: number) => `Demasiado grande. Los archivos pueden ocupar hasta ${mb} MB.`,
+  couldNotUpload: 'No se pudo subir. Inténtalo de nuevo.',
+  switchTab: 'Cambiar de pestaña',
+  postsHint: 'Usa los anuncios para noticias y decisiones.',
+  postsWait: 'Cuando alguien publique un anuncio, aparecerá aquí.',
+  asked: (when: string) => ` · se pregunta ${when}`,
+  replies: (n: number) => `${n} ${one(n) ? 'respuesta' : 'respuestas'}`,
+  findInDocs: 'Buscar en archivos',
+  addToDocs: 'Añadir a archivos',
+  uploadFile: 'Subir archivo',
+  docsHint: 'Escribe un documento, sube un archivo o añade un enlace.',
+  docsWait: 'Cuando alguien añada un documento, aparecerá aquí.',
+  noResults: (q: string) => `No hay resultados para “${q}”.`,
+  noDocuments: 'Aún no hay documentos.',
+  noImages: 'Aún no hay imágenes.',
+  noLinks: 'Aún no hay enlaces. Pega un enlace en cualquier parte de esta página para añadirlo.',
+  noFiles: 'Aún no hay subidas.',
+  noneMine: 'Aún no has añadido nada aquí.',
+  noneShared: 'Aún no hay nada de otras personas.',
+  leaveProject: 'Salir del proyecto',
+  toolsToSidebar: 'Mostrar en la barra lateral',
+  toolsToColumn: 'Mostrar como columna',
+  leaveName: (name: string) => `¿Salir de ${name}?`,
+  leaveSays:
+    'Ya no verás sus tareas, su chat, sus archivos ni sus anuncios. Cualquier persona del proyecto o el propietario del espacio de trabajo pueden volver a añadirte.',
+  leaveSaysOwner: 'Saldrás de su lista de personas. Como propietario del espacio de trabajo, puedes seguir abriéndolo y volver a añadirte.',
+  leave: 'Salir',
+  leaving: 'Saliendo…',
+  couldntLeave: 'No se pudo salir del proyecto. Inténtalo de nuevo.',
+}

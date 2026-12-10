@@ -1,0 +1,281 @@
+# Languages
+
+Tuff speaks English, French and Brazilian Portuguese. This adds nine, in the web app and the desktop app:
+Spanish, Italian, Russian, Ukrainian, Turkish, Indonesian, Korean and
+Chinese, simplified and traditional. The Apple and Android apps stay in
+English; Arabic and Farsi, which run right to left, are a task of their own,
+because a layout that mirrors is a different job from words.
+
+Spanish is written in full and is the template. The other eight have their
+place — a code, a folder, a line in every list that names a language — and
+no words yet: a person who would pick one is not offered it until it is
+written. How to write one is the last section.
+
+## How the words are kept
+
+Each screen's words have a file under `web/src/words/`, and that file is
+the English: `say('<file>', '<PART>', { … })`. Every other language has a
+folder beside it, named by its code, with a file of the same name for each:
+
+```ts
+// web/src/words/tasks.ts — the English, where the screen imports it from
+export const TASKS = say('tasks', 'TASKS', { noAssignee: 'No assignee', … })
+
+// web/src/words/es/tasks.ts — the Spanish
+import type * as en from '../tasks.js'
+import type { Words } from '../../data/words.js'
+export const TASKS: Words<typeof en.TASKS> = { noAssignee: 'Sin responsable', … }
+```
+
+Until now each key held its languages on one line, `['Save',
+'Enregistrer', 'Salvar']`, so that a translator read the French against the
+English. With twelve a line is twelve, and nine translators working at once
+would all be in every file. A folder a language means a language is written,
+reviewed and merged without touching anybody else's lines, and its words
+are a separate download that a reader of another language never fetches.
+
+**A screen's imports do not change.** `import { TASKS } from
+'../words/tasks.js'` gives the words of the page's language: `say` puts the
+language's part over the English one, key for key.
+
+**A key left out or added is a build that fails.** `Words<typeof en.TASKS>`
+holds a language's part to the English's keys, and a function to the same
+arguments. `web/test/languages.test.ts` holds each written language to the
+whole of the English — every file, every part, every key, nothing extra —
+which the types cannot see when a file is missing altogether. Nothing falls
+back to English in silence: a written language with a hole is a failing
+test, and one not written is not offered.
+
+**The language arrives before any word is read.** `data/words.ts` reads
+which language the page is in, fetches that language's folder
+(`web/src/words/<code>/index.ts`, one chunk) and waits for it — a top-level
+`await` — so every module that imports words waits too, and nothing is
+drawn half in English. English fetches nothing. If the chunk cannot be
+fetched the page is in English rather than not there.
+
+That wait has a rule: a language's files import only types, and their own
+`./grammar.js` — never anything that reaches `data/words.ts`, which would
+wait for itself and leave a white page. The test checks every import, and
+the build puts `data/grammar.ts`, `data/tongues.ts` and React's JSX runtime
+in a chunk of their own (`manualChunks` in `vite.config.ts`) so that a
+language's chunk reaches nothing else. A language's chunk lives at
+`assets/words/<code>/`, and the service worker keeps for offline only the
+languages that device has read (`web/public/sw.js`).
+
+The words that are not a screen's — the bar, the places, the shared verbs
+— are `common.ts` in each folder, the parts of `data/words.ts`.
+
+The public site (`web/src/cloud/words/**`, the marketing pages, the
+changelog, the plans) keeps the old one-line form through `sayOnSite`, in
+English, French and Portuguese only: it is a site, not the product.
+
+## Which languages there are
+
+`web/src/data/tongues.ts` is the one list; the server's `TONGUES` in
+`server/src/words.ts` and migration 478 are held to it by
+`server/test/languages.test.ts`.
+
+| Code | Language | Self-name | Locale (`Intl`) | `<html lang>` |
+| --- | --- | --- | --- | --- |
+| `en` | English | English | `en-GB` | `en` |
+| `fr` | French | Français | `fr-FR` | `fr` |
+| `pt` | Portuguese (Brazil) | Português (Brasil) | `pt-BR` | `pt-BR` |
+| `es` | Spanish | Español | `es-ES` | `es` |
+| `it` | Italian | Italiano | `it-IT` | `it` |
+| `ru` | Russian | Русский | `ru-RU` | `ru` |
+| `uk` | Ukrainian | Українська | `uk-UA` | `uk` |
+| `tr` | Turkish | Türkçe | `tr-TR` | `tr` |
+| `id` | Indonesian | Bahasa Indonesia | `id-ID` | `id` |
+| `ko` | Korean | 한국어 | `ko-KR` | `ko` |
+| `zh-CN` | Chinese, simplified | 简体中文 | `zh-CN` | `zh-CN` |
+| `zh-TW` | Chinese, traditional | 繁體中文 | `zh-TW` | `zh-TW` |
+
+A code is the language alone, as `pt` is, except Chinese: simplified and
+traditional are two written languages that share a spoken one, so they are
+`zh-CN` and `zh-TW`, the only codes with a region. The same code is in
+`localStorage`, the `x-tongue` header, `app_user.language`, the folder's
+name and the desktop's files. A tag from a browser or a system is read by
+`tongueOf` — the language, and for `zh` the script or region: `zh-Hant`,
+`zh-TW`, `zh-HK` and `zh-MO` are traditional, any other `zh` simplified.
+
+The menu under Account → Language names each language in itself, so the
+person who reads it can find it.
+
+## Offered, written, heard
+
+Three lists, in `tongues.ts`:
+
+- **Every code** (`TONGUE_CODES`) has a folder and a place in the column.
+- **Written** is every code not in `UNWRITTEN`. A written language is
+  offered in Account → Language; one in `UNWRITTEN` is not offered, and a
+  device that kept it from before reads English. The test fails on a
+  language that is in `UNWRITTEN` and has every word ("take it off
+  `UNWRITTEN`"), and on a written one that is missing any.
+- **Heard** (`HEARD`) is the languages a browser's or a system's own
+  language chooses, for somebody who never picked one. English, French and
+  Spanish.
+
+Portuguese set the rule: it went live before a native speaker had read it,
+so it was offered to whoever chose it and not imposed on everybody whose
+browser is in Portuguese. Each language after it is the same: written and
+offered, then heard once somebody who speaks it has read it through.
+Spanish is the exception, by decision of 10 December 2026: it
+is heard on the strength of the translation, with no native reading first. Hearing one is a line in `HEARD`, and in the desktop's
+`HEARD` beside it.
+
+## What stays English
+
+Plainly, so nobody looks for it:
+
+- **Mail and pushes.** They are written by the server in English, French
+  and Portuguese (`Language` in `server/src/words.ts`); somebody who reads
+  the product in any other language gets them in English. A mail or a
+  push in Spanish is the next step for Spanish, not part of this.
+- **The public site** at usetuff.com — the landing, the pricing, the
+  changelog, the docs — and the plan, usage and domain screens inside the
+  app that are written with it (`web/src/cloud/**`). English, French and
+  Portuguese.
+- **The MCP layer** — what an agent reads: tool descriptions, its
+  answers. An agent works in English whatever its person reads.
+- **Emoji names** in the picker's search: English, and French where there
+  was a French list.
+- **What a new project starts with** — its lists, its labels, the sample
+  project, a template's tasks and documents (`server/src/templates.ts`,
+  the shared schema's document templates). In English for anybody who
+  does not read French or Portuguese; it is the project's own text from
+  then on.
+- **Notification lines** the server stores as text, and a feed line's
+  words that were kept with the event (a role's name, a list's name).
+- **The Apple and Android apps**, and the desktop app's window, which is
+  the web page and speaks the person's choice.
+
+## The server's errors
+
+An error's message is in the language the request asks in `x-tongue`, as
+for French and Portuguese, looked up by the English after the handler
+(`errorIn` in `server/src/words.ts`). Each language since Portuguese has a
+file, `server/src/errors/<code>.ts`, and the service's own messages
+`server/src/cloud/errors/<code>.ts` — keyed by the English, with the same
+keys and the same patterns as the French (`ERRORS_FR`, `ERRORS_FR_LIKE`,
+`CLOUD_ERRORS_FR…`). `server/test/words.test.ts` already holds the French to
+every message the code can send, so a table that has the French's keys has
+every one; `server/test/languages.test.ts` holds each language's table to
+the French's, and a language written on the web to having a table.
+
+`app_user.language` takes the twelve codes (migration 478), so that the
+choice follows a person to another device. `language_of` answers it as it
+is, and everything that writes a mail reads anything but `fr` and `pt` as
+English.
+
+## The desktop app
+
+Its own words — the menus, the folder picker, the notices — are
+`desktop/src/words/<code>.js`, a file a language with the Mac's words and
+Linux's over them (`desktop/src/words.js`). It picks by the system's
+language among its `HEARD`, which is the web's: a language written there
+and not heard yet stays in its file and is not said. For a heard language
+beyond English and French, `electron-builder.yml`'s `electronLanguages`
+needs it too, or macOS gives the app English. `desktop/test/words.test.js`
+holds every file to the English's keys.
+
+## Grammar
+
+`web/src/data/grammar.ts` gives every language the same few things, from
+`Intl` in its locale, so no language writes its own rule:
+
+- **Counting.** `one(n)` is whether `n` takes the singular
+  (`Intl.PluralRules`): English one, French nought and one, Russian 1, 21,
+  31… For a language with more forms, `plural(n, { one, few, many, other })`
+  picks by CLDR's category — Russian and Ukrainian `1 задача`, `2 задачи`,
+  `5 задач`. Korean, Chinese, Indonesian and Turkish have one form, and
+  write the number with the word. A count is never `n === 1` in a
+  language's file. (The English and French files have a few `n === 1`
+  left, where nought reads the same either way.)
+- **Lists.** `andList` and `orList` (`Intl.ListFormat`): *Ana y Bea*,
+  *Sam e Isabel*, *Ана и Бея*, *아나, 베아*.
+- **Numbers and durations.** `count(n)` writes a number as the locale does;
+  `duration(minutes)` writes `1 h 30 min`, `1 ч 30 мин`, `1시간 30분`,
+  `1小时30分钟` from CLDR's short units. Hours logged (`data/hours.ts`) use
+  it for every language after the first three; AI spend (`data/spend.ts`)
+  writes tokens and dollars in the page's locale, English's in `en-US`.
+- **Dates and times** come from `LOCALE` through `Intl` — `dayMonth`,
+  `dayMonthLong`, the clock. Korean and traditional Chinese read a
+  12-hour clock by default, as their locales do.
+- **Gender.** A feed line that ends on the thing itself agrees with it in
+  French (*l’a créée*), Portuguese (*a criou*) and Spanish (*la creó*). Each
+  line is a pair, masculine then feminine (`ALONE` in `words/said.ts`), and
+  each language says which things are feminine in it (`SAID.feminine`):
+  a task and an announcement in French, a task in Portuguese and Spanish,
+  nothing in English.
+- **Sentences built from parts** — how a task repeats, when it runs — are a
+  function in the language's file (`REPEAT.said`, `SCHEDULE.said`), handed
+  the weekdays, dates and times already in its locale, since word order
+  and agreement (*Todo sábado*, *Toda sexta-feira*, *Todos los sábados*)
+  are the language's.
+
+## Chinese and Korean on screen
+
+No font is downloaded. `theme.css` keeps the Latin face first, so a name or
+a handle stays the product's face, then the system's face for the script by
+the page's `lang`: PingFang SC or TC and Apple SD Gothic Neo on a Mac,
+Microsoft YaHei, JhengHei and Malgun Gothic on Windows, Noto Sans CJK or
+Source Han Sans on Linux. The page's `lang` is what makes a browser draw a
+Han character the simplified, traditional or Korean way. The negative
+letter-spacing that tightens Latin is zero for the three, and Korean breaks
+lines between words (`word-break: keep-all`), as it is written.
+
+Chinese and Korean are shorter than English on a line, and the languages
+that run longer — Spanish, Russian, Indonesian — are what truncation is
+measured against: a label that fits in Spanish fits in the others.
+
+## Writing a language
+
+For a language in `UNWRITTEN` — Italian, say, `it`:
+
+1. **Its grammar.** Copy `web/src/words/es/grammar.ts` to
+   `web/src/words/it/grammar.ts` and change `grammarOf('es')` to
+   `grammarOf('it')`.
+2. **Its words.** For each file in `web/src/words/es/` (all but `index.ts`
+   and `grammar.ts`), write the same file in `web/src/words/it/`, from the
+   English file of that name, with the Spanish, French and Portuguese beside
+   you for how a sentence was carried over. The same exports, keys,
+   parameters and imports: types only, and `./grammar.js`. The glossary in
+   `web/src/words/README.md` is the terms — add the language's column to it
+   first, from what Slack, Asana, Notion, Google and Microsoft say in it,
+   and keep to it. Files are independent: several people (or agents) can
+   write them at once, each taking their own.
+   - `common.ts` holds the shared parts (`BAR`, `PLACES`, …, `TONGUE`).
+   - `said.ts`: `SAID.feminine` says which things are feminine in the
+     language (return `false` where nothing agrees), and `ALONE`'s pairs
+     are masculine then feminine.
+   - `repeat.ts` and `schedule.ts`: `said` builds the sentence.
+   - Counted words with `one`, or `plural` where the language has more than
+     two forms — never `n === 1`.
+3. **Its index.** `node web/scripts/words-index.mjs it` writes
+   `web/src/words/it/index.ts` from the files there.
+4. **Its errors.** `server/src/errors/it.ts` and
+   As the Spanish ones, with the French's
+   keys and patterns in the same order, and the language added to `ERRORS`
+   in `server/src/words.ts` and to `errors` in `server/src/edition.ts`.
+5. **Its desktop words.** `desktop/src/words/it.js` as `es.js`, and the
+   language added to `LANGUAGES` in `desktop/src/words.js`.
+6. **Offer it.** Take it off `UNWRITTEN` in `web/src/data/tongues.ts`.
+7. **Check.**
+   - `cd web && npx tsc --noEmit -p .`
+   - `cd web && node --import tsx --test test/languages.test.ts` — the
+     language is "written" and complete, imports nothing it may not, and a
+     page in it reads its own words.
+   - From `server/`, one at a time: `node --env-file=../.env --import tsx
+     --test test/languages.test.ts` and `test/words.test.ts`.
+   - `cd desktop && node --test test/words.test.js`
+   - `npx biome format --write` on what was written.
+8. **Look.** Choose it in Account → Language and read, in a browser:
+   the sidebar and the top bar at their narrowest; a project's tabs; a
+   task's panel with its facts; the board's columns; My Tasks; the feed
+   (the lines that agree with a thing); a repeating and a scheduled task's
+   words; the time log; the date picker; the palette; a chat with
+   reactions. Anything that runs past its box or wraps where the English
+   did not is worded shorter, not given more room.
+9. **Hear it** — `HEARD`, in the web's `tongues.ts` and the desktop's
+   `words.js` (and `electronLanguages`) — only when somebody who speaks it
+   has read it through.

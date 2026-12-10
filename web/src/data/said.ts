@@ -9,7 +9,7 @@
  */
 import { LABEL } from './tools.js'
 import { asHours } from './hours.js'
-import { dayMonth, CLOCK, now as tongue } from './words.js'
+import { dayMonth, CLOCK } from './words.js'
 import { PRIORITY_SAID, type Priority } from '../ui/kit.jsx'
 import { ALONE, DETAIL, DONE, SAID as WORDS, VERBS } from '../words/said.js'
 import { recall } from './memory.js'
@@ -274,11 +274,8 @@ export const clock = (iso: string) => new Date(iso).toLocaleTimeString(CLOCK, { 
  */
 export function verbAlone(e: Event): string {
   const alone = ALONE[which(e)]
-  /* French agrees with the thing: a task and an announcement are feminine,
-     a document masculine. Portuguese too, except that an announcement —
-     o comunicado — is masculine there. */
-  const feminine = e.object_type === 'task' || (e.object_type === 'post' && tongue !== 'pt')
-  return alone ? alone[feminine ? 1 : 0] : verb(e)
+  /* A language that agrees says which things are feminine in it — `SAID.feminine`. */
+  return alone ? alone[WORDS.feminine(e.object_type ?? '') ? 1 : 0] : verb(e)
 }
 
 /**

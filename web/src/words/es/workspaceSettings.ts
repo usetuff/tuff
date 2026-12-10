@@ -1,0 +1,68 @@
+import type * as en from '../workspaceSettings.js'
+import type { Words } from '../../data/words.js'
+import { one } from './grammar.js'
+
+export const WORKSPACE_SETTINGS: Words<typeof en.WORKSPACE_SETTINGS> = {
+  couldNotSave: 'No se pudo guardar. Inténtalo de nuevo.',
+  couldNotUpload: 'No se pudo subir. Inténtalo de nuevo.',
+  workspace: 'Espacio de trabajo',
+  changeIcon: 'Cambiar icono',
+  workspaceName: 'Nombre del espacio de trabajo',
+  uploading: 'Subiendo…',
+  changePicture: 'Cambiar imagen',
+  uploadPicture: 'Subir imagen',
+  removePicture: 'Quitar imagen',
+  symbol: 'Símbolo',
+  firstLetter: 'Primera letra',
+  colour: 'Color',
+  branded: 'Los documentos compartidos, las páginas de comentarios y los correos muestran este nombre y esta imagen en lugar de Tuff.',
+  creatingProjects: 'Crear proyectos',
+  creatingProjectsHint:
+    'Quién puede crear proyectos. El propietario siempre puede, y puedes permitírselo a personas concretas en Personas y agentes.',
+  invitingPeople: 'Invitar a personas',
+  invitingPeopleHint: 'Quién puede invitar a personas al espacio de trabajo.',
+  editingOthers: 'Editar lo que escriben otros',
+  editingOthersHint:
+    'Si los miembros pueden editar documentos y descripciones de tareas escritos por otra persona. Los mensajes y los comentarios solo los puede editar su autor.',
+  membersPage: 'Página de Personas y agentes',
+  membersPageHint:
+    'Quién puede abrir Personas y agentes, con el trabajo, las semanas y las horas de todos. Todos pueden seguir asignando tareas a cualquiera y añadirlo a proyectos.',
+  everyone: 'Todos',
+  onlyTheOwner: 'Solo el propietario',
+  allowed: 'Permitido',
+  notAllowed: 'No permitido',
+  permissions: 'Permisos',
+  owner: 'Propietario',
+  deleteWorkspace: 'Eliminar espacio de trabajo',
+  deleteWorkspaceEllipsis: 'Eliminar espacio de trabajo…',
+  deleteLastOwner:
+    'Es el último espacio de trabajo del único propietario de este servidor. Primero añade otro propietario en la configuración del servidor.',
+  deleteHint: 'Para todos los que están en él, a la vez. Lo guardamos 30 días por si cambias de opinión.',
+  deleteName: (name: string) => `¿Eliminar “${name}”?`,
+  deleteWhat: (projects: number, people: number, agents: number) =>
+    `${projects} ${one(projects) ? 'proyecto' : 'proyectos'} con sus tareas, conversaciones y archivos, para ${people} ${one(people) ? 'persona' : 'personas'}${agents ? ` y ${agents} ${one(agents) ? 'agente' : 'agentes'}` : ''}. Todos pierden el acceso a la vez y reciben un aviso por correo.`,
+  deleteBack: (support: string) => `Lo guardamos 30 días: para recuperarlo, escribe a ${support}. Después, se elimina definitivamente.`,
+  deleteBackOwn: 'No se elimina definitivamente al instante: para recuperarlo, pídeselo al propietario de este servidor.',
+  typeName: (name: string) => `Escribe “${name}” para confirmar`,
+  deleting: 'Eliminando…',
+  deleteGo: 'Eliminar espacio de trabajo',
+  couldNotDelete: 'No se pudo eliminar el espacio de trabajo. Inténtalo de nuevo.',
+  handOver: 'Transferir el espacio de trabajo',
+  handOverHint: 'Haz propietario a otra persona. Seguirás como miembro en todos los proyectos que puedes abrir ahora.',
+  inviteFirst: 'Primero invita a alguien. Un espacio de trabajo solo se puede transferir a alguien que esté en él.',
+  handOverEllipsis: 'Transferir…',
+  wrongPasswordOrCode: 'Contraseña o código incorrectos. Inténtalo de nuevo.',
+  codeDidNotMatch: 'Ese código no coincide. Inténtalo de nuevo o envíate uno nuevo por correo.',
+  wrongPassword: 'Contraseña incorrecta. Inténtalo de nuevo.',
+  tooManyAttempts: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
+  couldNotHandOver: 'No se pudo transferir. Inténtalo de nuevo.',
+  handingOver: 'Transfiriendo…',
+  makeTheOwner: (name: string | null) => (name ? `Hacer propietario a ${name}` : 'Hacer propietario'),
+  whatTheyWillDo:
+    'Gestionará a las personas y todos los proyectos. Pasarás a ser miembro, y solo esa persona podrá volver a hacerte propietario.',
+  newOwner: 'Nuevo propietario',
+  yourPassword: 'Tu contraseña',
+  password: 'Contraseña',
+  codeFromAuthenticator: 'Código de tu aplicación de autenticación o un código de recuperación',
+  codeFromEmail: 'Código de tu correo electrónico',
+}

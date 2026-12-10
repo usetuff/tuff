@@ -15,15 +15,15 @@ import { say } from '../data/words.js'
  * Keyed by the schema's own `Tool`, so a fifth kind there is a build that
  * fails here rather than a raw word on a screen.
  */
-export const TOOLS: Record<Tool | 'calendar' | 'activity' | 'settings', string> = say({
-  tasks: ['Tasks', 'Tâches', 'Tarefas'],
+export const TOOLS: Record<Tool | 'calendar' | 'activity' | 'settings', string> = say('tools', 'TOOLS', {
+  tasks: 'Tasks',
   /* The work seen by date, a tab after Tasks. */
-  calendar: ['Calendar', 'Calendrier', 'Calendário'],
-  posts: ['Announcements', 'Annonces', 'Comunicados'],
-  messages: ['Chat', 'Discussion', 'Chat'],
+  calendar: 'Calendar',
+  posts: 'Announcements',
+  messages: 'Chat',
   /* Files, not Docs: it holds uploads and links beside the documents —
      `docs/specs/docs.md`. The address is still `/files`. */
-  files: ['Files', 'Fichiers', 'Arquivos'],
-  activity: ['Activity', 'Activité', 'Atividade'],
-  settings: ['Settings', 'Paramètres', 'Configurações'],
+  files: 'Files',
+  activity: 'Activity',
+  settings: 'Settings',
 })

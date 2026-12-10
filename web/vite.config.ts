@@ -120,10 +120,24 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        chunkFileNames: (chunk) =>
-          chunk.moduleIds.length > 0 && chunk.moduleIds.every((id) => later.has(id))
+        /* What a language's words import — its grammar, and JSX — in a chunk
+           of its own that imports nothing. `data/words.ts` waits for the
+           language's words before anything else of the app runs; were any of
+           this in the app's chunk, the words would wait for the app and the
+           app for the words, and the page would never draw.
+           `docs/specs/languages.md`, "How the words are fetched". */
+        manualChunks: (id) =>
+          /\/src\/data\/(grammar|tongues)\.ts$|\/react\/jsx-runtime\.js|react-jsx-runtime\.production\.js|commonjsHelpers/.test(id) ? 'grammar' : undefined,
+        /* A language's words under `assets/words/<code>/`, which the service
+           worker keeps only for a device that reads it (`public/sw.js`,
+           `docs/specs/languages.md`). */
+        chunkFileNames: (chunk) => {
+          const words = chunk.facadeModuleId?.match(/\/src\/words\/([\w-]+)\/index\.ts$/)?.[1]
+          if (words) return `assets/words/${words}/[hash].js`
+          return chunk.moduleIds.length > 0 && chunk.moduleIds.every((id) => later.has(id))
             ? 'assets/later/[name]-[hash].js'
-            : 'assets/[name]-[hash].js',
+            : 'assets/[name]-[hash].js'
+        },
         /* KaTeX's stylesheet — the formula chunk's own — and the fonts it
            names, beside the chunk: fetched with the first formula. */
         assetFileNames: (asset) =>

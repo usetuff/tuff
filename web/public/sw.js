@@ -34,12 +34,32 @@ const SHELL = 'shell-v3'
  * diagram that has not come is its code.
  * KaTeX, its stylesheet and its fonts are there too, for the same reason:
  * offline, a formula that has not come is its words.
+ *
+ * Each language's words are a file of their own under `/assets/words/<code>/`
+ * (`vite.config.ts`), and a device keeps only the languages it has read:
+ * eleven languages sent to every device on every deploy is most of a
+ * megabyte nobody reads. A language this device loaded is in the cache —
+ * `file()` keeps it — so the next build's file for it is followed here like
+ * the rest, and the old one goes with them. `docs/specs/languages.md`.
  */
+const WORDS = /assets\/words\/([\w-]+)\/[\w-]+\.js/g
 async function keepShell(page) {
   const cache = await caches.open(SHELL)
   const html = await page.clone().text()
   await cache.put('/', page)
+  const reads = new Set()
+  for (const req of await cache.keys()) {
+    const m = /^\/assets\/words\/([\w-]+)\//.exec(new URL(req.url).pathname)
+    if (m) reads.add(m[1])
+  }
   const wanted = new Set()
+  /* Every language file this build names, read on this device or not.
+     The page fetches its language while this runs, and `file()` keeps it:
+     on a device that had no language file before — the first load after
+     a deploy, or after a change of language — it is not in `reads` above,
+     and deleting it below as another build's would leave the next window
+     opened offline in English. */
+  const named = new Set()
   let next = html.match(/\/assets\/[^"'\s)]+/g) ?? []
   while (next.length) {
     const found = []
@@ -55,14 +75,19 @@ async function keepShell(page) {
           res = got
         }
         if (!path.endsWith('.js')) return
-        for (const name of (await res.clone().text()).match(/assets\/[\w.-]+\.(?:js|css)/g) ?? []) found.push(`/${name}`)
+        const text = await res.clone().text()
+        for (const name of text.match(/assets\/[\w.-]+\.(?:js|css)/g) ?? []) found.push(`/${name}`)
+        for (const [name, code] of text.matchAll(WORDS)) {
+          named.add(`/${name}`)
+          if (reads.has(code)) found.push(`/${name}`)
+        }
       }),
     )
     next = found.filter((path) => !wanted.has(path))
   }
   for (const req of await cache.keys()) {
     const path = new URL(req.url).pathname
-    if (path.startsWith('/assets/') && !wanted.has(path)) await cache.delete(req)
+    if (path.startsWith('/assets/') && !wanted.has(path) && !named.has(path)) await cache.delete(req)
   }
 }
 

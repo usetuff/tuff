@@ -2,6 +2,7 @@ import type { Context, Hono } from 'hono'
 import type { UpgradeWebSocket, WSContext } from 'hono/ws'
 import type postgres from 'postgres'
 import type { Tx } from './db.js'
+import type { ErrorWords, Tongue } from './words.js'
 import type { Host } from './host.js'
 
 /*
@@ -141,6 +142,8 @@ export type Edition = {
   /** And their Portuguese, the same way. */
   errorsPt: Record<string, string>
   errorsPtLike: [RegExp, (m: RegExpExecArray) => string][]
+  /** And every language since, a table each — `docs/specs/languages.md`, `ErrorWords` in `words.ts`. */
+  errors: Partial<Record<Tongue, ErrorWords>>
   /** Whether the deployment's operators (`OPERATORS`, `/admin`) exist at all. */
   operators: boolean
   /**

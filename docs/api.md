@@ -504,7 +504,7 @@ policies; `workspace_brand(id)` is the worker's alone (migrations 323,
 | POST | `/api/me/memory` | `agent.remember` — an agent, about itself, through its own token: never a person, a person's token or a session (`403`, "Only an agent keeps a memory, through its own token."), never a read-only connection (`403 read_only` at the gate), and only where it may make a document (`content.create` on the project); `{ project_id, note }` — a project it is on (`404` otherwise). `note` is cleaned to one line (control characters and line breaks to spaces, runs of spaces to one) and must then be 1–500 characters (`AGENT_MEMORY_NOTE_MOST`; `400`). Adds one paragraph at the end of the agent's memory on the project, `<date> — <note>` (the agent's day, in its connector's language), merged with what people are typing in it (`mergeBody`); stored as an API write (its `rev` moves), its version moves and is kept, logged `file.update` with `{ remembered: true }`. With no memory there yet — or one trashed, moved, narrowed or deleted since — makes it first: a written document of the project's audience, authored by the agent, named `<agent>’s memory` (`Mémoire de <agent>` for a French-reading connector), logged `file.create` with `{ memory: true }`, and recorded in `agent_memory` by `agent_memory_keep` (migration 420), which asks again on the rows: the caller an agent of this workspace, connected, not read-only, on the project, the file its own written document there for the whole project, and no memory there that still stands. `agent_memory` holds one row a workspace, agent and project — keyed in that order — naming the file: read by whoever is on the project (`in_project`), written by nobody but `agent_memory_keep`, its row gone with a file deleted for good, and gone the moment the file is trashed, narrowed off the project's audience, moved to another project (`agent_memory_forgotten`, migration 421) or marked for agents (migration 450) — restored, published again or moved back, it is an ordinary document and the next write makes a new memory. `agent_memory_here`, which names the memory's file, answers only somebody on the project (migration 421). Making it does not subscribe the agent: a comment on it wakes no run. One writer per agent and project at a time (an advisory lock). Past 8 000 characters of the document's text (`AGENT_MEMORY_MOST`, people's words included), `409 memory_full` with what to do, and nothing is written or dropped. → `AgentMemoryKept` — `{ ok, id, number, made, characters, most }`, `201` when it made the document, `200` otherwise. People read and edit the document as any other |
 | GET | `/api/me/export` | never through a token; six an hour per person (`429 rate_limited`); a JSON file (`content-disposition: attachment`) of the account and everything its person wrote in every workspace they are in — tasks, comments, messages, announcements, documents and files (listed, not included), time, AI spend, notifications, activity — and their devices. Comments are every one the person wrote in the workspace, those in rooms and projects they have left included (`my_comments`, migration 238). The your data spec |
 | POST | `/api/me/delete` | never through a token; `{ dry: true }` answers what would happen — `alone` (workspaces deleted with it), `leaves`, `blocked` (owned with other people in them), `asks` (`password`, `password_and_code` or `email`). Without `dry`, `{ password, code? }` — or, where `asks` is `email`, `{ code }` from `/api/me/inbox-code` — deletes the account: `403 not_them`, `409 sole_owner` with the `workspaces`, `403 last_instance_owner` for the last owner of a server of one's own, `502 billing` when what a workspace going with it is paid for could not be stopped first — nothing is deleted then; never on a server of one's own, where nothing is paid for. Every workspace it stays out of is left as `POST /api/me/leave` leaves it (`workspace_member_end`): the agents they connected end with their tokens, OAuth connections, webhooks and places, a Slack channel they linked stops, their unused invitations are withdrawn. `delete_my_account` and `account_deletion` (migrations 130, 291) |
-| PATCH | `/api/me` | own; `{ title?, name?, language? }` — `name` one to two hundred characters, trimmed, never through a token; `language` is `en`, `fr`, `pt` (Brazilian Portuguese) or null for never said, never through a token. The french spec, the portuguese spec |
+| PATCH | `/api/me` | own; `{ title?, name?, language? }` — `name` one to two hundred characters, trimmed, never through a token; `language` is one of `en`, `fr`, `pt` (Brazilian Portuguese), `es`, `it`, `ru`, `uk`, `tr`, `id`, `ko`, `zh-CN`, `zh-TW`, or null for never said, never through a token. `docs/specs/languages.md` |
 | GET | `/api/me/email` | own, never through a token; `{ email, pending: { email, approve } \| null, asks: { password, code, inbox } }` — where mail goes, a change waiting on its link (`approve`: still waiting on the old address's yes), and what asking for one takes. The profile spec |
 | POST | `/api/me/email` | own, never through a token; `{ email, password?, code? }` — the password and the second factor's code when the account has them (`asks`); with neither, the current address is asked by link first. `202 { pending, inbox }` for every address, taken or not; `403 wrong_password \| totp_required`, counted with signing in's failures (ten a quarter of an hour, then `429`); `400` for the address it already has. Five links an hour. Once changed, a Google sign-in made under the old address goes unless that address is gmail.com or googlemail.com (migration 151), and a sign-in through the server's own provider (`oidc`) made under the old address goes always (migration 321) |
 | POST | `/api/me/inbox-code` | never through a token; only for an account with no password and no second factor (`400` otherwise): six digits to its address, ten minutes, once, five an hour (`429`) → `202 { sent_to }`, the address masked. The `code` that `/api/me/delete`, `/api/workspace/transfer` and `/api/me/ways-in` then ask of such an account. `{ for: 'ways' }` sends one for a way to sign in, which only `/api/me/ways-in` takes, `{ for: 'twofa' }` one for turning the second factor on, which only `/api/2fa/begin` takes, `{ for: 'twofa-off' }` — also for an account with a factor on and no password — one for turning it off, which only `/api/2fa/disable` takes, `{ for: 'mail' }` one for changing a server's mail, which only `/api/instance/mail` takes, and the others take only one sent without it |
@@ -646,13 +646,17 @@ device while it is still the default `UTC`.
 
 ### A person's language
 
-`app_user.language` (migration 142; `pt` from migration 458) is what
-somebody reads the product in: `en`, `fr`, `pt` — Brazilian Portuguese, the
-one Portuguese there is — or null for never said, which reads as English.
+`app_user.language` (migration 142; `pt` from migration 458, the nine
+after it from migration 478) is what somebody reads the product in: `en`,
+`fr`, `pt` — Brazilian Portuguese, the one Portuguese there is — `es`, `it`,
+`ru`, `uk`, `tr`, `id`, `ko`, `zh-CN` (simplified Chinese) or `zh-TW`
+(traditional), or null for never said, which reads as English. The web
+offers only the languages whose words are written — `docs/specs/languages.md`.
 `GET /api/me` returns it as `actor.language`, a string rather than an enum,
 so a client reads a new language without a change; `PATCH /api/me { language }` sets it, never
 through a token. Mail and pushes go out in the recipient's language
-(`language_of(actor)`); an invitation, to somebody with no account yet, in
+(`language_of(actor)`) when it is English, French or Portuguese, and in
+English for any other; an invitation, to somebody with no account yet, in
 its sender's. A mail asked for from a screen — a confirmation, a reset, a
 code — is in the account's language when it has said one
 (`language_said(actor)`, migration 143, null for never said) and otherwise
@@ -667,8 +671,11 @@ and `PROJECT_TEMPLATES` stay English; a French project's lists are
 one's are named in `server/src/templates.ts` (`LISTS_PT`).
 
 An error's `message` is in the language the request names in `x-tongue`
-(`en`, `fr` or `pt`, read by its first two letters, so `pt-BR` and `pt-PT`
-are `pt`; anything else, or nothing, is English). The `code` never changes
+(any of the twelve codes above, read by the language, so `pt-BR` and
+`pt-PT` are `pt` and `es-MX` is `es`; Chinese by its script or region,
+`zh-Hant`, `zh-TW` and `zh-HK` being `zh-TW` and any other `zh` `zh-CN`;
+anything else, or nothing, is English). A language whose errors are not
+written yet answers in English. The `code` never changes
 with it. The web sends `x-tongue`; the native apps and agents don't, and
 read English. A feedback page's visitor is kept with the language they
 asked in (`feedback_person.language`, the same three), and their mail goes

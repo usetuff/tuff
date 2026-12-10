@@ -812,6 +812,41 @@
   --veil: oklch(100% 0 0 / 0.78);
 }
 
+/*
+ * Chinese and Korean — `docs/specs/languages.md`, "Chinese and Korean".
+ *
+ * The Latin face first, so a name, a number or a handle stays the face the
+ * product is drawn in, and then the system's own face for the script, by
+ * the page's language: a Han character is drawn differently in simplified
+ * Chinese, traditional Chinese and Korean, and a browser left to choose
+ * picks by its own language, not the page's. On a Mac, then Windows, then
+ * Linux's Noto or Source Han — nothing downloaded. No tracking: the
+ * negative letter-spacing that tightens Latin text crowds ideographs.
+ */
+html:lang(zh-CN) {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', system-ui, 'Segoe UI', sans-serif;
+}
+html:lang(zh-TW) {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'PingFang TC', 'Microsoft JhengHei',
+    'Noto Sans CJK TC', 'Source Han Sans TC', system-ui, 'Segoe UI', sans-serif;
+}
+html:lang(ko) {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic',
+    'Noto Sans CJK KR', 'Source Han Sans K', system-ui, 'Segoe UI', sans-serif;
+}
+html:lang(zh-CN),
+html:lang(zh-TW),
+html:lang(ko) {
+  --track-body: 0;
+  --track-title: 0;
+  --track-display: 0;
+}
+/* Korean breaks between words, as English does, not inside one. */
+html:lang(ko) {
+  word-break: keep-all;
+}
+
 @layer base {
   html {
     color-scheme: light;

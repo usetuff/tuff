@@ -7,7 +7,7 @@ import { PROJECT_TEMPLATES } from '@tracker/shared-schema'
 import { app } from '../src/http/routes.js'
 import { outbox } from '../src/mail.js'
 import { issueApiToken, registerUser } from '../src/auth/flows.js'
-import { ERRORS_FR, ERRORS_FR_LIKE, ERRORS_PT, ERRORS_PT_LIKE, frenchError, portugueseError } from '../src/words.js'
+import { ERRORS_FR, ERRORS_FR_LIKE, ERRORS_PT, ERRORS_PT_LIKE, errorIn, frenchError, portugueseError } from '../src/words.js'
 import { applyEdits, type Edit, EDITS_MOST, EditRefused, WORDS_MOST } from '../src/mcp/edits.js'
 import { EditIdReused } from '../src/editIds.js'
 import { edition } from '../src/edition.js'
@@ -336,9 +336,12 @@ test('a person says what they read, and only they can', async () => {
   assert.equal((await request('/api/me', { method: 'PATCH', token: me.access_token, body: { language: null } })).status, 200)
   assert.equal(await languageIn(me.access_token), null)
 
-  const wrong = await request('/api/me', { method: 'PATCH', token: me.access_token, body: { language: 'es' } })
+  // Any of the twelve, Chinese by its script — docs/specs/languages.md; nothing else.
+  assert.equal((await request('/api/me', { method: 'PATCH', token: me.access_token, body: { language: 'zh-TW' } })).status, 200)
+  assert.equal(await languageIn(me.access_token), 'zh-TW')
+  const wrong = await request('/api/me', { method: 'PATCH', token: me.access_token, body: { language: 'de' } })
   assert.equal(wrong.status, 400)
-  assert.equal(await languageIn(me.access_token), null)
+  assert.equal(await languageIn(me.access_token), 'zh-TW')
 
   // Not through a token: what somebody reads their mail in is not their agent's to say.
   const { ctx, workspaceId, token } = await makeOwner()
@@ -358,6 +361,11 @@ test('an error is in the language the request asks for, and its code is not', as
   const french = await request('/api/me', { ...blank, tongue: 'fr' })
   assert.equal(french.status, 400)
   assert.deepEqual(((await french.json()) as { error: unknown }).error, { code: 'invalid', message: 'Saisissez votre nom.' })
+
+  // Every language with its errors written — docs/specs/languages.md — by its region too.
+  const spanish = await request('/api/me', { ...blank, tongue: 'es-MX' })
+  assert.deepEqual(((await spanish.json()) as { error: unknown }).error, { code: 'invalid', message: errorIn('Enter your name.', 'es') })
+  assert.notEqual(errorIn('Enter your name.', 'es'), 'Enter your name.')
 
   // Anything else is English, as nothing is.
   const other = await request('/api/me', { ...blank, tongue: 'de' })
@@ -391,6 +399,12 @@ test('a mail is in the language of the account it goes to, and else the screen�
   await request('/auth/password/forgot', { method: 'POST', body: { email: en.email }, tongue: 'fr' })
   assert.equal(last(en.email)!.subject, 'Set a new password for Tuff')
   assert.doesNotMatch(last(en.email)!.html, /lang=/)
+
+  // Said a language the mail is not written in: English — docs/specs/languages.md, "What stays English".
+  const es = await someone('reset-es')
+  await request('/api/me', { method: 'PATCH', token: es.access_token, body: { language: 'es' } })
+  await request('/auth/password/forgot', { method: 'POST', body: { email: es.email }, tongue: 'fr' })
+  assert.equal(last(es.email)!.subject, 'Set a new password for Tuff')
 })
 
 /* ----------------------------------------------------------- the notes */
