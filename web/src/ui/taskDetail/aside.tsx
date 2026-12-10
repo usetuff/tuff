@@ -175,20 +175,35 @@ export function Fact({
         {after}
       </>
     )
+  /*
+   * A label longer than its column wraps, and the value stays beside its
+   * first line — by decision, for this column only: a word
+   * with no shorter form (Armenian's Առաջնահերթություն, Priority, is 145
+   * pixels against the 72 beside the mark) is given a second line rather
+   * than worded shorter or run into its value. The second line runs under
+   * the mark, the whole 96, and the word breaks where its language's words
+   * allow it (a soft hyphen), or anywhere as a last resort. A label that
+   * fits is one line of 20 between 8 above and 8 below, the 36 it always
+   * was, and the value is centred in the first 36 as it always was.
+   */
   return (
-    <div className="flex h-9 min-w-px items-center gap-3">
-      <span className="flex w-[96px] shrink-0 items-center gap-2 text-base text-ink-3">
-        <Icon name={icon} size={16} />
+    <div className="flex min-h-9 min-w-px items-start gap-3">
+      <span data-fact-label className="w-[96px] shrink-0 py-2 text-base leading-5 text-ink-3 [hyphens:manual] [overflow-wrap:anywhere]">
+        <span className="mr-2 inline-flex h-5 items-center align-top">
+          <Icon name={icon} size={16} />
+        </span>
         {label}
       </span>
-      <span
-        data-testid={testId}
-        onClick={pressInside}
-        className={`flex h-8 min-w-px cursor-default items-center gap-2 rounded-[var(--r-row)] px-2 text-base transition-colors mouse:hover:bg-[var(--hover)] text-ink ${keep ? 'max-w-[calc(100%-108px)] shrink-0' : ''}`}
-      >
-        {children}
-      </span>
-      {after}
+      <div className="flex h-9 min-w-px flex-1 items-center gap-3">
+        <span
+          data-testid={testId}
+          onClick={pressInside}
+          className={`flex h-8 min-w-px cursor-default items-center gap-2 rounded-[var(--r-row)] px-2 text-base transition-colors mouse:hover:bg-[var(--hover)] text-ink ${keep ? 'max-w-full shrink-0' : ''}`}
+        >
+          {children}
+        </span>
+        {after}
+      </div>
     </div>
   )
 }

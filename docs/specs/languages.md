@@ -218,6 +218,34 @@ holds every file to the English's keys.
 - **Dates and times** come from `LOCALE` through `Intl` — `dayMonth`,
   `dayMonthLong`, the clock. Korean and traditional Chinese read a
   12-hour clock by default, as their locales do.
+- **One place calls `Intl`.** Every date, time and number a screen
+  writes goes through `grammarOf`, as functions named for what the
+  screens need — `shortDay` (*19 Dec*), `longDay` (*19 December*),
+  `fullDay` (*Saturday 19 December*), `numericDay` and `dayFirst`,
+  `weekday`, `monthName`, `time` (the machine's clock in English, the
+  locale's in every other language), `dayTime`, `dayTimeRange`,
+  `relative` (*5 minutes ago*, *yesterday*), `count`, `number`,
+  `compact`, `dollars`, `andList`, `orList`, `duration` — which
+  `data/words.ts` gives the screens in the page's language. A screen
+  never calls `toLocaleDateString` or `Intl` itself.
+  `web/test/formatting.test.ts` holds each one to the call it replaced,
+  in all thirteen languages.
+- **A locale the browser lacks.** Chromium — Chrome, Edge and the desktop
+  app — is built with no Armenian and no Georgian:
+  `Intl.DateTimeFormat.supportedLocalesOf(['hy-AM'])` is empty there, and
+  every formatter answers in American English (*Dec 19*, *1:03 PM*,
+  *Ա, Բ, and Գ*). Safari, Firefox and Node have them. A language like
+  that keeps CLDR's own words in its `grammar.ts` — a `Spelled` table:
+  month names beside a day and alone, weekdays, the date patterns, the
+  twenty-four-hour clock, list words, relative times, duration units,
+  the number marks — copied from CLDR's `common/main/<code>.xml` with
+  its release named, and each function spells from it only when the
+  browser says the locale is missing. Armenian's is CLDR 48's
+  (`web/src/words/hy/grammar.ts`), and `web/test/spelled.test.ts` makes
+  Node into that browser and holds every value to Node's own ICU.
+  Georgian fills one the same way when it is written. The language's
+  chunk hands its grammar to `data/words.ts` (`export { grammar }` in
+  its `index.ts`).
 - **Gender.** A feed line that ends on the thing itself agrees with it in
   French (*l’a créée*), Portuguese (*a criou*) and Spanish (*la creó*). Each
   line is a pair, masculine then feminine (`ALONE` in `words/said.ts`), and
@@ -292,7 +320,13 @@ For a language in `UNWRITTEN` — Italian, say, `it`:
    (the lines that agree with a thing); a repeating and a scheduled task's
    words; the time log; the date picker; the palette; a chat with
    reactions. Anything that runs past its box or wraps where the English
-   did not is worded shorter, not given more room.
+   did not is worded shorter, not given more room — except a task's
+   facts, whose labels wrap to a second line under their mark, by decision: a word with no shorter form (Armenian's
+   *Առաջնահերթություն*, Priority) carries a soft hyphen where it may
+   break, and its value stays beside the first line (`Fact` in
+   `ui/taskDetail/aside.tsx`). Look in Chrome as well as Safari: Chrome
+   lacks some locales (above), and a page that reads well in one can
+   write American English dates in the other.
 9. **Hear it** — `HEARD`, in the web's `tongues.ts` and the desktop's
    `words.js` (and `electronLanguages`) — only when somebody who speaks it
    has read it through.

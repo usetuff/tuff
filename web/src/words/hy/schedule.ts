@@ -3,7 +3,7 @@ import type { Words } from '../../data/words.js'
 import type { TimeWords } from '../schedule.js'
 
 export const SCHEDULE: Words<typeof en.SCHEDULE> = {
-  fact: 'Ժամանակացույց',
+  fact: 'Ժամանակա\u00adցույց',
   none: 'Պլանավորված չէ',
   scheduleOf: (what: string) => `Ժամանակացույց՝ ${what}`,
   at: 'Ժամը',

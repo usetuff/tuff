@@ -656,7 +656,15 @@ people say it, where Telegram's *զրույց* is a conversation of any kind.
   product's name in Latin letters takes its ending after a hyphen, as
   Armenian writes it: *Slack-ում*, *Tuff-ի*.
 - Numbers and dates from `LOCALE` (`hy-AM`: *հոկտեմբերի 5*, *5 հոկ*,
-  *12 345*, *14:05*).
+  *12 345*, *14:05*) — and from CLDR's own words in Chrome, Edge and the
+  desktop app, which carry no Armenian (`SPELLED` in `hy/grammar.ts`).
+- **A long label keeps its word.** A task's facts give a label 72 pixels
+  beside its mark and a second line under it, and an Armenian word is
+  often longer than both: the label carries a soft hyphen (`\u00ad`) at
+  the syllable it may break on — *Առաջնա\u00adհերթություն*,
+  *Կարգա\u00adվիճակ*, *Նշանակ\u00adված*, *Պիտակ\u00adներ*,
+  *Ժամանակա\u00adցույց* — rather than being cut to a shorter word. It is
+  invisible wherever the word fits.
 - Product names, code and things people type are never translated;
   *MCP*, *webhook*, *prompt*, *pull request*, *issue* and *commit* stay in
   Latin letters, as Armenian developers write them.

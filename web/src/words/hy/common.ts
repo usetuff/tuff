@@ -52,8 +52,8 @@ export const MAKE: Words<typeof en.MAKE> = {
 
 export const FACTS: Words<typeof en.FACTS> = {
   assignee: 'Պատասխանատու',
-  priority: 'Առաջնահերթություն',
-  labels: 'Պիտակներ',
+  priority: 'Առաջնա\u00adհերթություն',
+  labels: 'Պիտակ\u00adներ',
   due: 'Ժամկետ',
   start: 'Սկիզբ',
   starts: 'Սկսվում է',
@@ -141,7 +141,7 @@ export const MORE: Words<typeof en.MORE> = {
   allOfIt: 'Ամբողջը',
   archive: 'Արխիվացնել',
   assign: 'Նշանակել',
-  assigned: 'Նշանակված',
+  assigned: 'Նշանակ\u00adված',
   backToTheLetter: 'Հեռացնել լուսանկարը',
   backToTheChannel: 'Վերադառնալ ալիք',
   backToTheMark: 'Հեռացնել պատկերը',
@@ -169,7 +169,7 @@ export const MORE: Words<typeof en.MORE> = {
   seeTheProjects: 'Տեսնել Ձեր նախագծերը',
   setUp: 'Կարգավորել',
   showMeOne: 'Ուղարկել փորձնական',
-  status: 'Վիճակ',
+  status: 'Կարգա\u00adվիճակ',
   upload: 'Վերբեռնել',
   watching: 'Հետևում եք',
   yourPicture: 'Ձեր լուսանկարը',
