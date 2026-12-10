@@ -31,9 +31,9 @@ export type Language = 'en' | 'fr' | 'pt'
  * Every language a screen can be in — `docs/specs/languages.md` — of which
  * the server writes mail, pushes and a new project's contents in the first
  * three (`Language`) and answers an error in every one that is written.
- * The web's list is `web/src/data/tongues.ts`; the column's is migration 478.
+ * The web's list is `web/src/data/tongues.ts`; the column's is migration 482.
  */
-export const TONGUES = ['en', 'fr', 'pt', 'es', 'it', 'ru', 'uk', 'tr', 'id', 'ko', 'zh-CN', 'zh-TW'] as const
+export const TONGUES = ['en', 'fr', 'pt', 'es', 'it', 'ru', 'uk', 'tr', 'id', 'ko', 'zh-CN', 'zh-TW', 'hy'] as const
 export type Tongue = (typeof TONGUES)[number]
 
 /**

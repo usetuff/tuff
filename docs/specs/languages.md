@@ -2,8 +2,9 @@
 
 Tuff speaks English, French and Brazilian Portuguese. This adds nine, in the web app and the desktop app:
 Spanish, Italian, Russian, Ukrainian, Turkish, Indonesian, Korean and
-Chinese, simplified and traditional. The Apple and Android apps stay in
-English; Arabic and Farsi, which run right to left, are a task of their own,
+Chinese, simplified and traditional; and Armenian (`hy`), a thirteenth,
+added after them. The Apple and Android apps stay in English; Arabic and
+Farsi, which run right to left, are a task of their own,
 because a layout that mirrors is a different job from words.
 
 Spanish is written in full and is the template. The other eight have their
@@ -86,7 +87,7 @@ English, French and Portuguese only: it is a site, not the product.
 ## Which languages there are
 
 `web/src/data/tongues.ts` is the one list; the server's `TONGUES` in
-`server/src/words.ts` and migration 478 are held to it by
+`server/src/words.ts` and the column's constraint, migration 482, are held to it by
 `server/test/languages.test.ts`.
 
 | Code | Language | Self-name | Locale (`Intl`) | `<html lang>` |
@@ -103,6 +104,7 @@ English, French and Portuguese only: it is a site, not the product.
 | `ko` | Korean | 한국어 | `ko-KR` | `ko` |
 | `zh-CN` | Chinese, simplified | 简体中文 | `zh-CN` | `zh-CN` |
 | `zh-TW` | Chinese, traditional | 繁體中文 | `zh-TW` | `zh-TW` |
+| `hy` | Armenian | Հայերեն | `hy-AM` | `hy` |
 
 A code is the language alone, as `pt` is, except Chinese: simplified and
 traditional are two written languages that share a spoken one, so they are
@@ -176,7 +178,8 @@ every message the code can send, so a table that has the French's keys has
 every one; `server/test/languages.test.ts` holds each language's table to
 the French's, and a language written on the web to having a table.
 
-`app_user.language` takes the twelve codes (migration 478), so that the
+`app_user.language` takes the thirteen codes (migration 478 the twelve,
+482 Armenian), so that the
 choice follows a person to another device. `language_of` answers it as it
 is, and everything that writes a mail reads anything but `fr` and `pt` as
 English.

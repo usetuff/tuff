@@ -13,7 +13,7 @@
  * people say when they pick one: Simplified as it is written in mainland
  * China, Traditional as in Taiwan.
  */
-export const TONGUE_CODES = ['en', 'fr', 'pt', 'es', 'it', 'ru', 'uk', 'tr', 'id', 'ko', 'zh-CN', 'zh-TW'] as const
+export const TONGUE_CODES = ['en', 'fr', 'pt', 'es', 'it', 'ru', 'uk', 'tr', 'id', 'ko', 'zh-CN', 'zh-TW', 'hy'] as const
 export type Tongue = (typeof TONGUE_CODES)[number]
 
 /**
@@ -22,7 +22,7 @@ export type Tongue = (typeof TONGUE_CODES)[number]
  * `web/test/languages.test.ts`. A language leaves this list in the commit
  * that writes its last word.
  */
-export const UNWRITTEN: readonly Tongue[] = []
+export const UNWRITTEN: readonly Tongue[] = ['hy']
 
 /**
  * The languages heard from the browser or the system — answered in, for
@@ -48,6 +48,7 @@ export const SELF_NAMES: Record<Tongue, string> = {
   ko: '한국어',
   'zh-CN': '简体中文',
   'zh-TW': '繁體中文',
+  hy: 'Հայերեն',
 }
 
 /**
@@ -69,6 +70,7 @@ export const LOCALES: Record<Tongue, string> = {
   ko: 'ko-KR',
   'zh-CN': 'zh-CN',
   'zh-TW': 'zh-TW',
+  hy: 'hy-AM',
 }
 
 /**
