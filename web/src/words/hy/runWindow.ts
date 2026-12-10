@@ -1,0 +1,33 @@
+import type * as en from '../runWindow.js'
+import type { Words } from '../../data/words.js'
+
+export const RUN_WINDOW: Words<typeof en.RUN_WINDOW> = {
+  open: (name: string) => `Բացել գործարկումը՝ ${name}`,
+  title: (name: string) => `Գործարկում՝ ${name}`,
+  close: 'Փակել',
+  passedBy: (name: string) => `${name} այն տեղափոխեց իր ցուցակ`,
+  unblockedBy: (name: string) => `Արգելափակումը հանել է՝ ${name}`,
+  messageFrom: (name: string) => `Հաղորդագրություն՝ ${name}`,
+  startedAt: (when: string) => `Սկսվել է՝ ${when}`,
+  took: (time: string) => `Տևել է ${time}`,
+  going: (time: string) => `Աշխատում է արդեն ${time}`,
+  on: (machine: string) => `սարք՝ ${machine}`,
+  files: (n: number) => `${n} փոխված ֆայլ`,
+  commands: (n: number) => `${n} հրաման`,
+  showFiles: 'Ցույց տալ այն ֆայլերը, որոնք փոխել է',
+  showCommands: 'Ցույց տալ այն հրամանները, որոնք գործարկել է',
+  model: 'Մոդել',
+  tools: 'Գործիքներ',
+  show: 'Ցույց տալ',
+  all: 'Բոլորը',
+  messages: 'Հաղորդագրություններ',
+  toolsFilter: 'Գործիքներ',
+  filesFilter: 'Ֆայլեր',
+  commandsFilter: 'Հրամաններ',
+  errors: 'Սխալներ',
+  find: 'Որոնել այս գործարկման մեջ',
+  someOf: (n: number, of: number) => `${n} քայլ՝ ${of}-ից`,
+  noMatch: 'Ոչ մի քայլ չի համապատասխանում։',
+  showAll: (n: number) => `Ցույց տալ բոլոր ${n} տողերը`,
+  showLess: 'Ցույց տալ ավելի քիչ',
+}

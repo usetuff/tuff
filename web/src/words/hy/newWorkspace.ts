@@ -1,0 +1,32 @@
+import type * as en from '../newWorkspace.js'
+import type { Words } from '../../data/words.js'
+
+export const NEW_WORKSPACE: Words<typeof en.NEW_WORKSPACE> = {
+  addressTaken: 'Այդ հասցեն հենց նոր զբաղեցվեց։',
+  couldntCreate: 'Չհաջողվեց ստեղծել աշխատանքային տարածքը։ Նորից փորձեք։',
+  onlyOwners: 'Միայն այս սերվերի սեփականատերերը կարող են ստեղծել աշխատանքային տարածքներ։',
+  newWorkspace: 'Նոր աշխատանքային տարածք',
+  creating: 'Ստեղծվում է…',
+  create: 'Ստեղծել աշխատանքային տարածք',
+  name: 'Անուն',
+  address: 'Հասցե',
+  icon: 'Պատկերակ',
+  removePicture: 'Հեռացնել պատկերը',
+  symbol: 'Նշան',
+  firstLetter: 'Առաջին տառը',
+  colour: 'Գույն',
+  uploadPicture: 'Վերբեռնել պատկեր',
+  available: 'Հասանելի է',
+  shape: 'Օգտագործեք 3-ից 40 տառ, թիվ և գծիկ։',
+  taken: 'Զբաղված է։',
+  isAvailable: (slug: string) => `${slug}՝ հասանելի է`,
+  goToWorkspace: 'Անցնել աշխատանքային տարածք',
+  skip: 'Բաց թողնել',
+  sending: 'Ուղարկվում է…',
+  sendMany: (n: number) => `Ուղարկել ${n} հրավեր`,
+  sendOne: 'Ուղարկել հրավերը',
+  isReady: (name: string) => `${name}՝ պատրաստ է։ Ո՞ւմ եք ուզում հրավիրել։`,
+  peopleHint: 'Յուրաքանչյուր հասցե կստանա հրավեր էլ. փոստով՝ 7 օր ժամկետով։',
+  notSentOne: 'Այս հրավերը չի ուղարկվել։',
+  notSentMany: (n: number) => `${n} հրավեր չի ուղարկվել։`,
+}

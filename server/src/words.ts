@@ -10,6 +10,7 @@ import { ERRORS_ID } from './errors/id.js'
 import { ERRORS_KO } from './errors/ko.js'
 import { ERRORS_ZH_CN } from './errors/zh-CN.js'
 import { ERRORS_ZH_TW } from './errors/zh-TW.js'
+import { ERRORS_HY } from './errors/hy.js'
 
 /**
  * What the server says in a person's language.
@@ -1526,6 +1527,7 @@ export const ERRORS: Partial<Record<Tongue, ErrorWords>> = {
   ko: ERRORS_KO,
   'zh-CN': ERRORS_ZH_CN,
   'zh-TW': ERRORS_ZH_TW,
+  hy: ERRORS_HY,
 }
 
 /** An error's message in a language: the English as it is, or looked up by it. */

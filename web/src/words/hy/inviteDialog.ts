@@ -1,0 +1,36 @@
+import type * as en from '../inviteDialog.js'
+import type { Words } from '../../data/words.js'
+
+export const INVITE_DIALOG: Words<typeof en.INVITE_DIALOG> = {
+  removeEmail: (email: string) => `Հեռացնել՝ ${email}`,
+  emailAddresses: 'Էլ. հասցեներ',
+  emailsExample: 'name@company.com, other@company.com',
+  notMailed: 'հրավերը ստեղծվեց, բայց նամակը չուղարկվեց։ Ստեղծեք հղում այդ մարդու համար։',
+  notSent: 'չի ուղարկվել',
+  theLink: 'Հղումը',
+  linkNotMade: 'չհաջողվեց ստեղծել։ Նորից փորձեք։',
+  refusedLine: (email: string, why: string) => `${email}՝ ${why}`,
+  invitePeople: 'Հրավիրել մարդկանց',
+  inviteMore: 'Հրավիրել ևս մարդկանց',
+  done: 'Պատրաստ է',
+  linkInstead: 'Ստեղծել հղում',
+  sending: 'Ուղարկվում է…',
+  sendMany: (n: number) => `Ուղարկել ${n} հրավեր`,
+  sendOne: 'Ուղարկել հրավերը',
+  sentTo: (email: string) => `Ուղարկված է ${email} հասցեին։`,
+  sentToMany: (n: number) => `Ուղարկված է ${n} հոգու։`,
+  expires: 'Յուրաքանչյուր հրավերի ժամկետը 7 օր է։ Կարող եք չեղարկել այն «Մարդիկ և գործակալներ» բաժնում, մինչև այն ընդունվի։',
+  people: 'Մարդիկ',
+  peopleHint: 'Յուրաքանչյուր հասցե կստանա իր հրավերը էլ. փոստով՝ 7 օր ժամկետով։',
+  projects: 'Նախագծեր',
+  projectsHint: 'Եթե ոչ մեկը չընտրեք, նրանք կմիանան աշխատանքային տարածքին, և ավելի ուշ կարող եք նրանց ավելացնել նախագծերում։',
+  findProject: 'Որոնել նախագիծ',
+  noProjects: 'Նախագծեր դեռ չկան։',
+  permissions: 'Իրավունքներ',
+  permissionsHint: 'Առաջադրանքներ և ալիքներ ստեղծելուց ավելի իրավունքներ կարող է տալ միայն այս նախագծերը կառավարողը։',
+  copy: 'Պատճենել',
+  byHandTitle: 'Այս սերվերը չի կարող նամակներ ուղարկել',
+  byHandHint:
+    'Պատճենեք յուրաքանչյուր հղում և ինքներդ ուղարկեք այդ մարդուն։ Հղումն աշխատում է միայն մեկ անգամ, միայն այդ էլ. հասցեով, և դրա ժամկետը 7 օր է։',
+  copyLinkFor: (email: string) => `Պատճենել հղումը՝ ${email}`,
+}

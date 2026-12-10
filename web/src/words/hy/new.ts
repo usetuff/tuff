@@ -1,0 +1,31 @@
+import type * as en from '../new.js'
+import type { Words } from '../../data/words.js'
+
+export const NEW: Words<typeof en.NEW> = {
+  projectName: 'Նախագծի անունը',
+  waitingForUpload: 'Սպասում ենք վերբեռնման ավարտին…',
+  toCreate: '⌘↵՝ ստեղծելու համար',
+  theNewTask: 'նոր առաջադրանքը',
+  taskTitle: 'Առաջադրանքի անվանումը',
+  noList: 'Առանց ցուցակի',
+  noOne: 'Ոչ ոք',
+  labels: (n: number) => `${n} պիտակ`,
+  dueOfNewTask: 'Նոր առաջադրանքի վերջնաժամկետը',
+  startOfNewTask: 'Նոր առաջադրանքի սկիզբը',
+  postTitle: 'Հայտարարության վերնագիրը',
+  writePost: 'Գրեք Ձեր հայտարարությունը…',
+  post: 'Հրապարակել',
+  saveDraft: 'Պահել սևագիրը',
+  toPost: '⌘↵՝ հրապարակելու համար',
+  createMore: 'Ստեղծել ևս',
+  taskCreated: 'Առաջադրանքը ստեղծված է',
+  openIt: 'Բացել',
+  startFrom: 'Սկսել ձևանմուշից',
+  noTemplates: 'Ձևանմուշներ դեռ չկան',
+  noTemplatesHint: 'Պահեք առաջադրանքը որպես ձևանմուշ դրա ⋯ ընտրացանկից։',
+  templateOptions: (name: string) => `Ընտրանքներ՝ ${name}`,
+  templateName: 'Ձևանմուշի անունը',
+  rename: 'Վերանվանել',
+  deleteTemplate: 'Ջնջել ձևանմուշը',
+  addsSubtasks: (n: number) => `Ավելացնում է ${n} ենթաառաջադրանք`,
+}

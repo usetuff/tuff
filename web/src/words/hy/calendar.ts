@@ -1,0 +1,32 @@
+import type * as en from '../calendar.js'
+import type { Words } from '../../data/words.js'
+
+export const CALENDAR: Words<typeof en.CALENDAR> = {
+  calendar: 'Օրացույց',
+  status: 'Կարգավիճակ',
+  month: 'Ամիս',
+  week: 'Շաբաթ',
+  agenda: 'Օրակարգ',
+  tomorrow: 'Վաղը',
+  show: 'Ցույց տալ',
+  showTasks: 'Առաջադրանքներ',
+  showEvents: 'Միջոցառումներ',
+  people: 'Մարդիկ',
+  showOnTask: 'Ցույց տալ յուրաքանչյուր առաջադրանքում',
+  repeats: 'Կրկնություններ',
+  previousMonth: 'Նախորդ ամիս',
+  nextMonth: 'Հաջորդ ամիս',
+  previousWeek: 'Նախորդ շաբաթ',
+  nextWeek: 'Հաջորդ շաբաթ',
+  noDate: 'Առանց ամսաթվի',
+  noneWithoutDate: 'Բոլոր առաջադրանքներն ունեն ամսաթիվ',
+  more: (n: number) => `ևս ${n}`,
+  addOn: (day: string) => `Ավելացնել առաջադրանք՝ ${day}`,
+  addEventOn: (day: string) => `Ավելացնել միջոցառում՝ ${day}`,
+  nothingThisMonth: 'Այս ամիս ոչինչ',
+  nothingThisMonthBody: 'Այստեղ երևում են ամսաթիվ ունեցող առաջադրանքները։',
+  agendaEmpty: 'Օրացույցում ոչինչ չկա',
+  agendaEmptyEvents: 'Այստեղ օր առ օր երևում են Ձեր ավելացրած միջոցառումները։',
+  agendaEmptyBoth: 'Այստեղ օր առ օր երևում են միջոցառումները և ամսաթիվ ունեցող առաջադրանքները։',
+  agendaEmptyTasks: 'Այստեղ օր առ օր երևում են ամսաթիվ ունեցող առաջադրանքները։',
+}

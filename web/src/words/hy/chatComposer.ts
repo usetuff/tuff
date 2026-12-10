@@ -1,0 +1,37 @@
+import type * as en from '../chatComposer.js'
+import type { Words } from '../../data/words.js'
+
+export const COMPOSER: Words<typeof en.COMPOSER> = {
+  message: 'Հաղորդագրություն',
+  pasteLink: 'Տեղադրեք կամ մուտքագրեք հղում',
+  bold: 'Թավ',
+  italic: 'Շեղ',
+  underline: 'Ընդգծված',
+  strikethrough: 'Գծանշված',
+  link: 'Հղում',
+  numbered: 'Համարակալված ցուցակ',
+  bulleted: 'Կետերով ցուցակ',
+  quote: 'Մեջբերում',
+  code: 'Կոդ',
+  codeBlock: 'Կոդի բլոկ',
+  removeGif: 'Հեռացնել GIF-ը',
+  hideFormatting: 'Թաքցնել ձևաչափումը',
+  showFormatting: 'Ցույց տալ ձևաչափումը',
+  emoji: 'Էմոջի',
+  gif: 'GIF',
+  mentionSomeone: 'Նշել մեկին',
+  mentionTask: 'Նշել առաջադրանք',
+  mentionDoc: 'Նշել փաստաթուղթ',
+  matching: (only: 'task' | 'doc' | null, q: string) =>
+    `${only === 'doc' ? 'Փաստաթղթեր' : only === 'task' ? 'Առաջադրանքներ' : 'Առաջադրանքներ և փաստաթղթեր'}՝ «${q}» հարցմամբ`,
+  typeTitleWord: 'Մուտքագրեք վերնագրի մի բառ',
+  typeTitleOrCode: (code: string | null) => `Մուտքագրեք վերնագիր, համար կամ ${code ?? 'կոդ'}`,
+  noDocs: 'Ընդհանուր նախագծերում համապատասխան փաստաթղթեր չկան',
+  noTasks: 'Ընդհանուր նախագծերում համապատասխան առաջադրանքներ չկան',
+  noTasksOrDocs: 'Ընդհանուր նախագծերում համապատասխան առաջադրանքներ կամ փաստաթղթեր չկան',
+  everyone: 'բոլորը',
+  everyoneHere: 'Բոլորը այս չատում',
+  searchKlipy: 'Որոնել KLIPY-ում',
+  gifsFailed: 'Չհաջողվեց բեռնել GIF-երը։ Նորից փորձեք։',
+  noGifs: 'GIF-եր չգտնվեցին։',
+}
