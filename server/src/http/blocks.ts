@@ -7,7 +7,7 @@ import { LINES, notify } from '../notify.js'
 import { forbidden, mayEdit, missing } from './objects.js'
 import { pageSize } from './limits.js'
 import { agentsAmong } from '../schedule.js'
-import type { Language } from '../words.js'
+import type { Tongue } from '../words.js'
 
 /**
  * Blocked by.
@@ -109,7 +109,7 @@ export async function tellUnblocked(tx: Tx, ctx: AuthContext, taskId: string): P
       where may_read(x, 'task'::object_kind, ${w.task_id}) and may_read(x, 'task'::object_kind, ${taskId})`
     if (may.length === 0) continue
     const handle = `${w.project_key}-${w.number}`
-    const line = (l: Language) => LINES(l).unblocked(doneHandle, handle)
+    const line = (l: Tongue) => LINES(l).unblocked(doneHandle, handle)
     const agents = new Set(
       await agentsAmong(
         tx,
@@ -140,7 +140,7 @@ export async function tellUnblocked(tx: Tx, ctx: AuthContext, taskId: string): P
  * not an agent a person stopped there: finishing some other task is no
  * press about this agent.
  */
-async function wakeUnblocked(tx: Tx, ctx: AuthContext, taskId: string, agents: string[], line: (l: Language) => string): Promise<void> {
+async function wakeUnblocked(tx: Tx, ctx: AuthContext, taskId: string, agents: string[], line: (l: Tongue) => string): Promise<void> {
   const [reads] = await tx<{ ok: boolean }[]>`select may_read(${ctx.actorId}, 'task'::object_kind, ${taskId}) as ok`
   if (!reads?.ok) return
   const stopped = new Set(

@@ -10,7 +10,7 @@ import { edition } from '../edition.js'
 import { env, PLAIN_ADDRESS } from '../env.js'
 import { letter, mailOn, mailSetup, oneLine, send } from '../mail.js'
 import { heard } from '../words.js'
-import { pick, SAID } from '../sent/said.js'
+import { sentIn } from '../sent/index.js'
 import { origin } from './access.js'
 import { attempt, clientOf, metaOf, spendOn } from './limits.js'
 import { clearMail, mailChanged, MailInput, refusalBody, saveMail } from './mailSettings.js'
@@ -116,7 +116,7 @@ setup.post('/setup/mail/test', async (c) => {
     return c.json({ error: { code: 'invalid', message: 'Enter an email address to send it to.' } }, 400)
   }
   if (!(await spendOn(`setup-letter:${clientOf(c)}`, 5, 900))) return c.json(tooMany, 429)
-  const w = pick(SAID.setupTest, heard(c))
+  const w = sentIn(heard(c)).setupTest
   const sent = await send({
     to: body.data.to.toLowerCase(),
     subject: w.subject,

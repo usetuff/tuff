@@ -6,7 +6,7 @@ import { withActor, type Tx } from '../db.js'
 import { allowIn, type AuthContext } from '../auth/context.js'
 import { importTally, TooLong, tooLong } from '../mcp/markdown.js'
 import { readAll } from '../mcp/markdownPool.js'
-import { languageOf } from '../words.js'
+import { asLanguage, languageOf } from '../words.js'
 import { record } from './activity.js'
 import { forbidden, isInProject } from './objects.js'
 import { spendOn } from './limits.js'
@@ -97,7 +97,7 @@ csvImport.post('/projects/:projectId/import/tasks', async (c) => {
       where m.workspace_id = ${ctx.workspaceId} and m.deleted_at is null and m.joined_at is not null`
   const named = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     if (!(await isInProject(tx, projectId))) return null
-    return { language: await languageOf(tx, ctx.actorId), people: await peopleIn(tx) }
+    return { language: asLanguage(await languageOf(tx, ctx.actorId)), people: await peopleIn(tx) }
   })
   if (named === null) return c.json({ error: { code: 'not_found' } }, 404)
   const { language, people } = named

@@ -2,7 +2,7 @@ import { v7 as uuidv7 } from 'uuid'
 import type { Tx } from './db.js'
 import type { AuthContext } from './auth/context.js'
 import { LINES, doer, notify } from './notify.js'
-import { languageOf, say, type Language } from './words.js'
+import { languageOf, say, type Tongue } from './words.js'
 
 /**
  * A question with choices. A comment on a
@@ -124,7 +124,7 @@ export async function whoMayApprove(tx: Tx, ctx: AuthContext, taskId: string, pr
  * words: a fixed line for the kinds the runner holds, the key itself for
  * any other — never the agent's `what`.
  */
-export const kindSaid = (kind: string, l: Language): string =>
+export const kindSaid = (kind: string, l: Tongue): string =>
   kind === 'git.push'
     ? LINES(l).approvalGitPush
     : kind === 'branch.delete'
@@ -157,7 +157,7 @@ export async function askedApprovalNote(
   })
 }
 
-const CHAIN = (l: Language) =>
+const CHAIN = (l: Tongue) =>
   say(
     {
       said: [

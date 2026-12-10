@@ -17,7 +17,7 @@ import { checkedNow, confirmed, credentials, startSession, takeInvite, type Sess
 import { hostOf } from '../host.js'
 import { tellInviter } from '../notify.js'
 import { heard, languageFor } from '../words.js'
-import { pick, SAID } from '../sent/said.js'
+import { sentIn } from '../sent/index.js'
 
 type Vars = { ctx: AuthContext }
 
@@ -523,7 +523,7 @@ async function mailInvite(
        said one in, and is most likely somebody the sender works with in
        it. */
   const language = await languageFor(ctx.actorId, heard(c))
-  const w = pick(SAID.invite, language)
+  const w = sentIn(language).invite
   const name = oneLine(who?.name ?? '')
   const sender = `${name || w.someone}${from ? ` (${from})` : ''}`
   /*

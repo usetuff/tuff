@@ -6,8 +6,8 @@ import { about, type Due } from './push.js'
 import { send } from './mail.js'
 import { LINES, remind, remindChosen, shortDay } from './notify.js'
 import { env } from './env.js'
-import { HTML_LANG, languageFor, type Language } from './words.js'
-import { pick, SAID } from './sent/said.js'
+import { HTML_LANG, languageFor, type Tongue } from './words.js'
+import { sentIn } from './sent/index.js'
 
 /**
  * What runs on a clock rather than on a request — `docs/specs/notifications.md`.
@@ -27,7 +27,7 @@ export async function remindDue(): Promise<number> {
   for (const r of due) {
     /* Written in the language of the person reminded, which `remind` asks
        as them. */
-    const line = (l: Language) => (r.kind === 'soon' ? LINES(l).dueTomorrow : LINES(l).overdue(shortDay(r.due_on, l)))
+    const line = (l: Tongue) => (r.kind === 'soon' ? LINES(l).dueTomorrow : LINES(l).overdue(shortDay(r.due_on, l)))
     await remind(r.workspace_id, r.actor_id, r.task_id, line, r.kind === 'soon' ? 'due' : 'overdue').catch((e) =>
       console.error('worker: a reminder failed', e),
     )
@@ -101,10 +101,10 @@ export function digestLetter(
   items: Item[],
   more: number,
   off: string,
-  language: Language = 'en',
+  language: Tongue = 'en',
   brand: string | null = null,
 ): { subject: string; text: string; html: string } {
-  const w = pick(SAID.digest, language)
+  const w = sentIn(language).digest
   const subject = (brand ? w.subjectBranded : w.subject)(items.length + more)
   const signed = brand ?? 'Tuff'
   const groups = new Map<string, Item[]>()

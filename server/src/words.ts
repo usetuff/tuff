@@ -13,14 +13,14 @@ import { ERRORS_ZH_TW } from './errors/zh-TW.js'
 import { ERRORS_HY } from './errors/hy.js'
 
 /**
- * What the server says in a person's language.
+ * What the server says in a person's language — `docs/specs/languages.md`.
  *
  * Three kinds of thing: the message an error carries, which a screen shows
- * as it is; what is sent to somebody who is not looking — a mail, a push;
- * and what a template puts in a new project. Each is in the language of
- * whoever reads it, which is not always whoever is asking: a push is
- * composed while somebody else acts, and an invitation is read by somebody
- * with no account yet.
+ * as it is; what is sent to somebody who is not looking — a mail, a push,
+ * the line a note carries (`sent/<code>.ts`); and what a template puts in a
+ * new project. Each is in the language of whoever reads it, which is not
+ * always whoever is asking: a push is composed while somebody else acts,
+ * and an invitation is read by somebody with no account yet.
  *
  * What is not here: the MCP layer's tool descriptions and answers, which
  * an agent reads and which stay English whatever its person reads, and the
@@ -29,10 +29,11 @@ import { ERRORS_HY } from './errors/hy.js'
 export type Language = 'en' | 'fr' | 'pt'
 
 /**
- * Every language a screen can be in — `docs/specs/languages.md` — of which
- * the server writes mail, pushes and a new project's contents in the first
- * three (`Language`) and answers an error in every one that is written.
- * The web's list is `web/src/data/tongues.ts`; the column's is migration 482.
+ * Every language a screen can be in — `docs/specs/languages.md`. The server
+ * answers an error and writes mail and pushes in every one; a new project's
+ * contents are written in the first three (`Language`) and in English for
+ * the rest. The web's list is `web/src/data/tongues.ts`; the column's is
+ * migration 482.
  */
 export const TONGUES = ['en', 'fr', 'pt', 'es', 'it', 'ru', 'uk', 'tr', 'id', 'ko', 'zh-CN', 'zh-TW', 'hy'] as const
 export type Tongue = (typeof TONGUES)[number]
@@ -50,8 +51,9 @@ export function tongueOf(tag: unknown): Tongue | null {
 }
 
 /**
- * The language a screen asked an error to be in, by its `x-tongue` — any
- * of them, where `heard` is only what a mail can be written in.
+ * The language a screen asks to be answered in, by its `x-tongue` — an
+ * error, and a mail to the person who pressed the button when their
+ * account never said one.
  */
 export const heardTongue = (c: Context): Tongue => tongueOf(c.req.header('x-tongue')) ?? 'en'
 
@@ -66,9 +68,10 @@ export type ErrorWords = {
 }
 
 /**
- * A language as it is said — a column, a header — or English. By its first
- * two letters, as the web reads a browser: `pt-BR` and `pt-PT` are the one
- * Portuguese the product writes, Brazil's.
+ * A language as a new project's contents are written in — a column, a
+ * header — or English. By its first two letters, as the web reads a
+ * browser: `pt-BR` and `pt-PT` are the one Portuguese the product writes,
+ * Brazil's.
  */
 export const asLanguage = (v: unknown): Language => {
   const said = typeof v === 'string' ? v.slice(0, 2).toLowerCase() : ''
@@ -79,46 +82,81 @@ export const asLanguage = (v: unknown): Language => {
  * The language a request asks to be answered in. The web sends `x-tongue`
  * with every request; the native apps and agents send nothing and are
  * answered in English, which is what their own screens are written in.
+ * Any of the thirteen — the same as `heardTongue`.
  */
-export const heard = (c: Context): Language => asLanguage(c.req.header('x-tongue'))
+export const heard = heardTongue
 
-/** Somebody's own language, for what is sent to them — `language_of`. */
-export async function languageOf(tx: Tx, actorId: string): Promise<Language> {
+/**
+ * Somebody's own language, for what is sent to them — `language_of`: any
+ * of the thirteen, and English for an account that never said one.
+ */
+export async function languageOf(tx: Tx, actorId: string): Promise<Tongue> {
   const [row] = await tx<{ language: string }[]>`select language_of(${actorId}) as language`
-  return asLanguage(row?.language)
+  return tongueOf(row?.language) ?? 'en'
 }
 
 /**
  * Somebody's language for a mail, read outside any transaction — the
  * routes that send mail mostly have none.
  *
- * What the account said wins; an account that never said is `fallback`,
- * which is English for somebody who is not the one asking and the screen's
- * own language (`heard(c)`) for the person who pressed the button — a
- * reset, a confirmation, a code. `language_said`, migration 143.
+ * What the account said wins, whichever of the thirteen; an account that
+ * never said is `fallback`, which is English for somebody who is not the
+ * one asking and the screen's own language (`heard(c)`) for the person who
+ * pressed the button — a reset, a confirmation, a code. An invitation is
+ * in the inviter's. `language_said`, migration 143.
  */
-export async function languageFor(actorId: string, fallback: Language = 'en'): Promise<Language> {
+export async function languageFor(actorId: string, fallback: Tongue = 'en'): Promise<Tongue> {
   const [row] = await withoutActor((tx) => tx<{ language: string | null }[]>`select language_said(${actorId}) as language`)
-  return row?.language ? asLanguage(row.language) : fallback
+  return row?.language ? (tongueOf(row.language) ?? 'en') : fallback
 }
 
-/** The locale a language writes dates and numbers in, as the web's `LOCALE`. */
-export const LOCALES: Record<Language, string> = { en: 'en-GB', fr: 'fr-FR', pt: 'pt-BR' }
+/** The locale a language writes dates and numbers in, as the web's `LOCALE` — `docs/specs/languages.md`. */
+export const LOCALES: Record<Tongue, string> = {
+  en: 'en-GB',
+  fr: 'fr-FR',
+  pt: 'pt-BR',
+  es: 'es-ES',
+  it: 'it-IT',
+  ru: 'ru-RU',
+  uk: 'uk-UA',
+  tr: 'tr-TR',
+  id: 'id-ID',
+  ko: 'ko-KR',
+  'zh-CN': 'zh-CN',
+  'zh-TW': 'zh-TW',
+  hy: 'hy-AM',
+}
 
-/** A language as an HTML `lang` names it: the Portuguese is Brazil's. */
-export const HTML_LANG: Record<Language, string> = { en: 'en', fr: 'fr', pt: 'pt-BR' }
+/** A language as an HTML `lang` names it: the Portuguese is Brazil's, the Chinese by region. */
+export const HTML_LANG: Record<Tongue, string> = {
+  en: 'en',
+  fr: 'fr',
+  pt: 'pt-BR',
+  es: 'es',
+  it: 'it',
+  ru: 'ru',
+  uk: 'uk',
+  tr: 'tr',
+  id: 'id',
+  ko: 'ko',
+  'zh-CN': 'zh-CN',
+  'zh-TW': 'zh-TW',
+  hy: 'hy',
+}
 
-/** Which of a triple `[en, fr, pt]` a language reads. */
-export const atOf = (language: Language): 0 | 1 | 2 => (language === 'fr' ? 1 : language === 'pt' ? 2 : 0)
+/** Which of a triple `[en, fr, pt]` a language reads: any language but those two reads the English. */
+export const atOf = (language: Tongue): 0 | 1 | 2 => (language === 'fr' ? 1 : language === 'pt' ? 2 : 0)
 
 /**
  * Words with their French and Portuguese beside them, the web's `say` —
- * `data/words.ts`. Each takes the same arguments as the English, and a key
- * missing from one of them fails the build.
+ * `data/words.ts` — for what a new project starts with, which is written
+ * in those three and in English for the rest. Each takes the same
+ * arguments as the English, and a key missing from one of them fails the
+ * build.
  */
 export function say<T extends Record<string, unknown>>(
   words: { [K in keyof T]: readonly [T[K], NoInfer<T[K]>, NoInfer<T[K]>] },
-  language: Language,
+  language: Tongue,
 ): T {
   const out = {} as T
   const i = atOf(language)
@@ -134,12 +172,6 @@ export function say<T extends Record<string, unknown>>(
 export function todoPt<T>(en: T): T {
   return en
 }
-
-/**
- * One or many: French counts nothing and one as one, and so does Brazilian
- * Portuguese (CLDR's pt `one` is i = 0..1); English only one.
- */
-export const one = (n: number, language: Language): boolean => (language === 'en' ? n === 1 : Math.abs(n) < 2)
 
 /**
  * The French for each message an error carries, keyed by its English.

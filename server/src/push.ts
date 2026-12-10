@@ -19,8 +19,8 @@ import { env } from './env.js'
 import { edition } from './edition.js'
 import { apnsConfigured, countToPhone, phones, sendToPhone, type Post } from './apns.js'
 import { fcmConfigured, sendToAndroid, type Send } from './fcm.js'
-import { languageFor, type Language } from './words.js'
-import { pick, SAID } from './sent/said.js'
+import { languageFor, type Tongue } from './words.js'
+import { sentIn } from './sent/index.js'
 import { freshPushKey, keptSubject, vapidPair, type VapidPair } from './pushKey.js'
 import { publish } from './realtime.js'
 import { fitted, jsonBytes } from './pushSize.js'
@@ -261,7 +261,7 @@ export type Due = {
 
 /* Why, in the words of whoever it is for: a push's
    body where it has no line of its own (`sent/said.ts`, `why`). */
-export const why = (language: Language) => pick(SAID.why, language)
+export const why = (language: Tongue) => sentIn(language).why
 
 /**
  * The title of the thing and where it is — and not what anybody said.
@@ -302,7 +302,7 @@ async function stillSees(d: Due): Promise<boolean> {
  * `language` is the reader's, which is who `d.actor_id` is; asked for when
  * not given. The digest, writing ten of these to one person, says it once.
  */
-export async function about(d: Due, language?: Language): Promise<Told | null> {
+export async function about(d: Due, language?: Tongue): Promise<Told | null> {
   const WHY = why(language ?? (await languageFor(d.actor_id)))
   /* Somebody who followed your invitation: their name, and their page —
      read as the person told, so somebody gone from the workspace since

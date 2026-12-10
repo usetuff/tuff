@@ -10,8 +10,8 @@ import { oneLine } from '../text.js'
 import { origin } from './access.js'
 import { record } from './activity.js'
 import { reask } from './limits.js'
-import { heard, languageFor, type Language } from '../words.js'
-import { pick, SAID } from '../sent/said.js'
+import { heard, languageFor, type Tongue } from '../words.js'
+import { sentIn } from '../sent/index.js'
 
 type Vars = { ctx: AuthContext }
 
@@ -96,10 +96,10 @@ ownership.post('/workspace/transfer', async (c) => {
   const { email: theirs } = await emailOf(body.data.to)
   /* Each in their own language: the one handing over is at the screen
      that asked, the one handed to is not. */
-  const words = (language: Language) => ({
-    ...pick(SAID.handOver, language),
+  const words = (language: Tongue) => ({
+    ...sentIn(language).handOver,
     /* With its plan, where the edition has plans. */
-    ...(edition.planMail ? { took: pick(edition.planMail, language).took } : {}),
+    ...(edition.planMail ? { took: edition.planMail(language).took } : {}),
   })
   const [askerReads, ownerReads] = await Promise.all([languageFor(ctx.actorId, heard(c)), languageFor(body.data.to)])
   const [toAsker, toOwner] = [words(askerReads), words(ownerReads)]
@@ -260,13 +260,13 @@ ownership.post('/workspace/delete', async (c) => {
   const people = Array.isArray(done.people) ? done.people : []
 
   const support = edition.vendor?.support ?? null
-  const words = (language: Language) =>
+  const words = (language: Tongue) =>
     (() => {
-      const said = pick(SAID.workspaceDeleted, language)
+      const said = sentIn(language).workspaceDeleted
       return {
         ...said,
         /* A plan only where there are plans — `edition.planMail`. */
-        mine: edition.planMail ? pick(edition.planMail, language).deletedMine : said.mine,
+        mine: edition.planMail ? edition.planMail(language).deletedMine : said.mine,
         back: support ? said.backSupport(support) : said.backOwner,
       }
     })()

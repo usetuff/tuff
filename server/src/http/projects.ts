@@ -24,7 +24,7 @@ import { statusByAgent } from '../doing.js'
 import { connectorOf, mayGive, othersSaid, workFromSaid, type WorkFrom } from '../intake.js'
 import { isMoment, pageSize, spendOn } from './limits.js'
 import { SAMPLE, STARTING, doc, listName, type Label } from '../templates.js'
-import { languageOf, type Language } from '../words.js'
+import { asLanguage, languageOf, type Language } from '../words.js'
 
 type Vars = { ctx: AuthContext }
 export const projects = new Hono<{ Variables: Vars }>()
@@ -176,7 +176,7 @@ projects.post('/projects', async (c) => {
   const plan = body.data.template ? PROJECT_TEMPLATES[body.data.template] : null
   await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     /* What it starts with is written in the language of whoever makes it. */
-    const language = await languageOf(tx, ctx.actorId)
+    const language = asLanguage(await languageOf(tx, ctx.actorId))
     const { slug, key, lists } = await projectWithItsPlaces(tx, ctx, {
       id,
       name: body.data.name,
@@ -364,7 +364,7 @@ projects.post('/projects/sample', async (c) => {
     await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
       /* Written in French for somebody who reads it, and not translated
          for whoever is put on it after. */
-      const language = await languageOf(tx, ctx.actorId)
+      const language = asLanguage(await languageOf(tx, ctx.actorId))
       const sample = STARTING[language]?.sample ?? SAMPLE
       await tx`
         insert into project (id, workspace_id, name, description, tools, sample)

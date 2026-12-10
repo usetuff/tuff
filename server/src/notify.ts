@@ -3,8 +3,8 @@ import { publish, publishTo } from './realtime.js'
 import { withActor, type Tx } from './db.js'
 import type { AuthContext } from './auth/context.js'
 import { notTaking } from './intake.js'
-import { asLanguage, LOCALES, languageOf, type Language } from './words.js'
-import { pick, SAID } from './sent/said.js'
+import { LOCALES, languageOf, tongueOf, type Tongue } from './words.js'
+import { sentIn } from './sent/index.js'
 
 /**
  * One inbox.
@@ -64,9 +64,9 @@ const RANK: Record<Reason, number> = {
  * The name of whoever is doing the thing, for the line a note carries —
  * and for somebody with none, "somebody" in the words of whoever reads it.
  */
-export async function doer(tx: Tx, actorId: string): Promise<(language: Language) => string> {
+export async function doer(tx: Tx, actorId: string): Promise<(language: Tongue) => string> {
   const [a] = await tx<{ name: string }[]>`select name from actor where id = ${actorId}`
-  return (language) => a?.name ?? pick(SAID.someone, language).somebody
+  return (language) => a?.name ?? sentIn(language).someone.somebody
 }
 
 /**
@@ -76,13 +76,13 @@ export async function doer(tx: Tx, actorId: string): Promise<(language: Language
  * so it is written once per reader rather than translated on the way out.
  * A plain string is for a line that is the same in every language.
  */
-export type Line = string | null | ((language: Language) => string | null)
+export type Line = string | null | ((language: Tongue) => string | null)
 
 /** The lines themselves, a task being feminine: *terminée*, *attribuée*. */
-export const LINES = (language: Language) => pick(SAID.lines, language)
+export const LINES = (language: Tongue) => sentIn(language).lines
 
 /** A date as a line says it — `3 Nov`, `3 nov.` — read as a day, not a moment. */
-export const shortDay = (on: string | Date, language: Language) =>
+export const shortDay = (on: string | Date, language: Tongue) =>
   new Date(typeof on === 'string' ? `${on.slice(0, 10)}T00:00:00Z` : on).toLocaleDateString(LOCALES[language], {
     day: 'numeric',
     month: 'short',
@@ -573,11 +573,11 @@ export async function notify(
   /* Each reader's language, asked once for all of them and only when a
      line is written per language. */
   const said = [about.what, ...Object.values(about.whatFor ?? {})]
-  const reads = new Map<string, Language>()
+  const reads = new Map<string, Tongue>()
   if (said.some((l) => typeof l === 'function')) {
     const rows = await tx<{ actor_id: string; language: string }[]>`
       select x as actor_id, language_of(x) as language from unnest(${ids}::uuid[]) x`
-    for (const r of rows) reads.set(r.actor_id, asLanguage(r.language))
+    for (const r of rows) reads.set(r.actor_id, tongueOf(r.language) ?? 'en')
   }
   const written = (l: Line | undefined, actor: string): string | null =>
     typeof l === 'function' ? l(reads.get(actor) ?? 'en') : (l ?? null)
@@ -820,7 +820,7 @@ export async function remind(
   workspaceId: string,
   actorId: string,
   taskId: string,
-  line: string | ((language: Language) => string),
+  line: string | ((language: Tongue) => string),
   kind: 'due' | 'overdue' = 'due',
 ): Promise<void> {
   await withActor(actorId, workspaceId, async (tx) => {

@@ -9,7 +9,7 @@ import { freshPushKey } from '../pushKey.js'
 import { apnsConfigured, apnsEndpoint, askPhone, phones } from '../apns.js'
 import { askAndroid, fcmConfigured } from '../fcm.js'
 import { heard, languageFor } from '../words.js'
-import { pick, SAID } from '../sent/said.js'
+import { sentIn } from '../sent/index.js'
 
 type Vars = { ctx: AuthContext }
 export const push = new Hono<{ Variables: Vars }>()
@@ -231,7 +231,7 @@ push.post('/push/test', async (c) => {
       order by created_at`,
   )
   /* Asked for from a screen, so its language when the account never said. */
-  const { reach } = pick(SAID.testPush, await languageFor(ctx.actorId, heard(c)))
+  const { reach } = sentIn(await languageFor(ctx.actorId, heard(c))).testPush
   const told = { title: 'Tuff', body: reach, url: '/' }
   const apple = trial.phones()
   try {

@@ -8,7 +8,7 @@ import { letter, send } from '../mail.js'
 import { origin } from './access.js'
 import { reask } from './limits.js'
 import { heard, languageFor } from '../words.js'
-import { pick, SAID } from '../sent/said.js'
+import { sentIn } from '../sent/index.js'
 
 type Vars = { ctx: AuthContext }
 
@@ -74,7 +74,7 @@ password.post('/me/password', async (c) => {
   )
   if (!r || r.n < 0) return c.json({ error: { code: 'wrong_password', message: 'That didn’t match. Try again.' } }, 403)
   const language = await languageFor(ctx.actorId, heard(c))
-  const w = pick(SAID.passwordChanged, language)
+  const w = sentIn(language).passwordChanged
   await send({
     to: email,
     subject: w.subject,

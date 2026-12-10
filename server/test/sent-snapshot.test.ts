@@ -8,7 +8,7 @@ import { letter, note } from '../src/mail.js'
 import { digestLetter } from '../src/digest.js'
 import { why } from '../src/push.js'
 import { deviceName, signInWords } from '../src/newSignIn.js'
-import { pick, SAID } from '../src/sent/said.js'
+import { sentIn } from '../src/sent/index.js'
 import type { Language } from '../src/words.js'
 
 /*
@@ -26,8 +26,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const FILE = join(here, 'sent-snapshot.json')
 const LANGUAGES: Language[] = ['en', 'fr', 'pt']
 
-const words = (l: Language) => Object.fromEntries(Object.entries(SAID).map(([g, group]) => [g, pick(group, l)])) as Said
-type Said = { [G in keyof typeof SAID]: ReturnType<typeof pick<(typeof SAID)[G]>> }
+const words = sentIn
 
 /** A function's word with each argument sample, or the word itself. */
 const SAMPLES: Record<string, unknown[][]> = {

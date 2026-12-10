@@ -6,8 +6,8 @@ import { randomInt } from 'node:crypto'
 import { generateToken, hashToken, verifyPassword } from './crypto.js'
 import { secondFactor } from './flows.js'
 import { oidcName } from './oidc.js'
-import { languageFor, type Language } from '../words.js'
-import { pick, SAID } from '../sent/said.js'
+import { languageFor, type Tongue } from '../words.js'
+import { sentIn } from '../sent/index.js'
 
 /**
  * A person's address, changed by them.
@@ -98,7 +98,7 @@ export async function mailCode(
   base: string,
   actorId: string,
   email: string,
-  screen: Language = 'en',
+  screen: Tongue = 'en',
   /** What it is for, said in the mail: `ways` is adding or removing a way to
       sign in, `twofa` turning on two-factor authentication. */
   purpose: Purpose = 'leave',
@@ -111,7 +111,7 @@ export async function mailCode(
       tx`select auth_ticket_make(${hashToken(`${actorId}:${purpose}:${code}`)}, 'reauth', ${actorId}, ${null}, interval '10 minutes')`,
   )
   const language = await languageFor(actorId, screen)
-  const said = pick(SAID.mailCode, language)
+  const said = sentIn(language).mailCode
   const w = {
     subject: said.subject(code),
     code: said.code(code),
@@ -140,11 +140,11 @@ export async function mailCode(
  * back if it was not them: a reset by mail in the next seven days takes it
  * off again (`auth_set_password`, migration 242).
  */
-export async function tellFactorOn(base: string, actorId: string, screen: Language = 'en'): Promise<void> {
+export async function tellFactorOn(base: string, actorId: string, screen: Tongue = 'en'): Promise<void> {
   const email = (await emailOf(actorId)).email
   if (!email) return
   const language = await languageFor(actorId, screen)
-  const w = pick(SAID.factorOn, language)
+  const w = sentIn(language).factorOn
   await send({ to: email, subject: w.subject, ...letter([w.what, w.then], { label: w.open, url: base }, language) })
 }
 
@@ -168,7 +168,7 @@ export async function tellWayIn(
   const name = provider === 'oidc' ? oidcName() : (PROVIDER_NAMES[provider as keyof typeof PROVIDER_NAMES] ?? provider)
   const as = there ? ` (${there})` : ''
   const language = await languageFor(actorId)
-  const said = pick(SAID.wayIn, language)
+  const said = sentIn(language).wayIn
   const w = {
     subject: what === 'added' ? said.addedSubject(name) : said.removedSubject(name),
     what: what === 'added' ? said.added(`${name}${as}`) : said.removed(`${name}${as}`),
@@ -207,7 +207,7 @@ const link = (base: string, token: string) => `${base}/verify/${encodeURICompone
  * ticket is made all the same and never sent: the screen goes on saying a
  * link is waiting there, as it would for any address.
  */
-export async function sendToNew(base: string, actorId: string, to: string, screen: Language = 'en'): Promise<void> {
+export async function sendToNew(base: string, actorId: string, to: string, screen: Tongue = 'en'): Promise<void> {
   const token = generateToken('eml')
   await asAuth((tx) => tx`select auth_email_ticket(${hashToken(token)}, 'email', ${actorId}, ${to}, interval '1 day')`)
   const [taken] = await asAuth((tx) => tx<{ actor_id: string }[]>`select actor_id from auth_lookup_user(${to})`)
@@ -217,7 +217,7 @@ export async function sendToNew(base: string, actorId: string, to: string, scree
     /* Read by whoever has that account, in their language and not in the
        asker's screen's. */
     const language = await languageFor(taken.actor_id)
-    const w = pick(SAID.emailTaken, language)
+    const w = sentIn(language).emailTaken
     await send({
       to,
       subject: w.subject,
@@ -226,7 +226,7 @@ export async function sendToNew(base: string, actorId: string, to: string, scree
     return
   }
   const language = await languageFor(actorId, screen)
-  const w = pick(SAID.emailConfirm, language)
+  const w = sentIn(language).emailConfirm
   await send({
     to,
     subject: w.subject,
@@ -235,11 +235,11 @@ export async function sendToNew(base: string, actorId: string, to: string, scree
 }
 
 /** For an account with nothing to type: its current address says yes first. */
-export async function sendForApproval(base: string, actorId: string, current: string, to: string, screen: Language = 'en'): Promise<void> {
+export async function sendForApproval(base: string, actorId: string, current: string, to: string, screen: Tongue = 'en'): Promise<void> {
   const token = generateToken('apv')
   await asAuth((tx) => tx`select auth_email_ticket(${hashToken(token)}, 'approve', ${actorId}, ${to}, interval '1 day')`)
   const language = await languageFor(actorId, screen)
-  const said = pick(SAID.emailApprove, language)
+  const said = sentIn(language).emailApprove
   const w = { ...said, what: said.what(to) }
   await send({
     to: current,
@@ -297,7 +297,7 @@ export async function peekLink(token: string): Promise<{
  * nothing yet, since the new address is still confirmed from the account.
  * Null when the token is not an approval still good.
  */
-export async function approveLink(base: string, token: string, screen: Language = 'en'): Promise<{ email: string } | null> {
+export async function approveLink(base: string, token: string, screen: Tongue = 'en'): Promise<{ email: string } | null> {
   const hash = hashToken(token)
   const [t] = await asAuth(
     (tx) => tx<{ kind: 'approve' | 'email'; actor_id: string; email: string }[]>`
@@ -329,7 +329,7 @@ export async function confirmLink(
   base: string,
   token: string,
   session: string | null,
-  screen: Language = 'en',
+  screen: Tongue = 'en',
 ): Promise<
   { kind: 'changed'; email: string; actorId: string; putOut: boolean } | { kind: 'taken' | 'gone' | 'not_this_account'; email: string }
 > {
@@ -360,7 +360,7 @@ export async function confirmLink(
        company's. */
     const language = await languageFor(t.actor_id, screen)
     const support = edition.vendor?.support ?? null
-    const said = pick(SAID.emailChanged, language)
+    const said = sentIn(language).emailChanged
     const w = { ...said, what: said.what(masked(t.email)), then: support ? said.thenSupport(support) : said.thenOwner }
     await send({
       to: old,
@@ -376,12 +376,12 @@ export async function confirmLink(
  * the change ("send me that email") would otherwise attach the address
  * with its owner none the wiser. Names the account, and what to do.
  */
-async function tellNewAddress(base: string, actorId: string, to: string, screen: Language): Promise<void> {
+async function tellNewAddress(base: string, actorId: string, to: string, screen: Tongue): Promise<void> {
   const [who] = await asAuth((tx) => tx<{ name: string }[]>`select name from auth_nowhere(${actorId})`)
   const name = (who?.name ?? '').slice(0, 80)
   const language = await languageFor(actorId, screen)
   const support = edition.vendor?.support ?? null
-  const said = pick(SAID.emailNowSignsIn, language)
+  const said = sentIn(language).emailNowSignsIn
   const w = { ...said, what: said.what(name), then: support ? said.thenSupport(support) : said.thenOwner }
   await send({ to, subject: w.subject, ...letter([w.what, w.then], { label: w.signIn, url: `${base}/signin` }, language) })
 }

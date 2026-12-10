@@ -25,7 +25,7 @@ import { approveLink, confirmLink, masked, peekLink, tellWayIn } from '../auth/a
 import { tellInviter } from '../notify.js'
 import { letter, mailOn, send } from '../mail.js'
 import { heard, languageFor } from '../words.js'
-import { pick, SAID } from '../sent/said.js'
+import { sentIn } from '../sent/index.js'
 import { attempt, clientOf, guess, metaOf, onThisMachine, spendOn } from './limits.js'
 import { isClosed, orClosed, serverClaimed, SignUpClosed, signUpOpen } from '../instance.js'
 import { checkIdToken, oidcName, oidcOn, provider as ownProvider, tradeCode, whoTheTokenSays } from '../auth/oidc.js'
@@ -1413,7 +1413,7 @@ export async function sendAlreadyHere(c: Context, actorId: string, email: string
   if (!(await spendOn(`mail:already:${actorId}`, 3, 3600))) return
   const language = await languageFor(actorId, heard(c))
   if (await confirmed(actorId)) {
-    const said = pick(SAID.alreadyHere, language)
+    const said = sentIn(language).alreadyHere
     const w = { ...said, how: said.how(origin(c)) }
     await send({
       to: email,
@@ -1447,7 +1447,7 @@ export async function sendChoosePassword(
   const [n] = await asAuth((tx) => tx<{ n: number }[]>`select auth_ticket_recent(${actorId}, 'reset') as n`)
   if ((n?.n ?? 0) >= 5) return
   const token = await chooseTicket(actorId)
-  const w = pick(SAID.choosePassword, language)
+  const w = sentIn(language).choosePassword
   await send({
     to: email,
     subject: w.subject,
@@ -1605,7 +1605,7 @@ access.post('/password/forgot', async (c) => {
          The language is asked first all the same — one more query of our
          own, not a wait on somebody else's service. */
       const language = await languageFor(u.actor_id, heard(c))
-      const w = pick(SAID.resetLink, language)
+      const w = sentIn(language).resetLink
       void send({ to: email, subject: w.subject, ...letter([w.what, w.then], { label: w.set, url }, language) })
     }
   }
@@ -1679,7 +1679,7 @@ access.post('/password/reset', async (c) => {
   if (was?.email) {
     const language = await languageFor(t.actor_id, heard(c))
     const support = edition.vendor?.support ?? null
-    const said = pick(SAID.passwordReset, language)
+    const said = sentIn(language).passwordReset
     const w = { ...said, then: support ? said.thenSupport(support) : said.thenOwner }
     void send({
       to: was.email,

@@ -13,8 +13,8 @@ import { env } from '../env.js'
 import { letter, send } from '../mail.js'
 import { notify } from '../notify.js'
 import { linkFor } from '../storage.js'
-import { heard, type Language } from '../words.js'
-import { pick, SAID } from '../sent/said.js'
+import { asLanguage, heard, type Tongue } from '../words.js'
+import { sentIn } from '../sent/index.js'
 import { record } from './activity.js'
 import { fromOurPage, machineOf, networksOf } from './machine.js'
 import { attempt, clientOf, fromInside, spendOn } from './limits.js'
@@ -95,11 +95,11 @@ const ERR = {
 }
 
 /** The mail a request's link comes in, in the language of the page it was asked on. */
-const MAIL = (language: Language) => pick(SAID.feedback, language)
+const MAIL = (language: Tongue) => sentIn(language).feedback
 
 /** The note a follower gets — never what the stranger wrote, which a push
     would put on a lock screen. */
-const ARRIVED = (language: Language) => pick(SAID.feedbackArrived, language).line
+const ARRIVED = (language: Tongue) => sentIn(language).feedbackArrived.line
 
 /* --------------------------------------------------------- the page row */
 
@@ -345,7 +345,7 @@ feedbackPublic.post('/:slug/requests', async (c) => {
       { pending_id: string | null; person_id: string; email: string; confirmed: boolean; blocked: boolean; full_today: boolean }[]
     >`
     select * from feedback_hold(${page.page_id}, ${asked.data.email ?? null}, ${key ? hashToken(key) : null},
-                                ${language}, ${asked.data.title}, ${asked.data.body},
+                                ${asLanguage(language)}, ${asked.data.title}, ${asked.data.body},
                                 ${token ? hashToken(token) : null}, ${HOLD_HOURS}, ${MOST_A_DAY}, ${MOST_WAITING})`,
   )
   /* A key this page never handed out, or one whose address is gone. */

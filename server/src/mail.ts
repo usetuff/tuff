@@ -6,8 +6,8 @@ import { sql } from './db.js'
 import { env, PLAIN_ADDRESS, readMailFrom, type MailSender } from './env.js'
 import { edition } from './edition.js'
 import { mailServerAddress } from './outbound.js'
-import { HTML_LANG, type Language } from './words.js'
-import { pick, SAID } from './sent/said.js'
+import { HTML_LANG, type Tongue } from './words.js'
+import { sentIn } from './sent/index.js'
 
 /**
  * Mail, through Resend's HTTP API on the service and through the team's own
@@ -584,10 +584,10 @@ async function sendSmtp(mail: Mail, smtp: SmtpWay): Promise<boolean> {
  * letter adds of its own — the colon before the link, the line under the
  * button — follows it. The sign-off is the product's name and needs none.
  */
-export function letter(lines: string[], button: { label: string; url: string }, language: Language = 'en'): { text: string; html: string } {
+export function letter(lines: string[], button: { label: string; url: string }, language: Tongue = 'en'): { text: string; html: string } {
   const esc = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-  const w = pick(SAID.letter, language)
+  const w = sentIn(language).letter
   const text = [...lines, '', `${button.label}${w.colon} ${button.url}`, '', '— Tuff'].join('\n')
   const fallback = w.fallback
   const html = `<!doctype html><html${language === 'en' ? '' : ` lang="${HTML_LANG[language]}"`}><body style="margin:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
@@ -612,11 +612,11 @@ export function note(
   before: string[],
   link: { label: string; url: string },
   after: string[] = [],
-  language: Language = 'en',
+  language: Tongue = 'en',
 ): { text: string; html: string } {
   const esc = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-  const text = [...before, `${link.label}${pick(SAID.letter, language).noteColon} ${link.url}`, ...after].join('\n\n')
+  const text = [...before, `${link.label}${sentIn(language).letter.noteColon} ${link.url}`, ...after].join('\n\n')
   const p = (inner: string) => `<p style="margin:0 0 16px">${inner}</p>`
   const html = `<!doctype html><html${language === 'en' ? '' : ` lang="${HTML_LANG[language]}"`}><body>
 <div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222">

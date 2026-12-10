@@ -14,7 +14,7 @@ import { told } from './chat.js'
 import { listTaker } from './tasks.js'
 import { LINES, notify } from '../notify.js'
 import { publish } from '../realtime.js'
-import { languageOf, type Language } from '../words.js'
+import { asLanguage, languageOf, type Language } from '../words.js'
 import { fromSlack } from '../slackIn.js'
 import { oneLine } from '../text.js'
 import {
@@ -447,7 +447,7 @@ incomingHooks.post('/hooks/tasks/:id/:secret', async (c) => {
   const ctx = await hookContext(hook.created_by, hook.workspace_id, id)
   if (!ctx || !allowIn(ctx, 'task.create', hook.project_id)) return say(c, 404, 'no_service')
   const said = await withActor(hook.created_by, hook.workspace_id, async (tx) => {
-    const l = await languageOf(tx, hook.created_by)
+    const l = asLanguage(await languageOf(tx, hook.created_by))
     const read = readDelivery(hook.source, payload, header, l)
     if (read.kind !== 'task') return read
     return takeTask(tx, ctx, id, hook, read, l)

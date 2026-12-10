@@ -16,7 +16,7 @@ import {
 import { asWorker, withActor } from './db.js'
 import { LINES } from './notify.js'
 import { publish } from './realtime.js'
-import { languageOf, type Language } from './words.js'
+import { languageOf, type Tongue } from './words.js'
 
 /**
  * An event's reminder before it starts.
@@ -123,7 +123,7 @@ export type DueReminder = {
   occursAt: Date
   /** The pass's moment, kept with the claim: no second reminder of this event to this person near it. */
   now: Date
-  line: (language: Language) => string
+  line: (language: Tongue) => string
 }
 
 const iso = (v: Date | string | null): string | null => (v === null ? null : new Date(v).toISOString())
@@ -234,7 +234,7 @@ export function dueReminders(rows: readonly Candidate[], now: Date, grace = EVEN
       for (const o of near) {
         let at: Date
         let occursAt: Date
-        let line: (l: Language) => string
+        let line: (l: Tongue) => string
         if (r.all_day) {
           /* Nine in the morning on the person's clock: of its day, or the one before. */
           at = momentAt(minutes >= 1440 ? addDays(o.starts_on!, -1) : o.starts_on!, REMINDER_MORNING, zone)

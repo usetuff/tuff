@@ -187,7 +187,7 @@ export function docHtml(o: {
 }): string {
   const facts = o.facts.filter(Boolean)
   return `<!doctype html>
-<html lang="${o.lang === 'fr' ? 'fr' : o.lang === 'pt' ? 'pt-BR' : 'en'}">
+<html lang="${/^[A-Za-z]{2}(-[A-Za-z]{2})?$/.test(o.lang ?? '') ? o.lang : 'en'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

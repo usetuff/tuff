@@ -7,7 +7,7 @@ import { asksOf, byInbox, codeFromInbox, emailOf, itIsThem } from '../auth/addre
 import { letter, mailOn, mailSetup, send } from '../mail.js'
 import { clearMail, mailChanged, MailInput, refusalBody, saveMail } from './mailSettings.js'
 import { heard, languageFor } from '../words.js'
-import { pick, SAID } from '../sent/said.js'
+import { sentIn } from '../sent/index.js'
 import { reask, spendOn } from './limits.js'
 import { origin } from './access.js'
 import { serverVersion } from '../updates.js'
@@ -156,7 +156,7 @@ instanceApi.post('/instance/test-letter', async (c) => {
   const { email } = await emailOf(ctx.actorId)
   if (!email) return c.json({ error: { code: 'invalid', message: 'Your account has no email.' } }, 400)
   const language = await languageFor(ctx.actorId, heard(c))
-  const w = pick(SAID.instanceTest, language)
+  const w = sentIn(language).instanceTest
   const sent = await send({ to: email, subject: w.subject, ...letter([w.line], { label: w.open, url: origin(c) }, language) })
   return c.json({ sent, mail: await mailOn() })
 })

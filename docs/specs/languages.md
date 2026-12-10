@@ -143,10 +143,6 @@ is heard on the strength of the translation, with no native reading first. Heari
 
 Plainly, so nobody looks for it:
 
-- **Mail and pushes.** They are written by the server in English, French
-  and Portuguese (`Language` in `server/src/words.ts`); somebody who reads
-  the product in any other language gets them in English. A mail or a
-  push in Spanish is the next step for Spanish, not part of this.
 - **The public site** at usetuff.com — the landing, the pricing, the
   changelog, the docs — and the plan, usage and domain screens inside the
   app that are written with it (`web/src/cloud/**`). English, French and
@@ -160,8 +156,10 @@ Plainly, so nobody looks for it:
   the shared schema's document templates). In English for anybody who
   does not read French or Portuguese; it is the project's own text from
   then on.
-- **Notification lines** the server stores as text, and a feed line's
-  words that were kept with the event (a role's name, a list's name).
+- **A feed line's words that were kept with the event** — a role's
+  name, a list's name. A notification's own line is written in its
+  reader's language when it is stored, and stays in that one if they
+  choose another later.
 - **The Apple and Android apps**, and the desktop app's window, which is
   the web page and speaks the person's choice.
 
@@ -181,8 +179,55 @@ the French's, and a language written on the web to having a table.
 `app_user.language` takes the thirteen codes (migration 478 the twelve,
 482 Armenian), so that the
 choice follows a person to another device. `language_of` answers it as it
-is, and everything that writes a mail reads anything but `fr` and `pt` as
-English.
+is.
+
+## Mail and pushes
+
+Everything the server sends to somebody who is not looking — every
+letter, every push, the line a notification carries, the digest — is in
+all thirteen languages, by decision of 10 December 2026.
+
+The words are one file a language, as the errors are:
+`server/src/sent/<code>.ts`, the English (`en.ts`) the source of the keys
+and the others typed to it (`Sent`), and the service's own letters — a
+domain that stopped, a code for a company's own address, the plan's lines
+in a handover — in `server/src/cloud/sent/<code>.ts`. `sentIn(language)`
+hands a handler its language's words.
+
+Whose language a letter is in:
+
+- **Somebody with an account** reads what they chose, any of the
+  thirteen (`languageOf` inside a transaction, `languageFor` outside one).
+- **The person who pressed the button** — a reset, a code, a
+  confirmation — and never chose: the language of the screen they
+  pressed it on (`x-tongue`, `heard(c)`).
+- **Somebody who never chose and did not press** reads English.
+- **An invitee**, who has no account yet, reads the inviter's language.
+
+Dates and times in a letter are in its reader's language and zone,
+through Node's own ICU, which carries every one of the thirteen — Armenian
+included, which the browsers lack. Korean is written on the twenty-four
+hour clock, because Node's ICU writes a Korean afternoon as `PM`.
+
+A letter's `<html lang>` is its language (`HTML_LANG`); an English letter
+carries none, as before. The plain-text part says what the HTML says.
+Subjects stay near the English's length, sixty characters or so.
+
+What holds it:
+
+- `server/test/sent-languages.test.ts` (and its `cloud/` counterpart):
+  every language has every key; every name, number, link and address the
+  English says comes through; nothing is left in English; Russian,
+  Ukrainian, Korean, Chinese and Armenian carry no Latin word but a name;
+  the letter's `lang` and its text; the subjects' length; the dates.
+- `server/test/sent-snapshot.test.ts` (and its `cloud/` counterpart):
+  every letter and every word in English, French and Portuguese, as they
+  were sent before the words moved into these files. A change to one of
+  them is a change to what people receive, and the snapshot is rewritten
+  on purpose (`SNAPSHOT_WRITE=1`), not in passing.
+
+What a new project starts with stays in English, French and Portuguese
+(`Language`, `asLanguage`), as above.
 
 ## The desktop app
 
@@ -302,6 +347,10 @@ For a language in `UNWRITTEN` — Italian, say, `it`:
    As the Spanish ones, with the French's
    keys and patterns in the same order, and the language added to `ERRORS`
    in `server/src/words.ts` and to `errors` in `server/src/edition.ts`.
+   What is sent out in it: `server/src/sent/it.ts` and
+   the hosted service's own code from the English beside them, added to
+   `SENT_IN` and `CLOUD_SENT_IN`; its locale in `LOCALES` and `HTML_LANG`.
+   A Cyrillic one goes into `RUSSIAN_SPOKEN` in the rules this edition is published by.
 5. **Its desktop words.** `desktop/src/words/it.js` as `es.js`, and the
    language added to `LANGUAGES` in `desktop/src/words.js`.
 6. **Offer it.** Take it off `UNWRITTEN` in `web/src/data/tongues.ts`.

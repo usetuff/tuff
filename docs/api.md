@@ -656,8 +656,7 @@ offers only the languages whose words are written — `docs/specs/languages.md`.
 `GET /api/me` returns it as `actor.language`, a string rather than an enum,
 so a client reads a new language without a change; `PATCH /api/me { language }` sets it, never
 through a token. Mail and pushes go out in the recipient's language
-(`language_of(actor)`) when it is English, French or Portuguese, and in
-English for any other; an invitation, to somebody with no account yet, in
+(`language_of(actor)`), any of the thirteen; an invitation, to somebody with no account yet, in
 its sender's. A mail asked for from a screen — a confirmation, a reset, a
 code — is in the account's language when it has said one
 (`language_said(actor)`, migration 143, null for never said) and otherwise
@@ -679,8 +678,9 @@ anything else, or nothing, is English). A language whose errors are not
 written yet answers in English. The `code` never changes
 with it. The web sends `x-tongue`; the native apps and agents don't, and
 read English. A feedback page's visitor is kept with the language they
-asked in (`feedback_person.language`, the same three), and their mail goes
-in it.
+asked in (`feedback_person.language`, the same three), and the mail that
+confirms their request is in the `x-tongue` it was asked in, any of the
+thirteen.
 
 `GET /api/people/:id` returns, beside what it did: `person.title`,
 `person.email` and `person.timezone` — the last two from

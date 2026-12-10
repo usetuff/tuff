@@ -42,7 +42,7 @@ import { READ_DOC_BYTES, readFileText } from '../fileReading.js'
 import { TooComplex } from '../mcp/markdownPool.js'
 import { markdown } from '../prompt.js'
 import { docHtml, fileNameOf, type Shown } from '../docHtml.js'
-import { asLanguage, heard, LOCALES } from '../words.js'
+import { asLanguage, heard, HTML_LANG, LOCALES } from '../words.js'
 
 type Vars = { ctx: AuthContext }
 export const files = new Hono<{ Variables: Vars }>()
@@ -2311,7 +2311,7 @@ files.get('/files/:id/export', async (c) => {
     text = `# ${f.name.replace(/\s+/g, ' ').trim()}\n\n${body}\n`
   } else {
     try {
-      text = await pageOf(f, read.shown, rows, address, heard(c), release)
+      text = await pageOf(f, read.shown, rows, address, HTML_LANG[heard(c)], release)
     } catch (e) {
       release()
       throw e
