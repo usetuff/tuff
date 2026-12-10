@@ -6,6 +6,10 @@ import { ERRORS_IT } from './errors/it.js'
 import { ERRORS_RU } from './errors/ru.js'
 import { ERRORS_UK } from './errors/uk.js'
 import { ERRORS_TR } from './errors/tr.js'
+import { ERRORS_ID } from './errors/id.js'
+import { ERRORS_KO } from './errors/ko.js'
+import { ERRORS_ZH_CN } from './errors/zh-CN.js'
+import { ERRORS_ZH_TW } from './errors/zh-TW.js'
 
 /**
  * What the server says in a person's language.
@@ -1512,7 +1516,17 @@ export function portugueseError(message: string): string {
  * in English; one here has every key `ERRORS_FR` has
  * (`server/test/languages.test.ts`).
  */
-export const ERRORS: Partial<Record<Tongue, ErrorWords>> = { es: ERRORS_ES, it: ERRORS_IT, ru: ERRORS_RU, uk: ERRORS_UK, tr: ERRORS_TR }
+export const ERRORS: Partial<Record<Tongue, ErrorWords>> = {
+  es: ERRORS_ES,
+  it: ERRORS_IT,
+  ru: ERRORS_RU,
+  uk: ERRORS_UK,
+  tr: ERRORS_TR,
+  id: ERRORS_ID,
+  ko: ERRORS_KO,
+  'zh-CN': ERRORS_ZH_CN,
+  'zh-TW': ERRORS_ZH_TW,
+}
 
 /** An error's message in a language: the English as it is, or looked up by it. */
 export function errorIn(message: string, language: Tongue): string {

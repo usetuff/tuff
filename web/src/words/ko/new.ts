@@ -1,0 +1,31 @@
+import type * as en from '../new.js'
+import type { Words } from '../../data/words.js'
+
+export const NEW: Words<typeof en.NEW> = {
+  projectName: '프로젝트 이름',
+  waitingForUpload: '업로드가 끝나기를 기다리는 중…',
+  toCreate: '⌘↵로 만들기',
+  theNewTask: '새 작업',
+  taskTitle: '작업 제목',
+  noList: '목록 없음',
+  noOne: '없음',
+  labels: (n: number) => `라벨 ${n}개`,
+  dueOfNewTask: '새 작업의 마감일',
+  startOfNewTask: '새 작업의 시작일',
+  postTitle: '공지 제목',
+  writePost: '공지를 작성하세요…',
+  post: '게시',
+  saveDraft: '초안 저장',
+  toPost: '⌘↵로 게시',
+  createMore: '계속 만들기',
+  taskCreated: '작업을 만들었어요',
+  openIt: '열기',
+  startFrom: '템플릿으로 시작',
+  noTemplates: '아직 템플릿이 없어요',
+  noTemplatesHint: '작업의 ⋯ 메뉴에서 템플릿으로 저장하세요.',
+  templateOptions: (name: string) => `${name} 옵션`,
+  templateName: '템플릿 이름',
+  rename: '이름 바꾸기',
+  deleteTemplate: '템플릿 삭제',
+  addsSubtasks: (n: number) => `하위 작업 ${n}개 추가`,
+}

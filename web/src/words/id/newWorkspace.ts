@@ -1,0 +1,32 @@
+import type * as en from '../newWorkspace.js'
+import type { Words } from '../../data/words.js'
+
+export const NEW_WORKSPACE: Words<typeof en.NEW_WORKSPACE> = {
+  addressTaken: 'Alamat itu baru saja dipakai orang lain.',
+  couldntCreate: 'Tidak dapat membuat ruang kerja. Coba lagi.',
+  onlyOwners: 'Hanya pemilik server ini yang dapat membuat ruang kerja.',
+  newWorkspace: 'Ruang kerja baru',
+  creating: 'Membuat…',
+  create: 'Buat ruang kerja',
+  name: 'Nama',
+  address: 'Alamat',
+  icon: 'Ikon',
+  removePicture: 'Hapus gambar',
+  symbol: 'Simbol',
+  firstLetter: 'Huruf pertama',
+  colour: 'Warna',
+  uploadPicture: 'Unggah gambar',
+  available: 'Tersedia',
+  shape: 'Gunakan 3 sampai 40 huruf, angka, dan tanda hubung.',
+  taken: 'Sudah dipakai.',
+  isAvailable: (slug: string) => `${slug} tersedia`,
+  goToWorkspace: 'Buka ruang kerja',
+  skip: 'Lewati',
+  sending: 'Mengirim…',
+  sendMany: (n: number) => `Kirim ${n} undangan`,
+  sendOne: 'Kirim undangan',
+  isReady: (name: string) => `${name} sudah siap. Siapa yang ingin Anda undang?`,
+  peopleHint: 'Setiap alamat mendapat undangan lewat email, berlaku selama 7 hari.',
+  notSentOne: 'Undangan ini tidak terkirim.',
+  notSentMany: (n: number) => `${n} undangan tidak terkirim.`,
+}

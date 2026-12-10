@@ -1,0 +1,32 @@
+import type * as en from '../newWorkspace.js'
+import type { Words } from '../../data/words.js'
+
+export const NEW_WORKSPACE: Words<typeof en.NEW_WORKSPACE> = {
+  addressTaken: '這個網址剛剛被別人使用了。',
+  couldntCreate: '無法建立工作區，請再試一次。',
+  onlyOwners: '只有這部伺服器的擁有者可以建立工作區。',
+  newWorkspace: '新增工作區',
+  creating: '正在建立…',
+  create: '建立工作區',
+  name: '名稱',
+  address: '網址',
+  icon: '圖示',
+  removePicture: '移除圖片',
+  symbol: '符號',
+  firstLetter: '首字母',
+  colour: '顏色',
+  uploadPicture: '上傳圖片',
+  available: '可以使用',
+  shape: '使用 3 到 40 個字母、數字和連字號。',
+  taken: '已被使用。',
+  isAvailable: (slug: string) => `${slug} 可以使用`,
+  goToWorkspace: '前往工作區',
+  skip: '略過',
+  sending: '正在傳送…',
+  sendMany: (n: number) => `傳送 ${n} 個邀請`,
+  sendOne: '傳送邀請',
+  isReady: (name: string) => `${name} 已準備就緒。你想邀請誰？`,
+  peopleHint: '每個地址都會收到一封邀請郵件，7 天內有效。',
+  notSentOne: '這個邀請沒有傳送出去。',
+  notSentMany: (n: number) => `${n} 個邀請沒有傳送出去。`,
+}

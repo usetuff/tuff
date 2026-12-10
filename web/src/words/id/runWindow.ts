@@ -1,0 +1,33 @@
+import type * as en from '../runWindow.js'
+import type { Words } from '../../data/words.js'
+
+export const RUN_WINDOW: Words<typeof en.RUN_WINDOW> = {
+  open: (name: string) => `Buka run ${name}`,
+  title: (name: string) => `Run ${name}`,
+  close: 'Tutup',
+  passedBy: (name: string) => `Dipindahkan ke daftarnya oleh ${name}`,
+  unblockedBy: (name: string) => `Blokir dibuka oleh ${name}`,
+  messageFrom: (name: string) => `Pesan dari ${name}`,
+  startedAt: (when: string) => `Dimulai ${when}`,
+  took: (time: string) => `Butuh ${time}`,
+  going: (time: string) => `Berjalan selama ${time}`,
+  on: (machine: string) => `di ${machine}`,
+  files: (n: number) => `${n} file diubah`,
+  commands: (n: number) => `${n} perintah`,
+  showFiles: 'Tampilkan file yang diubah',
+  showCommands: 'Tampilkan perintah yang dijalankan',
+  model: 'Model',
+  tools: 'Alat',
+  show: 'Tampilkan',
+  all: 'Semua',
+  messages: 'Pesan',
+  toolsFilter: 'Alat',
+  filesFilter: 'File',
+  commandsFilter: 'Perintah',
+  errors: 'Error',
+  find: 'Cari di run ini',
+  someOf: (n: number, of: number) => `${n} dari ${of} langkah`,
+  noMatch: 'Tidak ada langkah yang cocok.',
+  showAll: (n: number) => `Tampilkan semua ${n} baris`,
+  showLess: 'Tampilkan lebih sedikit',
+}

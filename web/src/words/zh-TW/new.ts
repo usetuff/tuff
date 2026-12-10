@@ -1,0 +1,31 @@
+import type * as en from '../new.js'
+import type { Words } from '../../data/words.js'
+
+export const NEW: Words<typeof en.NEW> = {
+  projectName: '專案名稱',
+  waitingForUpload: '正在等待上傳完成…',
+  toCreate: '⌘↵ 建立',
+  theNewTask: '新任務',
+  taskTitle: '任務標題',
+  noList: '無清單',
+  noOne: '無人',
+  labels: (n: number) => `${n} 個標籤`,
+  dueOfNewTask: '新任務的截止日期',
+  startOfNewTask: '新任務的開始日期',
+  postTitle: '公告標題',
+  writePost: '撰寫你的公告…',
+  post: '發布',
+  saveDraft: '儲存草稿',
+  toPost: '⌘↵ 發布',
+  createMore: '繼續建立',
+  taskCreated: '已建立任務',
+  openIt: '開啟',
+  startFrom: '從範本開始',
+  noTemplates: '還沒有範本',
+  noTemplatesHint: '從任務的 ⋯ 選單將它儲存為範本。',
+  templateOptions: (name: string) => `${name} 的選項`,
+  templateName: '範本名稱',
+  rename: '重新命名',
+  deleteTemplate: '刪除範本',
+  addsSubtasks: (n: number) => `新增 ${n} 個子任務`,
+}

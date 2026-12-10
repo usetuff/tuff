@@ -1,0 +1,32 @@
+import type * as en from '../calendar.js'
+import type { Words } from '../../data/words.js'
+
+export const CALENDAR: Words<typeof en.CALENDAR> = {
+  calendar: 'Kalender',
+  status: 'Status',
+  month: 'Bulan',
+  week: 'Minggu',
+  agenda: 'Agenda',
+  tomorrow: 'Besok',
+  show: 'Tampilkan',
+  showTasks: 'Tugas',
+  showEvents: 'Acara',
+  people: 'Orang',
+  showOnTask: 'Tampilkan di setiap tugas',
+  repeats: 'Pengulangan',
+  previousMonth: 'Bulan sebelumnya',
+  nextMonth: 'Bulan berikutnya',
+  previousWeek: 'Minggu sebelumnya',
+  nextWeek: 'Minggu berikutnya',
+  noDate: 'Tanpa tanggal',
+  noneWithoutDate: 'Semua tugas punya tanggal',
+  more: (n: number) => `+${n} lainnya`,
+  addOn: (day: string) => `Tambahkan tugas pada ${day}`,
+  addEventOn: (day: string) => `Tambahkan acara pada ${day}`,
+  nothingThisMonth: 'Tidak ada apa-apa bulan ini',
+  nothingThisMonthBody: 'Tugas yang bertanggal muncul di sini.',
+  agendaEmpty: 'Tidak ada apa-apa di kalender',
+  agendaEmptyEvents: 'Acara yang Anda tambahkan muncul di sini, per hari.',
+  agendaEmptyBoth: 'Acara dan tugas yang bertanggal muncul di sini, per hari.',
+  agendaEmptyTasks: 'Tugas yang bertanggal muncul di sini, per hari.',
+}

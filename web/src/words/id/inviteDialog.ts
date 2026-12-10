@@ -1,0 +1,36 @@
+import type * as en from '../inviteDialog.js'
+import type { Words } from '../../data/words.js'
+
+export const INVITE_DIALOG: Words<typeof en.INVITE_DIALOG> = {
+  removeEmail: (email: string) => `Hapus ${email}`,
+  emailAddresses: 'Alamat email',
+  emailsExample: 'nama@perusahaan.com, lainnya@perusahaan.com',
+  notMailed: 'undangan sudah dibuat, tetapi email-nya tidak terkirim. Buat tautan untuk orang ini sebagai gantinya.',
+  notSent: 'tidak terkirim',
+  theLink: 'Tautan',
+  linkNotMade: 'tidak dapat dibuat. Coba lagi.',
+  refusedLine: (email: string, why: string) => `${email}: ${why}`,
+  invitePeople: 'Undang orang',
+  inviteMore: 'Undang lagi',
+  done: 'Selesai',
+  linkInstead: 'Buat tautan saja',
+  sending: 'Mengirim…',
+  sendMany: (n: number) => `Kirim ${n} undangan`,
+  sendOne: 'Kirim undangan',
+  sentTo: (email: string) => `Terkirim ke ${email}.`,
+  sentToMany: (n: number) => `Terkirim ke ${n} orang.`,
+  expires: 'Setiap undangan kedaluwarsa setelah 7 hari. Anda dapat membatalkannya di Orang & agen sampai undangan diterima.',
+  people: 'Orang',
+  peopleHint: 'Setiap alamat mendapat undangan email sendiri, berlaku selama 7 hari.',
+  projects: 'Proyek',
+  projectsHint: 'Jika Anda tidak memilih proyek, mereka bergabung ke ruang kerja dan dapat ditambahkan ke proyek nanti.',
+  findProject: 'Cari proyek',
+  noProjects: 'Belum ada proyek.',
+  permissions: 'Izin',
+  permissionsHint: 'Hanya orang yang mengelola proyek ini yang dapat memberi izin lebih dari tugas dan saluran baru.',
+  copy: 'Salin',
+  byHandTitle: 'Server ini tidak dapat mengirim email',
+  byHandHint:
+    'Salin setiap tautan dan kirimkan sendiri ke orangnya. Tautan hanya berlaku sekali, hanya dengan alamat email itu, dan kedaluwarsa dalam 7 hari.',
+  copyLinkFor: (email: string) => `Salin tautan untuk ${email}`,
+}

@@ -1,0 +1,34 @@
+import type * as en from '../project.js'
+import type { Words } from '../../data/words.js'
+
+export const PROJECT_SAID: Words<typeof en.PROJECT_SAID> = {
+  tooLarge: (mb: number) => `너무 커요. 파일은 최대 ${mb}MB까지 올릴 수 있어요.`,
+  couldNotUpload: '업로드하지 못했어요. 다시 시도해 주세요.',
+  switchTab: '탭 전환',
+  postsHint: '소식과 결정 사항은 공지로 알리세요.',
+  postsWait: '누군가 공지를 게시하면 여기에 표시돼요.',
+  asked: (when: string) => ` · ${when} 질문`,
+  replies: (n: number) => `답글 ${n}개`,
+  findInDocs: '파일에서 찾기',
+  addToDocs: '파일에 추가',
+  uploadFile: '파일 업로드',
+  docsHint: '문서를 작성하거나, 파일을 업로드하거나, 링크를 추가하세요.',
+  docsWait: '누군가 문서를 추가하면 여기에 표시돼요.',
+  noResults: (q: string) => `“${q}”에 대한 결과가 없어요.`,
+  noDocuments: '아직 문서가 없어요.',
+  noImages: '아직 이미지가 없어요.',
+  noLinks: '아직 링크가 없어요. 이 페이지 아무 곳에나 링크를 붙여 넣으면 추가돼요.',
+  noFiles: '아직 업로드한 파일이 없어요.',
+  noneMine: '아직 내가 추가한 항목이 없어요.',
+  noneShared: '아직 다른 사람이 추가한 항목이 없어요.',
+  leaveProject: '프로젝트 나가기',
+  toolsToSidebar: '사이드바에 표시',
+  toolsToColumn: '열로 표시',
+  leaveName: (name: string) => `${name}에서 나갈까요?`,
+  leaveSays:
+    '이 프로젝트의 작업, 채팅, 파일, 공지를 더 이상 볼 수 없어요. 프로젝트의 누구나 또는 워크스페이스 소유자가 다시 추가할 수 있어요.',
+  leaveSaysOwner: '사람 목록에서 빠져요. 워크스페이스 소유자이므로 계속 열 수 있고, 다시 나를 추가할 수 있어요.',
+  leave: '나가기',
+  leaving: '나가는 중…',
+  couldntLeave: '프로젝트에서 나가지 못했어요. 다시 시도해 주세요.',
+}

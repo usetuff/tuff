@@ -1,0 +1,33 @@
+import type * as en from '../project.js'
+import type { Words } from '../../data/words.js'
+
+export const PROJECT_SAID: Words<typeof en.PROJECT_SAID> = {
+  tooLarge: (mb: number) => `檔案太大。檔案最大 ${mb} MB。`,
+  couldNotUpload: '無法上傳，請再試一次。',
+  switchTab: '切換分頁',
+  postsHint: '用公告發布最新消息和決定。',
+  postsWait: '有人發布公告後，就會顯示在這裡。',
+  asked: (when: string) => ` · ${when}提問`,
+  replies: (n: number) => `${n} 則回覆`,
+  findInDocs: '在檔案中尋找',
+  addToDocs: '新增到檔案',
+  uploadFile: '上傳檔案',
+  docsHint: '撰寫文件、上傳檔案或新增連結。',
+  docsWait: '有人新增文件後，就會顯示在這裡。',
+  noResults: (q: string) => `找不到「${q}」的結果。`,
+  noDocuments: '這裡還沒有文件。',
+  noImages: '這裡還沒有圖片。',
+  noLinks: '這裡還沒有連結。在這個頁面的任何位置貼上連結即可新增。',
+  noFiles: '這裡還沒有上傳的檔案。',
+  noneMine: '你還沒有在這裡新增任何內容。',
+  noneShared: '這裡還沒有其他人的內容。',
+  leaveProject: '離開專案',
+  toolsToSidebar: '在側邊欄中顯示',
+  toolsToColumn: '以獨立欄位顯示',
+  leaveName: (name: string) => `要離開 ${name} 嗎？`,
+  leaveSays: '你將無法再看到它的任務、聊天、檔案和公告。專案中的任何人或工作區擁有者都可以再把你加回來。',
+  leaveSaysOwner: '你會從它的成員清單中移除。身為工作區擁有者，你仍然可以開啟它並把自己加回來。',
+  leave: '離開',
+  leaving: '正在離開…',
+  couldntLeave: '無法離開專案，請再試一次。',
+}

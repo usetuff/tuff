@@ -1,0 +1,37 @@
+import type * as en from '../chatComposer.js'
+import type { Words } from '../../data/words.js'
+
+export const COMPOSER: Words<typeof en.COMPOSER> = {
+  message: '訊息',
+  pasteLink: '貼上或輸入連結',
+  bold: '粗體',
+  italic: '斜體',
+  underline: '底線',
+  strikethrough: '刪除線',
+  link: '連結',
+  numbered: '編號清單',
+  bulleted: '項目符號清單',
+  quote: '引文',
+  code: '程式碼',
+  codeBlock: '程式碼區塊',
+  removeGif: '移除 GIF',
+  hideFormatting: '隱藏格式',
+  showFormatting: '顯示格式',
+  emoji: '表情符號',
+  gif: 'GIF',
+  mentionSomeone: '提及某人',
+  mentionTask: '提及任務',
+  mentionDoc: '提及文件',
+  matching: (only: 'task' | 'doc' | null, q: string) =>
+    `符合「${q}」的${only === 'doc' ? '文件' : only === 'task' ? '任務' : '任務和文件'}`,
+  typeTitleWord: '輸入標題中的字詞',
+  typeTitleOrCode: (code: string | null) => `輸入標題、編號或 ${code ?? '代碼'}`,
+  noDocs: '共同的專案中沒有符合的文件',
+  noTasks: '共同的專案中沒有符合的任務',
+  noTasksOrDocs: '共同的專案中沒有符合的任務或文件',
+  everyone: '所有人',
+  everyoneHere: '這個聊天中的所有人',
+  searchKlipy: '搜尋 KLIPY',
+  gifsFailed: '無法載入 GIF，請再試一次。',
+  noGifs: '找不到 GIF。',
+}

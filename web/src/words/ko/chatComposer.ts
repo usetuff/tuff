@@ -1,0 +1,37 @@
+import type * as en from '../chatComposer.js'
+import type { Words } from '../../data/words.js'
+
+export const COMPOSER: Words<typeof en.COMPOSER> = {
+  message: '메시지',
+  pasteLink: '링크를 붙여 넣거나 입력하세요',
+  bold: '굵게',
+  italic: '기울임꼴',
+  underline: '밑줄',
+  strikethrough: '취소선',
+  link: '링크',
+  numbered: '번호 매기기 목록',
+  bulleted: '글머리 기호 목록',
+  quote: '인용',
+  code: '코드',
+  codeBlock: '코드 블록',
+  removeGif: 'GIF 제거',
+  hideFormatting: '서식 숨기기',
+  showFormatting: '서식 표시',
+  emoji: '이모지',
+  gif: 'GIF',
+  mentionSomeone: '사람 멘션',
+  mentionTask: '작업 멘션',
+  mentionDoc: '문서 멘션',
+  matching: (only: 'task' | 'doc' | null, q: string) =>
+    `“${q}”에 맞는 ${only === 'doc' ? '문서' : only === 'task' ? '작업' : '작업 및 문서'}`,
+  typeTitleWord: '제목에 있는 단어를 입력하세요',
+  typeTitleOrCode: (code: string | null) => `제목, 번호 또는 ${code ?? '코드'}를 입력하세요`,
+  noDocs: '함께 있는 프로젝트에 맞는 문서가 없어요',
+  noTasks: '함께 있는 프로젝트에 맞는 작업이 없어요',
+  noTasksOrDocs: '함께 있는 프로젝트에 맞는 작업이나 문서가 없어요',
+  everyone: '모두',
+  everyoneHere: '이 대화방의 모든 사람',
+  searchKlipy: 'KLIPY 검색',
+  gifsFailed: 'GIF를 불러오지 못했어요. 다시 시도해 주세요.',
+  noGifs: 'GIF를 찾지 못했어요.',
+}

@@ -1,0 +1,35 @@
+import type * as en from '../project.js'
+import type { Words } from '../../data/words.js'
+
+export const PROJECT_SAID: Words<typeof en.PROJECT_SAID> = {
+  tooLarge: (mb: number) => `Terlalu besar. Ukuran file maksimal ${mb} MB.`,
+  couldNotUpload: 'Tidak dapat mengunggah. Coba lagi.',
+  switchTab: 'Ganti tab',
+  postsHint: 'Gunakan pengumuman untuk kabar dan keputusan.',
+  postsWait: 'Saat seseorang memposting pengumuman, pengumuman itu muncul di sini.',
+  asked: (when: string) => ` · ditanyakan ${when}`,
+  replies: (n: number) => `${n} balasan`,
+  findInDocs: 'Cari di file',
+  addToDocs: 'Tambahkan ke file',
+  uploadFile: 'Unggah file',
+  docsHint: 'Tulis dokumen, unggah file, atau tambahkan tautan.',
+  docsWait: 'Saat seseorang menambahkan dokumen, dokumen itu muncul di sini.',
+  noResults: (q: string) => `Tidak ada hasil untuk “${q}”.`,
+  noDocuments: 'Belum ada dokumen di sini.',
+  noImages: 'Belum ada gambar di sini.',
+  noLinks: 'Belum ada tautan di sini. Tempel tautan di mana saja di halaman ini untuk menambahkannya.',
+  noFiles: 'Belum ada unggahan di sini.',
+  noneMine: 'Belum ada yang Anda tambahkan di sini.',
+  noneShared: 'Belum ada dari orang lain di sini.',
+  leaveProject: 'Keluar dari proyek',
+  toolsToSidebar: 'Tampilkan di bilah sisi',
+  toolsToColumn: 'Tampilkan sebagai kolom',
+  leaveName: (name: string) => `Keluar dari ${name}?`,
+  leaveSays:
+    'Anda tidak akan lagi melihat tugas, obrolan, file, atau pengumumannya. Siapa pun di proyek ini atau pemilik ruang kerja dapat menambahkan Anda kembali.',
+  leaveSaysOwner:
+    'Anda akan dihapus dari daftar orangnya. Sebagai pemilik ruang kerja, Anda tetap dapat membukanya dan menambahkan diri Anda kembali.',
+  leave: 'Keluar',
+  leaving: 'Keluar…',
+  couldntLeave: 'Tidak dapat keluar dari proyek. Coba lagi.',
+}

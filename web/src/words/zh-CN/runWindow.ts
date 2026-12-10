@@ -1,0 +1,33 @@
+import type * as en from '../runWindow.js'
+import type { Words } from '../../data/words.js'
+
+export const RUN_WINDOW: Words<typeof en.RUN_WINDOW> = {
+  open: (name: string) => `打开 ${name} 的运行`,
+  title: (name: string) => `${name} 的运行`,
+  close: '关闭',
+  passedBy: (name: string) => `由 ${name} 移入其列表`,
+  unblockedBy: (name: string) => `由 ${name} 解除阻塞`,
+  messageFrom: (name: string) => `来自 ${name} 的消息`,
+  startedAt: (when: string) => `开始于 ${when}`,
+  took: (time: string) => `用时 ${time}`,
+  going: (time: string) => `已工作 ${time}`,
+  on: (machine: string) => `在 ${machine} 上`,
+  files: (n: number) => `更改了 ${n} 个文件`,
+  commands: (n: number) => `${n} 条命令`,
+  showFiles: '显示更改的文件',
+  showCommands: '显示运行的命令',
+  model: '模型',
+  tools: '工具',
+  show: '显示',
+  all: '全部',
+  messages: '消息',
+  toolsFilter: '工具',
+  filesFilter: '文件',
+  commandsFilter: '命令',
+  errors: '错误',
+  find: '在此次运行中查找',
+  someOf: (n: number, of: number) => `${n} / ${of} 个步骤`,
+  noMatch: '没有匹配的步骤。',
+  showAll: (n: number) => `显示全部 ${n} 行`,
+  showLess: '收起',
+}

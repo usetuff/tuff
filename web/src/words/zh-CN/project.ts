@@ -1,0 +1,33 @@
+import type * as en from '../project.js'
+import type { Words } from '../../data/words.js'
+
+export const PROJECT_SAID: Words<typeof en.PROJECT_SAID> = {
+  tooLarge: (mb: number) => `文件太大。文件最大 ${mb} MB。`,
+  couldNotUpload: '无法上传，请重试。',
+  switchTab: '切换标签页',
+  postsHint: '用公告发布消息和决定。',
+  postsWait: '有人发布公告后，会显示在这里。',
+  asked: (when: string) => ` · ${when}提问`,
+  replies: (n: number) => `${n} 条回复`,
+  findInDocs: '在文件中查找',
+  addToDocs: '添加到文件',
+  uploadFile: '上传文件',
+  docsHint: '写一篇文档、上传文件或添加链接。',
+  docsWait: '有人添加文档后，会显示在这里。',
+  noResults: (q: string) => `没有与“${q}”相关的结果。`,
+  noDocuments: '暂无文档。',
+  noImages: '暂无图片。',
+  noLinks: '暂无链接。在此页面任意位置粘贴链接即可添加。',
+  noFiles: '暂无上传。',
+  noneMine: '你还没有在这里添加任何内容。',
+  noneShared: '暂无他人的内容。',
+  leaveProject: '退出项目',
+  toolsToSidebar: '在侧边栏中显示',
+  toolsToColumn: '以单独一栏显示',
+  leaveName: (name: string) => `退出 ${name}？`,
+  leaveSays: '你将无法再看到它的任务、聊天、文件和公告。项目中的任何人或工作区所有者都可以重新添加你。',
+  leaveSaysOwner: '你将离开它的成员列表。作为工作区所有者，你仍可以打开它并重新添加自己。',
+  leave: '退出',
+  leaving: '正在退出…',
+  couldntLeave: '无法退出项目，请重试。',
+}

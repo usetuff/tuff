@@ -90,6 +90,18 @@ export { RoundFace, Round, Fact } from './taskDetail/aside.jsx'
 /** The list behind the task's screen, as the screen writes through it. */
 export type Behind = Pick<TaskData, 'write' | 'lay' | 'takeOff' | 'settle'>
 
+/**
+ * A sub-task's due day, short: `14.12` where the locale puts the day first,
+ * as it always read; the locale's own numbers where the month comes first —
+ * `12. 14.`, `12/14` — so Korean and Chinese do not read it backwards
+ * (`docs/specs/languages.md`, "Grammar").
+ */
+const DAY_FIRST = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'numeric' })
+function subDue(on: string): string {
+  const d = new Date(Number(on.slice(0, 4)), Number(on.slice(5, 7)) - 1, Number(on.slice(8, 10)))
+  return DAY_FIRST.formatToParts(d)[0]?.type === 'day' ? `${on.slice(8, 10)}.${on.slice(5, 7)}` : DAY_FIRST.format(d)
+}
+
 /*
  * A change to the task as its row in the list says it: the body is not on
  * a row, the first of whoever it is given to is, and a move is a decision
@@ -1869,11 +1881,7 @@ export function TaskDetail({
                           >
                             {s.title}
                           </button>
-                          {s.due_on && (
-                            <span className="shrink-0 text-base tabular-nums text-ink-3">
-                              {s.due_on.slice(8, 10)}.{s.due_on.slice(5, 7)}
-                            </span>
-                          )}
+                          {s.due_on && <span className="shrink-0 text-base tabular-nums text-ink-3">{subDue(s.due_on)}</span>}
                           {whoOf(s).map((id) => (
                             <Avatar
                               key={id}

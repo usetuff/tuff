@@ -1,0 +1,32 @@
+import type * as en from '../calendar.js'
+import type { Words } from '../../data/words.js'
+
+export const CALENDAR: Words<typeof en.CALENDAR> = {
+  calendar: '캘린더',
+  status: '상태',
+  month: '월',
+  week: '주',
+  agenda: '일정 목록',
+  tomorrow: '내일',
+  show: '표시',
+  showTasks: '작업',
+  showEvents: '일정',
+  people: '사람',
+  showOnTask: '각 작업에 표시',
+  repeats: '반복',
+  previousMonth: '이전 달',
+  nextMonth: '다음 달',
+  previousWeek: '이전 주',
+  nextWeek: '다음 주',
+  noDate: '날짜 없음',
+  noneWithoutDate: '모든 작업에 날짜가 있어요',
+  more: (n: number) => `+${n}개 더`,
+  addOn: (day: string) => `${day}에 작업 추가`,
+  addEventOn: (day: string) => `${day}에 일정 추가`,
+  nothingThisMonth: '이번 달에는 없어요',
+  nothingThisMonthBody: '날짜가 있는 작업이 여기에 표시돼요.',
+  agendaEmpty: '캘린더가 비어 있어요',
+  agendaEmptyEvents: '추가한 일정이 날짜별로 여기에 표시돼요.',
+  agendaEmptyBoth: '일정과 날짜가 있는 작업이 날짜별로 여기에 표시돼요.',
+  agendaEmptyTasks: '날짜가 있는 작업이 날짜별로 여기에 표시돼요.',
+}

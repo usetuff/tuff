@@ -1,0 +1,33 @@
+import type * as en from '../runWindow.js'
+import type { Words } from '../../data/words.js'
+
+export const RUN_WINDOW: Words<typeof en.RUN_WINDOW> = {
+  open: (name: string) => `${name}의 실행 열기`,
+  title: (name: string) => `${name}의 실행`,
+  close: '닫기',
+  passedBy: (name: string) => `${name} 님이 목록으로 옮김`,
+  unblockedBy: (name: string) => `${name} 님이 차단 해제함`,
+  messageFrom: (name: string) => `${name} 님의 메시지`,
+  startedAt: (when: string) => `${when} 시작`,
+  took: (time: string) => `${time} 걸림`,
+  going: (time: string) => `${time}째 작업 중`,
+  on: (machine: string) => `${machine}에서`,
+  files: (n: number) => `파일 ${n}개 변경`,
+  commands: (n: number) => `명령 ${n}개`,
+  showFiles: '변경한 파일 보기',
+  showCommands: '실행한 명령 보기',
+  model: '모델',
+  tools: '도구',
+  show: '표시',
+  all: '전체',
+  messages: '메시지',
+  toolsFilter: '도구',
+  filesFilter: '파일',
+  commandsFilter: '명령',
+  errors: '오류',
+  find: '이 실행에서 찾기',
+  someOf: (n: number, of: number) => `${of}단계 중 ${n}단계`,
+  noMatch: '일치하는 단계가 없어요.',
+  showAll: (n: number) => `${n}줄 모두 보기`,
+  showLess: '간단히 보기',
+}

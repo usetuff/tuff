@@ -1,0 +1,37 @@
+import type * as en from '../chatComposer.js'
+import type { Words } from '../../data/words.js'
+
+export const COMPOSER: Words<typeof en.COMPOSER> = {
+  message: 'Pesan',
+  pasteLink: 'Tempel atau ketik tautan',
+  bold: 'Tebal',
+  italic: 'Miring',
+  underline: 'Garis bawah',
+  strikethrough: 'Coret',
+  link: 'Tautan',
+  numbered: 'Daftar bernomor',
+  bulleted: 'Daftar berbutir',
+  quote: 'Kutipan',
+  code: 'Kode',
+  codeBlock: 'Blok kode',
+  removeGif: 'Hapus GIF',
+  hideFormatting: 'Sembunyikan format',
+  showFormatting: 'Tampilkan format',
+  emoji: 'Emoji',
+  gif: 'GIF',
+  mentionSomeone: 'Sebut seseorang',
+  mentionTask: 'Sebut tugas',
+  mentionDoc: 'Sebut dokumen',
+  matching: (only: 'task' | 'doc' | null, q: string) =>
+    `${only === 'doc' ? 'Dokumen' : only === 'task' ? 'Tugas' : 'Tugas dan dokumen'} yang cocok dengan “${q}”`,
+  typeTitleWord: 'Ketik kata dari judulnya',
+  typeTitleOrCode: (code: string | null) => `Ketik judul, nomor, atau ${code ?? 'kode'}`,
+  noDocs: 'Tidak ada dokumen yang cocok di proyek bersama',
+  noTasks: 'Tidak ada tugas yang cocok di proyek bersama',
+  noTasksOrDocs: 'Tidak ada tugas atau dokumen yang cocok di proyek bersama',
+  everyone: 'semua',
+  everyoneHere: 'Semua orang di ruang ini',
+  searchKlipy: 'Cari di KLIPY',
+  gifsFailed: 'Tidak dapat memuat GIF. Coba lagi.',
+  noGifs: 'Tidak ada GIF yang ditemukan.',
+}

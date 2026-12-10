@@ -4,7 +4,7 @@ import { remember } from '../data/memory.js'
 import { writtenDay } from './kit.jsx'
 import { asHours } from '../data/hours.js'
 import { Icon } from './glyphs.jsx'
-import { dayMonth } from '../data/words.js'
+import { LOCALE, dayMonth } from '../data/words.js'
 import { STATS as W } from '../words/stats.js'
 
 /*
@@ -352,8 +352,17 @@ export function Hours({ hours, onOpen }: { hours: Spent[]; onOpen?: (projectId: 
   )
 }
 
-/** A month's short name, the one `dayMonth` writes: `Sep`, `sept.`. */
-const month = (on: string) => dayMonth(new Date(Number(on.slice(0, 4)), Number(on.slice(5, 7)) - 1, 1)).split(' ')[1]
+/**
+ * A month's short name, the one `dayMonth` writes: `Sep`, `dic`. Where the
+ * day is not simply first — `1er sept.`, `1 de set.`, `9월 1일`, `9月1日` —
+ * the word after the day would be the wrong one, or none, so the locale's
+ * own short month: `sept.`, `set.`, `9월`, `9月`.
+ */
+const month = (on: string) => {
+  const d = new Date(Number(on.slice(0, 4)), Number(on.slice(5, 7)) - 1, 1)
+  const said = dayMonth(d)
+  return /^1 \S+$/.test(said) ? said.slice(2) : d.toLocaleDateString(LOCALE, { month: 'short' })
+}
 
 /**
  * Half a year of somebody's days, a square each, darker the more they did —

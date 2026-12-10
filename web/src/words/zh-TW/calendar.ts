@@ -1,0 +1,32 @@
+import type * as en from '../calendar.js'
+import type { Words } from '../../data/words.js'
+
+export const CALENDAR: Words<typeof en.CALENDAR> = {
+  calendar: '日曆',
+  status: '狀態',
+  month: '月',
+  week: '週',
+  agenda: '行程表',
+  tomorrow: '明天',
+  show: '顯示',
+  showTasks: '任務',
+  showEvents: '活動',
+  people: '成員',
+  showOnTask: '在每個任務上顯示',
+  repeats: '重複',
+  previousMonth: '上個月',
+  nextMonth: '下個月',
+  previousWeek: '上一週',
+  nextWeek: '下一週',
+  noDate: '無日期',
+  noneWithoutDate: '所有任務都有日期',
+  more: (n: number) => `還有 ${n} 項`,
+  addOn: (day: string) => `在 ${day} 新增任務`,
+  addEventOn: (day: string) => `在 ${day} 新增活動`,
+  nothingThisMonth: '本月沒有任何內容',
+  nothingThisMonthBody: '有日期的任務會顯示在這裡。',
+  agendaEmpty: '日曆上沒有任何內容',
+  agendaEmptyEvents: '你新增的活動會依日期顯示在這裡。',
+  agendaEmptyBoth: '活動和有日期的任務會依日期顯示在這裡。',
+  agendaEmptyTasks: '有日期的任務會依日期顯示在這裡。',
+}

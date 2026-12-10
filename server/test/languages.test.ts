@@ -76,7 +76,9 @@ test('an error is looked up in the language asked, a message inside a message to
   const outer = errorIn(`${inner} The document changed since it was read: read it again.`, t)
   assert.ok(outer.startsWith(errorIn(inner, t)), outer)
   assert.equal(errorIn('Enter your name.', 'en'), 'Enter your name.')
-  assert.equal(errorIn('Enter your name.', 'ko'), 'Enter your name.', 'a language not written answers in English')
+  /* Any language with no table yet — Italian while this was written. */
+  const unwritten = (TONGUES as readonly Tongue[]).find((l) => l !== 'en' && l !== 'fr' && l !== 'pt' && !ERRORS[l])
+  if (unwritten) assert.equal(errorIn('Enter your name.', unwritten), 'Enter your name.', 'a language not written answers in English')
 })
 
 test('a header names a language as the web does', () => {

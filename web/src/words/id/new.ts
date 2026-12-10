@@ -1,0 +1,31 @@
+import type * as en from '../new.js'
+import type { Words } from '../../data/words.js'
+
+export const NEW: Words<typeof en.NEW> = {
+  projectName: 'Nama proyek',
+  waitingForUpload: 'Menunggu unggahan selesai…',
+  toCreate: '⌘↵ untuk membuat',
+  theNewTask: 'tugas baru',
+  taskTitle: 'Judul tugas',
+  noList: 'Tanpa daftar',
+  noOne: 'Tidak ada',
+  labels: (n: number) => `${n} label`,
+  dueOfNewTask: 'Tanggal tenggat tugas baru',
+  startOfNewTask: 'Tanggal mulai tugas baru',
+  postTitle: 'Judul pengumuman',
+  writePost: 'Tulis pengumuman Anda…',
+  post: 'Posting',
+  saveDraft: 'Simpan draf',
+  toPost: '⌘↵ untuk memposting',
+  createMore: 'Buat lagi',
+  taskCreated: 'Tugas dibuat',
+  openIt: 'Buka',
+  startFrom: 'Mulai dari template',
+  noTemplates: 'Belum ada template',
+  noTemplatesHint: 'Simpan tugas sebagai template dari menu ⋯ tugas itu.',
+  templateOptions: (name: string) => `Opsi untuk ${name}`,
+  templateName: 'Nama template',
+  rename: 'Ganti nama',
+  deleteTemplate: 'Hapus template',
+  addsSubtasks: (n: number) => `Menambahkan ${n} subtugas`,
+}
