@@ -48,6 +48,9 @@ export const site = [
   '/compare/*',
   '/alternatives/*',
   '/for/*',
+  /* The free tools. */
+  '/tools',
+  '/tools/*',
   '/privacy',
   '/terms',
   '/refunds',

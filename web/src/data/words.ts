@@ -94,7 +94,7 @@ const FRONT = new RegExp(`^/(${SPELLED})/?$`)
 const SPELLED_PAGE = new RegExp(`^/(${SPELLED})/`)
 
 /** The public site's pages in English: the landing, Help, the comparisons, the legal pages, what changed, the download. */
-const SITE_PAGE = /^\/(welcome|pricing|about|download|compare|alternatives|for|help|privacy|terms|refunds|changelog)(\/|$)/
+const SITE_PAGE = /^\/(welcome|pricing|about|download|compare|alternatives|for|help|privacy|terms|refunds|changelog|tools)(\/|$)/
 
 /**
  * The pages the site keeps in its first three languages only — what
@@ -107,6 +107,22 @@ export const ENGLISH_ONLY = /^\/(changelog|privacy|terms|refunds)(\/|$)/
 
 /** The languages the whole site is written in; the rest read `ENGLISH_ONLY`'s pages in English. */
 export const SITE_WHOLE: readonly Tongue[] = ['en', 'fr', 'pt']
+
+/**
+ * The free tools, written in English, French and Spanish — the languages
+ * the front door sends a browser to — and read in English in every other
+ * language, Portuguese too, with the same line saying so.
+ */
+export const TOOLS_PAGE = /^\/tools(\/|$)/
+export const TOOLS_WHOLE: readonly Tongue[] = ['en', 'fr', 'es']
+
+/** The languages a page of the site is written in, when it is not every one of them: `ENGLISH_ONLY`'s and the tools'. Null for the rest. */
+export function writtenIn(path: string): readonly Tongue[] | null {
+  const bare = bareOf(path)
+  if (ENGLISH_ONLY.test(bare)) return SITE_WHOLE
+  if (TOOLS_PAGE.test(bare)) return TOOLS_WHOLE
+  return null
+}
 
 /**
  * The language a page of the public site is in, which is its address's —
@@ -218,10 +234,13 @@ export function inTongue(path: string, to: Tongue): string {
 }
 
 /**
- * Whether the page at `path` is in English for a reader of `to`: one of
- * `ENGLISH_ONLY`'s, read in a language the whole site is not written in.
+ * Whether the page at `path` is in English for a reader of `to`: one kept
+ * in some languages only (`writtenIn`), read in another.
  */
-export const inEnglishFor = (path: string, to: Tongue): boolean => !SITE_WHOLE.includes(to) && ENGLISH_ONLY.test(bareOf(path))
+export const inEnglishFor = (path: string, to: Tongue): boolean => {
+  const written = writtenIn(path)
+  return written !== null && !written.includes(to)
+}
 
 /**
  * A link from one public page to another, in the language this one is in.

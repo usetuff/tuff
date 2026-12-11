@@ -474,8 +474,8 @@ and `legal` among them since the privacy policy took `/privacy`,
 `verify` since the confirmation link took `/verify/…`, and `compare`,
 `for`, `refunds` and `alternatives` since the site's pages stand there,
 `changelog` since what changed came back at `/changelog` (migration
-226), and `download` since the Mac app's page took `/download` (migration
-354).
+226), `download` since the Mac app's page took `/download` (migration
+354), and `tools` since the free tools took `/tools` (migration 483).
 
 **A workspace may wear its own brand** — `brand`, `{ name, icon_url,
 mark_icon, mark_tint }` or null — on what it shows to people: a shared
