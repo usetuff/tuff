@@ -192,7 +192,7 @@
 
       The numbers are the app's: the bar's 48px, `--lift` and `--r-lift`,
       `useColumn('sidebar-width', 248, 200, 380)` and its 56 shut,
-      `useWidth('tools-width', 212, 168, 320)` and whether it is folded, the screen names `route.ts`
+      `useWidth('tools-width', 256, 168, 320)` and whether it is folded, the screen names `route.ts`
       refuses as projects. Change one there and change it here.
     -->
     <div id="frame" aria-hidden="true"></div>
@@ -217,7 +217,7 @@
           var frame = document.getElementById('frame')
           frame.style.paddingLeft = 'calc(var(--lift) * 2 + ' + side + 'px)'
           frame.innerHTML =
-            (project ? '<div style="width:' + size('tools-width', 212, 168, 320) + 'px"></div>' : '') +
+            (project ? '<div style="width:' + size('tools-width', 256, 168, 320) + 'px"></div>' : '') +
             '<div style="flex:1"></div>'
         }
       } catch (e) {}

@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react'
 import { useWidth, useWide, usePhone } from '../kit.jsx'
 import { carried, tabs, toolsOf, useToolOrder } from '../../data/tools.js'
 import { useLift } from '../useLift.js'
@@ -7,6 +7,7 @@ import { warmRoom } from '../../data/warm.js'
 import { digit } from '../../data/keys.js'
 import { roomCount } from '../Sidebar.jsx'
 import { recall } from '../../data/memory.js'
+import { fold, useFold } from './fold.js'
 import { type Post, firstTool, type ProjectProps } from '../Project.jsx'
 
 /**
@@ -60,7 +61,34 @@ export function useProjectFrame({
   /* State and not a ref: the portal has to render again once the node is
      there, and a ref changing does not say so. */
   const [slot, setSlot] = useState<HTMLElement | null>(null)
-  const { width: toolsWidth, set: setToolsWidth, initial: toolsInitial } = useWidth('tools-width', 256, 168, 320)
+  const { width: toolsWidth, set: setToolsWidth, keep: keepToolsWidth, initial: toolsInitial } = useWidth('tools-width', 256, 168, 320)
+  /*
+   * Folded by its edge, the column comes back at the width it had before
+   * the hand took the edge.
+   *
+   * The drag that folds it crosses the narrowest width on the way to 120,
+   * and every step under 168 was the width 168, kept — so it came back
+   * cut, the project's name and "Announcements" each ending in an ellipsis.
+   * What somebody chose is the width at the start of the gesture: kept at
+   * once, and given back to the column once it has gone, so the sheet
+   * folding away is drawn at its own width throughout.
+   */
+  const toolsGrabbed = useRef(toolsWidth)
+  const toolsBack = useRef<number | null>(null)
+  const grabToolsEdge = useCallback(() => {
+    toolsGrabbed.current = toolsWidth
+  }, [toolsWidth])
+  const foldByEdge = useCallback(() => {
+    toolsBack.current = toolsGrabbed.current
+    keepToolsWidth(toolsGrabbed.current)
+    fold(true)
+  }, [keepToolsWidth])
+  const { folded: toolsFolded, moving: toolsMoving } = useFold()
+  useLayoutEffect(() => {
+    if (toolsBack.current === null || (toolsFolded && toolsMoving)) return
+    setToolsWidth(toolsBack.current)
+    toolsBack.current = null
+  }, [toolsFolded, toolsMoving, setToolsWidth])
   const wide = useWide()
   const phone = usePhone()
   /** The scrolling tab row, which says it scrolls. */
@@ -271,6 +299,8 @@ export function useProjectFrame({
     toolsWidth,
     setToolsWidth,
     toolsInitial,
+    grabToolsEdge,
+    foldByEdge,
     wide,
     phone,
     shown,

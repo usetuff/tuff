@@ -8,7 +8,6 @@ import { tabs, toolsOf, TOOL_ICON, LABEL } from '../../data/tools.js'
 import { roomCount } from '../Sidebar.jsx'
 import { type ProjectProps } from '../Project.jsx'
 import { type ProjectFrame } from './useProjectFrame.js'
-import { fold } from './fold.js'
 import { calendarAhead } from '../tasks/useTaskData.js'
 
 /** One curve for everything that moves when the column folds. */
@@ -33,6 +32,8 @@ export function toolsNav({
   toolsWidth,
   setToolsWidth,
   toolsInitial,
+  grabToolsEdge,
+  foldByEdge,
   wide,
   shown,
   waiting,
@@ -50,7 +51,18 @@ export function toolsNav({
   slot: HTMLElement | null
 } & Pick<
     ProjectFrame,
-    'canSettings' | 'onNavigate' | 'toolsWidth' | 'setToolsWidth' | 'toolsInitial' | 'wide' | 'shown' | 'waiting' | 'warmRooms' | 'liftTool'
+    | 'canSettings'
+    | 'onNavigate'
+    | 'toolsWidth'
+    | 'setToolsWidth'
+    | 'toolsInitial'
+    | 'grabToolsEdge'
+    | 'foldByEdge'
+    | 'wide'
+    | 'shown'
+    | 'waiting'
+    | 'warmRooms'
+    | 'liftTool'
   >): React.ReactNode {
   const list = tabs(toolsOf(project), canReadActivity, canSettings)
   const urgent = rooms.some((r) => r.project_id === project.id && roomCount(r).urgent)
@@ -115,9 +127,17 @@ export function toolsNav({
               label={BAR.toolsWidth}
               width={toolsWidth}
               /* Dragged past where its names fit, it folds into the sidebar —
-             the same gesture that shuts the sidebar to its glyphs. An arrow
-             key stops at the narrowest width instead: folding is a press. */
-              onChange={(n, key) => (!key && n < 120 && slot ? fold(true) : setToolsWidth(n))}
+             the same gesture that shuts the sidebar to its glyphs, and it
+             comes back at the width it had when the hand took the edge. An
+             arrow key stops at the narrowest width instead: folding is a
+             press. Once folded, the rest of the gesture moves nothing — a
+             hand carrying on past the fold is not choosing a width. */
+              onChange={(n, key) => {
+                if (folded) return
+                if (!key && n < 120 && slot) foldByEdge()
+                else setToolsWidth(n)
+              }}
+              onGrab={grabToolsEdge}
               onReset={() => setToolsWidth(toolsInitial)}
               min={168}
               max={320}
