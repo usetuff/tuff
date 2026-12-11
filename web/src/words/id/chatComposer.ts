@@ -22,6 +22,7 @@ export const COMPOSER: Words<typeof en.COMPOSER> = {
   mentionSomeone: 'Sebut seseorang',
   mentionTask: 'Sebut tugas',
   mentionDoc: 'Sebut dokumen',
+  more: 'Lainnya',
   matching: (only: 'task' | 'doc' | null, q: string) =>
     `${only === 'doc' ? 'Dokumen' : only === 'task' ? 'Tugas' : 'Tugas dan dokumen'} yang cocok dengan “${q}”`,
   typeTitleWord: 'Ketik kata dari judulnya',

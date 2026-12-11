@@ -22,6 +22,7 @@ export const COMPOSER: Words<typeof en.COMPOSER> = {
   mentionSomeone: 'Birinden bahset',
   mentionTask: 'Bir görevden bahset',
   mentionDoc: 'Bir belgeden bahset',
+  more: 'Diğer',
   matching: (only: 'task' | 'doc' | null, q: string) =>
     `“${q}” ile eşleşen ${only === 'doc' ? 'belgeler' : only === 'task' ? 'görevler' : 'görevler ve belgeler'}`,
   typeTitleWord: 'Başlıktan bir kelime yazın',

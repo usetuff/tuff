@@ -262,3 +262,134 @@ test('on a task an agent works on: a comment waits for its next run, and Restart
   await restart.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await shoot(page, '6-task-restart')
 })
+
+/**
+ * What in a box runs past its edges, or is cut short with an ellipsis. Anything an ancestor in the box clips away entirely is not on
+ * the screen and is not counted; a line's own `truncate` is, by the width
+ * its words want against the width it has.
+ */
+async function spills(page: Page, sel: string): Promise<{ out: string[]; cut: string[] }> {
+  return page
+    .locator(sel)
+    .first()
+    .evaluate((box) => {
+      const name = (el: Element) => {
+        const attrs = [...el.attributes].filter((a) => a.name.startsWith('data-')).map((a) => a.name)
+        return `${el.tagName.toLowerCase()}${attrs.length ? `[${attrs.join('][')}]` : ''} "${(el.textContent ?? '').trim().slice(0, 32)}"`
+      }
+      const edge = box.getBoundingClientRect()
+      const out: string[] = []
+      const cut: string[] = []
+      for (const el of box.querySelectorAll('*')) {
+        const r = el.getBoundingClientRect()
+        if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === 'hidden') continue
+        /* What shows of it: its box, cut by every ancestor inside the box that clips. */
+        let l = r.left
+        let t = r.top
+        let ri = r.right
+        let b = r.bottom
+        for (let p = el.parentElement; p && p !== box.parentElement; p = p.parentElement) {
+          if (getComputedStyle(p).overflow === 'visible') continue
+          const c = p.getBoundingClientRect()
+          l = Math.max(l, c.left)
+          t = Math.max(t, c.top)
+          ri = Math.min(ri, c.right)
+          b = Math.min(b, c.bottom)
+        }
+        if (ri - l <= 0.5 || b - t <= 0.5) continue
+        if (l < edge.left - 0.5 || ri > edge.right + 0.5 || t < edge.top - 0.5 || b > edge.bottom + 0.5) {
+          out.push(`${name(el)} ${Math.round(l)}–${Math.round(ri)} in ${Math.round(edge.left)}–${Math.round(edge.right)}`)
+        }
+        if (el instanceof HTMLElement && getComputedStyle(el).textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1) {
+          cut.push(`${name(el)} ${el.clientWidth} of ${el.scrollWidth}`)
+        }
+      }
+      return { out, cut }
+    })
+}
+
+test('in the panel beside the work at its narrowest, the choice beside send and the line under the field stay inside the composer, whole', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  /* The panel at its narrowest, as a reader who dragged it there left it. */
+  await page.addInitScript(() => localStorage.setItem('beside-width', '320'))
+  await login(page)
+  const stamp = Date.now()
+  const name = `Researcher ${String(stamp).slice(-5)}`
+  const project = (await as(page, '/projects', { method: 'POST', body: { name: `Narrow ${stamp}` } })).body as { id: string; slug: string }
+  const agent = await as(page, '/agents', { method: 'POST', body: { name, project_ids: [project.id], reach: 'runner' } })
+  expect(agent.status).toBe(201)
+  const { agent_id: agentId, token } = agent.body as { agent_id: string; token: string }
+  const room = ((await as(page, '/conversations/direct', { method: 'POST', body: { actor_ids: [agentId] } })).body as { id: string }).id
+  const ws = await page.evaluate(() => location.pathname.split('/')[1] ?? '')
+
+  /* At work on a first message, on a step with a long name, its CLI taking more while it works. */
+  expect((await as(page, `/conversations/${room}/messages`, { method: 'POST', body: said('Look into the flaky test') })).status).toBe(201)
+  expect((await asRunner(page, token, '/runner/hello', HELLO)).status).toBe(200)
+  const run = (
+    (await asRunner(page, token, '/runner/claim', { machine: 'MacBook-Pro', cli: 'claude', cli_version: '2.1.332' })).body.run as {
+      id: string
+    }
+  ).id
+  await asRunner(page, token, `/runner/runs/${run}/steps`, {
+    steps: [{ seq: 0, kind: 'tool', title: 'WebSearch — why does the retry test time out on CI' }],
+  })
+  expect((await asRunner(page, token, '/runner/hello', { ...HELLO, running: [run], listening: [run] })).status).toBe(200)
+
+  await page.goto(`/${ws}/${project.slug}/tasks?beside=${room}`)
+  const panel = page.locator('[data-beside-panel]')
+  await expect.poll(() => panel.evaluate((el) => Math.round(el.getBoundingClientRect().width)), { timeout: 30_000 }).toBe(320)
+  const composer = panel.locator('[data-chat-composer]').first()
+  const pill = composer.getByTestId('agent-delivery')
+  await expect(pill.locator('[data-delivery]')).toHaveAttribute('data-delivery', 'now', { timeout: 15_000 })
+  const line = panel.locator('[data-typing-line]').first()
+  await expect(line.locator('[data-run-said]')).toContainText(`${name} is working…`, { timeout: 15_000 })
+
+  const check = async (when: string) => {
+    for (const sel of ['[data-beside-panel] [data-chat-composer]', '[data-beside-panel] [data-typing-line]']) {
+      const s = await spills(page, sel)
+      expect(s.out, `${when}: out of ${sel}`).toEqual([])
+      /* The step an agent names may run short with an ellipsis, where it has room to say something; nothing else may. */
+      expect(
+        s.cut.filter((c) => !c.includes('data-run-step')),
+        `${when}: cut short in ${sel}`,
+      ).toEqual([])
+    }
+    const step = await line.locator('[data-run-step]').evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      const l = el.closest('[data-typing-line]')!.getBoundingClientRect()
+      return { shown: r.top < l.bottom && r.bottom > l.top && r.width > 0, width: Math.round(r.width) }
+    })
+    expect(!step.shown || step.width >= 64, `${when}: the step shows ${step.width}px of itself`).toBe(true)
+  }
+  await check('320')
+
+  /* Another way chosen: nothing moves. */
+  const before = (await pill.boundingBox())!
+  await pill.click()
+  await page.getByTestId('agent-delivery-next').click()
+  await expect(pill.locator('[data-delivery]')).toHaveAttribute('data-delivery', 'next')
+  expect((await pill.boundingBox())!.width, 'the pill kept its width').toBe(before.width)
+  await check('320, next run')
+  await shoot(page, '7-beside-narrow')
+
+  /* What did not fit is behind More, and does there what its button did. */
+  await composer.getByTestId('chat-more-tools').click()
+  await page.getByTestId('chat-more-tasks').click()
+  await expect(composer.locator('.ProseMirror')).toHaveText('#')
+  await expect(composer.locator('.ProseMirror')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Backspace')
+
+  /* A message edited there, in the column under its writer's face: Cancel and Save inside it too. */
+  await page.keyboard.press('ArrowUp')
+  const editing = panel.locator('[data-chat-composer]').filter({ has: page.getByTestId('save-message') })
+  await expect(editing).toBeVisible()
+  const e = await spills(page, '[data-beside-panel] [data-chat-composer]:has([data-testid="save-message"])')
+  expect(e.out, 'out of the message being edited').toEqual([])
+  expect(e.cut, 'cut short in the message being edited').toEqual([])
+  await editing.getByTestId('cancel-edit-message').click()
+
+  expect((await asRunner(page, token, `/runner/runs/${run}/finish`, { outcome: 'done' })).status).toBe(200)
+})

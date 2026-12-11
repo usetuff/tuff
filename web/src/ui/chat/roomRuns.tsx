@@ -253,20 +253,23 @@ export function RunLine({ run, onStop, gone = false }: { run: RunHere; onStop: (
           if (stepsRef.current === null) void readSteps()
         }}
         onClick={() => void press()}
-        className="flex h-5 min-w-px flex-1 items-center gap-2 text-left"
+        /* One line, and what does not fit on it wraps to a second one the
+           line's height clips away: the step, with its dot, where it would
+           have room for a letter or two — "W…" says nothing. */
+        className="flex h-5 min-w-px flex-1 flex-wrap items-center gap-x-2 overflow-hidden text-left"
       >
-        <span data-run-said className="max-w-full shrink-0 truncate tabular-nums text-ink-2">
+        <span data-run-said className="h-5 max-w-full shrink-0 truncate tabular-nums text-ink-2">
           {said}
         </span>
         {/* What it is doing and the step it is on are two things: a dot between them, as the title writes them. */}
         {step && (
-          <span aria-hidden="true" className="shrink-0 text-ink-3">
-            ·
-          </span>
-        )}
-        {step && (
-          <span data-run-step className="min-w-px truncate text-ink-3">
-            {step}
+          <span className="flex h-5 min-w-24 flex-1 basis-24 items-center gap-2">
+            <span aria-hidden="true" className="shrink-0 text-ink-3">
+              ·
+            </span>
+            <span data-run-step className="min-w-px truncate text-ink-3">
+              {step}
+            </span>
           </span>
         )}
       </button>

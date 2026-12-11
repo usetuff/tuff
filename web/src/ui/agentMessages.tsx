@@ -11,7 +11,7 @@ import {
   waiting,
 } from '../data/agentMessages.js'
 import { AGENT_MESSAGES as W } from '../words/agentMessages.js'
-import { Icon } from './glyphs.jsx'
+import { Icon, type IconName } from './glyphs.jsx'
 import { Popover } from './kit.jsx'
 
 /*
@@ -80,11 +80,20 @@ const LABEL: Record<Delivery, string> = { now: W.now, next: W.next, restart: W.r
 const labelOf = (m: Pick, name: string) => (m === 'none' ? W.notSent(name) : LABEL[m])
 
 /**
+ * The pill as a mark and no words, on a line with no room for them — a
+ * conversation beside the work at its narrowest, a phone. The
+ * line it stands on says so; the mark's tooltip and the menu say the rest.
+ */
+export const ShortPick = createContext(false)
+const MARK: Record<Pick, IconName> = { none: 'bellOff', now: 'bolt', next: 'clock', restart: 'repeat' }
+
+/**
  * The pill beside the send button, the same width whatever it says — its
  * words laid on one another, the widest setting it — so a change of
  * choice moves nothing.
  */
 export function DeliveryPick({ d }: { d: DeliveryChoice }) {
+  const short = useContext(ShortPick)
   if (!d.shown) return null
   const offered: Pick[] = [...(d.unless ? (['none'] as const) : []), ...(d.listening ? (['now'] as const) : []), 'next', 'restart']
   const faces: Pick[] = [...(d.unless ? (['none'] as const) : []), 'now', 'next', 'restart']
@@ -102,20 +111,31 @@ export function DeliveryPick({ d }: { d: DeliveryChoice }) {
         <span
           data-control
           data-delivery={d.mode}
-          className="flex h-6 min-w-0 items-center gap-1 rounded-full pr-2 pl-3 text-sm text-ink-2 transition-colors bg-sunken mouse:hover:bg-[var(--hover)]"
+          data-delivery-short={short || undefined}
+          /* What its faces say, for the line it stands on to know when they changed. */
+          data-delivery-says={faces.map((m) => labelOf(m, d.name)).join('|')}
+          title={short ? labelOf(d.mode, d.name) : undefined}
+          className={`flex h-6 min-w-0 items-center gap-1 rounded-full text-sm text-ink-2 transition-colors bg-sunken mouse:hover:bg-[var(--hover)] ${
+            short ? 'px-2' : 'pr-2 pl-3'
+          }`}
         >
-          <span className="grid min-w-0" style={{ gridTemplateColumns: 'minmax(0, max-content)' }}>
-            {faces.map((m) => (
-              <span
-                key={m}
-                aria-hidden={m !== d.mode}
-                className="truncate"
-                style={{ gridArea: '1 / 1', visibility: m === d.mode ? 'visible' : 'hidden' }}
-              >
-                {labelOf(m, d.name)}
-              </span>
-            ))}
-          </span>
+          {short ? (
+            /* Every mark the same size, so a change of choice moves nothing here either. */
+            <Icon name={MARK[d.mode]} size={14} className="shrink-0" />
+          ) : (
+            <span className="grid min-w-0" style={{ gridTemplateColumns: 'minmax(0, max-content)' }}>
+              {faces.map((m) => (
+                <span
+                  key={m}
+                  aria-hidden={m !== d.mode}
+                  className="truncate"
+                  style={{ gridArea: '1 / 1', visibility: m === d.mode ? 'visible' : 'hidden' }}
+                >
+                  {labelOf(m, d.name)}
+                </span>
+              ))}
+            </span>
+          )}
           <Icon name="chevron" size={10} className="shrink-0" />
         </span>
       }

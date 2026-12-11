@@ -47,6 +47,43 @@ task body uses, so what it sends is drawn by `Doc` like every other body.
 - **The clip** is where it was, first on the bottom row, and only in a
   project's room — a file is a row in a project's Docs.
 
+## A narrow line
+
+The bottom row is as wide as whatever holds the line: a whole
+screen, a phone, a conversation beside the work down to 320 pixels, and a
+message edited there, in a column under an avatar. At 320 a conversation
+with an agent at work had the choice of how it hears a message running
+126 pixels past the box, the send arrow outside it; a channel lost six
+pixels of the arrow with no agent at all; a phone lost forty.
+
+When the row has no room for all of it, it gives things up in an order,
+and only as far as it must:
+
+1. **The choice beside send loses its words for a mark** — a bolt for
+   Add to current work, a clock for Next run, a loop for Restart, a
+   silenced bell for Not sent — with its words as the tooltip and the
+   menu as it was. Every mark is the same size, so a
+   change of choice still moves nothing.
+2. **The tools pressed least fold behind More** (⋯), from the end: the doc,
+   the task, @, then Aa — two at a time at least, since one behind More is
+   More in its place. More lists them as rows with their own words; a row
+   pressed does what the button did, with the hand back in the line. The
+   clip, the emoji and the GIF never fold: they open pickers of their own,
+   and a picker inside a menu is a menu nobody finds the way out of.
+3. **What stands at the end gets a line of its own** under the tools —
+   Cancel and Save in a message edited beside the work — and the tools
+   unfold and fold again for the whole width.
+
+Measured, not set at a width: the words are in thirteen languages and the
+tools differ from room to room. It is worked out again from the start
+whenever the row's width or what stands on it changes, in a layout effect,
+so the row is never painted spilling first.
+
+The line under the field, an agent's run, gives up the step it is on
+rather than cut it to a letter: what does not fit beside *is working…*
+wraps to a second line the slot's height hides, the dot with it, and the
+step stays in the line's tooltip.
+
 ## Keys
 
 - **Enter sends.** Shift+Enter is a new line — a new paragraph, or a new

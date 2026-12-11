@@ -22,6 +22,7 @@ export const COMPOSER: Words<typeof en.COMPOSER> = {
   mentionSomeone: 'Menziona qualcuno',
   mentionTask: 'Menziona un’attività',
   mentionDoc: 'Menziona un documento',
+  more: 'Altro',
   matching: (only: 'task' | 'doc' | null, q: string) =>
     `${only === 'doc' ? 'Documenti' : only === 'task' ? 'Attività' : 'Attività e documenti'} che corrispondono a “${q}”`,
   typeTitleWord: 'Scrivi una parola del titolo',

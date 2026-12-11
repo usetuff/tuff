@@ -1,4 +1,5 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { Fragment, forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { EditorContent, Extension, useEditor, type Editor as Tip } from '@tiptap/react'
 import { DocRef, Mention, TaskRef } from './refs.js'
 import StarterKit from '@tiptap/starter-kit'
@@ -16,6 +17,7 @@ import { find, emojiNow, loadEmoji, skinTone, toned, type Emoji } from '../data/
 import { used } from '../data/frequent.js'
 import { RemindMenu } from './RemindMe.jsx'
 import { SCHEDULED as WS } from '../words/scheduled.js'
+import { ShortPick } from './agentMessages.jsx'
 
 /**
  * The line a message is written on, with what a chat needs — TRA-97,
@@ -124,6 +126,28 @@ type Props = {
   beside?: React.ReactNode
   /** Who the line names, as it changes: the ids of its mentions. */
   onNames?: (ids: string[]) => void
+}
+
+/** The tools on the bottom row that fold behind More, the first to go first. */
+const FOLDS = ['doc', 'tasks', 'at', 'type'] as const
+type Fold = (typeof FOLDS)[number]
+/** And the order they are drawn in, on the row or in More. */
+const DRAWN: readonly Fold[] = ['type', 'at', 'tasks', 'doc']
+const LOOSE = { short: false, folded: 0, wrap: false }
+
+/**
+ * Whether the bottom row spills: past its edge, or — once what stands at
+ * the end has a line of its own — a tool pushed down beside it.
+ */
+function spills(row: HTMLElement, wrapped: boolean): boolean {
+  if (row.scrollWidth > row.clientWidth) return true
+  if (!wrapped) return false
+  const kids = [...row.children] as HTMLElement[]
+  const end = kids.findIndex((k) => k.hasAttribute('data-chat-end'))
+  /* Drawn ones: the clip keeps its file field in the row, with no box. */
+  const tools = (end < 0 ? kids : kids.slice(0, end)).filter((k) => k.offsetHeight > 0)
+  const first = tools[0]
+  return Boolean(first && tools.some((k) => k.offsetTop >= first.offsetTop + first.offsetHeight))
 }
 
 /** The ids a written line names, in order, once each. */
@@ -562,6 +586,52 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
   const [later, setLater] = useState<{ x: number; y: number; r: number } | null>(null)
   const chevron = useRef<HTMLButtonElement>(null)
 
+  /*
+   * A bottom row with no room for all of it — the conversation beside the
+   * work at its narrowest, a phone, a message being edited there.
+   * First the choice beside send gives up its words for a mark; then the
+   * tools pressed least fold behind one More, from the end; and where even
+   * that is too wide — a message edited beside the work, Cancel and Save
+   * in a column under an avatar — what stands at the end goes to a line of
+   * its own under the tools, which unfold and fold again. Measured rather
+   * than set at a width: the words are in thirteen languages and the tools
+   * differ from room to room. Worked out again from the start whenever the
+   * row's width or what stands on it changes, in a layout effect, so the
+   * row is never painted spilling out of the box first.
+   */
+  const bar = useRef<HTMLDivElement>(null)
+  const [tight, setTight] = useState(LOOSE)
+  const said = useRef('')
+  const [, setWidth] = useState(0)
+  const foldable = FOLDS.filter((t) => t !== 'at' || atButton)
+  useLayoutEffect(() => {
+    const row = bar.current
+    if (!row) return
+    const pill = row.querySelector('[data-delivery]')
+    const now = [row.clientWidth, pill?.getAttribute('data-delivery-says') ?? '', editing, gifs, atButton, Boolean(onSchedule)].join('|')
+    if (now !== said.current) {
+      said.current = now
+      if (tight !== LOOSE) return setTight(LOOSE)
+    }
+    if (!spills(row, tight.wrap)) return
+    if (pill && !tight.short) return setTight({ ...LOOSE, short: true })
+    /* Two at least: one tool behind More is More in its place, and no room made. */
+    if (tight.folded < foldable.length) return setTight({ ...tight, folded: Math.min(foldable.length, Math.max(2, tight.folded + 1)) })
+    if (!tight.wrap) setTight({ ...tight, folded: 0, wrap: true })
+  })
+  /* The row's own width, in the frame it changes — a panel being dragged. */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the row is there once the editor is
+  useEffect(() => {
+    const row = bar.current
+    if (!row) return
+    const seen = new ResizeObserver(([e]) => {
+      const w = Math.round(e?.contentRect.width ?? 0)
+      flushSync(() => setWidth(w))
+    })
+    seen.observe(row)
+    return () => seen.disconnect()
+  }, [Boolean(editor)])
+
   useImperativeHandle(ref, () => ({
     focus: (o) => {
       if (!editor) return
@@ -598,6 +668,15 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
     </button>
   )
   const rule = <span className="mx-1 h-4 w-px shrink-0 bg-line-strong" />
+  /* The tools that may fold, each as the row draws it and as More lists it. */
+  const tool: Record<Fold, { icon: IconName; label: string; on: boolean; press: () => void }> = {
+    type: { icon: 'type', label: styled ? W.hideFormatting : W.showFormatting, on: styled, press: () => setStyled(!styled) },
+    at: { icon: 'at', label: W.mentionSomeone, on: calling?.kind === '@', press: () => begin('@') },
+    tasks: { icon: 'tasks', label: W.mentionTask, on: calling?.kind === '#' && only !== 'doc', press: () => begin('#', 'task') },
+    doc: { icon: 'doc', label: W.mentionDoc, on: calling?.kind === '#' && only === 'doc', press: () => begin('#', 'doc') },
+  }
+  const folded = foldable.slice(0, tight.folded)
+  const onRow = (t: Fold) => (t !== 'at' || atButton) && !folded.includes(t)
 
   return (
     <div
@@ -734,9 +813,9 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
         )}
       </div>
 
-      <div className="flex items-center gap-1 px-2 pb-2">
+      <div ref={bar} data-chat-tools className={`flex items-center gap-1 px-2 pb-2 ${tight.wrap ? 'flex-wrap' : ''}`}>
         {clip}
-        {mark('type', styled ? W.hideFormatting : W.showFormatting, styled, () => setStyled(!styled))}
+        {onRow('type') && mark(tool.type.icon, tool.type.label, tool.type.on, tool.type.press)}
         <Popover
           shape="bare"
           width={344}
@@ -793,11 +872,54 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
             )}
           </Popover>
         )}
-        {atButton && mark('at', W.mentionSomeone, calling?.kind === '@', () => begin('@'))}
-        {mark('tasks', W.mentionTask, calling?.kind === '#' && only !== 'doc', () => begin('#', 'task'))}
-        {mark('doc', W.mentionDoc, calling?.kind === '#' && only === 'doc', () => begin('#', 'doc'))}
+        {DRAWN.filter((t) => t !== 'type' && onRow(t)).map((t) => (
+          <Fragment key={t}>{mark(tool[t].icon, tool[t].label, tool[t].on, tool[t].press)}</Fragment>
+        ))}
+        {folded.length > 0 && (
+          <Popover
+            shape="bare"
+            width={240}
+            sheet={false}
+            testId="chat-more-tools"
+            said={W.more}
+            label={
+              <span
+                data-control
+                className="flex size-8 items-center justify-center rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] text-ink-2"
+              >
+                <Icon name="ellipsis" size={16} />
+              </span>
+            }
+          >
+            {(close) => (
+              <div data-menu role="menu" className="py-1">
+                {DRAWN.filter((t) => folded.includes(t)).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    role="menuitem"
+                    data-row
+                    data-testid={`chat-more-${t}`}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      close()
+                      /* Back into the line, as the row's own buttons never leave it. */
+                      editor.view.focus()
+                      tool[t].press()
+                    }}
+                    className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                    style={{ height: 'var(--row-h)' }}
+                  >
+                    <Icon name={tool[t].icon} size={16} className="shrink-0 text-ink-2" />
+                    <span className="min-w-0 truncate">{tool[t].label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </Popover>
+        )}
         {editing ? (
-          <span className="ml-auto flex shrink-0 items-center gap-2">
+          <span data-chat-end className="ml-auto flex shrink-0 items-center gap-2">
             <button
               type="button"
               data-testid="cancel-edit-message"
@@ -819,8 +941,8 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
             </button>
           </span>
         ) : (
-          <span className="ml-auto flex min-w-0 shrink items-center gap-1">
-            {beside}
+          <span data-chat-end className="ml-auto flex shrink-0 items-center gap-1">
+            <ShortPick.Provider value={tight.short}>{beside}</ShortPick.Provider>
             {/* Sent later — before the arrow, so the arrow keeps the corner
                 the thumb and the eye go to. Always in its place, lit as the
                 arrow is, so nothing moves when words arrive. */}
@@ -932,7 +1054,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
       {calling?.kind === '#' && offered.length === 0 && answered === calling.q.trim().toLowerCase() && (
         <div
           data-task-list
-          className="absolute bottom-full left-2 z-40 mb-2 w-[300px] px-3 py-2 text-sm bg-surface text-ink-3"
+          className="absolute bottom-full left-2 z-40 mb-2 w-[300px] max-w-[calc(100%-16px)] px-3 py-2 text-sm bg-surface text-ink-3"
           style={{ borderRadius: 'var(--r-card)', boxShadow: 'var(--card-shadow)', border: '1px solid var(--line)' }}
         >
           {only === 'doc' ? W.noDocs : only === 'task' ? W.noTasks : W.noTasksOrDocs}
@@ -943,7 +1065,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
         <div
           data-emoji-list
           data-menu
-          className="absolute bottom-full left-2 z-40 mb-2 w-[280px] overflow-hidden py-1 bg-surface"
+          className="absolute bottom-full left-2 z-40 mb-2 w-[280px] max-w-[calc(100%-16px)] overflow-hidden py-1 bg-surface"
           style={{ borderRadius: 'var(--r-card)', boxShadow: 'var(--card-shadow)', border: '1px solid var(--line)' }}
         >
           {faces.map((x, i) => (
@@ -969,7 +1091,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
       {calling?.kind === '@' && found.length > 0 && (
         <div
           data-mention-list
-          className="absolute bottom-full left-2 z-40 mb-2 w-[260px] overflow-hidden py-1 bg-surface"
+          className="absolute bottom-full left-2 z-40 mb-2 w-[260px] max-w-[calc(100%-16px)] overflow-hidden py-1 bg-surface"
           style={{ borderRadius: 'var(--r-card)', boxShadow: 'var(--card-shadow)', border: '1px solid var(--line)' }}
         >
           {found.map((p, i) => (

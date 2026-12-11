@@ -22,6 +22,7 @@ export const COMPOSER: Words<typeof en.COMPOSER> = {
   mentionSomeone: '提及某人',
   mentionTask: '提及任務',
   mentionDoc: '提及文件',
+  more: '更多',
   matching: (only: 'task' | 'doc' | null, q: string) =>
     `符合「${q}」的${only === 'doc' ? '文件' : only === 'task' ? '任務' : '任務和文件'}`,
   typeTitleWord: '輸入標題中的字詞',

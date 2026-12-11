@@ -22,6 +22,7 @@ export const COMPOSER: Words<typeof en.COMPOSER> = {
   mentionSomeone: 'Згадати когось',
   mentionTask: 'Згадати завдання',
   mentionDoc: 'Згадати документ',
+  more: 'Більше',
   matching: (only: 'task' | 'doc' | null, q: string) =>
     `${only === 'doc' ? 'Документи' : only === 'task' ? 'Завдання' : 'Завдання й документи'} за запитом «${q}»`,
   typeTitleWord: 'Введіть слово з назви',

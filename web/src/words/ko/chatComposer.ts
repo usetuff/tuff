@@ -22,6 +22,7 @@ export const COMPOSER: Words<typeof en.COMPOSER> = {
   mentionSomeone: '사람 멘션',
   mentionTask: '작업 멘션',
   mentionDoc: '문서 멘션',
+  more: '더 보기',
   matching: (only: 'task' | 'doc' | null, q: string) =>
     `“${q}”에 맞는 ${only === 'doc' ? '문서' : only === 'task' ? '작업' : '작업 및 문서'}`,
   typeTitleWord: '제목에 있는 단어를 입력하세요',

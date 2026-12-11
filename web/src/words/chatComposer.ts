@@ -22,6 +22,8 @@ export const COMPOSER = say('chatComposer', 'COMPOSER', {
   mentionSomeone: 'Mention someone',
   mentionTask: 'Mention a task',
   mentionDoc: 'Mention a doc',
+  /** The tools that did not fit on a narrow line, behind one button. */
+  more: 'More',
   /** The heading over what `#` found. */
   matching: (only: 'task' | 'doc' | null, q: string) =>
     `${only === 'doc' ? 'Docs' : only === 'task' ? 'Tasks' : 'Tasks and docs'} matching “${q}”`,
