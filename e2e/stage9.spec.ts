@@ -11017,6 +11017,33 @@ test('a load shows the sheets at once and never the word loading', async ({ page
 })
 
 /*
+ * A project's tools folded into the sidebar have no sheet of their own, and
+ * the frame drew one anyway: two sheets while loading, then the app's one,
+ * the column vanishing under the reader.
+ */
+test("the frame draws a project's tools as a sheet only when they are not folded", async ({ page }) => {
+  await login(page)
+  await openProject(page, 'Website')
+  await expect(page.locator('main')).toBeVisible()
+  const sheets = async (folded: boolean) => {
+    await page.evaluate((f) => localStorage.setItem('tools-width-shut', f ? '1' : '0'), folded)
+    await page.route('**/api/me', async (route) => {
+      await new Promise((r) => setTimeout(r, 800))
+      await route.continue()
+    })
+    await page.reload({ waitUntil: 'commit' })
+    await expect(page.locator('#frame > div').first()).toBeAttached({ timeout: 5_000 })
+    const n = await page.locator('#frame > div').count()
+    await page.unroute('**/api/me')
+    await expect(page.locator('main')).toBeVisible({ timeout: 15_000 })
+    return n
+  }
+  expect(await sheets(false)).toBe(2)
+  expect(await sheets(true)).toBe(1)
+  await page.evaluate(() => localStorage.removeItem('tools-width-shut'))
+})
+
+/*
  * With no connection the app opens, on what this device last loaded.
  *
  * It was the browser's "You're offline": the worker kept nothing, and a
