@@ -2,10 +2,6 @@ import type * as en from '../audit.js'
 import type { Words } from '../../data/words.js'
 
 export const AUDIT: Words<typeof en.AUDIT> = {
-  what: '谁在此工作区做了什么',
-  hint: '登录、成员、权限、设置、删除和集成，包括已连接工具执行的操作。',
-  open: '打开',
-  back: '工作区设置',
   kind: '类型',
   person: '成员',
   allKinds: '全部动态',

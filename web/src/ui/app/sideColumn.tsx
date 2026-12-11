@@ -1,4 +1,3 @@
-import { doorsAway, workspaceDoor } from '../../data/doors.js'
 import { api } from '../../data/api.js'
 import { type Route } from '../../data/route.js'
 import { Sidebar } from '../Sidebar.jsx'
@@ -152,8 +151,6 @@ export function sideColumn({
         onLeave={() => setDrawer(false)}
         workspace={me.workspace}
         onMake={() => setMaking(true)}
-        {...(workspaceDoor(me.can) ? { onWorkspaceSettings: () => navigate({ view: 'settings' }) } : {})}
-        workspaceSettingsAway={doorsAway(me).settings}
         view={view}
         project={current}
         /* A room pressed and still waiting for its page is lit already. */

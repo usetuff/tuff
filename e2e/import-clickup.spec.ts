@@ -81,7 +81,7 @@ test('an import from ClickUp asks for a token, lists by folder, says who is who,
         : r.fallback(),
   )
 
-  await openSettings(page)
+  await openSettings(page, 'import')
   const section = page.getByTestId('import-from')
   await section.scrollIntoViewIfNeeded()
   await section.getByTestId('import-clickup').click()

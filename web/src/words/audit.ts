@@ -2,10 +2,6 @@ import { say } from '../data/words.js'
 
 /** The audit log — `ui/AuditLog.tsx`. */
 export const AUDIT = say('audit', 'AUDIT', {
-  what: 'Who did what in this workspace',
-  hint: 'Sign-ins, people, permissions, settings, deletions and integrations, including actions by connected tools.',
-  open: 'Open',
-  back: 'Workspace settings',
   kind: 'Type',
   person: 'Person',
   allKinds: 'All activity',

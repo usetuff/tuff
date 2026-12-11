@@ -9,5 +9,4 @@ export const PHONE_TABS = say('phoneTabs', 'PHONE_TABS', {
   more: 'More',
   search: 'Search',
   workspaceSettings: 'Workspace settings',
-  accountSettings: 'Account settings',
 })

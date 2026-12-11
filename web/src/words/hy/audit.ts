@@ -2,10 +2,6 @@ import type * as en from '../audit.js'
 import type { Words } from '../../data/words.js'
 
 export const AUDIT: Words<typeof en.AUDIT> = {
-  what: 'Ով ինչ է արել այս աշխատանքային տարածքում',
-  hint: 'Մուտքեր, մարդիկ, իրավունքներ, կարգավորումներ, ջնջումներ և ինտեգրացիաներ, ներառյալ միացված գործիքների գործողությունները։',
-  open: 'Բացել',
-  back: 'Աշխատանքային տարածքի կարգավորումներ',
   kind: 'Տեսակ',
   person: 'Մարդ',
   allKinds: 'Ամբողջ ակտիվությունը',

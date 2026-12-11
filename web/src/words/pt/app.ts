@@ -26,7 +26,6 @@ export const APP: Words<typeof en.APP> = {
   removedFromIt: 'Você não faz mais parte do espaço de trabalho. Os dados dele foram apagados deste dispositivo.',
   strandedOffline: 'Você está offline, e este espaço de trabalho ainda não foi carregado neste dispositivo. Reconecte-se para abri-lo.',
   workspaceSettings: 'Configurações do espaço de trabalho',
-  account: 'Conta',
   more: 'Mais',
   search: 'Pesquisar',
   chat: 'Conversas',

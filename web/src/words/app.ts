@@ -21,7 +21,6 @@ export const APP = say('app', 'APP', {
   /* The shell's own screens. */
   strandedOffline: 'You’re offline, and this workspace hasn’t been loaded on this device yet. Reconnect to open it.',
   workspaceSettings: 'Workspace settings',
-  account: 'Account',
   more: 'More',
   search: 'Search',
   /* The place, every room — not a project's tab, which is "Discussion". */

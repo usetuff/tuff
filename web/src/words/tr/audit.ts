@@ -4,10 +4,6 @@ import type { Words } from '../../data/words.js'
 /* A line of the log puts no suffix on a name or a project: the name stands
    before a fixed word (*adlı kişiyi*, *için*) or after a colon. */
 export const AUDIT: Words<typeof en.AUDIT> = {
-  what: 'Bu çalışma alanında kim ne yaptı',
-  hint: 'Girişler, kişiler, izinler, ayarlar, silmeler ve entegrasyonlar; bağlı araçların işlemleri de dahil.',
-  open: 'Aç',
-  back: 'Çalışma alanı ayarları',
   kind: 'Tür',
   person: 'Kişi',
   allKinds: 'Tüm işlemler',

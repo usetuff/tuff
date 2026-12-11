@@ -20,7 +20,7 @@ test('a Trello board comes across from its export, its people paired by hand', a
   board.name = name
 
   await login(page)
-  await openSettings(page)
+  await openSettings(page, 'import')
   await page.getByTestId('import-trello').click()
   await page.getByTestId('import-trello-file').setInputFiles({
     name: 'spring-launch.json',

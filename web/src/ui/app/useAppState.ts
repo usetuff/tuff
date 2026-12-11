@@ -5,11 +5,9 @@ import { knowWeeks } from '../../data/week.js'
 import { api, stored } from '../../data/api.js'
 import { useRoute, type Route } from '../../data/route.js'
 import { type Room } from '../Sidebar.jsx'
-import { warmPush, pushKnown } from '../Account.jsx'
 import { useAgents } from '../Agents.jsx'
 import { usePhone, useWide, useColumn } from '../kit.jsx'
-import { auditPath, AUDIT_PEOPLE } from '../AuditLog.jsx'
-import { workspaceSettingsReads, accountReads, instanceReads, membersReads, ahead, known } from '../../data/ahead.js'
+import { instanceReads, membersReads, ahead, known } from '../../data/ahead.js'
 import { type Me, type Project, useWhole, type Unread, type Invitation, keptCount } from './model.js'
 import { Person } from './person.jsx'
 import { type Note, readable } from './notes.jsx'
@@ -75,19 +73,6 @@ export function useAppState() {
   if (!over(route.view)) under.current = route
   const beneath = over(route.view) ? under.current : route
   const view = beneath.view
-  /* The workspace's settings drawn whole: what its sections read, read
-     first — and on the door, while the pointer is on it. `data/ahead.ts`. */
-  /* And the audit log under them, which reads its first page and the people
-     it can be narrowed to. */
-  const audit = beneath.view === 'settings' && beneath.audit ? beneath : null
-  const settingsReads = me ? workspaceSettingsReads(me.can) : []
-  const settingsWhole = useWhole(settingsReads, view === 'settings' && !audit)
-  /* Its own wait, so going from the settings to it waits for its answers
-     rather than counting the settings' as its own. A filter changed later
-     keeps the page standing: the list replaces itself in place. */
-  const auditReads = me?.can.includes('audit.read') && audit ? [auditPath(audit.type, audit.who), AUDIT_PEOPLE] : []
-  const auditWhole = useWhole(auditReads, Boolean(audit))
-  const accountWhole = useWhole(me ? accountReads(me.can) : [], view === 'account', { ask: warmPush, known: pushKnown })
   /* Your own server's, for its owner. */
   const instanceOpen = view === 'instance' && Boolean(me?.can.includes('instance'))
   const instanceWhole = useWhole(instanceOpen ? instanceReads : [], instanceOpen)
@@ -297,10 +282,6 @@ export function useAppState() {
     under,
     beneath,
     view,
-    audit,
-    settingsWhole,
-    auditWhole,
-    accountWhole,
     instanceWhole,
     rooms,
     setRooms,

@@ -12,9 +12,6 @@ const ROLES: Record<string, string> = {
 }
 
 export const TOP_BAR: Words<typeof en.TOP_BAR> = {
-  themeSystem: 'Tema: ikuti sistem',
-  themeLight: 'Tema: terang',
-  themeDark: 'Tema: gelap',
   back: 'Kembali',
   notifications: 'Notifikasi',
   unread: (n: number) => `Notifikasi, ${n} belum dibaca`,
@@ -25,9 +22,7 @@ export const TOP_BAR: Words<typeof en.TOP_BAR> = {
   active: 'Aktif',
   away: 'Tidak di tempat',
   busy: 'Jangan ganggu',
-  accountSettings: 'Pengaturan akun',
   help: 'Bantuan',
-  workspaceSettings: 'Pengaturan ruang kerja',
   opensAt: (where: string) => `Membuka ${where} di tab baru`,
   role: (r: string | null | undefined) => (r ? (ROLES[r] ?? r) : r),
 }

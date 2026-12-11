@@ -30,7 +30,7 @@ const asked = (page: Page) =>
 
 test('the owner is told to hand over; a member leaves and lands in their other workspace', async ({ page }) => {
   await login(page)
-  await openAccount(page)
+  await openAccount(page, 'leave')
   const row = page.getByTestId('leave-workspace-row')
   await expect(row).toContainText('Hand it over', { timeout: 15_000 })
   await expect(page.getByTestId('leave-workspace')).toHaveCount(0)
@@ -68,7 +68,7 @@ test('the owner is told to hand over; a member leaves and lands in their other w
   )
   expect(joined.status, JSON.stringify(joined.session)).toBe(200)
   await page.evaluate((s) => localStorage.setItem('session', JSON.stringify(s)), joined.session)
-  await page.goto(`/${joined.here.slug}/account`)
+  await page.goto(`/${joined.here.slug}/settings/leave`)
 
   const leave = page.getByTestId('leave-workspace')
   await expect(leave).toBeVisible({ timeout: 15_000 })
@@ -224,8 +224,8 @@ test('leaving the last workspace lands on No workspaces, where an invitation is 
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
 
   /* Their only workspace, left: the screen for no workspace. */
-  await them.getByTestId('my-presence').click()
-  await them.getByTestId('nav-account').click()
+  await them.getByTestId('nav-settings').click()
+  await them.getByTestId('settings-section-leave').click()
   await them.getByTestId('leave-workspace').click()
   await them.getByTestId('leave-workspace-go').click()
   await expect(them.getByTestId('nowhere')).toBeVisible({ timeout: 20_000 })

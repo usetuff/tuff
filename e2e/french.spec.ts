@@ -27,7 +27,7 @@ async function backToEnglish(page: Page) {
 test('the interface speaks French to someone who chooses it, on every device they sign in on', async ({ page, browser }) => {
   await login(page)
   try {
-    await openAccount(page)
+    await openAccount(page, 'preferences')
     await Promise.all([page.waitForEvent('load'), page.getByTestId('tongue').selectOption('fr')])
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
     await expect(page.getByTestId('nav-my')).toContainText('Mes tâches')
@@ -53,7 +53,7 @@ test('the interface speaks French to someone who chooses it, on every device the
 test('Português (Brasil) is offered beside English and French, and the page says pt-BR', async ({ page }) => {
   await login(page)
   try {
-    await openAccount(page)
+    await openAccount(page, 'preferences')
     await expect(page.getByTestId('tongue').locator('option[value="pt"]')).toHaveText('Português (Brasil)')
     await Promise.all([page.waitForEvent('load'), page.getByTestId('tongue').selectOption('pt')])
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR')
@@ -74,7 +74,7 @@ test('a project’s settings name its tools as its tabs do, in French too', asyn
   const name = `Outils ${Date.now()}`
   await add(page, 'new-project', name)
   try {
-    await openAccount(page)
+    await openAccount(page, 'preferences')
     await Promise.all([page.waitForEvent('load'), page.getByTestId('tongue').selectOption('fr')])
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
     await openProject(page, name)

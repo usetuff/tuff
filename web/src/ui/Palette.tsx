@@ -4,6 +4,7 @@ import { BAR, HEADS, MORE, PLACES, SAYS } from '../data/words.js'
 import { TOOLS } from '../words/tools.js'
 import { EVENTS } from '../words/events.js'
 import { PALETTE as W } from '../words/palette.js'
+import { SETTINGS } from '../words/settings.js'
 import { INSTANCE } from '../words/instance.js'
 import { AGENTS } from '../words/agents.js'
 import { edition } from '../edition.jsx'
@@ -66,8 +67,7 @@ function screenName(v: string): string {
     'projects-all': HEADS.projects,
     notifications: HEADS.notifications,
     members: PLACES.members,
-    settings: W.workspaceSettings,
-    account: W.accountSettings,
+    settings: SETTINGS.title,
     ...(edition.admin ? { admin: edition.admin.label } : {}),
     instance: INSTANCE.title,
   }

@@ -45,6 +45,7 @@ export {
   Hairline,
   Panel,
   SectionHead,
+  SectionHeadsShown,
   PageTitle,
   EmptyState,
   ProjectMarksContext,

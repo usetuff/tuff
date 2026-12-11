@@ -11,9 +11,6 @@ const ROLES_PT: Record<string, string> = {
 }
 
 export const TOP_BAR: Words<typeof en.TOP_BAR> = {
-  themeSystem: 'Tema: segue o sistema',
-  themeLight: 'Tema: claro',
-  themeDark: 'Tema: escuro',
   back: 'Voltar',
   notifications: 'Notificações',
   unread: (n: number) => `Notificações, ${n} ${one(n) ? 'não lida' : 'não lidas'}`,
@@ -24,9 +21,7 @@ export const TOP_BAR: Words<typeof en.TOP_BAR> = {
   active: 'Ativo',
   away: 'Ausente',
   busy: 'Não perturbe',
-  accountSettings: 'Configurações da conta',
   help: 'Ajuda',
-  workspaceSettings: 'Configurações do espaço de trabalho',
   opensAt: (where: string) => `Abre ${where} em uma nova aba`,
   role: (r: string | null | undefined) => (r ? (ROLES_PT[r] ?? r) : r),
 }

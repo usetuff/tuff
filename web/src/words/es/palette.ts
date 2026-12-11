@@ -2,8 +2,6 @@ import type * as en from '../palette.js'
 import type { Words } from '../../data/words.js'
 
 export const PALETTE: Words<typeof en.PALETTE> = {
-  workspaceSettings: 'Configuración del espacio de trabajo',
-  accountSettings: 'Configuración de la cuenta',
   project: 'Proyecto',
   person: 'Persona',
   room: 'Conversación',

@@ -201,7 +201,12 @@ export function HostSecurity({ host }: { host: OnHost }) {
       <Panel>
         <div className="flex min-h-[56px] flex-wrap items-center gap-4 px-4 py-3">
           <span className="min-w-[200px] flex-1 text-sm text-ink-3">{W.securityHint}</span>
-          <a href={`${host.home}/${host.slug}/account`} target="_blank" rel="noreferrer" className="text-sm font-medium text-accent">
+          <a
+            href={`${host.home}/${host.slug}/settings/security`}
+            target="_blank"
+            rel="noreferrer"
+            className="text-sm font-medium text-accent"
+          >
             {W.openTuff}
           </a>
         </div>

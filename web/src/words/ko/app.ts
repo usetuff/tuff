@@ -25,7 +25,6 @@ export const APP: Words<typeof en.APP> = {
   removedFromIt: '워크스페이스에서 제거되었어요. 이 기기에서 워크스페이스 데이터를 지웠어요.',
   strandedOffline: '오프라인 상태이고, 이 기기에서 아직 이 워크스페이스를 불러온 적이 없어요. 다시 연결해서 여세요.',
   workspaceSettings: '워크스페이스 설정',
-  account: '계정',
   more: '더 보기',
   search: '검색',
   chat: '채팅',

@@ -15,7 +15,7 @@ const PAGES: [string, string][] = [
 
 test('every import that asks for a key links to the page where that key is made', async ({ page }) => {
   await login(page)
-  await openSettings(page)
+  await openSettings(page, 'import')
   const section = page.getByTestId('import-from')
   await section.scrollIntoViewIfNeeded()
   for (const [source, href] of PAGES) {

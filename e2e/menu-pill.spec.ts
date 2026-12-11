@@ -61,7 +61,7 @@ test('a hovered row in the task menu is an inset rounded pill, and Delete’s is
 test('the travelling light in the account menu is an inset rounded pill', async ({ page }) => {
   await login(page)
   await page.getByTestId('my-presence').click()
-  await page.getByTestId('nav-account').hover()
+  await page.getByTestId('sign-out').hover()
   const menu = '[data-popover] [data-menu]'
   const glow = `${menu} > [data-glow]`
   await expect.poll(async () => (await inset(page, menu, glow)).shown).toBe(true)

@@ -72,6 +72,7 @@ import * as said from './said.js'
 import * as schedule from './schedule.js'
 import * as scheduled from './scheduled.js'
 import * as seen from './seen.js'
+import * as settings from './settings.js'
 import * as setup from './setup.js'
 import * as sidebar from './sidebar.js'
 import * as signUp from './signUp.js'
@@ -164,6 +165,7 @@ const words: Dictionary = {
   schedule,
   scheduled,
   seen,
+  settings,
   setup,
   sidebar,
   signUp,

@@ -8,5 +8,4 @@ export const PHONE_TABS: Words<typeof en.PHONE_TABS> = {
   more: 'Lainnya',
   search: 'Cari',
   workspaceSettings: 'Pengaturan ruang kerja',
-  accountSettings: 'Pengaturan akun',
 }

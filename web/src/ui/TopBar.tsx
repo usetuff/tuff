@@ -2,92 +2,31 @@ import { useEffect, useRef, useState } from 'react'
 import { BAR, HEADS, MAKE, MORE } from '../data/words.js'
 import { TOP_BAR as W } from '../words/topBar.js'
 import { INSTANCE } from '../words/instance.js'
-import { doorsAway, workspaceDoor } from '../data/doors.js'
 import { api, setSession, type Session } from '../data/api.js'
 import { knownWorkspaces, refreshWorkspaces, useWorkspaces, waitingElsewhere, type Workspace } from '../data/workspaces.js'
-import { accountReads, instanceReads, warm, workspaceSettingsReads } from '../data/ahead.js'
-import { warmPush } from './Account.jsx'
+import { instanceReads, sectionReads, warm } from '../data/ahead.js'
+import { doorSection } from '../data/settings.js'
+import { SETTINGS } from '../words/settings.js'
 import { Avatar, COLUMN_MS, Fluid, Over, Popover, SHUT } from './kit.jsx'
 import { FoldToggle } from './project/foldToggle.jsx'
 import { Icon, type IconName } from './glyphs.jsx'
 import { Glass } from './Glass.jsx'
 import { MarkWithDot, type WorkspaceLook } from './WorkspaceMark.jsx'
 import { NewWorkspace } from './NewWorkspace.jsx'
-import { applyTheme, readTheme, watchSystem, writeTheme, type Theme } from '../data/theme.js'
+import { applyTheme, readTheme, watchSystem } from '../data/theme.js'
 import type { Presence } from './kit.jsx'
 import { edition } from '../edition.jsx'
 import { securityDue, type ServerVersion } from '../data/release.js'
 import { Dot } from './Instance.jsx'
 
-/*
- * Three, and one button that steps through them.
- *
- * It was three pills in the sidebar's foot, which is a lot of furniture for
- * something pressed twice a year. The state is the glyph, so nothing has to
- * be read to know where it stands.
- */
-const THEMES: Theme[] = ['system', 'light', 'dark']
-const THEME_ICON: Record<Theme, IconName> = { system: 'contrast', light: 'sun', dark: 'moon' }
-const THEME_SAID: Record<Theme, string> = {
-  system: W.themeSystem,
-  light: W.themeLight,
-  dark: W.themeDark,
-}
-
 /**
  * The bar across the top.
  *
  * Who you are working as, the thing you make most, where you ask a question,
- * and at the far end what is addressed to you, how this looks and who you
- * are. All of it is about the window rather than a place in it, which is why
- * none of it is in the column any more.
+ * and at the far end what is addressed to you, the door into Settings and
+ * who you are. All of it is about the window rather than a place in it,
+ * which is why none of it is in the column any more.
  */
-/**
- * Light, dark, or whatever the machine says — the bar's glyph on a wide
- * screen, a row of the side menu on a phone.
- */
-export function ThemeButton({ row = false, tall = false }: { row?: boolean; tall?: boolean }) {
-  const [theme, setTheme] = useState<Theme>(readTheme)
-  const next = () => {
-    const to = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]!
-    setTheme(to)
-    writeTheme(to)
-  }
-  if (row) {
-    return (
-      <button
-        data-testid="theme"
-        data-row
-        data-theme-choice={theme}
-        onClick={next}
-        /* Tall in a phone's More sheet, where every row is a thumb's. */
-        className={`flex w-full items-center gap-3 text-left ${tall ? 'px-4 text-md' : 'px-2 text-base'} text-ink`}
-        style={{ height: tall ? 48 : 'var(--row-h)' }}
-      >
-        <span className="flex size-5 items-center justify-center text-ink-2">
-          <Icon name={THEME_ICON[theme]} size={tall ? 18 : 16} />
-        </span>
-        <span className="min-w-px flex-1 truncate">{THEME_SAID[theme]}</span>
-      </button>
-    )
-  }
-  return (
-    <button
-      data-testid="theme"
-      data-touch
-      data-theme-choice={theme}
-      data-control
-      title={THEME_SAID[theme]}
-      aria-label={THEME_SAID[theme]}
-      onClick={next}
-      className="flex size-8 shrink-0 items-center justify-center text-ink-2 transition-colors hover:text-ink"
-      style={{ borderRadius: 9999 }}
-    >
-      <Icon name={THEME_ICON[theme]} size={16} />
-    </button>
-  )
-}
-
 export function TopBar({
   me,
   title,
@@ -112,7 +51,7 @@ export function TopBar({
       presence?: Presence
       chosen?: 'away' | 'busy' | null
     }
-    workspace: { id: string; name: string; slug: string } & Omit<WorkspaceLook, 'id' | 'name'>
+    workspace: { id: string; name: string; slug: string; domain_stopped?: boolean | undefined } & Omit<WorkspaceLook, 'id' | 'name'>
     role: string
     can?: string[]
     /** On a workspace's own domain, what usetuff.com would allow — `doorsAway`. */
@@ -131,7 +70,7 @@ export function TopBar({
   moving?: boolean
   view: string
   wide: boolean
-  onView: (v: 'search' | 'notifications' | 'settings' | 'account' | 'admin' | 'instance') => void
+  onView: (v: 'search' | 'notifications' | 'settings' | 'admin' | 'instance') => void
   onMake: () => void
   /** The way to the column on a screen that does not have one. */
   onDrawer: () => void
@@ -145,6 +84,9 @@ export function TopBar({
   onBack?: (() => void) | undefined
 }) {
   const security = securityDue(me.server) && Boolean(me.can?.includes('instance'))
+  /* The workspace's own domain stopped, to whoever may put it right: the
+     red dot on the gear. */
+  const stopped = Boolean(me.workspace.domain_stopped && me.can?.includes('workspace.domain'))
   /* While nobody has overruled it, follow the machine — otherwise "Auto"
      means "whatever it was when this tab opened". Applied once on the way in
      as well: the shell set the window's bar from a pair of hexes written
@@ -277,9 +219,6 @@ export function TopBar({
             name={me.workspace.name}
             look={me.workspace}
             shut={column === SHUT}
-            onSettings={workspaceDoor(me.can ?? []) ? () => onView('settings') : undefined}
-            settingsAway={doorsAway({ ...me, can: me.can ?? [] }).settings}
-            onWarmSettings={() => warm(workspaceSettingsReads(me.can ?? []))}
             mayMake={(me.can ?? []).includes('workspace.create')}
           />
           {/* The project's column folded into the sidebar and back. Its
@@ -416,7 +355,44 @@ export function TopBar({
         )}
       </button>
 
-      {wide && <ThemeButton />}
+      {/*
+        Settings, where the theme's glyph was — by decision of
+        11 December 2026, and the only door to it on the bar. It was two:
+        your account behind your face, the workspace's behind its name, into
+        what became one screen of sections. A gear is where every app keeps
+        that door, and the theme it replaced is a line in Preferences now.
+        It opens the section the screen's own address does, or General with
+        the red dot when the workspace's own domain stopped — the dot that
+        stood on the workspace's mark, whose menu no longer holds the door.
+        On a phone it is More's Settings row instead.
+      */}
+      {!phone && (
+        <button
+          data-control
+          data-testid="nav-settings"
+          data-touch
+          aria-label={stopped ? `${SETTINGS.title} · ${W.domainStopped}` : SETTINGS.title}
+          aria-current={view === 'settings' ? 'page' : undefined}
+          title={SETTINGS.title}
+          onPointerEnter={() => warm(sectionReads(doorSection(me.can ?? [], me.workspace), me.can ?? []))}
+          onClick={() => onView('settings')}
+          className="relative flex size-8 shrink-0 items-center justify-center text-ink-2 transition-colors hover:text-ink"
+          style={{
+            borderRadius: 9999,
+            background: view === 'settings' ? 'var(--hover)' : undefined,
+          }}
+        >
+          <Icon name="gear" size={16} />
+          {stopped && (
+            <span
+              data-testid="domain-stopped-dot"
+              aria-hidden
+              className="absolute size-2 rounded-full bg-danger"
+              style={{ top: 4, right: 4, boxShadow: '0 0 0 2px var(--canvas)' }}
+            />
+          )}
+        </button>
+      )}
 
       {/*
         You, and what used to be the sidebar's foot: your name, your role,
@@ -490,32 +466,6 @@ export function TopBar({
               </button>
             ))}
             <div className="my-1 h-px bg-line" />
-            {/*
-              Settings is about the window too.
-              
-              It was the last row of the column, under the projects and the
-              rooms — places in this workspace — where it is the one row
-              that is not a place in it. Behind the same face as the rest of
-              what is about you and this window, and the column ends with
-              the work.
-            */}
-            <button
-              data-row
-              data-testid="nav-account"
-              onPointerEnter={() => {
-                warm(accountReads(me.can ?? []))
-                void warmPush()
-              }}
-              onClick={() => {
-                close()
-                onView('account')
-              }}
-              className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-              style={{ height: 'var(--row-h)' }}
-            >
-              <Icon name="person" size={14} className="text-ink-3" />
-              <span className="min-w-px flex-1 truncate">{W.accountSettings}</span>
-            </button>
             {/* The screen of whoever runs the product, where the edition has
                 one — about the product rather than this workspace, so here
                 with the rest of what is about you, not in the column. */}
@@ -605,9 +555,6 @@ export function WorkspaceMenu({
   name,
   shut,
   look,
-  onSettings,
-  settingsAway = null,
-  onWarmSettings,
   ground = 'var(--canvas)',
   mayMake = true,
 }: {
@@ -616,20 +563,11 @@ export function WorkspaceMenu({
   /** Whether this person may make a workspace — `workspace.create`, which a
       server of one's own with sign-up closed keeps to its owners. */
   mayMake?: boolean
-  /** Its mark. And, from `/api/me` as it
-      came, whether its own domain stopped: a red dot on the mark and on the
-      settings row, to whoever may fix it. */
-  look?: (Omit<WorkspaceLook, 'id' | 'name'> & { domain_stopped?: boolean | undefined }) | undefined
+  /** Its mark. */
+  look?: Omit<WorkspaceLook, 'id' | 'name'> | undefined
   /** Whether the column below is narrowed to its glyphs, which moves what
       this has to line up with — `docs/specs/collapsed-sidebar.md`. */
   shut: boolean
-  /** The way to this workspace's settings. */
-  onSettings?: (() => void) | undefined
-  /** Or, on a workspace's own domain that keeps them shut, their address at
-      usetuff.com — `doorsAway`. */
-  settingsAway?: string | null | undefined
-  /** Asks what the settings will read, while the pointer is on their door. */
-  onWarmSettings?: () => void
   /** What the switcher stands on, for the ring round the dot on its mark. */
   ground?: string
 }) {
@@ -660,8 +598,6 @@ export function WorkspaceMenu({
   /* Something waiting for this person in another workspace: the dot on
      the mark. */
   const elsewhere = waitingElsewhere(all, id)
-  /* Its own domain stopped, and the settings that fix it are a door here. */
-  const stopped = Boolean(look?.domain_stopped && onSettings)
   /*
    * Opened whole.
    *
@@ -771,8 +707,8 @@ export function WorkspaceMenu({
         {/* With a dot when another workspace has something for this
             person. Over the mark's corner, so
             the name beside it never moves for it. */}
-        <MarkWithDot look={{ id, name, ...look }} size={18} waiting={elsewhere} alarm={stopped} ground={ground} />
-        {stopped ? <span className="sr-only">{W.domainStopped}</span> : elsewhere && <span className="sr-only">{W.newElsewhere}</span>}
+        <MarkWithDot look={{ id, name, ...look }} size={18} waiting={elsewhere} ground={ground} />
+        {elsewhere && <span className="sr-only">{W.newElsewhere}</span>}
         {/* The chevron belongs to the name — four from it, where the mark
             keeps twelve. Twelve on both sides left it adrift between the
             name and nothing. */}
@@ -838,61 +774,10 @@ export function WorkspaceMenu({
               <span className="ml-auto shrink-0 text-badge text-ink-3">{edition.planOf?.(w) ?? W.role(w.role)}</span>
             </button>
           ))}
-          {/*
-            This workspace's settings, from the menu that names it — the
-            first place somebody looks for "what is this workspace on". Its
-            owner's only: the switches are theirs, and for anybody else the
-            screen holds nothing about the workspace at all.
-          */}
-          {onSettings && (
-            <>
-              <div className="my-1 bg-line" style={{ height: 1 }} />
-              <button
-                data-row
-                data-testid="workspace-settings"
-                onPointerEnter={onWarmSettings}
-                onFocus={onWarmSettings}
-                onClick={() => {
-                  setOpen(false)
-                  onSettings()
-                }}
-                className="flex w-full items-center gap-2 px-2 text-left text-sm text-ink"
-                style={{ height: 'var(--row-h)' }}
-              >
-                <span className="flex size-4 shrink-0 items-center justify-center text-ink-3">
-                  <Icon name="gear" size={14} />
-                </span>
-                <span className="truncate">{W.workspaceSettings}</span>
-                {stopped && (
-                  <span
-                    data-testid="domain-stopped-dot"
-                    role="img"
-                    aria-label={W.domainStopped}
-                    className="inline-block size-2 shrink-0 rounded-full bg-danger"
-                  />
-                )}
-                {(() => {
-                  const here = all.find((w) => w.id === id)
-                  const said = here && edition.planOf?.(here)
-                  return said ? <span className="ml-auto shrink-0 text-badge text-ink-3">{said}</span> : null
-                })()}
-              </button>
-            </>
-          )}
-          {/* The same door on a workspace's own domain, which keeps it shut:
-              a link to it at usetuff.com, saying it leaves. */}
-          {!onSettings && settingsAway && (
-            <>
-              <div className="my-1 bg-line" style={{ height: 1 }} />
-              <AwayRow
-                href={settingsAway}
-                label={W.workspaceSettings}
-                icon="gear"
-                testId="workspace-settings-away"
-                onGo={() => setOpen(false)}
-              />
-            </>
-          )}
+          {/* Its settings are not here any more: the gear on the bar is the
+              one door into Settings, the workspace's sections with the rest.
+              The plan each is on is
+              still said beside it, above. */}
           {/* Below the ones there are, past a line: these are places to go,
               and this is a thing to do. */}
           {mayMake && <div className="my-1 bg-line" style={{ height: 1 }} />}

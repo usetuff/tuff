@@ -3,6 +3,38 @@ import { useCallback, useEffect, useState } from 'react'
 import { leaveFor } from './host.js'
 
 /**
+ * The sections of Settings.
+ *
+ * One screen, a column of sections down its side in two groups: the
+ * person's own, which everybody has, and the workspace's, which only
+ * somebody who may change something on it is offered. Each section is an
+ * address of its own, `/:ws/settings/<section>`; the words are what a
+ * person reads in the address, never translated.
+ *
+ * Said once here, so the column, the doors to it, the palette and the
+ * address agree on what there is and who has it.
+ */
+export const SETTINGS_SECTIONS = [
+  'profile',
+  'preferences',
+  'notifications',
+  'security',
+  'tokens',
+  'leave',
+  /* The plan first where there is one: what the workspace is on is the
+     first thing its owner looks for. */
+  'plan',
+  'general',
+  'permissions',
+  'integrations',
+  'import',
+  'audit',
+] as const
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
+
+export const isSettingsSection = (s: string | undefined): s is SettingsSection => (SETTINGS_SECTIONS as readonly string[]).includes(s ?? '')
+
+/**
  * Where you are, in the address bar.
  *
  * The design lists a stable URL among the properties every object has, next to
@@ -40,19 +72,18 @@ export type Route =
       /** An agent's tab — `settings` or `capabilities`; Overview when absent. */
       tab?: string
     }
-  /** The workspace's settings — its switches, webhooks. */
+  /**
+   * Settings, the person's and the workspace's in one screen of sections.
+   * No section is the screen itself: a phone's
+   * list of them, and wider than that the first one this person has.
+   */
   | {
       view: 'settings'
-      /**
-       * The audit log, a page of its own under the settings, narrowed by
-       * kind and by person.
-       */
-      audit?: true
+      section?: SettingsSection
+      /** The audit log narrowed by kind and by person. */
       type?: string
       who?: string
     }
-  /** The person's own: face, notifications, second factor, devices, tokens. */
-  | { view: 'account' }
   /** A phone's More tab. */
   | { view: 'more' }
   /**
@@ -334,6 +365,30 @@ export function followHere(href: string): boolean {
   return true
 }
 
+/**
+ * An address of this workspace's own, from a link the shell did not draw —
+ * an edition's way up to the plans, `/:ws/settings/plan?choose=team` —
+ * opened as a step here, query and all, rather than as a new page load.
+ * It was a plain link, and every press loaded the whole app again: half a
+ * second on a built copy, over a second on the dev server, the screen
+ * blank between. Answers whether it was ours to open; another
+ * workspace's address is a new session, which a page load asks for.
+ */
+export function openHere(href: string): boolean {
+  let at: URL
+  try {
+    at = new URL(href, location.href)
+  } catch {
+    return false
+  }
+  if (at.origin !== location.origin || listeners.size === 0 || askedFor(at.href) !== ws) return false
+  moves++
+  const next = withBeside(at.pathname + at.search)
+  if (next !== location.pathname + location.search) history.pushState(cameFrom(), '', next)
+  for (const said of listeners) said()
+  return true
+}
+
 /** Told the current workspace and the projects in it. */
 export function known(next: { workspace?: string; projects?: { id: string; slug: string }[] }): void {
   let moved = false
@@ -404,14 +459,25 @@ export function parse(url: string): Route {
   if (a === 'settings' && b === 'audit') {
     return {
       view: 'settings',
-      audit: true,
+      section: 'audit',
       ...(q.get('type') ? { type: q.get('type')! } : {}),
       ...(q.get('who') ? { who: q.get('who')! } : {}),
     }
   }
-  if (a === 'settings') return { view: 'settings' }
+  if (a === 'settings' && isSettingsSection(b)) return { view: 'settings', section: b }
+  /* The two settings there were, and where each comes to rest now — the
+     screen settles the address on it with `replace`, keeping what the way
+     back from GitHub, Slack, a provider or the plans put after it. */
+  if (a === 'settings') {
+    const back = q.has('slack') || q.has('github') ? 'integrations' : q.has('choose') || q.has('paid') ? 'plan' : null
+    return { view: 'settings', ...(back ? { section: back } : {}) }
+  }
+  /* Every link the product writes to the account with nothing more is about
+     signing in — the new sign-in's push and letter, a workspace's own
+     domain sending somebody to their account's security — so it rests on
+     Security; GitHub's way back says so, and rests on Profile. */
+  if (a === 'account') return { view: 'settings', section: q.has('github') ? 'profile' : 'security' }
   if (a === 'more') return { view: 'more' }
-  if (a === 'account') return { view: 'account' }
   if (a === 'instance') return { view: 'instance' }
   if (a === 'admin') {
     /* Up to two more segments, each a plain word or an id, or none at all. */
@@ -566,7 +632,8 @@ export function format(r: Route): string {
       if (r.actorId) return `${here}/members/${r.actorId}${r.tab && r.tab !== 'overview' ? `?tab=${encodeURIComponent(r.tab)}` : ''}`
       return r.agents ? `${here}/members/agents` : `${here}/members`
     case 'settings': {
-      if (!r.audit) return `${here}/settings`
+      if (!r.section) return `${here}/settings`
+      if (r.section !== 'audit') return `${here}/settings/${r.section}`
       const q = new URLSearchParams()
       if (r.type) q.set('type', r.type)
       if (r.who) q.set('who', r.who)
@@ -575,8 +642,6 @@ export function format(r: Route): string {
     }
     case 'more':
       return `${here}/more`
-    case 'account':
-      return `${here}/account`
     case 'instance':
       return `${here}/instance`
     case 'admin':
@@ -664,7 +729,7 @@ export function format(r: Route): string {
 export function useRoute(): {
   route: Route
   go: (r: Route) => void
-  replace: (r: Route) => void
+  replace: (r: Route, carry?: boolean) => void
   back: (r: Route) => void
 } {
   const [route, setRoute] = useState<Route>(() => {
@@ -744,8 +809,11 @@ export function useRoute(): {
     [go],
   )
 
-  const replace = useCallback((r: Route) => {
-    const next = withRun(withBeside(format(r)))
+  /* `carry`: keep what the address had after it — an old address settling
+     on its new one with the way back from somewhere still on it. */
+  const replace = useCallback((r: Route, carry = false) => {
+    const said = format(r)
+    const next = withRun(withBeside(carry && !said.includes('?') ? said + location.search : said))
     if (next === location.pathname + location.search) return
     moves++
     /* The same place said more precisely keeps the paragraph it was

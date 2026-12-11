@@ -2,10 +2,6 @@ import type * as en from '../audit.js'
 import type { Words } from '../../data/words.js'
 
 export const AUDIT: Words<typeof en.AUDIT> = {
-  what: 'Siapa melakukan apa di ruang kerja ini',
-  hint: 'Masuk, orang, izin, pengaturan, penghapusan, dan integrasi, termasuk tindakan oleh alat yang terhubung.',
-  open: 'Buka',
-  back: 'Pengaturan ruang kerja',
   kind: 'Jenis',
   person: 'Orang',
   allKinds: 'Semua aktivitas',

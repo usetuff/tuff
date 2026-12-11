@@ -10,17 +10,25 @@ export function membersDoor(can: readonly string[]): boolean {
 }
 
 /**
- * Whether somebody may open the workspace's settings.
+ * Whether somebody is offered the workspace's sections of Settings.
  *
- * Only somebody who may change something there: its owner (the switches,
- * and whatever the edition puts beside them), whoever reads the security log and the webhooks, or a member the
- * switches let bring people and projects in by importing. Asked of `can` from
- * `/api/me` in one place, so the menu, the drawer, More and the palette offer
- * the same door.
+ * Only somebody who may change something there: its owner — the plan, the
+ * switches, its name, handing it over — or whoever reads the audit log and
+ * looks after its machinery (GitHub, Slack, webhooks, importing). The same
+ * answers as each section's own (`data/settings.ts`, `sectionOpen`), asked
+ * of `can` from `/api/me` in one place; on a workspace's own domain, it is
+ * what decides whether those sections are pointed to at usetuff.com.
+ *
+ * It also let in a member the switches let both start projects and invite
+ * people, for importing; importing is the owner's on the server
+ * (`audit.read`), and that member was shown a page with nothing on it.
  */
 export function workspaceDoor(can: readonly string[]): boolean {
   return (
-    can.includes('workspace.billing') || can.includes('audit.read') || (can.includes('project.create') && can.includes('people.invite'))
+    can.includes('workspace.billing') ||
+    can.includes('audit.read') ||
+    can.includes('workspace.transfer') ||
+    can.includes('workspace.delete')
   )
 }
 

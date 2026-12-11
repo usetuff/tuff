@@ -136,11 +136,11 @@ flagged in Account. Under the cap:
   signing everybody else out at once would otherwise take them away before
   the worker comes. The copies go once the note is pushed
   (`notification_sent`), and the worker sweeps any left after a day. The
-  push opens Account.
+  push opens Settings → Security (`/:ws/account` settles there).
 - **The notice.** A window that is open, or opens next, shows a card at the
   foot's corner over the screen: *New sign-in to your account*, the device,
   the place and the time, and two buttons. *It was me* reads the notes.
-  *This wasn't me* reads them and opens Account, with that sign-in first
+  *This wasn't me* reads them and opens Settings → Security, with that sign-in first
   in the device list. Shown while there is an unread `signed_in` note from
   the last seven days that this window may read.
 - **A mail**, to a person whose account is over an hour old (a sign-up's

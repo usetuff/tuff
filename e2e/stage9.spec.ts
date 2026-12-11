@@ -440,7 +440,7 @@ test('the workspace menu lists the workspaces this person is in, and goes to one
 
 test('a token can be made from the product, shown once, and revoked', async ({ page }) => {
   await login(page)
-  await openAccount(page)
+  await openAccount(page, 'tokens')
 
   const name = `Agent ${Date.now()}`
   await add(page, 'new-token', name)
@@ -458,7 +458,7 @@ test('a token can be made from the product, shown once, and revoked', async ({ p
 
 test('the second factor is set up by proving a code, not by asking for it', async ({ page }) => {
   await login(page)
-  await openAccount(page)
+  await openAccount(page, 'security')
   await page.getByTestId('2fa-begin').click()
   // Who it is, first: a session alone does not set it up.
   await page.getByTestId('2fa-password').fill(PASSWORD)
@@ -481,7 +481,7 @@ test('the second factor is set up by proving a code, not by asking for it', asyn
  */
 test('the second factor, proved, says it is on and lets its codes be put away', async ({ page }) => {
   await login(page)
-  await openAccount(page)
+  await openAccount(page, 'security')
   await page.getByTestId('2fa-begin').click()
   await page.getByTestId('2fa-password').fill(PASSWORD)
   await page.getByTestId('2fa-continue').click()
@@ -815,7 +815,7 @@ test('a conversation can be started with somebody', async ({ page }) => {
 
 test('quiet hours can be set and read back', async ({ page }) => {
   await login(page)
-  await openAccount(page)
+  await openAccount(page, 'notifications')
   await expect(page.getByTestId('quiet-from')).toBeVisible({ timeout: 15_000 })
 
   // A value the last run cannot already have left behind: filling a field
@@ -830,7 +830,7 @@ test('quiet hours can be set and read back', async ({ page }) => {
   // There was only a way to write these. A form that cannot read its own
   // values shows the defaults every time.
   await page.reload()
-  await openAccount(page)
+  await openAccount(page, 'notifications')
   await expect(page.getByTestId('quiet-from')).toHaveValue(quiet, { timeout: 15_000 })
 })
 
@@ -927,7 +927,7 @@ test('a project copied as a template brings the plan, not the state', async ({ p
 
 test('webhooks can be added and the secret is shown once', async ({ page }) => {
   await login(page)
-  await openSettings(page)
+  await openSettings(page, 'integrations')
 
   await page.getByTestId('create-new-webhook').click()
   await page.getByTestId('draft-new-webhook').fill(`https://example.com/hook-${Date.now()}`)
@@ -939,8 +939,7 @@ test('webhooks can be added and the secret is shown once', async ({ page }) => {
 
 test('the security log can be read by the people who must produce it', async ({ page }) => {
   await login(page)
-  await openSettings(page)
-  await page.getByTestId('open-audit').click()
+  await openSettings(page, 'audit')
   await expect(page).toHaveURL(/\/settings\/audit$/)
   await expect(page.locator('[data-audit]').first()).toBeVisible({ timeout: 15_000 })
   // Said as what happened, not as its code: this sign-in is the newest line.
@@ -1019,7 +1018,7 @@ async function readSignIns(page: Page): Promise<void> {
 test('the sessions this account has open can be seen and ended', async ({ page, playwright }) => {
   test.skip(await withoutMail(), NEEDS_MAIL)
   const email = await ownAccount(page)
-  await openAccount(page)
+  await openAccount(page, 'security')
 
   // "End the one on the laptop I left at the office" is the whole point, and
   // it cannot work if you cannot see the list.
@@ -1060,7 +1059,7 @@ test('a sign-in on a new device is told here, and "This wasn’t me" opens it fi
   /* "This wasn't me": the device list, that sign-in first and marked, its
      Sign out there without a pointer on it, and the way to a new password. */
   await page.getByTestId('sign-in-not-me').click()
-  await expect(page).toHaveURL(/\/account$/, { timeout: 15_000 })
+  await expect(page).toHaveURL(/\/settings\/security$/, { timeout: 15_000 })
   await expect(notice).toHaveCount(0)
   const first = page.locator('[data-session]').first()
   await expect(first).toHaveAttribute('data-session', theirs, { timeout: 15_000 })
@@ -1089,7 +1088,7 @@ test('a line ended while the list is still being read stays ended', async ({ pag
   test.skip(await withoutMail(), NEEDS_MAIL)
   const email = await ownAccount(page)
   const ended = await otherDevice(playwright, page, email)
-  await openAccount(page)
+  await openAccount(page, 'security')
   const line = page.locator(`[data-session="${ended}"]`)
   await expect(line).toHaveCount(1, { timeout: 15_000 })
 
@@ -1107,7 +1106,7 @@ test('a line ended while the list is still being read stays ended', async ({ pag
     await held
   })
   await page.getByTestId('nav-my').click()
-  await openAccount(page)
+  await openAccount(page, 'security')
   await expect(line).toHaveCount(1, { timeout: 15_000 })
   await expect.poll(() => held !== null, { timeout: 15_000 }).toBe(true)
 
@@ -2155,36 +2154,37 @@ test('a column is as wide as somebody made it, and stays that way', async ({ pag
 test("the theme is a person's to choose, and the machine's until they do", async ({ page }) => {
   await login(page)
   const theme = () => page.evaluate(() => document.documentElement.dataset.theme)
-  const button = page.getByTestId('theme')
-  const chosen = () => button.getAttribute('data-theme-choice')
-
   /*
-   * One button, three answers, and the glyph is the state.
+   * Three side by side in Settings › Preferences, and the one chosen is lit.
    *
-   * It was three pills across the sidebar — a lot of furniture for something
-   * pressed twice a year, sitting above Settings and shouting louder than it.
+   * It was a glyph on the bar that stepped through them, and three pills in
+   * the sidebar before that. The bar's place went to the door into Settings;
+   * the theme is chosen when a room gets dark, not every hour.
    *
    * Three and not two: a switch with only light and dark takes the choice
    * away from the machine for ever, and somebody whose laptop turns dark at
-   * sunset would have to come back every evening. The theme was a media
-   * query before any of this, which means it could not be overruled at all.
+   * sunset would have to come back every evening.
    */
+  await expect(page.locator('[data-top-bar] [data-testid="theme"]')).toHaveCount(0)
+  await openSettings(page, 'preferences')
+  const choice = page.getByTestId('theme')
+  const chosen = () => choice.getAttribute('data-theme-choice')
   expect(await chosen()).toBe('system')
-  await button.click()
+  await page.getByTestId('theme-light').click()
   await expect.poll(chosen).toBe('light')
   await expect.poll(theme).toBe('light')
 
-  await button.click()
+  await page.getByTestId('theme-dark').click()
   await expect.poll(chosen).toBe('dark')
   await expect.poll(theme).toBe('dark')
 
   // Kept on the device, so it survives coming back.
   await page.reload()
-  await expect(page.locator('aside [data-project]').first()).toBeVisible({ timeout: 15_000 })
+  await expect(choice).toHaveAttribute('data-theme-choice', 'dark', { timeout: 15_000 })
   expect(await theme()).toBe('dark')
 
   // And round to letting the machine decide again.
-  await button.click()
+  await page.getByTestId('theme-system').click()
   await expect.poll(chosen).toBe('system')
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect.poll(theme).toBe('dark')
@@ -2203,8 +2203,9 @@ test('a glyph is drawn at the weight it was drawn at', async ({ page }) => {
    * both status marks, the plus, the search, the three theme faces — and it
    * is not the sort of wrong anybody reports.
    */
+  await openSettings(page, 'preferences')
   const weight = await page
-    .getByTestId('theme')
+    .getByTestId('theme-light')
     .locator('svg *')
     .first()
     .evaluate((el) => getComputedStyle(el).strokeWidth)
@@ -2440,7 +2441,7 @@ test('the digits open the tabs, by where they are rather than what they are', as
  */
 test('the owner renames the workspace, gives it a mark, and a picture of its own', async ({ page }) => {
   await login(page)
-  await openSettings(page)
+  await openSettings(page, 'general')
   const field = page.getByTestId('workspace-name-field')
   await expect(field).toBeVisible({ timeout: 15_000 })
   const was = await field.inputValue()
@@ -2561,13 +2562,16 @@ test('a phone gets one bar, the title, the targets, and its tabs in a menu', asy
   await expect(page.locator('[data-bar-title]')).toContainText('Acme rebrand')
   await expect(page.locator('[data-top-bar] [data-testid="new-anything"]')).toHaveCount(0)
   await expect(page.locator('[data-top-bar] [data-testid="theme"]')).toHaveCount(0)
+  /* Nor the gear: Settings is More's row on a phone, as a phone's apps keep it. */
+  await expect(page.locator('[data-top-bar] [data-testid="nav-settings"]')).toHaveCount(0)
   await expect(page.getByTestId('open-drawer')).toHaveCount(0)
   /* More is a screen with an address, not a sheet; what it opens keeps it
      lit and has the way back to it. */
   await page.getByTestId('tab-more').click()
   await expect(page.getByTestId('more-new-task')).toBeVisible({ timeout: 15_000 })
   await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/more$/)
-  await expect(page.locator('[data-more] [data-testid="theme"]')).toBeVisible()
+  /* The theme is a line in Settings › Preferences, not a row here. */
+  await expect(page.locator('[data-more] [data-testid="theme"]')).toHaveCount(0)
   await expect(page.locator('[data-more]').getByTestId('workspace-menu')).toBeVisible()
   /* Its menu opens over what is below it. It opened inside the card it sits
      in, which clips, so a sliver of it showed and nothing in it could be
@@ -3907,7 +3911,7 @@ test.describe('a phone makes a task in a sheet', () => {
 /* A copy at once, and deletion said before it is done. */
 test('a person downloads their data, and deleting the account says what would go first', async ({ page }) => {
   await login(page)
-  await openAccount(page)
+  await openAccount(page, 'leave')
   const download = page.waitForEvent('download')
   await page.getByTestId('data-copy').click()
   expect((await download).suggestedFilename()).toMatch(/^tuff-data-\d{4}-\d{2}-\d{2}\.json$/)
@@ -6307,7 +6311,7 @@ test('what is on somebody can be opened from the keyboard', async ({ page }) => 
  */
 test('a browser that will not take notifications says so, and is not offered a dead switch', async ({ page }) => {
   await login(page)
-  await openAccount(page)
+  await openAccount(page, 'notifications')
   const said = page.locator('[data-push-state]')
   await expect(said).toBeVisible({ timeout: 15_000 })
 
@@ -8640,7 +8644,7 @@ test('one bar across the top holds what is about the window, and the column does
    */
   const bar = page.locator('[data-top-bar]')
   await expect(bar).toBeVisible({ timeout: 15_000 })
-  for (const id of ['workspace-menu', 'new-anything', 'nav-search', 'nav-notifications', 'theme', 'my-presence']) {
+  for (const id of ['workspace-menu', 'new-anything', 'nav-search', 'nav-notifications', 'nav-settings', 'my-presence']) {
     await expect(bar.getByTestId(id)).toHaveCount(1)
     // And in one place only: two doors to one screen is what this removes.
     await expect(page.locator('aside').getByTestId(id)).toHaveCount(0)
@@ -8655,10 +8659,10 @@ test('one bar across the top holds what is about the window, and the column does
    * rather than saying where you are — a maker filed with the place names.
    */
   const at = async (id: string) => (await page.getByTestId(id).boundingBox())!.x
-  const [compose, bell, theme, me] = await Promise.all(['new-anything', 'nav-notifications', 'theme', 'my-presence'].map(at))
+  const [compose, bell, gear, me] = await Promise.all(['new-anything', 'nav-notifications', 'nav-settings', 'my-presence'].map(at))
   expect(compose).toBeLessThan(bell!)
-  expect(bell).toBeLessThan(theme!)
-  expect(theme).toBeLessThan(me!)
+  expect(bell).toBeLessThan(gear!)
+  expect(gear).toBeLessThan(me!)
   // On the right of search, not beside the workspace it used to sit under.
   expect(compose).toBeGreaterThan((await page.getByTestId('nav-search').boundingBox())!.x)
   // With its word on a wide window, by decision: the pencil alone read as editing.
@@ -11699,7 +11703,7 @@ test("a room can be called by one name, and the day's email turned off", async (
   await page.keyboard.press('Enter')
   await expect(field.locator('.chat-mention')).toHaveText('@everyone')
 
-  await openAccount(page)
+  await openAccount(page, 'notifications')
   const digest = page.getByTestId('email-digest')
   await expect(digest).toBeChecked({ timeout: 15_000 })
   await digest.click()
@@ -12996,34 +13000,41 @@ test('the workspace menu opens with every workspace in it, not one that grows', 
   expect(heights).toHaveLength(1)
 })
 
-test('the workspace’s settings and a person’s own are two screens, each behind what it is about', async ({ page }) => {
+test('Settings is one screen of sections: your own behind your face, the workspace’s behind its name', async ({ page }) => {
   await login(page)
   await openAccount(page)
-  await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/account$/)
+  await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/settings\/profile$/)
   await expect(page.getByTestId('my-title')).toBeVisible({ timeout: 15_000 })
-  // Nothing of the company's on the person's own.
+  // Nothing of the company's on the person's own section.
   await expect(page.getByLabel('who_creates_projects')).toHaveCount(0)
+  // The column holds both groups for the owner, each section a row.
+  const column = page.locator('[data-settings-column]')
+  await expect(column.getByTestId('settings-section-profile')).toHaveAttribute('aria-current', 'page')
+  await expect(column.getByTestId('settings-section-security')).toBeVisible()
+  await expect(column.getByTestId('settings-section-permissions')).toBeVisible()
 
   /* Its scrollbar at the window's edge, not a gutter in from it, and the
-     title still over the same left edge as what is under it. */
-  const edges = (whole: string) =>
-    page.evaluate((sel) => {
-      const content = document.querySelector(sel)!
+     section's title over the same left edge as what is under it. */
+  const edges = () =>
+    page.evaluate(() => {
+      const content = document.querySelector('[data-whole="settings"]')!
       const scroller = content.closest('[data-steady]')!
-      const column = scroller.parentElement!
-      const title = column.querySelector('h1')!
+      const screen = scroller.parentElement!
+      const title = scroller.querySelector('h1')!
       return {
-        right: Math.round(column.getBoundingClientRect().right - scroller.getBoundingClientRect().right),
+        right: Math.round(screen.getBoundingClientRect().right - scroller.getBoundingClientRect().right),
         left: Math.round(title.getBoundingClientRect().left - content.getBoundingClientRect().left),
       }
-    }, whole)
-  await expect(page.locator('[data-whole="account"]')).toBeVisible()
-  expect(await edges('[data-whole="account"]')).toEqual({ right: 0, left: 0 })
+    })
+  expect(await edges()).toEqual({ right: 0, left: 0 })
 
+  // The gear opens Profile, the owner's too; the workspace's sections are rows below.
   await openSettings(page)
-  await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/settings$/)
+  await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/settings\/profile$/)
+  await page.getByTestId('settings-section-permissions').click()
+  await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/settings\/permissions$/)
   await expect(page.getByLabel('who_creates_projects')).toBeVisible()
-  expect(await edges('[data-whole="settings"]')).toEqual({ right: 0, left: 0 })
+  expect(await edges()).toEqual({ right: 0, left: 0 })
   // And nothing of the person's on the company's.
   await expect(page.getByTestId('my-title')).toHaveCount(0)
 })
@@ -13745,7 +13756,7 @@ test('tasks come from a Jira export, read in the browser', async ({ page }) => {
    that is not Atlassian's is refused before anything is asked of it. */
 test('an import from Jira asks for its site, email and token, and refuses a site that is not Jira’s', async ({ page }) => {
   await login(page)
-  await openSettings(page)
+  await openSettings(page, 'import')
   const section = page.getByTestId('import-from')
   await section.scrollIntoViewIfNeeded()
   await section.getByTestId('import-jira').click()
@@ -13870,7 +13881,7 @@ test('a way to sign in is connected and removed only after the password, and the
   await page.route('**/auth/oauth/google/start?link=1', (r) => r.fulfill({ contentType: 'text/html', body: '<p>Google</p>' }))
 
   await login(page)
-  await openAccount(page)
+  await openAccount(page, 'security')
   const section = page.getByTestId('ways-in')
   await expect(section.locator('[data-way="github"]')).toContainText('octo@example.org')
   await expect(section.locator('[data-way="google"]')).toContainText('Not connected')
@@ -13901,7 +13912,8 @@ test('back from connecting, the account says how it went and the address forgets
   const ws = new URL(page.url()).pathname.split('/')[1]
   await page.goto(`/${ws}/account?ways=taken`)
   await expect(page.getByTestId('ways-said')).toHaveText('That account already signs in to another Tuff account.')
-  await expect(page).toHaveURL(new RegExp(`/${ws}/account$`))
+  /* The old address settles on the section the way back belongs to. */
+  await expect(page).toHaveURL(new RegExp(`/${ws}/settings/security$`))
 })
 
 /*
@@ -14284,7 +14296,7 @@ test('a task an agent has in progress shows it working, on its face and in words
  */
 test('the owner finds delete at the end of the settings, and it waits for the name and the password', async ({ page }) => {
   await login(page)
-  await openSettings(page)
+  await openSettings(page, 'general')
   const open = page.getByTestId('delete-workspace')
   await expect(open).toBeEnabled({ timeout: 15_000 })
   await open.click()

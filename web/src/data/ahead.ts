@@ -3,6 +3,7 @@ import { onHost } from './host.js'
 import { recall, remember } from './memory.js'
 import { edition } from '../edition.jsx'
 import { membersDoor } from './doors.js'
+import type { SettingsSection } from './route.js'
 
 /**
  * Reads asked before the screen that needs them.
@@ -72,13 +73,38 @@ export function whenRead(paths: string[], ms = 400, also: Promise<unknown>[] = [
   ])
 }
 
-/* What each settings screen reads, said once for the door and the screen. */
-export const workspaceSettingsReads = (can: string[]) => [
-  /* What the edition puts in the settings beside the core's — `edition.tsx`. */
-  ...edition.settingsReads(can),
-  ...(can.includes('workspace.transfer') ? ['/people', '/me/email'] : []),
-  ...(can.includes('audit.read') ? ['/webhooks', '/github', '/github/me', '/slack', '/import'] : []),
-]
+/*
+ * What each section of Settings reads, said once for its doors and the
+ * screen. The audit log's are its own, by the
+ * filter it is narrowed to (`ui/AuditLog.tsx`).
+ */
+export function sectionReads(section: SettingsSection, can: readonly string[]): string[] {
+  /* On a workspace's own domain the account's sections hold the face and
+     the language, and ask nothing that belongs to the account. */
+  const host = onHost() !== null
+  switch (section) {
+    case 'profile':
+      return host ? [] : ['/me/email', '/github/me']
+    case 'notifications':
+      return host ? [] : ['/inbox/settings']
+    case 'security':
+      return host ? [] : ['/2fa', '/me/ways-in', '/sessions']
+    case 'tokens':
+      return can.includes('agent.use') ? ['/tokens'] : []
+    case 'general':
+      /* What the edition puts beside the name — its own domain — and who the
+         workspace could be handed to. */
+      return [...edition.settingsReads(can), ...(can.includes('workspace.transfer') ? ['/people', '/me/email'] : [])]
+    case 'plan':
+      return edition.settingsReads(can)
+    case 'integrations':
+      return can.includes('audit.read') ? ['/github', '/github/me', '/slack', '/webhooks'] : []
+    case 'import':
+      return can.includes('audit.read') ? ['/import'] : []
+    default:
+      return []
+  }
+}
 export const projectSettingsReads = (id: string, can: string[]) => [
   `/projects/${id}/members`,
   `/projects/${id}/lists`,
@@ -104,9 +130,3 @@ export const membersReads = (can: string[]) => [
 ]
 /* Your own server's owner screen. */
 export const instanceReads = ['/instance']
-/* On a workspace's own domain Account holds the face and the language, and
-   asks nothing that belongs to the account. */
-export const accountReads = (can: string[]) =>
-  onHost()
-    ? []
-    : ['/me/email', '/me/ways-in', '/github/me', '/2fa', '/inbox/settings', '/sessions', ...(can.includes('agent.use') ? ['/tokens'] : [])]

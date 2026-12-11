@@ -60,7 +60,7 @@ test('the people screen names everyone and their role', async ({ page }) => {
 
 test('settings offer four switches and nothing else', async ({ page }) => {
   await login(page)
-  await openSettings(page)
+  await openSettings(page, 'permissions')
   /* Said as what each decides, not as the schema's keys. */
   await expect(page.getByText('Creating projects')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('Inviting people')).toBeVisible()
@@ -179,15 +179,15 @@ test('somebody signed in joins a second workspace with one press, and the owner 
 
   // The owner of that workspace hands it over, from its settings.
   await page.evaluate((s) => localStorage.setItem('session', JSON.stringify(s)), made.session)
-  await page.goto(`/${made.slug}/settings`)
+  await page.goto(`/${made.slug}/settings/general`)
   const heights = await drawnWhole(page, '[data-dialog-panel]', () => page.getByTestId('handover').click())
   expect(heights).toHaveLength(1)
   await expect(page.getByTestId('handover-send')).toContainText(`Kit ${stamp}`)
   await page.getByTestId('handover-password').fill('correct-horse-battery-staple')
   await page.getByTestId('handover-send').click()
-  await page.waitForURL((u) => !u.pathname.endsWith('/settings'), { timeout: 15_000 })
+  await page.waitForURL((u) => !u.pathname.endsWith('/settings/general'), { timeout: 15_000 })
   // A member now: the workspace's settings are somebody else's.
-  await page.goto(`/${made.slug}/settings`)
+  await page.goto(`/${made.slug}/settings/general`)
   await expect(page.getByText('Only the owner can change this workspace’s settings.')).toBeVisible({ timeout: 15_000 })
 })
 
@@ -332,16 +332,19 @@ test('an agent asking to be connected can be signed in as one of your agents, ch
  * answer landed: the plan after the page, labels and sprints after the rest.
  * Measured from the first frame they show: their height never changes.
  */
-test('the workspace, account and project settings open whole, each in one piece', async ({ page }) => {
+test('Settings and a project’s settings open whole, each section in one piece', async ({ page }) => {
   test.setTimeout(60_000)
   await login(page)
   await page.goto('/')
   await expect(page.getByTestId('nav-my')).toBeVisible({ timeout: 15_000 })
+  /* Settings from the gear, on Profile, then a workspace section and one of
+     your own from the column: each measured from its first frame. */
   for (const [whole, open] of [
-    ['settings', () => openSettings(page)],
-    ['account', () => openAccount(page)],
+    ['[data-whole="settings"][data-section="profile"]', () => openSettings(page)],
+    ['[data-whole="settings"][data-section="permissions"]', () => page.getByTestId('settings-section-permissions').click()],
+    ['[data-whole="settings"][data-section="security"]', () => page.getByTestId('settings-section-security').click()],
   ] as const) {
-    const heights = await drawnWhole(page, `[data-whole="${whole}"]`, open)
+    const heights = await drawnWhole(page, whole, open)
     expect(heights, whole).toHaveLength(1)
   }
   await openProject(page, 'Website')

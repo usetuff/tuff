@@ -26,7 +26,6 @@ export const APP: Words<typeof en.APP> = {
   removedFromIt: 'Anda telah dikeluarkan dari ruang kerja. Datanya sudah dihapus dari perangkat ini.',
   strandedOffline: 'Anda sedang offline, dan ruang kerja ini belum pernah dimuat di perangkat ini. Hubungkan lagi untuk membukanya.',
   workspaceSettings: 'Pengaturan ruang kerja',
-  account: 'Akun',
   more: 'Lainnya',
   search: 'Cari',
   chat: 'Obrolan',

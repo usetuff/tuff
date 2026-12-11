@@ -4,10 +4,11 @@ import { INSTANCE } from '../words/instance.js'
 import { Icon, type IconName } from './glyphs.jsx'
 import { Panel, Hairline } from './kit.jsx'
 import { Glass } from './Glass.jsx'
-import { ThemeButton, WorkspaceMenu } from './TopBar.jsx'
+import { WorkspaceMenu } from './TopBar.jsx'
 import type { WorkspaceLook } from './WorkspaceMark.jsx'
 import { useWorkspaces, waitingElsewhere } from '../data/workspaces.js'
 import { TOP_BAR } from '../words/topBar.js'
+import { SETTINGS } from '../words/settings.js'
 import { edition } from '../edition.jsx'
 
 /**
@@ -48,7 +49,7 @@ export function PhoneTabs({
   const lit =
     view === 'projects'
       ? 1
-      : view === 'members' || view === 'settings' || view === 'account' || view === 'admin' || view === 'instance'
+      : view === 'members' || view === 'settings' || view === 'admin' || view === 'instance'
         ? 3
         : PLACES_AT.indexOf(view as never)
   const tab = (at: number, icon: IconName, label: string, count = 0, dot = false) => {
@@ -144,14 +145,14 @@ export function PhoneTabs({
 /**
  * A phone's More tab, as a screen: what the column and the drawer's head
  * held that is not a place gone to every hour — the workspace and its
- * switch, making a task, Members and Settings, and the theme. Grouped the
- * way the phone's own settings are, each group a panel of its own.
+ * switch, making a task, Members and Settings. Grouped the way the phone's
+ * own settings are, each group a panel of its own. The theme was its last
+ * panel and is a line in Settings › Preferences now.
  */
 export function MorePage({
   workspace,
   canPeople,
-  canWorkspace = false,
-  settingsAway = null,
+  stopped = false,
   canMakeWorkspace = true,
   runsIt = false,
   instance = false,
@@ -161,11 +162,9 @@ export function MorePage({
   workspace: { id: string; name: string } & Omit<WorkspaceLook, 'id' | 'name'>
   /** Whether the Members screen is open to them — `members.read`, */
   canPeople: boolean
-  /** Whether this person may open the workspace's settings — `settings.md`. */
-  canWorkspace?: boolean
-  /** Or their address at usetuff.com, where a workspace's own domain keeps
-      them shut — `doorsAway`. */
-  settingsAway?: string | null | undefined
+  /** The workspace's own domain stopped, to whoever may put it right: the
+      red dot the bar's gear carries on a wider screen, on Settings. */
+  stopped?: boolean
   /** Whether this person may make a workspace — `workspace.create`. */
   canMakeWorkspace?: boolean
   /** Whether this person runs the product, where the edition has such
@@ -181,10 +180,10 @@ export function MorePage({
     ...(canPeople
       ? [{ icon: 'people' as IconName, label: PLACES.members, testId: 'more-members', go: () => onGo('members'), away: true }]
       : []),
-    ...(canWorkspace
-      ? [{ icon: 'gear' as IconName, label: W.workspaceSettings, testId: 'more-settings', go: () => onGo('settings'), away: true }]
-      : []),
-    { icon: 'person' as IconName, label: W.accountSettings, testId: 'more-account', go: () => onGo('account'), away: true },
+    /* One Settings, the list of its sections a screen of its own — your
+       account's for everybody, the workspace's for whoever may change
+       something on it. */
+    { icon: 'gear' as IconName, label: SETTINGS.title, testId: 'more-settings', go: () => onGo('settings'), away: true, alarm: stopped },
     ...(runsIt && edition.admin
       ? [{ icon: 'globe' as IconName, label: edition.admin.label, testId: 'more-admin', go: () => onGo('admin'), away: true }]
       : []),
@@ -204,8 +203,6 @@ export function MorePage({
             name={workspace.name}
             look={workspace}
             shut={false}
-            onSettings={canWorkspace ? () => onGo('settings') : undefined}
-            settingsAway={settingsAway}
             ground="var(--panel)"
             mayMake={canMakeWorkspace}
           />
@@ -215,35 +212,16 @@ export function MorePage({
         {rows.map((r, i) => (
           <div key={r.testId} className="contents">
             {i > 0 && <Hairline inset={48} />}
-            <MoreRow icon={r.icon} label={r.label} testId={r.testId} onPress={r.go} away={r.away} />
+            <MoreRow
+              icon={r.icon}
+              label={r.label}
+              testId={r.testId}
+              onPress={r.go}
+              away={r.away}
+              alarm={'alarm' in r && r.alarm === true}
+            />
           </div>
         ))}
-        {/* The settings a workspace's own domain keeps shut, at usetuff.com. */}
-        {!canWorkspace && settingsAway && (
-          <>
-            {rows.length > 0 && <Hairline inset={48} />}
-            <a
-              data-row
-              data-testid="more-settings-away"
-              href={settingsAway}
-              target="_blank"
-              rel="noreferrer"
-              title={TOP_BAR.opensAt(new URL(settingsAway).host)}
-              className="flex w-full items-center gap-3 px-4 text-left text-md text-ink"
-              style={{ height: 48 }}
-            >
-              <span className="flex size-5 items-center justify-center text-ink-2">
-                <Icon name="gear" size={18} />
-              </span>
-              <span className="min-w-px flex-1 truncate">{W.workspaceSettings}</span>
-              <span className="sr-only">{TOP_BAR.opensAt(new URL(settingsAway).host)}</span>
-              <Icon name="away" size={12} className="text-ink-3" />
-            </a>
-          </>
-        )}
-      </Panel>
-      <Panel>
-        <ThemeButton row tall />
       </Panel>
     </div>
   )
@@ -255,6 +233,7 @@ function MoreRow({
   testId,
   onPress,
   away,
+  alarm = false,
 }: {
   icon: IconName
   label: string
@@ -262,6 +241,8 @@ function MoreRow({
   onPress: () => void
   /** A screen of its own, which says so with the chevron the phone uses. */
   away: boolean
+  /** Something there needs putting right — the red dot. */
+  alarm?: boolean
 }) {
   return (
     <button
@@ -275,6 +256,14 @@ function MoreRow({
         <Icon name={icon} size={18} />
       </span>
       <span className="min-w-px flex-1 truncate">{label}</span>
+      {alarm && (
+        <span
+          data-testid="domain-stopped-dot"
+          role="img"
+          aria-label={TOP_BAR.domainStopped}
+          className="size-2 shrink-0 rounded-full bg-danger"
+        />
+      )}
       {away && <Icon name="chevR" size={12} className="text-ink-3" />}
     </button>
   )

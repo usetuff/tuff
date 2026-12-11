@@ -1,10 +1,10 @@
 import { edition } from '../edition.jsx'
 import { onHost } from '../data/host.js'
-import { HostSecurity, HostSignIn } from './app/hostSignIn.jsx'
+import { HostSignIn } from './app/hostSignIn.jsx'
 import { UndoToast } from './UndoToast.jsx'
 import { MorePage, PhoneTabs } from './PhoneTabs.jsx'
 import { Chats } from './chat/Chats.jsx'
-import { doorsAway, membersDoor, workspaceDoor } from '../data/doors.js'
+import { membersDoor } from '../data/doors.js'
 import { PLACES } from '../data/words.js'
 import { APP as W } from '../words/app.js'
 import { api, AFTER_SIGN_IN, signOut, stored } from '../data/api.js'
@@ -19,15 +19,10 @@ import { roomCount } from './Sidebar.jsx'
 import { MyTasks, myTab } from './MyTasks.jsx'
 import { FirstProject } from './FirstProject.jsx'
 import { Projects } from './Projects.jsx'
-import { Face, Notifications, SecondFactor, YourData, Sessions, Tokens, Tongue } from './Account.jsx'
-import { LeaveWorkspace } from './Leaving.jsx'
-import { WaysIn } from './WaysIn.jsx'
 import { AddMembers } from './AddMembers.jsx'
 import { Empty, PageTitle, ProjectMarksContext } from './kit.jsx'
 import { Instance } from './Instance.jsx'
 import { INSTANCE } from '../words/instance.js'
-import { AuditLog, AuditTitle } from './AuditLog.jsx'
-import { GithubAccount } from './Github.jsx'
 import { Chat } from './Chat.jsx'
 import { PersonDoorsContext, PersonWindow } from './PersonCard.jsx'
 import { AgentIdsContext } from './Origin.jsx'
@@ -38,7 +33,8 @@ import { SignInNotice } from './app/signInNotice.jsx'
 import { lookAtNewSignIns } from './account/sessions.jsx'
 import { SignIn } from './app/signIn.jsx'
 import { RoomBar } from './app/shell.jsx'
-import { settingsScreen } from './app/settingsScreen.jsx'
+import { SettingsScreen } from './app/settingsScreen.jsx'
+import { doorSection } from '../data/settings.js'
 import { membersScreen } from './app/membersScreen.jsx'
 import { projectsScreen } from './app/projectsScreen.jsx'
 import { sideColumn } from './app/sideColumn.jsx'
@@ -84,10 +80,6 @@ export function App() {
     under,
     beneath,
     view,
-    audit,
-    settingsWhole,
-    auditWhole,
-    accountWhole,
     instanceWhole,
     rooms,
     setRooms,
@@ -331,7 +323,6 @@ export function App() {
     wide,
     beneath,
     view,
-    audit,
     rooms,
     setRooms,
     setRevision,
@@ -385,7 +376,12 @@ export function App() {
                 waiting={inboxCount(unread)}
                 view={view}
                 wide={wide}
-                onView={(v) => navigate({ view: v } as Route)}
+                /* The gear opens Settings where its own address settles — your
+                   profile — or at General when the workspace's own domain
+                   stopped. */
+                onView={(v) =>
+                  navigate(v === 'settings' ? { view: 'settings', section: doorSection(me.can, me.workspace) } : ({ view: v } as Route))
+                }
                 onMake={() => setMaking(true)}
                 onDrawer={() => setDrawer(true)}
                 phone={phone}
@@ -404,11 +400,13 @@ export function App() {
                             forgetProject()
                             navigate({ view: 'projects-all' })
                           }
-                        : (view === 'members' && !(beneath.view === 'members' && beneath.actorId)) ||
-                            view === 'settings' ||
-                            view === 'account'
-                          ? () => navigate({ view: 'more' })
-                          : undefined
+                        : /* A section of Settings back to their list, which is
+                             the screen a phone's More opened. */
+                          beneath.view === 'settings' && beneath.section
+                          ? () => navigate({ view: 'settings' })
+                          : (view === 'members' && !(beneath.view === 'members' && beneath.actorId)) || view === 'settings'
+                            ? () => navigate({ view: 'more' })
+                            : undefined
                 }
                 onChanged={load}
                 onSignOut={() =>
@@ -627,11 +625,11 @@ export function App() {
                   /* A scheduled message that did not go waits on the Chat
                      page. */
                   if (n.reason === 'unsent') return replace({ view: 'chat' })
-                  /* A sign-in on a new device opens Account, that sign-in
-                     first in the device list — `docs/specs/new-sign-in.md`. */
+                  /* A sign-in on a new device opens Settings → Security, that
+                     sign-in first in the device list — `docs/specs/new-sign-in.md`. */
                   if (n.reason === 'signed_in') {
                     lookAtNewSignIns()
-                    return replace({ view: 'account' })
+                    return replace({ view: 'settings', section: 'security' })
                   }
                   if (n.object_type === 'actor') {
                     if (canMembers) return replace({ view: 'members', actorId: n.object_id })
@@ -719,10 +717,10 @@ export function App() {
            wide screen, where what is inside is two sheets of the project's
            own, and they carry the mark: faded from here, the sheets would
            fade with their contents. `docs/specs/arrival.md`. */
-                data-panel={wide && (onProject || view === 'members') ? undefined : ''}
+                data-panel={wide && (onProject || view === 'members' || view === 'settings') ? undefined : ''}
                 className="flex min-w-0 flex-1 flex-col overflow-y-auto"
                 style={
-                  wide && !onProject && view !== 'members'
+                  wide && !onProject && view !== 'members' && view !== 'settings'
                     ? {
                         background: 'var(--chrome)',
                         borderRadius: 'var(--r-lift)',
@@ -758,8 +756,7 @@ export function App() {
                   <MorePage
                     workspace={me.workspace}
                     canPeople={membersDoor(me.can)}
-                    canWorkspace={workspaceDoor(me.can)}
-                    settingsAway={doorsAway(me).settings}
+                    stopped={Boolean(me.workspace.domain_stopped && me.can.includes('workspace.domain'))}
                     canMakeWorkspace={me.can.includes('workspace.create')}
                     runsIt={edition.admin?.may(me.can) === true}
                     instance={me.can.includes('instance')}
@@ -968,92 +965,17 @@ export function App() {
                   />
                 )}
 
-                {audit && (
-                  /* The audit log, a page under the settings at the same measure.
-             Its filters are in the address and
-             replace it: back leaves the log rather than undoing a filter. */
-                  <div className="flex h-full flex-col pt-7 max-sm:pt-3">
-                    <div className="mx-auto w-full max-w-[calc(800px+2*var(--gutter))] px-[var(--gutter)]">
-                      <AuditTitle onBack={() => navigate({ view: 'settings' })} />
-                    </div>
-                    <div data-steady data-foot className="min-h-0 flex-1 overflow-y-auto px-[var(--gutter)] pt-5 pb-16">
-                      <div className="mx-auto w-full max-w-[800px]">
-                        {auditWhole && (
-                          <div data-whole="audit">
-                            <AuditLog
-                              type={audit.type}
-                              who={audit.who}
-                              allowed={me.can.includes('audit.read')}
-                              onNarrow={(type, who) =>
-                                replace({
-                                  view: 'settings',
-                                  audit: true,
-                                  ...(type ? { type } : {}),
-                                  ...(who ? { who } : {}),
-                                })
-                              }
-                            />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {settingsScreen({ me, setMe, navigate, view, audit, settingsWhole, load })}
-
-                {view === 'account' && (
-                  /* The person's own. Theirs in every
-             workspace they are in, and everybody has it. */
-                  <div className="flex h-full flex-col pt-7 max-sm:pt-3">
-                    <div className="mx-auto w-full max-w-[calc(800px+2*var(--gutter))] px-[var(--gutter)]">
-                      <PageTitle>{W.account}</PageTitle>
-                    </div>
-                    <div data-steady data-foot className="min-h-0 flex-1 overflow-y-auto px-[var(--gutter)] pt-5 pb-16">
-                      <div className="mx-auto w-full max-w-[800px]">
-                        {accountWhole && (
-                          <div data-whole="account">
-                            {/* Your own face first: the one thing somebody most often came
-                here to change. */}
-                            <Face me={me} onChanged={load} />
-                            <Tongue />
-                            {edition.desktop?.here() && <edition.desktop.MacLook />}
-                            {/* This device's notifications are push, which a workspace's
-                own domain does not offer. */}
-                            {!host && <Notifications />}
-                            {/* On a workspace's own domain, what belongs to the account is
-                changed at usetuff.com. */}
-                            {host ? (
-                              <HostSecurity host={host} />
-                            ) : (
-                              <>
-                                <SecondFactor />
-                                {/* What else signs this account in. */}
-                                <WaysIn />
-                                <Sessions />
-                                <Tokens
-                                  agents={me.can.includes('agent.use')}
-                                  {...(me.can.includes('workspace.billing') ? { onSettings: () => navigate({ view: 'settings' }) } : {})}
-                                />
-                                {/* Who you are on GitHub. */}
-                                <GithubAccount />
-                              </>
-                            )}
-                            {/* The narrower way out before the widest. */}
-                            <LeaveWorkspace
-                              workspace={me.workspace}
-                              owner={me.role === 'owner'}
-                              may={me.can.includes('workspace.leave')}
-                              onHandOver={me.can.includes('workspace.transfer') ? () => navigate({ view: 'settings' }) : undefined}
-                            />
-                            {/* Last, as the thing least often come here for and the one that
-                cannot be undone. */}
-                            {!host && <YourData />}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                {view === 'settings' && beneath.view === 'settings' && (
+                  <SettingsScreen
+                    me={me}
+                    setMe={setMe}
+                    load={load}
+                    at={beneath}
+                    navigate={navigate}
+                    replace={replace}
+                    wide={wide}
+                    phone={phone}
+                  />
                 )}
               </main>
               {/* Not over the room it is: the same conversation twice on one
@@ -1094,7 +1016,7 @@ export function App() {
                 }
                 if (notMe) {
                   lookAtNewSignIns()
-                  navigate({ view: 'account' })
+                  navigate({ view: 'settings', section: 'security' })
                 }
               }}
             />

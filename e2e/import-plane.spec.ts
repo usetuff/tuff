@@ -79,7 +79,7 @@ test('an import from Plane asks for its workspace and key, says who is who, and 
         : r.fallback(),
   )
 
-  await openSettings(page)
+  await openSettings(page, 'import')
   const section = page.getByTestId('import-from')
   await section.scrollIntoViewIfNeeded()
   await section.getByTestId('import-plane').click()

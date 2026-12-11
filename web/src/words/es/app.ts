@@ -28,7 +28,6 @@ export const APP: Words<typeof en.APP> = {
   strandedOffline:
     'No tienes conexión y este espacio de trabajo aún no se ha cargado en este dispositivo. Vuelve a conectarte para abrirlo.',
   workspaceSettings: 'Configuración del espacio de trabajo',
-  account: 'Cuenta',
   more: 'Más',
   search: 'Buscar',
   chat: 'Conversaciones',

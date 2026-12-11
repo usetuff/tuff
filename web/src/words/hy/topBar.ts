@@ -12,9 +12,6 @@ const ROLES: Record<string, string> = {
 }
 
 export const TOP_BAR: Words<typeof en.TOP_BAR> = {
-  themeSystem: 'Թեմա՝ ինչպես համակարգում',
-  themeLight: 'Թեմա՝ բաց',
-  themeDark: 'Թեմա՝ մուգ',
   back: 'Հետ',
   notifications: 'Ծանուցումներ',
   unread: (n: number) => `Ծանուցումներ, ${n} չկարդացված`,
@@ -25,9 +22,7 @@ export const TOP_BAR: Words<typeof en.TOP_BAR> = {
   active: 'Ակտիվ',
   away: 'Բացակա',
   busy: 'Չանհանգստացնել',
-  accountSettings: 'Հաշվի կարգավորումներ',
   help: 'Օգնություն',
-  workspaceSettings: 'Աշխատանքային տարածքի կարգավորումներ',
   opensAt: (where: string) => `Բացում է ${where} նոր ներդիրում`,
   role: (r: string | null | undefined) => (r ? (ROLES[r] ?? r) : r),
 }

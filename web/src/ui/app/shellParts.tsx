@@ -1,5 +1,5 @@
 import { edition } from '../../edition.jsx'
-import { doorsAway, membersDoor, workspaceDoor } from '../../data/doors.js'
+import { doorsAway, membersDoor } from '../../data/doors.js'
 import { PLACES, HEADS } from '../../data/words.js'
 import { LABEL } from '../../data/tools.js'
 import { APP as W } from '../../words/app.js'
@@ -10,6 +10,9 @@ import { type Destination } from '../Palette.jsx'
 import { type IconName } from '../glyphs.jsx'
 import { type Room, leftRoom, roomName as nameOfRoom } from '../Sidebar.jsx'
 import { INSTANCE } from '../../words/instance.js'
+import { SETTINGS } from '../../words/settings.js'
+import { doorSection } from '../../data/settings.js'
+import { sectionName } from './settingsScreen.jsx'
 import { type PersonDoors } from '../PersonCard.jsx'
 import { inboxCount } from './model.js'
 import { type AppState } from './useAppState.js'
@@ -31,7 +34,6 @@ export function shellParts({
   wide,
   beneath,
   view,
-  audit,
   rooms,
   setRooms,
   setRevision,
@@ -53,7 +55,6 @@ export function shellParts({
   | 'wide'
   | 'beneath'
   | 'view'
-  | 'audit'
   | 'rooms'
   | 'setRooms'
   | 'setRevision'
@@ -197,6 +198,9 @@ export function shellParts({
   /* The places along a phone's foot — stepped aside inside a room, whose
      line to write on is the foot there. */
   const tabs = phone && !(view === 'chat' && room)
+  /* Settings is named by its section where one is open: on a phone and a
+     tablet the bar is where the page's name is. */
+  const settingsTitle = beneath.view === 'settings' && beneath.section ? sectionName(beneath.section) : SETTINGS.title
   const barTitle: React.ReactNode = project ? (
     <>
       <ProjectMark {...markOf(project)} size={20} />
@@ -213,22 +217,18 @@ export function shellParts({
             : view === 'chat'
               ? (roomTitle ?? W.chat)
               : view === 'settings'
-                ? audit
-                  ? HEADS.securityLog
-                  : W.workspaceSettings
-                : view === 'account'
-                  ? W.account
-                  : view === 'notifications'
-                    ? HEADS.notifications
-                    : view === 'more'
-                      ? W.more
-                      : view === 'search'
-                        ? W.search
-                        : view === 'admin' && edition.admin
-                          ? edition.admin.label
-                          : view === 'instance'
-                            ? INSTANCE.title
-                            : PLACES.myTasks}
+                ? settingsTitle
+                : view === 'notifications'
+                  ? HEADS.notifications
+                  : view === 'more'
+                    ? W.more
+                    : view === 'search'
+                      ? W.search
+                      : view === 'admin' && edition.admin
+                        ? edition.admin.label
+                        : view === 'instance'
+                          ? INSTANCE.title
+                          : PLACES.myTasks}
     </span>
   )
 
@@ -251,22 +251,20 @@ export function shellParts({
         : view === 'projects-all'
           ? HEADS.projects
           : view === 'settings'
-            ? audit
-              ? HEADS.securityLog
-              : W.workspaceSettings
-            : view === 'account'
-              ? W.account
-              : view === 'notifications'
-                ? HEADS.notifications
-                : view === 'more'
-                  ? W.more
-                  : view === 'search'
-                    ? W.search
-                    : view === 'admin' && edition.admin
-                      ? edition.admin.label
-                      : view === 'instance'
-                        ? INSTANCE.title
-                        : PLACES.myTasks
+            ? [SETTINGS.title, beneath.view === 'settings' && beneath.section ? sectionName(beneath.section) : null]
+                .filter(Boolean)
+                .join(' › ')
+            : view === 'notifications'
+              ? HEADS.notifications
+              : view === 'more'
+                ? W.more
+                : view === 'search'
+                  ? W.search
+                  : view === 'admin' && edition.admin
+                    ? edition.admin.label
+                    : view === 'instance'
+                      ? INSTANCE.title
+                      : PLACES.myTasks
 
   /* Still standing: not used, not revoked, not expired. A used invitation is
      history, and this is a list of things to act on. */
@@ -282,10 +280,11 @@ export function shellParts({
   const reachable =
     /* No 'search' here: it is this palette, and a row inside it offering to
        open itself is a door back into the room you are standing in. */
-    (['my', 'projects-all', 'notifications', 'members', 'settings', 'account', 'admin', 'instance'] as const).filter((v) => {
+    (['my', 'projects-all', 'notifications', 'members', 'settings', 'admin', 'instance'] as const).filter((v) => {
       if (v === 'instance') return me.can.includes('instance')
       if (v === 'members') return membersDoor(me.can)
-      if (v === 'settings') return workspaceDoor(me.can)
+      /* Settings, the bar's gear, is everybody's: your own sections are in
+         it whatever the workspace's are. */
       if (v === 'admin') return edition.admin?.may(me.can) === true
       return true
     })
@@ -308,7 +307,9 @@ export function shellParts({
     /* A door a workspace's own domain keeps shut: the same screen at
        usetuff.com, in a new tab. */
     if (to.kind === 'away') window.open(to.url, '_blank', 'noopener,noreferrer')
-    if (to.kind === 'view') navigate({ view: to.view } as Route)
+    /* Settings opens where the gear opens it. */
+    if (to.kind === 'view')
+      navigate(to.view === 'settings' ? { view: 'settings', section: doorSection(me.can, me.workspace) } : ({ view: to.view } as Route))
     if (to.kind === 'project') navigate({ view: 'projects', projectId: to.id })
     if (to.kind === 'person') openPerson(to.id)
     /* Connecting an agent: its window, over the place agents are kept, so

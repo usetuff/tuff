@@ -201,23 +201,20 @@ export async function login(page: Page, who: 'anyone' | 'operator' = 'anyone') {
 }
 
 /**
- * The workspace's settings, the way a person reaches them.
- *
- * Behind your own face in the bar, with the rest of what is about the
- * window rather than a place in it. It was the
- * last row of the sidebar, and twelve tests pressed it there.
+ * Settings, the way a person reaches it: the gear on the bar, which opens it
+ * where its own address settles — the workspace's first section for its
+ * owner, the profile for anybody else.
+ * Given a section, it is then pressed in the
+ * settings' own column, as a person would go on to it.
  */
-export async function openSettings(page: Page) {
-  /* The workspace's — its switches, webhooks — behind its name, apart
-     from the person's own (`openAccount`). */
-  await page.getByTestId('workspace-menu').first().click()
-  await page.getByTestId('workspace-settings').click()
+export async function openSettings(page: Page, section?: string) {
+  await page.getByTestId('nav-settings').click()
+  if (section) await page.getByTestId(`settings-section-${section}`).click()
 }
 
-/** The person's own settings, behind their face in the bar. */
-export async function openAccount(page: Page) {
-  await page.getByTestId('my-presence').click()
-  await page.getByTestId('nav-account').click()
+/** The person's own sections: the gear, then Profile, or the section given. */
+export async function openAccount(page: Page, section?: string) {
+  await openSettings(page, section ?? 'profile')
 }
 
 /**

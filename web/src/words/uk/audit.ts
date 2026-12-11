@@ -17,10 +17,6 @@ const ofAgent = (a: string) => (a === AN_AGENT ? 'агента' : `агента 
 const to = (host: string) => (host === A_WEBHOOK ? '' : ` на ${host}`)
 
 export const AUDIT: Words<typeof en.AUDIT> = {
-  what: 'Хто що робив у цьому робочому просторі',
-  hint: 'Входи, люди, права, налаштування, видалення та інтеграції, зокрема дії підключених інструментів.',
-  open: 'Відкрити',
-  back: 'Налаштування робочого простору',
   kind: 'Тип',
   person: 'Людина',
   allKinds: 'Уся активність',

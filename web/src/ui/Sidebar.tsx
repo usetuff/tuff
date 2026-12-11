@@ -13,7 +13,7 @@ import { NewButton } from './New.jsx'
 import { Avatar, Badge, COLUMN_MS, Fluid, GroupLabel, Over, Resizer, Row } from './kit.jsx'
 import { foldSlot, useFold } from './project/fold.js'
 import { FoldToggle } from './project/foldToggle.jsx'
-import { ThemeButton, WorkspaceMenu } from './TopBar.jsx'
+import { WorkspaceMenu } from './TopBar.jsx'
 import { useReorder } from './useReorder.js'
 import { cappedRows, landing } from './capped.js'
 import { Icon, ProjectMark, markOf, markRadius } from './icons.jsx'
@@ -27,7 +27,6 @@ export type View =
   | 'projects'
   | 'chat'
   | 'settings'
-  | 'account'
   | 'more'
   | 'admin'
   | 'instance'
@@ -221,8 +220,6 @@ export function Sidebar({
   moving,
   workspace,
   onMake,
-  onWorkspaceSettings,
-  workspaceSettingsAway = null,
 }: {
   view: View
   project: string | null
@@ -248,15 +245,10 @@ export function Sidebar({
   moving: boolean
   /** Said when something in here was chosen, so a drawer can shut itself. */
   onLeave: () => void
-  /** On a phone the drawer carries what the bar carries on a wide screen:
-      the workspace, making a task, the theme. */
+  /** Narrower than 1024 the drawer carries what the bar carries on a wide
+      screen: the workspace and making a task. `docs/specs/narrow.md`. */
   workspace?: { id: string; name: string; mark_icon?: string | null; mark_tint?: number | null; icon_url?: string | null }
   onMake?: () => void
-  /** This workspace's settings, for whoever may change something there. */
-  onWorkspaceSettings?: (() => void) | undefined
-  /** Or their address at usetuff.com, where a workspace's own domain keeps
-      them shut — `doorsAway`. */
-  workspaceSettingsAway?: string | null | undefined
   onView: (v: View) => void
   onProject: (id: string) => void
   /**
@@ -483,10 +475,10 @@ export function Sidebar({
           is the bar across the top now, because none of it is a place in
           this workspace. */}
         {/*
-        On a phone, what the bar carries on a wide screen: which workspace,
-        making a task, the theme. The bar there is the place's name and the
-        three things reached for most; these are reached for less, and the
-        drawer is one press away.
+        Narrower than 1024, what the bar carries on a wide screen: which
+        workspace, and making a task. The theme was here too, and is a line
+        in Settings › Preferences now, behind the bar's gear.
+        `docs/specs/narrow.md`.
       */}
         {!wide && workspace && (
           <div data-drawer-head className="flex flex-col gap-1 px-1 pb-2">
@@ -498,15 +490,6 @@ export function Sidebar({
                 shut={false}
                 ground="var(--chrome)"
                 mayMake={can.includes('workspace.create')}
-                onSettings={
-                  onWorkspaceSettings
-                    ? () => {
-                        onWorkspaceSettings()
-                        onLeave()
-                      }
-                    : undefined
-                }
-                settingsAway={workspaceSettingsAway}
               />
             </div>
             {onMake && (
@@ -526,7 +509,6 @@ export function Sidebar({
                 <span className="min-w-px flex-1 truncate">{MAKE.newTask}</span>
               </button>
             )}
-            <ThemeButton row />
           </div>
         )}
         <Group first>

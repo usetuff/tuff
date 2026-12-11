@@ -2,8 +2,6 @@ import { say } from '../data/words.js'
 
 /** The palette, over the work and as a phone's Search page — `ui/Palette.tsx`. */
 export const PALETTE = say('palette', 'PALETTE', {
-  workspaceSettings: 'Workspace settings',
-  accountSettings: 'Account settings',
   /* What sort of thing a recent row is. */
   project: 'Project',
   person: 'Person',

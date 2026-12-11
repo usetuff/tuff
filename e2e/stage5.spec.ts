@@ -20,7 +20,7 @@ test('a link can put somebody on one project, holding what it says', async ({ pa
 
 test('the four switches are settable and nothing else is', async ({ page }) => {
   await login(page)
-  await openSettings(page)
+  await openSettings(page, 'permissions')
   await expect(page.getByLabel('who_creates_projects')).toBeVisible({ timeout: 15_000 })
 
   // Wait for the server, not for the screen. The switch moves optimistically,
@@ -31,7 +31,7 @@ test('the four switches are settable and nothing else is', async ({ page }) => {
   await page.getByLabel('who_creates_projects').selectOption('owner')
   await saved
   await page.reload()
-  await openSettings(page)
+  await openSettings(page, 'permissions')
   await expect(page.getByLabel('who_creates_projects')).toHaveValue('owner', { timeout: 15_000 })
 
   // Put it back, so the rest of the suite is not run against a changed
@@ -85,7 +85,7 @@ test('Members can be kept to the owner, and nobody leaves the pickers', async ({
 
   // Opened again by the owner, in Settings, and the door is back.
   await page.evaluate((s) => localStorage.setItem('session', JSON.stringify(s)), made.session)
-  await page.goto(`/${made.slug}/settings`)
+  await page.goto(`/${made.slug}/settings/permissions`)
   await expect(page.getByLabel('who_sees_members')).toHaveValue('owner', { timeout: 15_000 })
   const saved = page.waitForResponse((r) => r.url().includes('/api/workspace') && r.request().method() === 'PATCH')
   await page.getByLabel('who_sees_members').selectOption('members')
@@ -271,8 +271,8 @@ test('the owner finds in the audit log who removed a person and who changed thei
     await page.goto(`/${made.slug}`)
     await openSettings(page)
 
-    // One press from the settings, and the page opens with its lines in it.
-    const heights = await drawnWhole(page, '[data-audit-log]', () => page.getByTestId('open-audit').click())
+    // One press in the settings' column, and the log opens with its lines in it.
+    const heights = await drawnWhole(page, '[data-audit-log]', () => page.getByTestId('settings-section-audit').click())
     expect(heights).toHaveLength(1)
     await expect(page).toHaveURL(new RegExp(`/${made.slug}/settings/audit$`))
 

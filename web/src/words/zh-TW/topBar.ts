@@ -11,9 +11,6 @@ const ROLES: Record<string, string> = {
 }
 
 export const TOP_BAR: Words<typeof en.TOP_BAR> = {
-  themeSystem: '主題：跟隨系統',
-  themeLight: '主題：淺色',
-  themeDark: '主題：深色',
   back: '返回',
   notifications: '通知',
   unread: (n: number) => `通知，${n} 則未讀`,
@@ -24,9 +21,7 @@ export const TOP_BAR: Words<typeof en.TOP_BAR> = {
   active: '上線中',
   away: '離開',
   busy: '請勿打擾',
-  accountSettings: '帳號設定',
   help: '說明',
-  workspaceSettings: '工作區設定',
   opensAt: (where: string) => `在新分頁中開啟 ${where}`,
   role: (r: string | null | undefined) => (r ? (ROLES[r] ?? r) : r),
 }

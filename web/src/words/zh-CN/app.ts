@@ -26,7 +26,6 @@ export const APP: Words<typeof en.APP> = {
   removedFromIt: '你已不在该工作区中。它的数据已从此设备上清除。',
   strandedOffline: '你已离线，而此工作区尚未在此设备上加载过。请恢复连接后再打开。',
   workspaceSettings: '工作区设置',
-  account: '账号',
   more: '更多',
   search: '搜索',
   chat: '聊天',

@@ -120,7 +120,15 @@ export function Panel({
 }
 
 /** A heading over a panel: the same size as a board column's name. */
+/**
+ * Whether the sections' own headings are drawn: a page of Settings that is
+ * one part already says its name over it, and the part's heading under it
+ * would be the same words twice.
+ */
+export const SectionHeadsShown = createContext(true)
+
 export function SectionHead({ children }: { children: React.ReactNode }) {
+  if (!useContext(SectionHeadsShown)) return null
   /* A heading, said as one: Settings' sections were `h2`s before they took
      this shape, and a screen reader walking a task by its headings should
      find its comments. */

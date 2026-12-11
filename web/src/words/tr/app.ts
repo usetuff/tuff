@@ -27,7 +27,6 @@ export const APP: Words<typeof en.APP> = {
   removedFromIt: 'Çalışma alanından çıkarıldınız. Verileri bu cihazdan temizlendi.',
   strandedOffline: 'Çevrimdışısınız ve bu çalışma alanı bu cihazda henüz yüklenmedi. Açmak için yeniden bağlanın.',
   workspaceSettings: 'Çalışma alanı ayarları',
-  account: 'Hesap',
   more: 'Diğer',
   search: 'Ara',
   chat: 'Sohbetler',

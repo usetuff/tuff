@@ -3,10 +3,6 @@ import type { Words } from '../../data/words.js'
 import { josa } from './grammar.js'
 
 export const AUDIT: Words<typeof en.AUDIT> = {
-  what: '이 워크스페이스에서 누가 무엇을 했는지',
-  hint: '로그인, 사람, 권한, 설정, 삭제, 연동 기록이에요. 연결된 도구가 한 작업도 포함돼요.',
-  open: '열기',
-  back: '워크스페이스 설정',
   kind: '유형',
   person: '사람',
   allKinds: '모든 활동',

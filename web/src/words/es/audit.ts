@@ -2,10 +2,6 @@ import type * as en from '../audit.js'
 import type { Words } from '../../data/words.js'
 
 export const AUDIT: Words<typeof en.AUDIT> = {
-  what: 'Quién hizo qué en este espacio de trabajo',
-  hint: 'Inicios de sesión, personas, permisos, configuración, eliminaciones e integraciones, incluidas las acciones de las herramientas conectadas.',
-  open: 'Abrir',
-  back: 'Configuración del espacio de trabajo',
   kind: 'Tipo',
   person: 'Persona',
   allKinds: 'Toda la actividad',

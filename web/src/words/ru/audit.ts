@@ -4,10 +4,6 @@ import type { Words } from '../../data/words.js'
 /* A log line never declines a name: the person after a colon, a project's
    name in « », an agent's fallback in the form its verb asks for. */
 export const AUDIT: Words<typeof en.AUDIT> = {
-  what: 'Кто что делал в этом рабочем пространстве',
-  hint: 'Входы, люди, права, настройки, удаления и интеграции, включая действия подключённых инструментов.',
-  open: 'Открыть',
-  back: 'Настройки рабочего пространства',
   kind: 'Тип',
   person: 'Человек',
   allKinds: 'Все действия',

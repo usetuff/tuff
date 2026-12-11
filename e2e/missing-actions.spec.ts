@@ -3,7 +3,7 @@ import { add, login, make, NEEDS_MAIL, openProject, openSettings, withoutMail } 
 
 test('a webhook is turned off and on, sent only the events picked, tested, and deleted after asking', async ({ page }) => {
   await login(page)
-  await openSettings(page)
+  await openSettings(page, 'integrations')
   const url = `https://example.com/hook-${Date.now()}`
   await page.getByTestId('create-new-webhook').click()
   await page.getByTestId('draft-new-webhook').fill(url)

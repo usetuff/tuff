@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { AUDIT_TYPES } from '@tracker/shared-schema'
-import { HEADS, dayMonthLong, time } from '../data/words.js'
+import { dayMonthLong, time } from '../data/words.js'
 import { ADMIN as A } from '../words/admin.js'
 import { AUDIT as W } from '../words/audit.js'
 import { api } from '../data/api.js'
 import { edition } from '../edition.jsx'
 import { ahead, known } from '../data/ahead.js'
 import { NAME as IMPORT_NAME, type Source } from '../data/imports.js'
-import { Avatar, Empty, Hairline, PageTitle, Panel, SectionHead, Select, quietLook } from './kit.jsx'
+import { Avatar, Empty, Hairline, Panel, Select, quietLook } from './kit.jsx'
 import { SWITCHED } from './WorkspaceSettings.jsx'
 
 /**
@@ -357,61 +357,5 @@ export function AuditLog({
         )}
       </div>
     </div>
-  )
-}
-
-/**
- * The door to it, among the workspace's settings, where the security log's
- * Show was. Its first page and the people are asked while the pointer is on
- * it, so the page opens whole.
- */
-export function AuditDoor({ onOpen }: { onOpen: () => void }) {
-  const warm = () => {
-    void ahead(auditPath()).catch(() => {})
-    void ahead(AUDIT_PEOPLE).catch(() => {})
-  }
-  return (
-    <section className="mt-9 flex flex-col gap-3">
-      <SectionHead>{HEADS.securityLog}</SectionHead>
-      <Panel>
-        <div className="flex min-h-[56px] items-center gap-4 px-4 py-3">
-          <div className="flex min-w-px flex-1 flex-col gap-1">
-            <span className="text-base text-ink">{W.what}</span>
-            <span className="text-sm text-ink-3">{W.hint}</span>
-          </div>
-          <button
-            data-testid="open-audit"
-            data-control
-            onPointerEnter={warm}
-            onFocus={warm}
-            onClick={onOpen}
-            className="inline-flex h-8 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97]"
-            style={quietLook}
-          >
-            {W.open}
-          </button>
-        </div>
-      </Panel>
-    </section>
-  )
-}
-
-/** The page's title: where it is under, and what it is. */
-export function AuditTitle({ onBack }: { onBack: () => void }) {
-  return (
-    <PageTitle>
-      <button
-        data-testid="audit-back"
-        onClick={onBack}
-        className="transition-colors hover:text-[var(--ink)]"
-        style={{ color: 'var(--ink-3)' }}
-      >
-        {W.back}
-      </button>
-      <span aria-hidden className="text-ink-3">
-        {' / '}
-      </span>
-      {HEADS.securityLog}
-    </PageTitle>
   )
 }
