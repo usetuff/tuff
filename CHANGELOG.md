@@ -16,6 +16,8 @@ before the update: the app takes one before it migrates, and
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-11
+
 ### Security
 
 - The runner's hook for Claude Code (runner 0.7.1) refuses a command
@@ -39,6 +41,55 @@ before the update: the app takes one before it migrates, and
   search through a link to `~/.config` is refused; unpacking an archive
   or applying a patch into your home or Claude Code's folders is
   refused, and in a project's own folder still works.
+
+### Added
+
+- **Twelve more languages.** Tuff speaks Spanish, Italian, Russian,
+  Ukrainian, Turkish, Indonesian, Korean, simplified and traditional
+  Chinese, and Armenian beside English, French and Brazilian Portuguese,
+  chosen in Settings › Preferences. A browser or system in French or
+  Spanish gets it without asking. Emails and push notifications go out in
+  each person's language. Dates, times and numbers follow it too,
+  Armenian included where the browser has no data of its own.
+- **Settings in one place.** Your account and the workspace's settings
+  are one screen, its sections grouped down the side — Account for
+  everybody, Workspace for whoever may change it — with a search at the
+  top. The gear in the top bar opens it on your Profile. Each section has
+  its own address (`/<workspace>/settings/security`); the old
+  `/<workspace>/account` and `/<workspace>/settings` links still work and
+  open the right section. On a phone, Settings is a list in More.
+- **Task templates.** Save a task as a template and start a new task from
+  one: the window opens filled in from it, and its sub-tasks come along.
+- **Try run.** Beside Run now, an agent's trial run reads what it needs,
+  changes nothing, and says what it would have done.
+- **Answer an agent's question in words**, as well as with its choices.
+  Only somebody the agent takes work from can answer.
+- **A new sign-in is told to you** on the devices you already use: a
+  push, a line in the bell and an email, with the way to Security to sign
+  that device out.
+- **A link to a paragraph** of a document opens the document on it.
+- **Fold the sub-tasks of one list.** Each list in the Tasks list view
+  has a ⋯ menu beside its + that collapses or expands the sub-tasks of
+  that list only. It is remembered on the device.
+
+### Changed
+
+- The theme moved from the top bar into Settings › Preferences: System,
+  Light or Dark.
+- Settings left the menus behind your face and the workspace's name; the
+  gear and ⌘K open it.
+
+### Fixed
+
+- A setting changed while an agent's run is going no longer cuts the run
+  off without a word: the run finishes or is kept (runner 0.7.2).
+- In a chat open beside your work at its narrowest, the message line no
+  longer runs past the edge: the agent choice becomes an icon and the
+  less-used buttons fold under More.
+- A folded sidebar in a new workspace no longer prints "No
+  conversations" one syllable per line.
+- The + on the sidebar's Projects and Chat headings lines up with the
+  rows below it.
 
 ## [1.6.0] - 2026-12-09
 
@@ -562,7 +613,8 @@ The first public release of Tuff for your own server.
 - A release with a `### Security` section in this changelog is a security
   release.
 
-[Unreleased]: https://github.com/usetuff/tuff/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/usetuff/tuff/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/usetuff/tuff/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/usetuff/tuff/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/usetuff/tuff/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/usetuff/tuff/compare/v1.3.0...v1.4.0
