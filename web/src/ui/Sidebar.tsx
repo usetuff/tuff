@@ -660,7 +660,7 @@ export function Sidebar({
           one: the plus on the heading is the way, and the screen beside it
           is the first project's name and button. A New project row under
           the heading was a third door to the same room. */}
-        {loaded && projects.length === 0 && !can.includes('project.create') && <Empty>{SAYS.noneYet}</Empty>}
+        {loaded && projects.length === 0 && !can.includes('project.create') && !(wide && shut) && <Empty>{SAYS.noneYet}</Empty>}
 
         {/*
         Every room this person is in, flat.
@@ -826,8 +826,10 @@ export function Sidebar({
           </div>
         )}
         {/* Said only once it is known. "No conversations" while they are still
-          arriving is a claim the interface is not in a position to make. */}
-        {loaded && rooms.length === 0 && <Empty>{SAYS.noConversations}</Empty>}
+          arriving is a claim the interface is not in a position to make. A
+          column narrowed to its glyphs has no room for a sentence and says
+          nothing; the empty group says it. */}
+        {loaded && rooms.length === 0 && !(wide && shut) && <Empty>{SAYS.noConversations}</Empty>}
 
         {/* Nothing under the work. Settings was the last row of the
           column and is the one row in it that is not a place in this
