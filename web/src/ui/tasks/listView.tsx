@@ -1,7 +1,8 @@
 import { MAKE } from '../../data/words.js'
 import { NewButton } from '../New.jsx'
-import { EmptyState, Fluid, Hairline } from '../kit.jsx'
+import { EmptyState, Fluid, Hairline, Popover } from '../kit.jsx'
 import { Icon } from '../glyphs.jsx'
+import { TASKS as W } from '../../words/tasks.js'
 import { EMPTY_TASKS, ViewPanel, type ViewProps } from './view.jsx'
 import { ListBar } from './listBar.jsx'
 import { ListTaker } from './listTaker.jsx'
@@ -40,6 +41,8 @@ export function listView({
   unread,
   taskWhat,
   partsDrawn,
+  bandParts,
+  foldBandParts,
   subtasks,
   allLabels,
   shut,
@@ -58,7 +61,7 @@ export function listView({
     TaskData,
     'tasks' | 'view' | 'wide' | 'panel' | 'shows' | 'setShows' | 'people' | 'lists' | 'load' | 'more' | 'unread' | 'taskWhat'
   > &
-  Pick<ListShape, 'partsDrawn' | 'allLabels' | 'shut' | 'bands' | 'indexOf' | 'at' | 'setAt'> & {
+  Pick<ListShape, 'partsDrawn' | 'bandParts' | 'foldBandParts' | 'allLabels' | 'shut' | 'bands' | 'indexOf' | 'at' | 'setAt'> & {
     /** Expand all or Collapse all, for the panel. */
     subtasks: ViewProps['subtasks']
   } & Pick<RowRenderer, 'row'> &
@@ -381,6 +384,58 @@ export function listView({
                               {/* The agent that takes its new tasks. */}
                               {group === 'list' && <ListTaker list={lists.find((l) => l.id === band.key)} people={people} />}
                             </button>
+                            {/*
+                          The band's own menu: its parents' sub-tasks folded
+                          or opened together, leaving every other band as it
+                          was. Only where there is
+                          something to fold, and offering the one answer that
+                          would do something. It comes up with the pointer on
+                          the strip and changes nothing but its opacity, so
+                          the name and the count never move for it.
+                        */}
+                            {(() => {
+                              const state = bandParts(band.rows)
+                              if (state === null) return null
+                              return (
+                                <Popover
+                                  shape="bare"
+                                  width={232}
+                                  align="right"
+                                  sheet={false}
+                                  testId={`band-menu-${bi}`}
+                                  said={W.bandMenu(band.said ?? '')}
+                                  label={
+                                    <span
+                                      data-control
+                                      data-band-reveal
+                                      className="flex size-6 items-center justify-center text-ink-3"
+                                      style={{ borderRadius: 'var(--r-field)' }}
+                                    >
+                                      <Icon name="ellipsis" size={16} />
+                                    </span>
+                                  }
+                                >
+                                  {(close) => (
+                                    <div role="menu" data-menu className="py-1">
+                                      <button
+                                        role="menuitem"
+                                        data-row
+                                        data-testid="band-subtasks"
+                                        onClick={() => {
+                                          close()
+                                          foldBandParts(band.key, state === 'open')
+                                        }}
+                                        className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                                        style={{ height: 'var(--row-h)' }}
+                                      >
+                                        <Icon name={state === 'open' ? 'shrink' : 'grow'} size={16} />
+                                        {state === 'open' ? W.collapseSubTasks : W.expandSubTasks}
+                                      </button>
+                                    </div>
+                                  )}
+                                </Popover>
+                              )
+                            })()}
                             {/*
                           Making one where it belongs. The band already says
                           which list, and whose, so the dialog opens with that

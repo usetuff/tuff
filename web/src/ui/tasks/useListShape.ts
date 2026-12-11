@@ -93,16 +93,15 @@ export function useListShape({
   /*
    * Which parents have their sub-tasks folded away.
    *
-   * The menu's answer for the whole list, and the rows turned the other way
+   * The View menu's answer for the whole list, the bands whose own menu
+   * said the other thing, and the rows turned away from their band's answer
    * by their own arrow since. Held with the project it was read for, so a
    * screen reused for the next project never draws one frame of the last
-   * one's folds.
+   * one's folds. Read against the bands below, which say whose band a row
+   * is in.
    */
   const [heldFold, setHeldFold] = useState<PartsFold & { of: string }>(() => ({ of: projectId, ...readPartsFold(projectId) }))
   const partsFold: PartsFold = heldFold.of === projectId ? heldFold : readPartsFold(projectId)
-  const partsFolded = useCallback((id: string) => partsFold.folded !== partsFold.flipped.has(id), [partsFold])
-  /** What is drawn under a task: its parts, unless they are folded away. */
-  const partsDrawn = useCallback((parent: Task) => (partsFolded(parent.id) ? [] : partsShown(parent)), [partsFolded, partsShown])
   /* Whether the last fold came from a key: nothing a key does is animated,
      so the arrow on the row turns at once rather than through its 140 ms. */
   const [quiet, setQuiet] = useState(false)
@@ -196,6 +195,42 @@ export function useListShape({
     return out.sort((a, b) => a.at - b.at)
   }, [shown, group, lists, cycles, people, allLabels, today])
 
+  /* A band's name among the folds: the grouping is in it, as it is in a
+     shut band's, because Backlog folded under Status says nothing about the
+     same tasks grouped by who has them. */
+  const bandFoldKey = useCallback((key: string) => `${group}:${key}`, [group])
+  /** The band each parent is drawn in, by the name its fold is kept under. */
+  const bandOf = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const b of bands) for (const t of b.rows) if (!m.has(t.id)) m.set(t.id, bandFoldKey(b.key))
+    return m
+  }, [bands, bandFoldKey])
+  /** Whether a parent's parts are folded under a given answer: the project's, turned by its band's, turned by its own arrow. */
+  const foldedUnder = useCallback(
+    (fold: PartsFold, id: string) => {
+      const band = bandOf.get(id)
+      const base = fold.folded !== (band !== undefined && fold.turned.has(band))
+      return base !== fold.flipped.has(id)
+    },
+    [bandOf],
+  )
+  const partsFolded = useCallback((id: string) => foldedUnder(partsFold, id), [foldedUnder, partsFold])
+  /** What is drawn under a task: its parts, unless they are folded away. */
+  const partsDrawn = useCallback((parent: Task) => (partsFolded(parent.id) ? [] : partsShown(parent)), [partsFolded, partsShown])
+  /**
+   * What a band's menu offers: `null` when nothing in it has parts to fold,
+   * `open` while any of its parents is open — Collapse — and `folded` once
+   * every one of them is — Expand.
+   */
+  const bandParts = useCallback(
+    (rows: Task[]): 'open' | 'folded' | null => {
+      const parents = rows.filter((t) => partsShown(t).length > 0)
+      if (parents.length === 0) return null
+      return parents.every((t) => partsFolded(t.id)) ? 'folded' : 'open'
+    },
+    [partsShown, partsFolded],
+  )
+
   /*
    * Every row the screen draws, in the order it draws them: a task, then its
    * parts, then the next task. The keyboard walks this, so a part is reached
@@ -255,7 +290,7 @@ export function useListShape({
     if (heldFold.of !== projectId) setHeldFold({ of: projectId, ...readPartsFold(projectId) })
   }, [projectId, heldFold.of])
   const setPartsFold = (next: PartsFold, keyed: boolean) => {
-    keepCursor((id) => next.folded !== next.flipped.has(id))
+    keepCursor((id) => foldedUnder(next, id))
     setQuiet(keyed)
     setHeldFold({ of: projectId, ...next })
     keepPartsFold(projectId, next)
@@ -264,13 +299,28 @@ export function useListShape({
   const foldParts = (id: string, fold: boolean, keyed = false) => {
     if (partsFolded(id) === fold) return
     const flipped = new Set(partsFold.flipped)
-    if (fold === partsFold.folded) flipped.delete(id)
+    /* Turned back to its band's answer, it is forgotten rather than kept
+       as a flip that flips nothing. */
+    if (fold === foldedUnder({ ...partsFold, flipped: new Set() }, id)) flipped.delete(id)
     else flipped.add(id)
-    setPartsFold({ folded: partsFold.folded, flipped }, keyed)
+    setPartsFold({ ...partsFold, flipped }, keyed)
   }
-  /** Every parent one way, from the View menu: the rows turned by hand are
-      turned back with the rest. */
-  const foldAllParts = (fold: boolean) => setPartsFold({ folded: fold, flipped: new Set() }, false)
+  /** Every parent one way, from the View menu: the bands and the rows
+      turned by hand are turned back with the rest. */
+  const foldAllParts = (fold: boolean) => setPartsFold({ folded: fold, turned: new Set(), flipped: new Set() }, false)
+  /**
+   * Every parent in one band one way, from the band's own menu: the rows in
+   * it turned by hand are turned back with the rest, and the band keeps the
+   * answer only while it is not the project's.
+   */
+  const foldBandParts = (key: string, fold: boolean) => {
+    const band = bandFoldKey(key)
+    const turned = new Set(partsFold.turned)
+    if (fold === partsFold.folded) turned.delete(band)
+    else turned.add(band)
+    const flipped = new Set([...partsFold.flipped].filter((id) => bandOf.get(id) !== band))
+    setPartsFold({ folded: partsFold.folded, turned, flipped }, false)
+  }
 
   /*
    * ← folds the parent the cursor is on, → opens it, and ← on a sub-task
@@ -346,6 +396,8 @@ export function useListShape({
     partsFold,
     foldParts,
     foldAllParts,
+    bandParts,
+    foldBandParts,
     quiet,
     allLabels,
     setAllLabels,

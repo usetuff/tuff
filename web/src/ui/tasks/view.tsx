@@ -210,40 +210,48 @@ export const PARTS_KEY = 'tasks-parts'
  * Which tasks have their sub-tasks folded away, in one project.
  *
  * `folded` is the answer the View menu gives for the whole list — Expand
- * all or Collapse all — and `flipped` the parents somebody has turned the
- * other way by their own arrow since. Picking in the menu empties it: the
- * menu is asked to make every row one way, and a row it left as it was is
- * a menu that did half of what it said.
+ * all or Collapse all — `turned` the bands whose own menu said the other
+ * thing since, by `group:key`, and `flipped` the parents somebody has
+ * turned away from their band's answer by their own arrow. Each press
+ * clears what it covers: the View menu empties both, a band's menu the
+ * arrows in that band — a menu asked to make every row one way, and a row
+ * it left as it was, is a menu that did half of what it said.
  *
  * On this machine and per project, beside the folded bands: how much of a
  * list somebody wants to read is how they like it drawn, and a link should
  * not arrive with somebody else's parents shut.
  */
-export type PartsFold = { folded: boolean; flipped: ReadonlySet<string> }
+export type PartsFold = { folded: boolean; turned: ReadonlySet<string>; flipped: ReadonlySet<string> }
 
-const allPartsFolds = (): Record<string, { folded?: boolean; flipped?: string[] }> => {
+type KeptFold = { folded?: boolean; bands?: string[]; flipped?: string[] }
+
+const allPartsFolds = (): Record<string, KeptFold> => {
   try {
     const raw = JSON.parse(localStorage.getItem(PARTS_KEY) ?? '{}') as unknown
-    return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, { folded?: boolean; flipped?: string[] }>) : {}
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, KeptFold>) : {}
   } catch {
     return {}
   }
 }
 
+const strings = (xs: unknown): Set<string> => new Set(Array.isArray(xs) ? xs.filter((x): x is string => typeof x === 'string') : [])
+
 export function readPartsFold(projectId: string): PartsFold {
   const kept = allPartsFolds()[projectId]
-  return {
-    folded: kept?.folded === true,
-    flipped: new Set(Array.isArray(kept?.flipped) ? kept.flipped.filter((x): x is string => typeof x === 'string') : []),
-  }
+  return { folded: kept?.folded === true, turned: strings(kept?.bands), flipped: strings(kept?.flipped) }
 }
 
 /** Kept only when it is not the default, so a project put back is forgotten. */
 export function keepPartsFold(projectId: string, fold: PartsFold): void {
   try {
     const all = allPartsFolds()
-    if (!fold.folded && fold.flipped.size === 0) delete all[projectId]
-    else all[projectId] = { ...(fold.folded ? { folded: true } : {}), ...(fold.flipped.size ? { flipped: [...fold.flipped] } : {}) }
+    if (!fold.folded && fold.turned.size === 0 && fold.flipped.size === 0) delete all[projectId]
+    else
+      all[projectId] = {
+        ...(fold.folded ? { folded: true } : {}),
+        ...(fold.turned.size ? { bands: [...fold.turned] } : {}),
+        ...(fold.flipped.size ? { flipped: [...fold.flipped] } : {}),
+      }
     localStorage.setItem(PARTS_KEY, JSON.stringify(all))
   } catch {
     // Nothing to do and nothing to say: the rows still moved.

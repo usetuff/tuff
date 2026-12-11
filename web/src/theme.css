@@ -4549,6 +4549,29 @@ aside[data-moving] > [data-fluid] {
   }
 }
 
+/*
+ * A band's own menu comes up with the pointer on its strip, as a board
+ * column's narrowing does, and stays while it is focused or open. Only
+ * where there is a pointer to hover with: a phone has it always there.
+ * Opacity alone, so nothing on the strip moves.
+ */
+@media (hover: hover) {
+  [data-band-reveal] {
+    opacity: 0;
+    transition: opacity 120ms var(--ease-out);
+  }
+  [data-band]:hover [data-band-reveal],
+  :focus-visible > [data-band-reveal],
+  [aria-expanded='true'] > [data-band-reveal] {
+    opacity: 1;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  [data-band-reveal] {
+    transition: none;
+  }
+}
+
 /* A quiet place in the side column comes up to full ink under the pointer
    — `ui/Sidebar.tsx`. */
 @media (hover: hover) {

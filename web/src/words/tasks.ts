@@ -88,6 +88,12 @@ export const TASKS = say('tasks', 'TASKS', {
   collapseAll: 'Collapse all',
   /* The arrow at the left of a parent's row, for whoever cannot see it. */
   subTasksOf: (title: string) => `Sub-tasks of ${title}`,
+  /* A band's own menu in the list, and what it does to the parents in
+     that band alone. Collapse while any is
+     open, Expand once they all are folded. */
+  bandMenu: (name: string) => `More for ${name}`,
+  collapseSubTasks: 'Collapse sub-tasks',
+  expandSubTasks: 'Expand sub-tasks',
   showOnRow: 'Show on each row',
   showOnCard: 'Show on each card',
   number: 'Number',
