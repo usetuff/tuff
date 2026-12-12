@@ -580,7 +580,12 @@ agent is not set to be reached by a runner on its page.
 
 ## Changes
 
-- **Unreleased** — `install --preset careful` over a settings file that
+- **0.7.3** — A trial run, from **Try run** beside **Run now** on a task: the
+  agent reads and works as it would, changes nothing in Tuff or in the
+  folder, and what it would have done is kept on the task. A trial gives
+  way to a real wake while it works, is stopped rather than paused, and
+  Codex runs it in its read-only sandbox whatever the person's own config
+  says. `install --preset careful` over a settings file that
   says `"preset": "trusted"` writes careful into it, and says so; before,
   the file kept trusted and the service ran with no questions. It also
   says when `send_output` stays on, and, when the file keeps trusted, that
