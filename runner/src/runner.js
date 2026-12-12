@@ -136,6 +136,12 @@ export function createRunner(settings, deps = {}) {
       log(`${PRODUCT[name]} is not on this machine. Install it, or set ${name}_path in ${settings.file}.`)
       return
     }
+    if (c.open) {
+      log(
+        `${c.path}, the path in the settings, or its folder can be changed by any user on this machine, so it is not started. Move it somewhere only you can write to.`,
+      )
+      return
+    }
     if (c.notCursor) {
       log(`${c.path}, the path in the settings, is not Cursor's CLI.`)
       return

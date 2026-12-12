@@ -84,9 +84,9 @@ container.
 
 Files people attach go to the `uploads` volume unless you set up a bucket.
 
-### Three database roles
+### Four database roles
 
-The database has three roles, and each process uses the narrowest one:
+The database has four roles, and each process uses the narrowest one:
 
 - `tracker` owns the tables and runs the migrations. It skips row-level
   security, so it never answers a request. The app uses it to migrate and

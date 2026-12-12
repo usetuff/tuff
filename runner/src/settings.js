@@ -14,7 +14,7 @@
  */
 import { readFileSync, realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { isAbsolute, join, resolve } from 'node:path'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { DEFAULT_SERVER, isLocalHost } from './basics.js'
 
@@ -24,6 +24,9 @@ export { DEFAULT_SERVER }
 export const MAX_DIRS = 10
 
 export const MAX_RUNS = 8
+
+/** Each CLI's own copy, as the file names it: checked here and written by install, one list for both. */
+export const PATH_KEYS = ['claude_path', 'codex_path', 'agy_path', 'grok_path', 'cursor_path']
 
 export const configPath = (home = homedir()) => join(home, '.config', 'tuff', 'runner.json')
 
@@ -150,10 +153,22 @@ export function load({ values = {}, env = process.env, home = env.HOME || homedi
   } catch {}
   if (!isDir) throw new SettingsError(`The folder ${s.dir} does not exist.`)
 
-  for (const k of ['claude_path', 'codex_path', 'agy_path', 'grok_path', 'cursor_path']) {
+  for (const k of PATH_KEYS) {
     if (s[k] === null) continue
     if (typeof s[k] !== 'string' || !isAbsolute(expand(s[k], home))) throw new SettingsError(`${k} must be an absolute path.`)
     s[k] = expand(s[k], home)
+    /* Held to the rule a copy found on the path is (`cli.js`): a file any
+       user could have replaced is not the person's to run. One that is not
+       there yet is said as missing once the runner looks. */
+    let real
+    try {
+      real = realpathSync(s[k])
+    } catch {
+      continue
+    }
+    for (const q of new Set([s[k], dirname(s[k]), real, dirname(real)])) {
+      if (openToAll(q)) throw new SettingsError(`${k}: ${q} can be changed by any user on this machine. Use a copy only you can write to.`)
+    }
   }
   return s
 }

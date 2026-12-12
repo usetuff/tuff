@@ -26,7 +26,8 @@ Settings (flags win over ${configPath('~').replace(homedir(), '~')}):
   --server <address>    default https://usetuff.com
   --cli claude|codex|grok|cursor|agy  default claude
   --dir <folder>        where the agent works; default this folder
-  --max <n>             runs at once; default 1
+  --max <n>             runs at once, 1 to 8; default 8, and the agent's
+                        "How many at once" in Tuff caps it too
   --preset careful      edits accepted, everything else asks (the default)
   --claude-path <path>  this copy of Claude Code, not the one found
   --codex-path <path>   this copy of Codex, not the one found

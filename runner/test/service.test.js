@@ -55,6 +55,68 @@ test('install keeps what the settings file already says, trusted included, and n
   assert.equal(s.token, 'b')
 })
 
+test('install with --preset careful over a trusted file writes careful, and says so', async () => {
+  const { home, out, go } = setup('darwin')
+  mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
+  writeFileSync(configPath(home), JSON.stringify({ token: 'a', preset: 'trusted', send_output: true }))
+  assert.equal(await go(['install', '--preset', 'careful']), 0)
+  const s = JSON.parse(readFileSync(configPath(home), 'utf8'))
+  assert.equal(s.preset, 'careful')
+  assert.equal(s.send_output, true, 'the rest of the file is kept')
+  assert.ok(
+    out.some((l) => /"preset": "trusted"/.test(l) && /careful now/.test(l)),
+    out.join('\n'),
+  )
+  /* Careful does not stop what is sent: said, with the file to change. */
+  assert.ok(
+    out.some((l) => l.startsWith('send_output stays on') && l.includes(configPath(home))),
+    out.join('\n'),
+  )
+  assert.ok(!out.some((l) => /run with no questions/.test(l)))
+})
+
+test('install with --preset careful over a preset it cannot read rewrites it, and says so', async () => {
+  const { home, out, go } = setup('darwin')
+  mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
+  writeFileSync(configPath(home), JSON.stringify({ token: 'a', preset: 'Trusted' }))
+  assert.equal(await go(['install', '--preset', 'careful']), 0)
+  assert.equal(JSON.parse(readFileSync(configPath(home), 'utf8')).preset, 'careful')
+  assert.ok(
+    out.some((l) => /"preset": "Trusted"/.test(l) && /careful now/.test(l)),
+    out.join('\n'),
+  )
+  assert.ok(!out.some((l) => /send_output/.test(l)), 'nothing is sent, so nothing is said of it')
+})
+
+test('install with no preset flag over a trusted file keeps trusted; --preset trusted is refused and changes nothing', async () => {
+  const { home, out, go } = setup('darwin')
+  mkdirSync(join(home, '.config', 'tuff'), { recursive: true })
+  writeFileSync(configPath(home), JSON.stringify({ token: 'a', preset: 'trusted' }))
+  assert.equal(await go(['install']), 0)
+  assert.equal(JSON.parse(readFileSync(configPath(home), 'utf8')).preset, 'trusted')
+  assert.ok(!out.some((l) => /says careful now/.test(l)))
+  assert.ok(out.includes('The settings file says "preset": "trusted": the service will run with no questions.'), out.join('\n'))
+
+  writeFileSync(configPath(home), JSON.stringify({ token: 'a' }))
+  assert.notEqual(await go(['install', '--preset', 'trusted']), 0)
+  assert.equal(JSON.parse(readFileSync(configPath(home), 'utf8')).preset, undefined)
+})
+
+test('install keeps every CLI path given, Grok Build and Cursor included', async () => {
+  const { home, go } = setup('darwin')
+  const paths = {
+    claude_path: '/opt/cli/claude',
+    codex_path: '/opt/cli/codex',
+    agy_path: '/opt/cli/agy',
+    grok_path: '/opt/cli/grok',
+    cursor_path: '/opt/cli/cursor-agent',
+  }
+  const flags = Object.entries(paths).flatMap(([k, v]) => [`--${k.replace('_', '-')}`, v])
+  assert.equal(await go(['install', '--token', 't', ...flags]), 0)
+  const s = JSON.parse(readFileSync(configPath(home), 'utf8'))
+  for (const [k, v] of Object.entries(paths)) assert.equal(s[k], v, k)
+})
+
 test('install writes the settings as a new 600 file renamed into place, and replaces a link there rather than writing through it', async () => {
   const { home, out, go } = setup('darwin')
   const elsewhere = join(tmp(), 'victim.json')

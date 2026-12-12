@@ -211,6 +211,15 @@ export type Reader = { key: string; spend: () => Promise<boolean> }
  */
 const READ_ONLY_KEEPS = new Set(['set_status', 'record_spend'])
 
+/*
+ * The address the local server was given, with every slash at its end taken
+ * off once: each request is that and a path starting with one, and
+ * `https://x.example/` put two in front of every path.
+ */
+export function siteOf(raw: string): string {
+  return raw.replace(/\/+$/, '')
+}
+
 export function tuffServer(
   given: Call,
   site: string,
@@ -1298,7 +1307,8 @@ export function tuffServer(
         .describe(
           'With edits: your own name for this change. Sent again with the same edit_id within ten minutes, it is answered as the first time and nothing is done; the same edit_id with different edits is refused.',
         ),
-      due_on: z.string().optional(),
+      /* The day it is due, or null to take it off: the endpoint clears it for a null. */
+      due_on: z.string().nullish().describe('The day it is due, YYYY-MM-DD, or null to take it off.'),
       /* The day it starts, or null to take it off. */
       starts_on: z
         .string()

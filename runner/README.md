@@ -527,7 +527,9 @@ four are there, it stops looking that often.
 With several copies installed the one your shell would run — the first on
 `PATH` — is taken, unless it is too old; then the newest that is not.
 Every copy is reported. A relative `PATH` entry (`.`, or an empty one) is
-skipped, and so is a copy that anybody on the machine could have written. A Claude Code older than the oldest that works with the current
+skipped, and so is a copy that anybody on the machine could have written —
+a path in the settings too: the runner will not start one that sits in, or
+links into, a folder any user can write to. A Claude Code older than the oldest that works with the current
 models takes no work: the terminal and the agent's page say so, with the
 command that updates it (`claude update`). It looks again every ten
 minutes. An Antigravity older than 1.5.21, the one its isolation was
@@ -578,6 +580,15 @@ agent is not set to be reached by a runner on its page.
 
 ## Changes
 
+- **Unreleased** — `install --preset careful` over a settings file that
+  says `"preset": "trusted"` writes careful into it, and says so; before,
+  the file kept trusted and the service ran with no questions. It also
+  says when `send_output` stays on, and, when the file keeps trusted, that
+  the service will run with no questions. `install` keeps `--grok-path`
+  and `--cursor-path`, which it dropped. A CLI path in the settings that
+  any user on the machine could change — the file, its folder, or what a
+  link points to — is refused, as a copy found on `PATH` already was. The
+  help gives `--max`'s real default, 8.
 - **0.7.2** — A run is no longer cut off without a word when somebody
   changes the agent's settings in the desktop app while it works. Run
   commands without asking reaches the runner as a message and holds from

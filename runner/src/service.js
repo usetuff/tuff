@@ -9,7 +9,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { readFile } from './settings.js'
+import { PATH_KEYS, readFile } from './settings.js'
 
 export const LABEL = 'com.usetuff.runner'
 export const UNIT = 'tuff-runner.service'
@@ -144,9 +144,24 @@ export function install({
   const file = settings.file
   const kept = readFile(file)
   const next = { ...kept, server: settings.server, token: settings.token, cli: settings.cli, dir: settings.dir, max: settings.max }
-  if (settings.claude_path) next.claude_path = settings.claude_path
-  if (settings.codex_path) next.codex_path = settings.codex_path
-  if (settings.agy_path) next.agy_path = settings.agy_path
+  /* Every CLI's path given, from the list the settings check: a list of
+     its own here dropped Grok's and Cursor's. */
+  for (const k of PATH_KEYS) if (settings[k]) next[k] = settings[k]
+  /* `--preset careful` over a file that says another preset: careful is
+     what the run here used, and the service, started with the file alone,
+     would have gone back to trusted. Only careful is ever written — trusted
+     is the file's alone, and a preset that came out trusted came from the
+     file, so it is there already. A file with no preset is careful
+     already, and is left as it was written. */
+  if (settings.preset === 'careful' && kept.preset !== undefined && kept.preset !== 'careful') {
+    next.preset = 'careful'
+    log(`The settings file said "preset": ${JSON.stringify(kept.preset)}. It says careful now, as asked.`)
+    /* Careful narrows what the agent may do, not what leaves the machine. */
+    if (kept.send_output === true) log(`send_output stays on; take it out of ${file} to stop sending tool output.`)
+  }
+  /* Install is the moment somebody should hear it: from here the service
+     runs it at every sign-in, with nobody watching a terminal. */
+  if (settings.preset === 'trusted') log(`The settings file says "preset": "trusted": the service will run with no questions.`)
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
   writePrivate(file, `${JSON.stringify(next, null, 2)}\n`)
 
