@@ -14590,7 +14590,8 @@ test("the chip sits as far from the track's ends as from its top and bottom, wit
    * The second reading: the padding we meant is the
    * track's, not the chosen tab's. The chip is measured against the track
    * on all four sides — at the first answer and at the last, where it has
-   * slid to — and the words keep the twelve they always had at their sides.
+   * slid to — and the words have sixteen at their sides, the room we
+   * asked for inside each tab.
    * Whole pixels: the dialog is still settling from its scale when it is
    * read, and 3.99999 is the same four.
    */
@@ -14617,8 +14618,8 @@ test("the chip sits as far from the track's ends as from its top and bottom, wit
     height: Math.round(el.getBoundingClientRect().height),
     ring: getComputedStyle(el.parentElement!.querySelector('[data-glow]')!).boxShadow,
   }))
-  expect(look.left).toBe('12px')
-  expect(look.right).toBe('12px')
+  expect(look.left).toBe('16px')
+  expect(look.right).toBe('16px')
   expect(look.height).toBe(28)
   expect(look.ring).not.toContain('0px 0px 0px 1px')
 })
