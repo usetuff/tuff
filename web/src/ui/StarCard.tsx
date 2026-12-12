@@ -41,7 +41,7 @@ export function StarCard({ shut }: { shut: boolean }) {
         className="relative flex flex-col items-start gap-2 rounded-xl p-3 bg-surface"
         style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}
       >
-        <p className="pr-6 text-sm leading-[1.4] text-ink-2">{W.said}</p>
+        <p className="pr-6 text-sm leading-[1.4] text-pretty text-ink-2">{W.said}</p>
         <a
           data-control
           data-testid="star-card-star"
