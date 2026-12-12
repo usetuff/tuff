@@ -34,4 +34,7 @@ export const INVITE_DIALOG: Words<typeof en.INVITE_DIALOG> = {
   byHandHint:
     'Her bağlantıyı kopyalayıp o kişiye kendiniz gönderin. Bir bağlantı yalnızca bir kez ve yalnızca o e-posta adresiyle çalışır; süresi 7 günde dolar.',
   copyLinkFor: (email: string) => `Bağlantıyı kopyala: ${email}`,
+  /* The window's stage. */
+  stageNobody: 'Davet ettikleriniz burada görünür.',
+  stageMany: (n: number) => `${count(n)} kişi`,
 }

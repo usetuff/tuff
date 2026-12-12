@@ -32,4 +32,7 @@ export const INVITE_DIALOG: Words<typeof en.INVITE_DIALOG> = {
   byHandTitle: '此服务器无法发送邮件',
   byHandHint: '复制每个链接，由你亲自发给对方。每个链接只能使用一次，只对该邮箱有效，7 天后过期。',
   copyLinkFor: (email: string) => `复制 ${email} 的链接`,
+  /* The window's stage. */
+  stageNobody: '你邀请的人会显示在这里。',
+  stageMany: (n: number) => `${n} 人`,
 }

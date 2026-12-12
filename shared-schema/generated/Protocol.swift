@@ -1211,9 +1211,11 @@ public enum API {
     // MARK: - AgentFacePick
     public struct AgentFacePick: Codable, Sendable {
         public let preset: Preset
+        public let tint: Tint?
 
-        public init(preset: Preset) {
+        public init(preset: Preset, tint: Tint?) {
             self.preset = preset
+            self.tint = tint
         }
     }
 
@@ -1236,6 +1238,21 @@ public enum API {
         case geo2 = "geo-2"
         case geo3 = "geo-3"
         case geo4 = "geo-4"
+    }
+
+    public enum Tint: String, Codable, Sendable {
+        case blue = "blue"
+        case graphite = "graphite"
+        case green = "green"
+        case indigo = "indigo"
+        case mint = "mint"
+        case orange = "orange"
+        case pink = "pink"
+        case porcelain = "porcelain"
+        case purple = "purple"
+        case red = "red"
+        case teal = "teal"
+        case yellow = "yellow"
     }
 
     // MARK: - AgentInRoom
@@ -1292,7 +1309,7 @@ public enum API {
         public let activeAt: String?
         public let actorID: String
         public let authorizationSet: Bool?
-        public let avatarURL: String?
+        public let avatarTint, avatarURL: String?
         public let canDisconnect, canManage: Bool
         public let chosenPeople: [ChosenPerson]?
         public let cli: String?
@@ -1322,6 +1339,7 @@ public enum API {
             case activeAt = "active_at"
             case actorID = "actor_id"
             case authorizationSet = "authorization_set"
+            case avatarTint = "avatar_tint"
             case avatarURL = "avatar_url"
             case canDisconnect = "can_disconnect"
             case canManage = "can_manage"
@@ -1345,10 +1363,11 @@ public enum API {
             case webhookURL = "webhook_url"
         }
 
-        public init(activeAt: String?, actorID: String, authorizationSet: Bool?, avatarURL: String?, canDisconnect: Bool, canManage: Bool, chosenPeople: [ChosenPerson]?, cli: String?, concurrency: Int?, connections: [ConnectionElement]?, createdAt: String, createdBy: String, createdByName: String, description: String?, instructions: String?, mayGiveWork: Bool?, memory: [AgentRowMemory]?, model: String?, name: String, offeredProjectIDS: [String], projectIDS: [String], reach: String, readOnly: Bool?, runner: RunnerPresence?, status: AgentStatus?, stopped: Bool?, takesWorkFrom: TakesWorkFrom?, thinking: String?, webhookShape: String?, webhookStopped: Bool?, webhookURL: String?) {
+        public init(activeAt: String?, actorID: String, authorizationSet: Bool?, avatarTint: String?, avatarURL: String?, canDisconnect: Bool, canManage: Bool, chosenPeople: [ChosenPerson]?, cli: String?, concurrency: Int?, connections: [ConnectionElement]?, createdAt: String, createdBy: String, createdByName: String, description: String?, instructions: String?, mayGiveWork: Bool?, memory: [AgentRowMemory]?, model: String?, name: String, offeredProjectIDS: [String], projectIDS: [String], reach: String, readOnly: Bool?, runner: RunnerPresence?, status: AgentStatus?, stopped: Bool?, takesWorkFrom: TakesWorkFrom?, thinking: String?, webhookShape: String?, webhookStopped: Bool?, webhookURL: String?) {
             self.activeAt = activeAt
             self.actorID = actorID
             self.authorizationSet = authorizationSet
+            self.avatarTint = avatarTint
             self.avatarURL = avatarURL
             self.canDisconnect = canDisconnect
             self.canManage = canManage

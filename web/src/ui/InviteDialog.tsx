@@ -1,3 +1,4 @@
+import { InviteStage } from './AddStage.jsx'
 import { useState } from 'react'
 import type { InviteMade } from '@tracker/shared-schema'
 import { api, Refused } from '../data/api.js'
@@ -179,7 +180,7 @@ function Part({ title, hint, children }: { title: string; hint?: React.ReactNode
 export function InviteDialog(props: InviteProps) {
   const f = useInvite(props)
   return (
-    <Dialog title={f.title} testId={f.testId} onClose={props.onClose} footer={f.footer}>
+    <Dialog title={f.title} testId={f.testId} onClose={props.onClose} footer={f.footer} stage={f.stage}>
       {f.body}
     </Dialog>
   )
@@ -279,6 +280,8 @@ export function useInvite({ projects, owner, onClose, onMade, onto: from = [], a
   return {
     title: W.invitePeople,
     testId: 'invite',
+    /* Who is being invited, as they will be drawn, and what they will be. */
+    stage: <InviteStage emails={done ? sent! : all} />,
     footer: done ? (
       <div className="flex flex-1 items-center justify-end gap-2">
         <button
@@ -387,15 +390,24 @@ export function useInvite({ projects, owner, onClose, onMade, onto: from = [], a
                     data-invite-project={p.name}
                     className="flex h-10 shrink-0 cursor-pointer items-center gap-3 px-3 text-base mouse:hover:bg-[var(--hover)] text-ink"
                   >
-                    <input
-                      type="checkbox"
-                      aria-label={p.name}
-                      checked={on}
-                      onChange={(e) => setOnto((had) => (e.target.checked ? [...had, p.id] : had.filter((x) => x !== p.id)))}
-                      className="size-4 shrink-0 accent-[var(--accent)]"
-                    />
                     <ProjectMark {...markOf(p)} size={20} />
                     <span className="min-w-px flex-1 truncate">{p.name}</span>
+                    {/* The connect window's round check, on the right, as the
+                        add window draws a chosen project in both tabs. */}
+                    <span className="grid size-5 shrink-0">
+                      <input
+                        type="checkbox"
+                        aria-label={p.name}
+                        checked={on}
+                        onChange={(e) => setOnto((had) => (e.target.checked ? [...had, p.id] : had.filter((x) => x !== p.id)))}
+                        className="peer [grid-area:1/1] size-5 cursor-pointer appearance-none rounded-full shadow-[inset_0_0_0_1px_var(--ink-3)] outline-none checked:bg-[var(--accent)] checked:shadow-none focus-visible:shadow-[0_0_0_2px_var(--accent)]"
+                      />
+                      <Icon
+                        name="check"
+                        size={12}
+                        className="pointer-events-none [grid-area:1/1] place-self-center text-on-accent opacity-0 peer-checked:opacity-100"
+                      />
+                    </span>
                   </label>
                 )
               })}

@@ -1107,7 +1107,8 @@ enum class AgentDeliveryMode(val value: String) {
 
 @Serializable
 data class AgentFacePick (
-    val preset: Preset
+    val preset: Preset,
+    val tint: Tint? = null
 )
 
 @Serializable
@@ -1130,6 +1131,22 @@ enum class Preset(val value: String) {
     @SerialName("geo-2") Geo2("geo-2"),
     @SerialName("geo-3") Geo3("geo-3"),
     @SerialName("geo-4") Geo4("geo-4");
+}
+
+@Serializable
+enum class Tint(val value: String) {
+    @SerialName("blue") Blue("blue"),
+    @SerialName("graphite") Graphite("graphite"),
+    @SerialName("green") Green("green"),
+    @SerialName("indigo") Indigo("indigo"),
+    @SerialName("mint") Mint("mint"),
+    @SerialName("orange") Orange("orange"),
+    @SerialName("pink") Pink("pink"),
+    @SerialName("porcelain") Porcelain("porcelain"),
+    @SerialName("purple") Purple("purple"),
+    @SerialName("red") Red("red"),
+    @SerialName("teal") Teal("teal"),
+    @SerialName("yellow") Yellow("yellow");
 }
 
 @Serializable
@@ -1173,6 +1190,9 @@ data class AgentRow (
 
     @SerialName("authorization_set")
     val authorizationSet: Boolean? = null,
+
+    @SerialName("avatar_tint")
+    val avatarTint: String? = null,
 
     @SerialName("avatar_url")
     val avatarURL: String? = null,

@@ -32,4 +32,7 @@ export const INVITE_DIALOG: Words<typeof en.INVITE_DIALOG> = {
   byHandTitle: '這部伺服器無法寄送電子郵件',
   byHandHint: '請複製每個連結，自己傳給對方。每個連結只能使用一次，只適用於該電子郵件地址，並會在 7 天後過期。',
   copyLinkFor: (email: string) => `複製 ${email} 的連結`,
+  /* The window's stage. */
+  stageNobody: '你邀請的人會顯示在這裡。',
+  stageMany: (n: number) => `${n} 人`,
 }

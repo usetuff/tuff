@@ -33,4 +33,7 @@ export const INVITE_DIALOG: Words<typeof en.INVITE_DIALOG> = {
   byHandHint:
     'Salin setiap tautan dan kirimkan sendiri ke orangnya. Tautan hanya berlaku sekali, hanya dengan alamat email itu, dan kedaluwarsa dalam 7 hari.',
   copyLinkFor: (email: string) => `Salin tautan untuk ${email}`,
+  /* The window's stage. */
+  stageNobody: 'Orang yang Anda undang tampil di sini.',
+  stageMany: (n: number) => `${n} orang`,
 }

@@ -2932,6 +2932,15 @@ export const MessagesImported = z.object({ ids: z.record(z.string(), Uuid) })
 export const FileImported = z.object({ id: Uuid, name: z.string(), content_type: z.string(), size: z.number().int() })
 
 /**
+ * The glazes a premade face can be drawn in.
+ * Twelve, by name; none chosen is the face's own. Kept with the face, and
+ * said in its address: `/faces/<id>-<tint>.png`.
+ */
+export const AgentTint = z.enum([
+  'porcelain', 'graphite', 'red', 'orange', 'yellow', 'green', 'mint', 'teal', 'blue', 'indigo', 'purple', 'pink',
+])
+export type AgentTint = z.infer<typeof AgentTint>
+/**
  * An agent in the workspace — `GET /api/agents`, the agents spec and
  * `agent-page.md`: how it is reached (`mcp`, `webhook` or `runner`), who connected it,
  * where it works, where the reader could put it, its last visit, and whether
@@ -2942,6 +2951,12 @@ export const AgentRow = z.object({
   actor_id: Uuid,
   name: z.string(),
   ...picture,
+  /** The glaze its premade face wears — one of `AgentTint` — or null for
+      the face's own; also in `avatar_url` (`/faces/<id>-<tint>.png`). A
+      string rather than the enum, so a thirteenth glaze one day does not
+      stop an app built before it from reading the list; optional, so an
+      answer from before it still decodes. */
+  avatar_tint: z.string().nullable().optional(),
   reach: z.string(),
   created_by: Uuid,
   created_by_name: z.string(),
@@ -3036,8 +3051,8 @@ export const AgentFace = z.enum([
   'blob-1', 'blob-2', 'blob-3', 'blob-4',
   'geo-1', 'geo-2', 'geo-3', 'geo-4',
 ])
-/** `PUT /api/agents/:id/avatar`: wear one of them. */
-export const AgentFacePick = z.object({ preset: AgentFace })
+/** `PUT /api/agents/:id/avatar`: wear one of them, in its own glaze or one of the twelve. */
+export const AgentFacePick = z.object({ preset: AgentFace, tint: AgentTint.nullish() })
 export type AgentFace = z.infer<typeof AgentFace>
 
 /**

@@ -34,4 +34,7 @@ export const INVITE_DIALOG = say('inviteDialog', 'INVITE_DIALOG', {
   byHandTitle: 'This server can’t send email',
   byHandHint: 'Copy each link and send it to that person yourself. A link works once, only with that email address, and expires in 7 days.',
   copyLinkFor: (email: string) => `Copy the link for ${email}`,
+  /* The window's stage. */
+  stageNobody: 'Who you invite shows here.',
+  stageMany: (n: number) => `${n} people`,
 })

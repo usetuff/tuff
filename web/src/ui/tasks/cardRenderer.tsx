@@ -82,7 +82,11 @@ export function cardRenderer({
     return (
       <span data-card-others className="ml-auto flex shrink-0 items-center" title={shown.map((p) => p.name).join(', ')}>
         {shown.slice(0, 2).map((p, i) => (
-          <span key={p.actor_id} className="flex rounded-full" style={{ marginLeft: i ? -4 : 0, boxShadow: '0 0 0 2px var(--card)' }}>
+          <span
+            key={p.actor_id}
+            className="af-stack flex rounded-full"
+            style={{ marginLeft: i ? -4 : 0, boxShadow: '0 0 0 2px var(--card)', ['--af-ground' as string]: 'var(--card)' }}
+          >
             <Avatar id={p.actor_id} name={p.name} url={p.avatar_url} size={20} />
           </span>
         ))}

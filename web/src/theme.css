@@ -4178,17 +4178,237 @@ aside[data-moving] > [data-fluid] {
  * picker, and on a task row while it works there (`data-live`). A blink
  * every five seconds, a breath of one unit, the antenna's light. Transform
  * and opacity only, and for anybody who asked for less motion, nothing.
+ *
+ * No disc: the head's own silhouette is the picture, its shadow drawn in
+ * the art, so it is not clipped to a circle and stands on whatever is
+ * under it. Where faces overlap in a stack, the stack gives it a disc of
+ * its own ground (`.af-stack`). It turns (`ui/kit/faceLife.ts`) by moving
+ * its layers' `transform` attributes, which this sheet never animates.
  */
 .af {
   display: inline-block;
   flex-shrink: 0;
-  border-radius: 50%;
-  overflow: hidden;
+  position: relative;
 }
 .af svg {
   display: block;
   width: 100%;
   height: 100%;
+  overflow: visible;
+}
+/* The room the add window is centred in — `Dialog`'s `stage`. On a
+   phone it hangs from where a large window opens, so the keys coming up
+   take room from its foot and never move its top. */
+[data-staged-room] {
+  --staged-h: min(720px, calc(var(--app-h) - var(--keys-dock) - var(--above) - 32px));
+  height: calc(var(--app-h) - var(--keys-dock));
+  padding-top: var(--above);
+  align-items: center;
+}
+/* On a phone it is a sheet as tall as what can be seen — the visual
+   viewport, `--app-h`, which the keys take their share of — standing
+   from where that starts (`--vv-top`), so its foot is always above the
+   keys. With the keys up the stage gives the step its room: the picture
+   goes and the band is only what is typed in on it, the agent's name, so
+   the field being written in and the foot's buttons both stay in sight
+   (the author, on an iPhone). */
+@media (max-width: 639px) {
+  [data-staged-room] {
+    --staged-h: calc(var(--app-h) - var(--keys-dock) - var(--above) - var(--dialog-top) - 16px);
+    top: var(--vv-top, 0px);
+    padding-top: calc(var(--above) + var(--dialog-top));
+    align-items: flex-start;
+  }
+  :root[data-keyboard] [data-stage-band] {
+    height: auto;
+  }
+  :root[data-keyboard] [data-stage-band] :is([data-stage-picture], [data-invite-stage], [data-face-cluster], [data-add-layer][aria-hidden]) {
+    display: none;
+  }
+}
+/* The add window's grounds, as the author drew it: Apple's
+   grouped list — the window on the darkest ground, the stage and every
+   box in it (the ways in, the projects, a field, a token) one step up.
+   In the dark #0d0d0d and #1d1d1d, his values; in the light the grouped
+   grey and white. Inside the body `--sunken` is the box's colour, so
+   everything already drawn cut into a surface is drawn raised on this
+   ground instead, with nothing renamed. */
+/* The stage's easter egg: pressed five times in two seconds,
+   the face's eyes are hearts for a moment and a few hearts float up from
+   it. Transform and opacity, once per streak; with less motion asked for,
+   the eyes still swap and nothing moves. */
+.af .af-eyes-off {
+  opacity: 0;
+  transition:
+    transform 400ms var(--ease-out),
+    opacity 150ms steps(3, end);
+}
+.af .af-eyes-back {
+  transition:
+    transform 400ms var(--ease-out),
+    opacity 150ms steps(3, start);
+}
+/* The screen redraws a row at a time, top to bottom, coming and going. */
+.af-love-row {
+  animation: af-row-on 1ms steps(1, end) var(--on) both;
+}
+.af-love-off .af-love-row {
+  animation: af-row-off 1ms steps(1, end) var(--off) both;
+}
+.af-love-glow {
+  animation: af-row-on 150ms steps(3, end) both;
+}
+.af-love-off .af-love-glow {
+  animation: af-row-off 150ms steps(3, end) both;
+}
+@keyframes af-row-on {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes af-row-off {
+  to {
+    opacity: 0;
+  }
+}
+[data-love-heart] {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 0 2px var(--eye));
+  animation: af-heart-up 1100ms var(--ease-out) forwards;
+}
+@keyframes af-heart-up {
+  0% {
+    opacity: 0;
+    transform: translate(var(--x0), 0) scale(0.5);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x1), var(--y1)) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .af .af-eyes-off,
+  .af .af-eyes-back {
+    transition: none;
+  }
+  .af-love-row,
+  .af-love-glow,
+  .af-love-off .af-love-row,
+  .af-love-off .af-love-glow {
+    animation: none;
+  }
+  .af-love-off {
+    display: none;
+  }
+  [data-love-heart] {
+    display: none;
+  }
+}
+/* The pile of faces on the add window's first step: each piece casts a
+   soft shadow on the ones behind it, so the pile reads as one thing in
+   one light. */
+[data-face-cluster] .af-piece {
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.16));
+}
+:root[data-theme='dark'] [data-face-cluster] .af-piece {
+  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.4));
+}
+/* What is chosen among faces and colours: a ring in the ink and, behind
+   a face, a faint disc of it — the accent is kept for the keyboard's
+   focus ring. */
+:root {
+  --pick-ring: var(--ink);
+  --pick-fill: color-mix(in oklch, var(--ink) 6%, transparent);
+}
+[data-staged] {
+  --staged-ground: var(--n-2);
+  --staged-group: #ffffff;
+}
+:root[data-theme='dark'] [data-staged] {
+  --staged-ground: #0d0d0d;
+  --staged-group: #1d1d1d;
+}
+[data-staged-body] {
+  --sunken: var(--staged-group);
+  --control: var(--staged-group);
+  --picker-ground: var(--staged-ground);
+}
+/* Each tab's glyph took 20 more, and in French, Armenian and Russian
+   the pair ran under the close: the words' sides and the gap to the glyph
+   give the room back, so every language keeps glyph and word — on a
+   phone smaller still. */
+/* The add window's two tabs: a small glyph and room each side of the word,
+   inside each tab; the track keeps its four on every side (the author). A language whose words need the room takes it back a step at
+   a time (`data-fit`, measured in `Dialog`) before anything reaches the
+   close. */
+[data-stage-head] [data-fluid] button {
+  padding-inline: 16px;
+  gap: 8px;
+}
+@media (max-width: 639px) {
+  [data-stage-head] [data-fluid] button {
+    padding-inline: 12px;
+    gap: 4px;
+    font-size: 13px;
+  }
+}
+[data-stage-head][data-fit='tight'] [data-fluid] button {
+  padding-inline: 8px;
+  gap: 4px;
+}
+[data-stage-head][data-fit='tighter'] [data-fluid] button {
+  padding-inline: 4px;
+  gap: 4px;
+}
+/* The name on the add window's stage is a field from the first frame:
+   filled on the band, a line round it under a pointer, the accent's ring
+   while it is typed in. Only colours change — the field never moves. */
+[data-stage-name] {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  outline: none;
+  transition: box-shadow 150ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-stage-name]:hover {
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+}
+[data-stage-name]:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+/* An LED's cells are finer than a pixel under 64: there the eye is lit
+   whole, which is what the cells add up to from far off. */
+.af[data-small] .af-led {
+  opacity: 0;
+}
+.af[data-small] .af-led-base {
+  opacity: 1;
+}
+/* Dozing: its eyes close, slowly, and open again the same way. */
+.af .af-eyes {
+  transition: transform 400ms var(--ease-out);
+}
+.af[data-asleep] .af-eyes {
+  transform: scaleY(0.12);
+}
+.af[data-asleep] .af-hdr {
+  opacity: 0;
+}
+/* In an overlapping stack, a face is set on a disc of the ground it is
+   on, so the one behind does not show through its outline and the ring
+   between them still reads. */
+.af-stack .af {
+  border-radius: 50%;
+  background: var(--af-ground, var(--panel));
 }
 .af .af-body,
 .af .af-eyes,
@@ -4205,9 +4425,14 @@ aside[data-moving] > [data-fluid] {
   transform-box: view-box;
   transform-origin: 24px 24px;
 }
+@media (prefers-reduced-motion: reduce) {
+  .af .af-eyes {
+    transition: none;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   @media (hover: hover) and (pointer: fine) {
-    .af:hover .af-eyes {
+    .af:not([data-asleep]):hover .af-eyes {
       animation: af-blink 240ms var(--ease-out);
     }
     .af:hover .af-body {

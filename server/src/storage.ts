@@ -295,16 +295,40 @@ function signedFor(with_: Buffer, key: string, token: string, legacyShaped: bool
 
 /**
  * A premade face an agent wears. Held in
- * `avatar_key` as `preset:<id>`, never a storage key, so it has no bytes to
- * sign and none to free (`picture_bytes_go_with_it`, migration 189): its
- * picture is the product's own still at `/faces/<id>.png`, the same for
- * everybody, which any client that draws an `avatar_url` draws as it is.
+ * `avatar_key` as `preset:<id>`, or `preset:<id>:<tint>` in a glaze of its
+ * own choosing, never a storage key, so it has no bytes to sign and none
+ * to free (`picture_bytes_go_with_it`, migration 189): its picture is the
+ * product's own still at `/faces/<id>.png` or `/faces/<id>-<tint>.png`,
+ * the same for everybody, which any client that draws an `avatar_url`
+ * draws as it is.
+ *
+ * The tint is in the key rather than a column beside it so that every
+ * read that already turns a key into a link — some twenty of them, people,
+ * chat, the inbox, tasks — hands out the tinted still with nothing changed.
  */
 export const PRESET = 'preset:'
 
+/** A preset's key: the face, and its tint when one was chosen. */
+export function presetKey(face: string, tint?: string | null): string {
+  return PRESET + face + (tint ? `:${tint}` : '')
+}
+
+/** The face and tint a preset's key holds, or null for a picture's. */
+export function presetOf(key: string | null | undefined): { face: string; tint: string | null } | null {
+  if (!key?.startsWith(PRESET)) return null
+  /* Only the face and the tint are read: anything after them (a material,
+     tried in a preview and taken out) is passed over, and an empty
+     tint is the face's own. */
+  const [face = '', tint] = key.slice(PRESET.length).split(':')
+  return { face, tint: tint || null }
+}
+
 /** A face's key as the link a reader gets: a preset's still, or the bytes signed. */
 export function faceLink(key: string): string {
-  return key.startsWith(PRESET) ? `/faces/${encodeURIComponent(key.slice(PRESET.length))}.png` : linkFor(key)
+  const preset = presetOf(key)
+  if (!preset) return linkFor(key)
+  const tint = preset.tint ? `-${encodeURIComponent(preset.tint)}` : ''
+  return `/faces/${encodeURIComponent(preset.face)}${tint}.png`
 }
 
 /**

@@ -9,7 +9,7 @@ import { publicHttps } from '../outbound.js'
 import { seal } from '../auth/seal.js'
 import { ROUTINE_URL } from '../webhooks.js'
 import { badKey, hostOf, keyChange, keyOf } from './webhooks.js'
-import { PRESET, faced, put } from '../storage.js'
+import { faced, presetKey, presetOf, put } from '../storage.js'
 import { rasterOf } from './files.js'
 import { AgentFacePick } from '@tracker/shared-schema'
 import { record } from './activity.js'
@@ -208,6 +208,9 @@ agents.get('/agents', async (c) => {
       } = r
       return {
         ...faced(rest),
+        /* The glaze its premade face was given, or null for the face's own
+           (and for a picture or letters) — said in `avatar_url` too. */
+        avatar_tint: presetOf(r.avatar_key)?.tint ?? null,
         /* Reached by runner: what its last hello said, or null before one.
            Where its CLIs live on the machine, to whoever manages it. */
         ...(r.reach === 'runner'
@@ -864,8 +867,10 @@ agents.post('/agents/:id/avatar', async (c) => {
 
 /**
  * One of the premade faces. The same
- * allowance as a picture, and no bytes: the key is `preset:<id>`, and only
- * the ids the product draws are taken.
+ * allowance as a picture, and no bytes: the key is `preset:<id>`, or
+ * `preset:<id>:<tint>` with one of the twelve glazes, and only the ids and
+ * tints the product draws are taken. Whoever may change its face may
+ * change its tint — they are one press.
  */
 agents.put('/agents/:id/avatar', async (c) => {
   const ctx = c.get('ctx')
@@ -879,7 +884,7 @@ agents.put('/agents/:id/avatar', async (c) => {
   const body = AgentFacePick.safeParse(await c.req.json().catch(() => null))
   if (!body.success) return c.json({ error: { code: 'invalid', message: 'Pick one of the faces.' } }, 400)
   const done = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
-    const [r] = await tx<{ ok: boolean }[]>`select agent_face(${id}, ${PRESET + body.data.preset}) as ok`
+    const [r] = await tx<{ ok: boolean }[]>`select agent_face(${id}, ${presetKey(body.data.preset, body.data.tint)}) as ok`
     return r?.ok === true
   })
   /* Not recorded, as a picture is not. */

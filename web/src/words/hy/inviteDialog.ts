@@ -33,4 +33,7 @@ export const INVITE_DIALOG: Words<typeof en.INVITE_DIALOG> = {
   byHandHint:
     'Պատճենեք յուրաքանչյուր հղում և ինքներդ ուղարկեք այդ մարդուն։ Հղումն աշխատում է միայն մեկ անգամ, միայն այդ էլ. հասցեով, և դրա ժամկետը 7 օր է։',
   copyLinkFor: (email: string) => `Պատճենել հղումը՝ ${email}`,
+  /* The window's stage. */
+  stageNobody: 'Ձեր հրավիրածները կերևան այստեղ։',
+  stageMany: (n: number) => `${n} մարդ`,
 }

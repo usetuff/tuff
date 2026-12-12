@@ -34,4 +34,7 @@ export const INVITE_DIALOG: Words<typeof en.INVITE_DIALOG> = {
   byHandHint:
     'Copie cada link e envie você mesmo para a pessoa. Um link funciona uma vez, só com esse endereço de e-mail, e expira em 7 dias.',
   copyLinkFor: (email: string) => `Copiar o link para ${email}`,
+  /* The window's stage. */
+  stageNobody: 'Quem você convidar aparece aqui.',
+  stageMany: (n: number) => `${n} pessoas`,
 }

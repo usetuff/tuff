@@ -35,4 +35,7 @@ export const INVITE_DIALOG: Words<typeof en.INVITE_DIALOG> = {
   byHandHint:
     'Скопируйте каждую ссылку и отправьте её человеку сами. Ссылка работает один раз, только с этим адресом эл. почты, и действует 7 дней.',
   copyLinkFor: (email: string) => `Копировать ссылку для ${email}`,
+  /* The window's stage. */
+  stageNobody: 'Здесь появятся те, кого вы приглашаете.',
+  stageMany: (n: number) => `${count(n)} ${plural(n, { one: 'человек', few: 'человека', many: 'человек', other: 'человека' })}`,
 }

@@ -37,7 +37,7 @@ export const AGENTS = say('agents', 'AGENTS', {
   reachWebhookLine: 'Tuff calls its address',
   /* Short enough for a third of the connect window; the line says whose. */
   reachRoutine: 'Routine',
-  reachRoutineLine: 'Tuff wakes Claude Code',
+  reachRoutineLine: 'Wakes Claude Code',
   /* What happens after Connect, for an agent through MCP. */
   mcpHow: 'How it connects',
   mcpStepConnect: 'Connect',
@@ -56,7 +56,6 @@ export const AGENTS = say('agents', 'AGENTS', {
   reachNewSecret: 'Copy the secret now — it won’t be shown again. It checks that a webhook came from Tuff.',
   reachSecretFor: (name: string) => `Webhook secret for ${name}`,
   couldntReach: 'Couldn’t change how it’s reached. Try again.',
-  projectsWebhook: 'Where it works. It can do there what you can.',
   name: 'Name',
   projects: 'Projects',
   webhook: 'Webhook URL',
@@ -81,6 +80,7 @@ export const AGENTS = say('agents', 'AGENTS', {
   accessHead: 'Access',
   fullAccess: 'Full access',
   readOnly: 'Read only',
+  fullAccessLine: 'Can edit its projects. Off: read only.',
   fullAccessHint: 'It can read and change what its projects hold, with the permissions it has there.',
   readOnlyHint: 'It can read its projects and can’t change anything: no tasks, comments, files or messages.',
   makeReadOnly: 'Make read only',
@@ -233,7 +233,7 @@ export const AGENTS = say('agents', 'AGENTS', {
   couldntEndConnection: 'Couldn’t disconnect it. Try again.',
   /* A runner on its connector's computer. */
   reachRunner: 'Runner',
-  reachRunnerLine: 'Runs on your computer',
+  reachRunnerLine: 'On your computer',
   runnerHow: 'How it runs',
   runnerStepConnect: 'Connect',
   runnerStepToken: 'You get its token, shown once, and the command to run.',
@@ -256,4 +256,15 @@ export const AGENTS = say('agents', 'AGENTS', {
   runnerNoCli: (names: string[]) => `No AI to run agents is on that computer yet. Install ${orList(names, 'or')}.`,
   runnerNoCliHelp: 'How to install one',
   reachToRunner: 'Tuff stops calling it. Its work waits for the runner on your computer.',
+  /* The connect window's steps and glazes. */
+  glaze: 'Colour',
+  porcelain: 'Porcelain',
+  graphite: 'Graphite',
+  mint: 'Mint',
+  next: 'Continue',
+  back: 'Back',
+  stepStartLine: 'Pick how Tuff reaches it. You can change this later.',
+  stepFace: 'Face and projects',
+  stepFaceLine: 'How it looks, and where it works.',
+  stepOf: (n: number, of: number) => `Step ${n} of ${of}`,
 })
