@@ -17,6 +17,7 @@ import { WorkspaceMenu } from './TopBar.jsx'
 import { useReorder } from './useReorder.js'
 import { cappedRows, landing } from './capped.js'
 import { Icon, ProjectMark, markOf, markRadius } from './icons.jsx'
+import { StarCard } from './StarCard.jsx'
 
 export type View =
   | 'my'
@@ -818,6 +819,9 @@ export function Sidebar({
           workspace, so it went up to the bar with the rest of what is
           about the window. */}
       </div>
+      {/* Under the list, not in it: on a server of one's own, once, the ask
+          for a star. */}
+      <StarCard shut={wide && shut} />
     </aside>
   )
 }
