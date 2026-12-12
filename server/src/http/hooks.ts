@@ -461,8 +461,8 @@ incomingHooks.post('/hooks/tasks/:id/:secret', async (c) => {
   /* Other's text is Markdown, read by a worker — before the transaction,
      so no connection is held while it waits for one. It never fails:
      what cannot be read in time is kept as plain words. */
-  const take = (message: Message | null) =>
-    withActor(hook.created_by, hook.workspace_id, (tx) => takeTask(tx, ctx, id, hashOf(secret), hook, read, l, message)).catch((e) => {
+  const take = (said: Message | null) =>
+    withActor(hook.created_by, hook.workspace_id, (tx) => takeTask(tx, ctx, id, hashOf(secret), hook, read, l, said)).catch((e) => {
       /* Nothing kept, the delivery's mark included: sent again once the
          hour or the list allows, it is taken. */
       if (e instanceof Held) return e.said
@@ -528,7 +528,7 @@ async function takeTask(
   hook: TaskHook,
   read: Extract<Read, { kind: 'task' }>,
   l: Language,
-  message: Message | null,
+  said: Message | null,
 ): Promise<'made' | 'counted' | 'duplicate'> {
   /* The hook asked again, now: removed, stopped, its maker's rights gone,
      its secret, its list, its project or the person it answers for changed
@@ -587,7 +587,7 @@ async function takeTask(
   }
 
   /* A task to make, and its description not read: read it, and come back. */
-  if (!message) throw new Held('unread')
+  if (!said) throw new Held('unread')
   /* The list, read as the maker: it may have gone since the hook was found. */
   const [list] = await tx<{ id: string }[]>`
     select id from task_list
@@ -609,7 +609,7 @@ async function takeTask(
   await tx`
     insert into task (id, workspace_id, project_id, author_id, list_id, title, body, sort_key, assignee_ids)
     values (${taskId}, ${ctx.workspaceId}, ${hook.project_id}, ${ctx.actorId}, ${list.id}, ${read.title},
-            ${tx.json(taskDoc(hook.source, hook.name, read, l, message) as never)},
+            ${tx.json(taskDoc(hook.source, hook.name, read, l, said) as never)},
             ${generateKeyBetween(null, edge?.sort_key ?? null)}, ${taker ? [taker] : []}::uuid[])`
   await tx`
     insert into hook_task (workspace_id, task_id, hook_id, fingerprint, name, source)
