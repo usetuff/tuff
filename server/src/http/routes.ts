@@ -525,7 +525,8 @@ const PASSWORD_NOT_HERE = {
  * nothing about which it was.
  */
 app.post('/auth/register', async (c) => {
-  const body = Register.safeParse(await c.req.json().catch(() => ({})))
+  const sent: unknown = await c.req.json().catch(() => ({}))
+  const body = Register.safeParse(sent)
   if (!body.success) {
     return c.json({ error: { code: 'invalid', details: body.error.issues } }, 400)
   }
@@ -555,9 +556,9 @@ app.post('/auth/register', async (c) => {
      free address made from the name. And the same email made a moment ago
      by another request is a known address, which that request has told. */
   const taken = (e: unknown) => ['23505', '23514'].includes((e as { code?: string }).code ?? '')
-  let actorId: string
+  let made: { actorId: string; workspaceId: string }
   try {
-    actorId = await signUp({ ...asked, workspace_slug: body.data.workspace_slug }).catch((e: unknown) => {
+    made = await signUp({ ...asked, workspace_slug: body.data.workspace_slug }).catch((e: unknown) => {
       if (body.data.workspace_slug && taken(e)) return signUp(asked)
       throw e
     })
@@ -572,8 +573,10 @@ app.post('/auth/register', async (c) => {
     }
     throw e
   }
-  await sendChoosePassword(c, actorId, email)
-  await bindBrowser(c, actorId)
+  /* With the workspace, before the letter: it may be opened anywhere. */
+  await edition.cameFrom?.byForm(made.workspaceId, sent)
+  await sendChoosePassword(c, made.actorId, email)
+  await bindBrowser(c, made.actorId)
   return c.json(pending(email), 202)
 })
 

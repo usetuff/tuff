@@ -56,12 +56,14 @@ export function SignUp() {
   }, [])
   const emailOk = EMAIL.test(email.trim())
   const ready = Boolean(name.trim() && emailOk)
-  const ask = () =>
-    fetch('/auth/register', {
+  const ask = () => {
+    const from = edition.cameFrom()
+    return fetch('/auth/register', {
       method: 'POST',
       headers: signInHeaders(),
-      body: JSON.stringify({ name: name.trim(), email: email.trim() }),
+      body: JSON.stringify({ name: name.trim(), email: email.trim(), ...(from ? { came_from: from } : {}) }),
     })
+  }
 
   async function go(e: React.FormEvent) {
     e.preventDefault()

@@ -77,6 +77,9 @@ export const AUTH_DEFINERS = [
   'auth_totp_spend',
   /* 495: a person's calendar link, made or replaced. */
   'calendar_feed_make',
+  'came_from_keep',
+  'came_from_settle',
+  'came_from_wait',
   'delete_my_account',
   'digest_off',
   'github_person_retoken',

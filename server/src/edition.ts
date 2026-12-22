@@ -128,6 +128,8 @@ export const edition: Edition = {
   brands: false,
   /* None: a server of one's own already has an address of its own. */
   hosts: null,
+  /* Nobody advertises a server of one's own. */
+  cameFrom: null,
   errorsFr: {},
   errorsFrLike: [],
   errorsPt: {},

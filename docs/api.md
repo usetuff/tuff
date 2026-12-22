@@ -3634,7 +3634,7 @@ actor it sets, an operator's or a server owner's included.
 `auth_ticket_spend`, `auth_ticket_start`, `auth_ticket_started`,
 `auth_totp_begin`, `auth_totp_disable`, `auth_totp_enable`,
 `auth_totp_secret`, `auth_totp_secret_for`, `auth_totp_spend`,
-`calendar_feed_make` (495), `delete_my_account`, `digest_off`, `github_person_retoken`,
+`calendar_feed_make` (495), `came_from_keep`, `came_from_settle`, `came_from_wait` (525), `delete_my_account`, `digest_off`, `github_person_retoken`,
 `github_person_token`, `host_code_ask` (328), `host_code_live` (327), `host_code_live_for` (328), `host_code_make`, `host_code_spend`, `host_code_try` (325; 328 with an invitation), `auth_invite_bind` (328), `instance_add_owner`, `instance_mail_clear`,
 `instance_mail_write`, `instance_remove_owner`, `instance_setup_owner`,
 `nowhere_session_end`, `oauth_agent_link`, `oauth_code_make`,

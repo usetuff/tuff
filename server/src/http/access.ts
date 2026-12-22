@@ -368,6 +368,10 @@ access.get('/oauth/:provider/start', async (c) => {
     .setProtectedHeader({ alg: 'HS256' })
     .setExpirationTime('10m')
     .sign(secret)
+  /* What this address says of where somebody came from stays here, under the
+     state: not in the cookie, and not in what the provider is sent. Only
+     for a sign-in that may make a workspace. */
+  if (!invite && !link && !forHost && !challenge) await edition.cameFrom?.setOff(state, c.req.query(), networkOf(clientOf(c)))
   c.header('set-cookie', `${COOKIE}=${sealed}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=None`, { append: true })
   /* Only who somebody is and their addresses; the account picker, so a
      browser signed in to the wrong GitHub can choose. */
@@ -523,6 +527,7 @@ async function callback(c: Context, p: Provider, params: { code?: string; state?
     if (e instanceof NotWeak) return back('failed')
     throw e
   }
+  if (seen.made) await edition.cameFrom?.byProvider(seen.made, bound.state)
   /* Found by its address and given a new way in: the address is told, as
      it is when a way in is added from Account. */
   if (seen.byAddress && who && typeof who === 'object') await tellWayIn(origin(c), who.actorId, 'added', p, email || null)
@@ -959,6 +964,7 @@ export async function whoIs(
       }),
     )
     await planNewWorkspace(id, workspaceId)
+    seen.made = workspaceId
     actorId = id
   }
   await asAuth((tx) => tx`select auth_identity_link(${actorId}, ${p}, ${subject}, ${email || null})`)
@@ -1000,9 +1006,9 @@ async function weaken(tx: Parameters<Parameters<typeof asAuth>[0]>[0], actorId: 
  * finding it proved its address and put its previous holder out
  * (`claimed`), and whether it was found by its address rather than by
  * this provider's own subject (`byAddress`) — a new way in, which the
- * address is told of.
+ * address is told of. And the workspace made for somebody new (`made`).
  */
-type Seen = { claimed: boolean; byAddress?: boolean }
+type Seen = { claimed: boolean; byAddress?: boolean; made?: string }
 
 /**
  * The account a provider's answer is, if there is one: somebody seen this

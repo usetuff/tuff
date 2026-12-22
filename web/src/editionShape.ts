@@ -54,6 +54,8 @@ export type WebEdition = {
   beforeApp(can: readonly string[]): Promise<boolean>
   /** Where to go after signing in, when the edition kept somewhere: a board to save, a code to apply. */
   returnTo(): string | null
+  /** What a sign-up says of where it came from, sent with the form (`came_from`); null for nothing. */
+  cameFrom(): Record<string, string> | null
   /**
    * What a new workspace holds before it is upgraded, for inviting into it:
    * how many, the line past that with the way up, and what a refused

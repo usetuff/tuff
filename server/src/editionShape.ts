@@ -113,6 +113,23 @@ export type Hosts = {
   stopped(tx: Tx, workspaceId: string): Promise<boolean>
 }
 
+/**
+ * Where a new workspace came from — the service's alone. Told of the
+ * workspace a sign-up made and what came with it: it cannot refuse or
+ * delay a sign-up, and the only answer that says what it kept is the copy
+ * of their data the person who signed up takes.
+ */
+export type CameFrom = {
+  /** The sign-up form made this workspace; `body` is what it sent, whole. */
+  byForm(workspaceId: string, body: unknown): Promise<void>
+  /** A provider's sign-in sets off under this state, from a start with this query. */
+  setOff(state: string, query: Record<string, string>, network: string): Promise<void>
+  /** And made this workspace. */
+  byProvider(workspaceId: string, state: string): Promise<void>
+  /** What this person's own sign-up brought, for their copy of their data; null for nothing. */
+  mine(actorId: string): Promise<Record<string, unknown> | null>
+}
+
 /** A loop the worker runs, waiting `every` milliseconds between runs. */
 export type Job = { every: number; run: () => Promise<void> }
 
@@ -133,6 +150,8 @@ export type Edition = {
   brands: boolean
   /** A workspace's own domain; null where there are none — `Hosts`. */
   hosts: Hosts | null
+  /** Where a new workspace came from; null where nobody asks — `CameFrom`. */
+  cameFrom: CameFrom | null
   /**
    * The French of the messages only this edition's own routes send, beside
    * the core's (`words.ts`): exact, and matched whole with a number in it.

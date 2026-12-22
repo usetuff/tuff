@@ -12,6 +12,7 @@ import type { WebEdition } from './editionShape.js'
 export const edition: WebEdition = {
   beforeApp: async () => false,
   returnTo: () => null,
+  cameFrom: () => null,
   newWorkspaceCeiling: null,
   planOf: null,
   BarUpgrade: null,

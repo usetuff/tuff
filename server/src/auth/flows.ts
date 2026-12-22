@@ -273,8 +273,8 @@ async function makeAccount(
  * one nobody has claimed, the first of these to confirm their address owns
  * it.
  */
-export async function signUp(input: Omit<Registration, 'password'>): Promise<string> {
-  return (await makeAccount(input, false, true)).actorId
+export async function signUp(input: Omit<Registration, 'password'>): Promise<{ actorId: string; workspaceId: string }> {
+  return makeAccount(input, false, true)
 }
 
 /**
