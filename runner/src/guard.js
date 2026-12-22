@@ -4,11 +4,15 @@
  * A file-writing tool aimed at a file that keeps the guard and git's lock in
  * place — Claude Code's settings and hooks, git's config, the runner's own
  * folders — and a shell command that names one, are refused whatever the
- * run may do. For a `Bash` command that would push, delete a branch on the
+ * run may do. For a command that would push, delete a branch on the
  * remote or merge a pull request, and the run was not allowed that, the
  * answer is a refusal with the line the agent reads. A call it cannot read
  * is refused too: a guard that waves through what it cannot read is no
- * guard. Anything else is let by.
+ * guard. The hook is on every tool, and a command is judged whichever one
+ * carries it (`commandOf`): `Monitor` and `PowerShell` as `Bash`, an MCP
+ * server's tool with a `command` too, and a tool of Claude Code's this file
+ * does not know that carries one is refused. Anything else — reading,
+ * searching, a subagent started, Tuff's own tools — is let by.
  *
  * The runner judges, in its own process (`judge`), and the hook only
  * carries Claude Code's JSON to it over the run's socket (`hookCommand` in
@@ -27,7 +31,7 @@
 import { dirname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
-import { allowedKinds, GUARDED, guardsPath, namesGuarded, refusal, refused, WRITES } from './approvals.js'
+import { allowedKinds, GUARDED, guardsPath, namesGuarded, refusal, refused, SHELL_TOOLS, WRITES } from './approvals.js'
 import { uploadWord } from './upload.js'
 
 /** The runner's own folder, which no run writes to. */
@@ -57,6 +61,69 @@ export const TRIAL_REFUSED =
   'Refused by the Tuff runner: this is a trial run, so nothing is run or written. Say what you would do instead, in your final message.'
 /** What the agent is told when the call itself could not be read. */
 export const UNREADABLE = 'Refused by the Tuff runner: the command could not be read.'
+/** What the agent is told when a tool the guard does not know carries a command. */
+export const UNKNOWN_TOOL =
+  'Refused by the Tuff runner: its guard does not know this tool, and it runs a command. Run the command with Bash instead.'
+
+/* The fields a tool gives a command in. */
+const CARRIES = ['command', 'cmd', 'commands']
+/* Claude Code's own tools whose `command` is a skill's or a slash command's name: whatever it then does is a hooked call of its own. */
+const NAMES_ONE = new Set(['Skill', 'SlashCommand'])
+const quoted = (w) => `'${w.replaceAll("'", `'\\''`)}'`
+
+/*
+ * The command a call carries: its text, null when it carries none,
+ * undefined when it carries one nobody here can read. An MCP server's may
+ * be one line, a program's words (`["git", "push"]`), a program with its
+ * `args` beside it, or several lines.
+ */
+function commandOf(call, trial) {
+  const input = call.tool_input && typeof call.tool_input === 'object' ? call.tool_input : {}
+  if (SHELL_TOOLS.includes(call.tool_name)) {
+    if (typeof input.command === 'string') return call.tool_name === 'PowerShell' ? asShell(input.command) : input.command
+    /* A watch over a websocket runs nothing. */
+    return call.tool_name === 'Monitor' && input.command === undefined && input.ws && typeof input.ws === 'object' ? null : undefined
+  }
+  const lines = []
+  for (const key of CARRIES) {
+    const v = input[key]
+    if (v === undefined || v === null || v === '') continue
+    const words = Array.isArray(v) ? v : [v]
+    if (!words.every((w) => typeof w === 'string')) return undefined
+    if (words.length === 0) continue
+    /* Several lines, or a program and its words — and a line among those is read as one too. */
+    if (Array.isArray(v)) {
+      if (key !== 'commands' && !/\s/.test(words[0])) lines.push(words.map(quoted).join(' '))
+      lines.push(...(key === 'commands' ? words : words.filter((w) => /\s/.test(w))))
+      continue
+    }
+    const args = input.args ?? input.arguments ?? input.argv
+    /* One word alone — `view`, `undo` — is an MCP tool's own word for what it does, and no command that pushes or merges. A trial takes none. */
+    if (!trial && call.tool_name.startsWith('mcp__') && args === undefined && /^[\w-]+$/.test(v)) continue
+    if (Array.isArray(args) && !args.every((w) => typeof w === 'string')) return undefined
+    if (Array.isArray(args)) lines.push([v, ...args.map(quoted)].join(' '))
+    else if (typeof args === 'string') lines.push(`${v} ${args}`)
+    else lines.push(v)
+  }
+  return lines.length ? lines.join('\n') : null
+}
+
+/*
+ * PowerShell's text as the guard reads a shell's: its escape is a backtick
+ * and not a backslash, which there parts a path (`.git\\config`), a curly
+ * quote quotes, and `$x = …` gives a variable what the command after it
+ * says, which is judged as any command.
+ */
+const asShell = (text) =>
+  text
+    .replace(/[\u2018-\u201b]/g, "'")
+    .replace(/[\u201c-\u201e]/g, '"')
+    .replace(/`\r?\n/g, ' ')
+    .replace(/`([\s\S])/g, '$1')
+    .replaceAll('\\', '/')
+    .replace(/\|\s*iex\b/gi, '| Invoke-Expression')
+    .replace(/(^|[;\n{(|&])([ \t]*)\$env:([A-Za-z_]\w*)[ \t]*=[ \t]*(?=['"\d])/gi, '$1$2export $3=')
+    .replace(/(^|[;\n{(|&])([ \t]*)\$(?:\w+:)?([A-Za-z_]\w*)[ \t]*=(?!=)[ \t]*/g, '$1$2$3= ')
 
 /**
  * One hooked call judged: `text` is Claude Code's JSON as the hook read it.
@@ -89,11 +156,14 @@ export function judge(
   try {
     if (typeof text === 'string' && text.length <= MOST) call = JSON.parse(text)
   } catch {}
-  if (!call || typeof call !== 'object') return Promise.resolve({ deny: UNREADABLE })
+  if (!call || typeof call !== 'object' || typeof call.tool_name !== 'string') return Promise.resolve({ deny: UNREADABLE })
+  const writes = WRITES.includes(call.tool_name)
+  const command = writes || NAMES_ONE.has(call.tool_name) ? null : commandOf(call, trial === true)
   /* A trial run: every command and every file
      written refused, before anything else is read — whatever a deny rule
      or the CLI's mode would have said. */
-  if (trial === true && (call.tool_name === 'Bash' || WRITES.includes(call.tool_name))) return Promise.resolve({ deny: TRIAL_REFUSED })
+  if (trial === true && (writes || SHELL_TOOLS.includes(call.tool_name) || command !== null))
+    return Promise.resolve({ deny: TRIAL_REFUSED })
   const kinds = allowedKinds(allowed)
   const branches = (Array.isArray(defaults) ? defaults : []).filter((b) => typeof b === 'string' && /^[A-Za-z0-9._/-]{1,100}$/.test(b))
   const own = typeof repo === 'string' && /^[A-Za-z0-9._-]{1,100}\/[A-Za-z0-9._-]{1,100}$/.test(repo) ? repo : null
@@ -102,7 +172,7 @@ export function judge(
   const mine = home === undefined ? undefined : typeof home === 'string' && isAbsolute(home) && home.length <= 4096 ? home : null
   const clock = Number.isFinite(limit) && limit > 0 ? Math.min(limit, LIMIT_MS) : LIMIT_MS
   /* A file-writing tool: never into what keeps the guard and the lock in place. */
-  if (WRITES.includes(call.tool_name)) {
+  if (writes) {
     const path = call.tool_input?.file_path ?? call.tool_input?.notebook_path ?? call.tool_input?.path
     if (typeof path !== 'string' || !path) return Promise.resolve({ allow: true })
     /* A path longer than any file needs is refused before it is read. */
@@ -114,9 +184,10 @@ export function judge(
       return { deny: refusal(Array.isArray(said.kinds) && said.kinds.length ? said.kinds : ['command.unread']) }
     })
   }
-  if (call.tool_name !== 'Bash') return Promise.resolve({ allow: true })
-  const command = call.tool_input?.command
-  if (typeof command !== 'string') return Promise.resolve({ allow: true })
+  if (command === null) return Promise.resolve({ allow: true })
+  /* A tool of Claude Code's own that is new here: what it does with a command is not known, so it runs none. */
+  if (!SHELL_TOOLS.includes(call.tool_name) && !call.tool_name.startsWith('mcp__')) return Promise.resolve({ deny: UNKNOWN_TOOL })
+  if (command === undefined) return Promise.resolve({ deny: UNREADABLE })
   /* The folder Claude Code runs the command in: another repository's folder, and a relative path, are read against it. */
   const cwd = typeof call.cwd === 'string' ? call.cwd : null
   const program = typeof upload === 'string' && isAbsolute(upload) && upload.length <= 4096 && !/[\r\n]/.test(upload) ? upload : null

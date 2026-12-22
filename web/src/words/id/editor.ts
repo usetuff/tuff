@@ -74,5 +74,6 @@ export const EDITOR: Words<typeof en.EDITOR> = {
   pasteLink: 'Tempel atau ketik tautan',
   removeLink: 'Hapus tautan',
   applyLink: 'Terapkan tautan',
+  openLink: 'Buka tautan',
   apply: 'Terapkan',
 }

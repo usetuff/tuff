@@ -74,5 +74,6 @@ export const EDITOR: Words<typeof en.EDITOR> = {
   pasteLink: 'Pega o escribe un enlace',
   removeLink: 'Quitar enlace',
   applyLink: 'Aplicar enlace',
+  openLink: 'Abrir enlace',
   apply: 'Aplicar',
 }

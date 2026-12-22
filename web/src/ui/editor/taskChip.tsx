@@ -3,13 +3,13 @@ import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps, type Editor
 import { Fragment } from '@tiptap/pm/model'
 import { cleanLine, lineSays, lineThreads, type LineNode } from '@tracker/shared-schema'
 import { api } from '../../data/api.js'
-import { followHere } from '../../data/route.js'
 import { TaskRef } from '../refs.js'
 import { taskChanged, useTaskCard } from '../TaskCard.jsx'
 import { PersonDoorsContext } from '../PersonCard.jsx'
 import { Avatar } from '../kit.jsx'
 import { Icon } from '../glyphs.jsx'
 import { EDITOR as W } from '../../words/editor.js'
+import { followLink } from './touchLink.jsx'
 
 /**
  * A task named in a body, drawn alive.
@@ -62,9 +62,7 @@ export function wordsOfChip(ed: Tip, title: string, raw: unknown): Fragment {
 
 /** A link in a chip followed: here when it is this product's own, otherwise in a new tab. */
 function follow(href: string, e: React.MouseEvent | React.KeyboardEvent) {
-  const held = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey
-  if (!held && followHere(href)) return
-  window.open(href, '_blank', 'noopener,noreferrer')
+  followLink(href, e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
 }
 
 /** The line, drawn: only what `cleanLine` kept, so only an address a link may have. */

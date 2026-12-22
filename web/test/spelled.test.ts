@@ -211,3 +211,22 @@ test('every value the table spells is the one Node’s full ICU writes', () => {
   }))
   assert.deepEqual(said, want2)
 })
+
+/* 11: `String.replace` reads `$&`, `$'` and `` $` `` in what it puts in, and a second pass reads a name as the pattern. */
+test('a name is written as it is, whatever is in it', () => {
+  const g = asChromium(() => grammarOf('hy', SPELLED))
+  const said = asChromium(() => ({
+    two: g.andList(['$& {1}', "$' $` $$"]),
+    three: g.andList(['{1}', '{0} $1', 'Բ']),
+    or: g.orList(['$$', '{0}']),
+    money: g.dollars(4.8),
+    plain: g.andList(['Ա', 'Բ', 'Գ']),
+  }))
+  assert.deepEqual(said, {
+    two: "$& {1} և $' $` $$",
+    three: '{1}, {0} $1 և Բ',
+    or: '$$ կամ {0}',
+    money: new Intl.NumberFormat(L, { style: 'currency', currency: 'USD' }).format(4.8),
+    plain: 'Ա, Բ և Գ',
+  })
+})

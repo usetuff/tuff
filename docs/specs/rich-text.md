@@ -213,12 +213,32 @@ package was a dependency nobody had agreed to. It is lowlight now, by decision, 
 Chat keeps the one expression. Either way the
 colour is drawn, never stored.
 
-## A link is followed with ⌘
+## A link is followed with ⌘, or with a finger
 
 In the editor a press on a link puts the caret in its words — that is what
 somebody editing them wants — so a link is followed with ⌘ (Ctrl elsewhere)
 held, in a new tab; while the key is down links say so, with a pointer and a
 heavier underline. Where the body is only read, a press is enough.
+
+A finger holds no key, and on a phone a link in a description could not be
+opened at all. So for a finger the body itself says which is
+meant, the same in a task's description, a document and an announcement:
+
+- **Nobody is writing in it** — a tap on a link opens it: a chat's or a
+  document's address of this workspace here, as a press on it does where a
+  body is read, and any other in a new tab. No caret, no keyboard.
+- **It has the caret** — a tap puts the caret in the words, as anywhere, and
+  **Open link** comes up beside the link: 44 pixels tall, under the line that
+  was tapped, or over it when the dock or the keyboard is in the way. It is
+  drawn over the page, so nothing moves, and goes when the caret leaves the
+  link or the body.
+
+A tap is one finger that stays within 10 pixels and lets go within 400
+milliseconds, on a page that is standing still: a scroll that begins on a
+link, a finger that stops a page gliding, and a long press that chooses
+words are the browser's, as before. Only `http`, `https`, `mailto` and `tel`
+open; anything else is words. A mouse is as it was — `editor/touchLink.tsx`
+hears touches and nothing else.
 
 ## A code block is one thing
 

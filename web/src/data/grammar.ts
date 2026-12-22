@@ -238,6 +238,13 @@ function spell(pattern: string, f: Fields, t: Spelled): string {
 }
 
 /*
+ * CLDR's `{0}` and `{1}` filled in, both in one pass and through a function:
+ * what goes in is written as it is, a person's name with `$&` or `{1}` in
+ * it among them, and is never read again as part of the pattern.
+ */
+const fill = (pattern: string, ...said: string[]): string => pattern.replace(/\{(\d)\}/g, (whole, n: string) => said[Number(n)] ?? whole)
+
+/*
  * A number as the table writes it: formatted in American English, which
  * every browser has, and its parts spelled again — the decimal mark, the
  * grouping, a compact number's word, the currency's place.
@@ -258,16 +265,16 @@ function respell(parts: Intl.NumberFormatPart[], t: Spelled['numbers'], grouping
   }
   if (compact) {
     const word = { K: t.compact.thousand, M: t.compact.million, B: t.compact.billion, T: t.compact.trillion }[compact]
-    if (word) said = word.replace('{0}', said)
+    if (word) said = fill(word, said)
   }
-  return currency ? t.currency.replace('{0}', said).replace('¤', currency) : said
+  return currency ? fill(t.currency, said).replace('¤', () => currency) : said
 }
 
 /* Names joined by a table's patterns, as CLDR joins a list: the middle ones by `middle`, the last two by `last`. */
 function joined(names: readonly string[], last: string, middle: string): string {
   if (names.length < 2) return names.join('')
-  let said = last.replace('{0}', names[names.length - 2]!).replace('{1}', names[names.length - 1]!)
-  for (let i = names.length - 3; i >= 0; i--) said = middle.replace('{0}', names[i]!).replace('{1}', said)
+  let said = fill(last, names[names.length - 2]!, names[names.length - 1]!)
+  for (let i = names.length - 3; i >= 0; i--) said = fill(middle, names[i]!, said)
   return said
 }
 
@@ -322,7 +329,7 @@ export function grammarOf(tongue: Tongue, table?: Spelled) {
 
   const unit = (n: number, which: 'hour' | 'minute'): string => {
     const t = spelled.numbers
-    if (t) return form(n, t.units[which]).replace('{0}', count(n))
+    if (t) return fill(form(n, t.units[which]), count(n))
     return numbers(LOCALE, { style: 'unit', unit: which, unitDisplay: 'short' }).format(n)
   }
 
@@ -450,9 +457,7 @@ export function grammarOf(tongue: Tongue, table?: Spelled) {
       const t = spelled.dates
       if (t) {
         const f = fieldsOf(at)
-        return t.dates.dateTime
-          .replace('{1}', spell(t.dates.MMMd, f, t))
-          .replace('{0}', spell(hour === '2-digit' ? t.time.HHmm : t.time.Hm, f, t))
+        return fill(t.dates.dateTime, spell(hour === '2-digit' ? t.time.HHmm : t.time.Hm, f, t), spell(t.dates.MMMd, f, t))
       }
       return dates(LOCALE, dayTimeOptions(hour)).format(at)
     },
@@ -464,12 +469,10 @@ export function grammarOf(tongue: Tongue, table?: Spelled) {
       const b = fieldsOf(to)
       /* Across a new year both sides say theirs, as ICU writes a range. */
       const day = a.y !== b.y ? t.dates.yMMMd : t.dates.MMMd
-      const at = (f: Fields) => t.dates.dateTime.replace('{1}', spell(day, f, t)).replace('{0}', spell(t.time.HHmm, f, t))
-      if (a.y !== b.y || a.M !== b.M || a.d !== b.d) return t.time.apart.replace('{0}', at(a)).replace('{1}', at(b))
+      const at = (f: Fields) => fill(t.dates.dateTime, spell(t.time.HHmm, f, t), spell(day, f, t))
+      if (a.y !== b.y || a.M !== b.M || a.d !== b.d) return fill(t.time.apart, at(a), at(b))
       if (a.H === b.H && a.m === b.m) return at(a)
-      return t.dates.dateTime
-        .replace('{1}', spell(t.dates.MMMd, a, t))
-        .replace('{0}', t.time.sameDay.replace('{0}', spell(t.time.Hm, a, t)).replace('{1}', spell(t.time.Hm, b, t)))
+      return fill(t.dates.dateTime, fill(t.time.sameDay, spell(t.time.Hm, a, t), spell(t.time.Hm, b, t)), spell(t.dates.MMMd, a, t))
     },
     /**
      * How long ago, or until: `5 minutes ago`, `yesterday`, `this minute` —
@@ -485,7 +488,7 @@ export function grammarOf(tongue: Tongue, table?: Spelled) {
       const said = r.said[value]
       if (said !== undefined) return said
       const n = Math.abs(value)
-      return form(n, value < 0 ? r.past : r.future).replace('{0}', count(n))
+      return fill(form(n, value < 0 ? r.past : r.future), count(n))
     },
   }
 }

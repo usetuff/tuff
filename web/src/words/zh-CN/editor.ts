@@ -74,5 +74,6 @@ export const EDITOR: Words<typeof en.EDITOR> = {
   pasteLink: '粘贴或输入链接',
   removeLink: '移除链接',
   applyLink: '应用链接',
+  openLink: '打开链接',
   apply: '应用',
 }

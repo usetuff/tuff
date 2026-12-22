@@ -57,7 +57,7 @@ const MODEL = /^[A-Za-z0-9._:/-]{1,100}$/
 export const TRIAL_CLIS = ['claude', 'codex']
 
 /** Claude Code's tools a trial is denied outright: every one that runs a command or writes a file. */
-export const TRIAL_DENIED = ['Bash', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit']
+export const TRIAL_DENIED = ['Bash', 'PowerShell', 'Monitor', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit']
 
 /**
  * Codex in a trial, pinned past whatever the person's `config.toml` says:

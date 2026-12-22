@@ -106,5 +106,7 @@ export const EDITOR = say('editor', 'EDITOR', {
   pasteLink: 'Paste or type a link',
   removeLink: 'Remove link',
   applyLink: 'Apply link',
+  /* Beside a link tapped while the body is written in, on a touch screen — docs/specs/rich-text.md. */
+  openLink: 'Open link',
   apply: 'Apply',
 })

@@ -90,11 +90,26 @@ const WATCH_TAKES = ['-n', '-d', '--interval', '-q', '--equexit']
 /*
  * Programs that run their arguments as command lines, in a shell of their
  * own, in another session or as another user — `su -c '…'`, `script -c
- * '…'`, `tmux new -d '…'`, `screen -dm …`, `ssh host '…'`: each argument
+ * '…'`, `tmux new -d '…'`, `screen -dm …`, `ssh host '…'`, PowerShell's
+ * `iex '…'`: each argument
  * is read as a command line, and the words from a `git` or `gh` on as a
  * command (`script -q /dev/null gh pr merge 5`).
  */
-const RUNS_LINES = new Set(['su', 'runuser', 'sg', 'script', 'tmux', 'byobu', 'screen', 'dtach', 'abduco', 'ssh', 'expect'])
+const RUNS_LINES = new Set([
+  'su',
+  'runuser',
+  'sg',
+  'script',
+  'tmux',
+  'byobu',
+  'screen',
+  'dtach',
+  'abduco',
+  'ssh',
+  'expect',
+  'iex',
+  'invoke-expression',
+])
 /* What `xargs` and `parallel` hand a command from their input, which nobody here can read. */
 const INPUT = '$__input'
 
@@ -1564,54 +1579,98 @@ function gitKinds(words, found, depth = 0, moved = false) {
    * push: asked, as any program is (the review of). `fd::` too.
    */
   if (TRANSPORT_SUBS.has(sub) && rest.some((x) => transported(x))) program(found)
-  /* `git send-pack`, `git http-push`, a remote helper: a push past `git push`. */
-  if (sub !== 'push' && pushesBy(sub)) {
-    found.add('git.push')
-    return
-  }
-  if (sub === 'push') {
-    let deletes = false
-    let pushes = false
-    let deleteAll = false
-    const positional = []
-    for (let j = 0; j < rest.length; j++) {
-      const w = rest[j]
-      if (w === '--') {
-        positional.push(...rest.slice(j + 1))
-        break
-      }
-      if (w === '--delete') deleteAll = true
-      else if (w === '--mirror' || w === '--prune') {
-        deletes = true
-        pushes = true
-      } else if (w === '-o' || w === '--push-option' || w === '--repo' || w === '--receive-pack' || w === '--exec') j++
-      else if (/^-[^-]/.test(w)) {
-        if (w.slice(1).includes('d')) deleteAll = true
-        if (w.slice(1).includes('o')) j++
-      } else if (w.startsWith('--')) {
-        if (/^--(repo|receive-pack|exec)=/.test(w) && unpicksLock(w)) pushes = true
-      } else positional.push(w)
-    }
-    const refspecs = positional.slice(1)
-    if (deleteAll) deletes = true
-    else if (refspecs.length === 0) pushes = true
-    for (const r of refspecs) {
-      if (deleteAll) continue
-      if (/^\+?:/.test(r)) deletes = true
-      else pushes = true
-    }
-    /* The repository's default branch is never deleted by a run, whatever was approved. */
-    const gone = deleteAll ? refspecs : refspecs.filter((r) => /^\+?:/.test(r)).map((r) => r.replace(/^\+?:/, ''))
-    if (deletes && gone.some((r) => isDefault(r.replace(/^refs\/heads\//, ''), found))) found.add('branch.default')
-    /* A deletion through git is a push too, and git's lock holds it until
-       the run may push (`gitLock`): both kinds, so the refusal says both. */
-    if (pushes || deletes) found.add('git.push')
-    if (deletes) found.add('branch.delete')
-    return
-  }
+  /* `git push`, and `git send-pack`, `git http-push`, a remote helper: a push past it. */
+  if (pushesBy(sub)) return pushKinds(sub, rest, found)
   /* Taking the lock off, or naming an alias or an included file the hook cannot read, is a push by other means. */
   if (sub === 'config') configCommand(rest, found)
   if (sub === 'remote' && rest.some((w) => w === '--push' || unpicksLock(w) || notLiteral(w))) found.add('git.push')
+}
+
+/* The long options of git's pushing commands: git takes one by any beginning no other shares (`--del`, `--mirr`). */
+const PUSH_LONG = (
+  'all branches mirror delete tags dry-run porcelain force force-with-lease force-if-includes recurse-submodules thin receive-pack ' +
+  'exec set-upstream progress prune verify follow-tags signed atomic push-option ipv4 ipv6 verbose quiet repo remote stdin ' +
+  'stateless-rpc helper-status'
+)
+  .split(' ')
+  .map((o) => `--${o}`)
+const PUSH_TAKES = new Set(['--push-option', '--repo', '--receive-pack', '--exec', '--recurse-submodules'])
+/* What takes away branches it does not name — or, `--stdin`, that nobody here can read. */
+const SWEEPS = new Set(['--mirror', '--prune', '--stdin'])
+const pushOption = (w) => {
+  const name = w.replace(/=[\s\S]*$/, '')
+  if (PUSH_LONG.includes(name)) return name
+  const like = PUSH_LONG.filter((o) => o.startsWith(name))
+  return like.length === 1 ? like[0] : name
+}
+
+/*
+ * What a push does: pushes, deletes, and to which branch. Everything that
+ * sends commits is `git.push`; what takes a branch away is `branch.delete`
+ * beside it, since git's lock holds a deletion until the run may push; and
+ * the default branch is `branch.default`, which nothing approves.
+ */
+function pushKinds(sub, rest, found) {
+  found.add('git.push')
+  let deletes = false
+  let deleteAll = false
+  /* What takes away every branch it has none of, the default one with them. */
+  let sweeps = sub === 'receive-pack' || sub.startsWith('remote-')
+  const positional = []
+  for (let j = 0; j < rest.length; j++) {
+    const w = rest[j]
+    if (w === '--') {
+      positional.push(...rest.slice(j + 1))
+      break
+    }
+    if (w.startsWith('--')) {
+      const name = pushOption(w)
+      if (name === '--delete') deleteAll = true
+      else if (SWEEPS.has(name)) sweeps = true
+      else if (PUSH_TAKES.has(name) && !w.includes('=')) j++
+    } else if (/^-./.test(w)) {
+      /* Short options bundled: `-fd`, `-ox` — what follows an `o` is its value, or the next word is. */
+      for (let k = 1; k < w.length; k++) {
+        if (w[k] === 'd' || (sub === 'http-push' && w[k] === 'D')) deleteAll = true
+        else if (w[k] === 'o') {
+          if (k === w.length - 1) j++
+          break
+        }
+      }
+    } else positional.push(w)
+  }
+  const refspecs = positional.slice(1)
+  /* `:` alone pushes the branches both sides have, and deletes none. */
+  const gone = deleteAll ? refspecs : refspecs.filter((r) => /^\+?:./.test(r)).map((r) => r.replace(/^\+?:/, ''))
+  if (deleteAll || gone.length || sweeps) deletes = true
+  /* The repository's default branch is never deleted by a run, whatever was approved. */
+  if (sweeps && found.defaults?.size) found.add('branch.default')
+  for (const r of gone) {
+    const is = namesDefault(r, found)
+    if (is === true) found.add('branch.default')
+    else if (is === null) found.add('command.unread')
+  }
+  if (deletes) found.add('branch.delete')
+  /* What `xargs` hands it from its input: any branch, to push or to take away. */
+  if (positional.includes(INPUT)) found.add('command.unread')
+}
+
+/*
+ * Whether a branch to delete, as written, is the default one, by git's own
+ * rules (`ref_rev_parse_rules`): a name is itself, or under `refs/`, or
+ * under `refs/heads/` — so `main`, `heads/main` and `refs/heads/main` are
+ * one branch, and `feature/main` another. `HEAD` is the default branch by
+ * its other name. Null when the shell works part of it out and what is
+ * written could still be the default one: `$B`, `heads/$B`, `ma{in,x}` —
+ * never `feature/$B`.
+ */
+function namesDefault(ref, found) {
+  const r = fold(ref)
+  if (r === 'head') return true
+  const cut = r.search(/[$`*?[{]/)
+  const names = ['main', 'master', ...(found.defaults ?? [])].flatMap((b) => [b, `heads/${b}`, `refs/heads/${b}`])
+  if (cut < 0) return names.includes(r)
+  return names.some((n) => n.startsWith(r.slice(0, cut))) ? null : false
 }
 
 /* `git config`'s options that take the next word, before or after its action. */
@@ -1970,8 +2029,8 @@ function ghApi(rest, found) {
     return
   }
   if (verb === 'GET' && !input) return
-  /* A path with a query, `.` or `..` in it, or an escape, is none of the few below. */
-  if (/[?#%\\]/.test(where) || where.split('/').some((p) => p === '.' || p === '..')) {
+  /* A path with a query, `.`, `..` or an empty part in it, or an escape, is none of the few below. */
+  if (/[?#%\\]|\/\//.test(where) || where.split('/').some((p) => p === '.' || p === '..')) {
     found.add('github.write')
     return
   }
@@ -2855,6 +2914,13 @@ function simple(words, found, depth, moved = false) {
       return
     }
     if (name === 'eval') return asLine(w.slice(1).join(' '), found, depth, moved)
+    /* Windows's own shell: `cmd /c "…"`, written `//c` in Git Bash. */
+    if (name === 'cmd') {
+      const at = w.findIndex((x) => /^\/{1,2}[ck]$/i.test(x))
+      if (at > 0) return asLine(w.slice(at + 1).join(' '), found, depth, moved)
+    }
+    /* `… | Invoke-Expression`: a command line it is handed as it runs. */
+    if (name === 'invoke-expression' && w.length === 1) return anything(found)
     if (name === 'source' || name === '.') {
       const inp = inputOf(w)
       const t = inp.args[0]
@@ -3159,6 +3225,9 @@ export function claudeRules(allowed = []) {
 }
 
 const shellQuote = (s) => `'${String(s).replaceAll("'", `'\\''`)}'`
+
+/** Claude Code's tools that run a command, given as `command`: the shell, PowerShell's own, and a watch over a command's output. */
+export const SHELL_TOOLS = ['Bash', 'PowerShell', 'Monitor']
 
 /** The tools that write a file, whose path the hook reads too. */
 export const WRITES = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit']
@@ -4782,8 +4851,10 @@ export const GUARDED =
  * The settings Claude Code is started with (`--settings`, as a JSON string,
  * so nothing on disk can be edited to take it off), above a project's own
  * and the person's in Claude Code's documented order: a `PreToolUse` hook on
- * the shell and the file-writing tools that hands every call to the
- * runner's judge for the run (`hookCommand`); hooks on (`disableAllHooks:
+ * every tool (`*`), a subagent's and an MCP server's among them, that hands
+ * each call to the runner's judge for the run (`hookCommand`) — which tool
+ * matters is the judge's to say, so one Claude Code adds later is not
+ * passed by unseen; hooks on (`disableAllHooks:
  * false`), so a project's a file of the hosted service saying otherwise
  * loses; and git's lock in `env`, every pair of it, so a project's settings
  * cannot set the count back or a pair over. `socket` is the run's own
@@ -4795,7 +4866,7 @@ export function hookSettings(socket, { env = null, platform = process.platform, 
     hooks: {
       PreToolUse: [
         {
-          matcher: ['Bash', ...WRITES].join('|'),
+          matcher: '*',
           hooks: [
             {
               type: 'command',

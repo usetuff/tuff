@@ -44,7 +44,12 @@ http://{$DOMAIN} {
 		# whose clicks somebody else can aim.
 		X-Frame-Options "DENY"
 		X-Content-Type-Options "nosniff"
-		Referrer-Policy "strict-origin-when-cross-origin"
+		# Not Referrer-Policy: taking `Server` off puts this whole block
+		# after the app has answered, so a value here would write over the
+		# app's own — `no-referrer` on signing in, an invitation, a shared
+		# board, every address that carries a token. Where the app says
+		# nothing a browser's default is the value that stood here,
+		# strict-origin-when-cross-origin.
 		# What the server says about itself is not a thing to advertise.
 		-Server
 	}

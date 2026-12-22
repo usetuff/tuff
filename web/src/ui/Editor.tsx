@@ -19,6 +19,7 @@ import { Icon, type IconName } from './glyphs.jsx'
 import { Avatar, NotTold, usePhone } from './kit.jsx'
 import { DocRef, Mention } from './refs.js'
 import { TaskChip } from './editor/taskChip.jsx'
+import { fingerOn, OpenLink, type Tapped } from './editor/touchLink.jsx'
 import { cleanLine } from '@tracker/shared-schema'
 import { PersonDoorsContext } from './PersonCard.jsx'
 import { Autolink } from './autolink.js'
@@ -256,6 +257,10 @@ export function Editor({
   const phone = usePhone()
   const [writing, setWriting] = useState(false)
   const [linking, setLinking] = useState<{ from: number; to: number; href: string } | null>(null)
+  /* The link a finger put the caret in, with *Open link* beside it — `editor/touchLink.tsx`. */
+  const [tapped, setTapped] = useState<Tapped | null>(null)
+  const untap = useCallback(() => setTapped(null), [])
+  const [finger] = useState(() => fingerOn(setTapped))
   const pressing = useRef(false)
   /* Read in `hold`, which is made with the editor. */
   const words = useRef(onWords)
@@ -333,7 +338,8 @@ export function Editor({
        * A link is followed with ⌘ (Ctrl elsewhere) held, as in every editor
        * that is also a document: a plain press puts the caret in the words,
        * which is what somebody editing them wants. Read-only, a press is
-       * enough. Opened in a new tab, so the task stays where it was.
+       * enough. Opened in a new tab, so the task stays where it was. A
+       * finger, which holds no key, is `fingerOn`'s, in `handleDOMEvents`.
        */
       /*
        * A document it names opens on a press, as a task's chip does: it is
@@ -359,6 +365,7 @@ export function Editor({
       },
       /* And as the press is let go, before ProseMirror puts its own back. */
       handleDOMEvents: {
+        ...finger.events,
         mouseup: (view) => {
           caughtUp(view)
           return false
@@ -562,6 +569,12 @@ export function Editor({
       window.removeEventListener('blur', drop)
     }
   }, [])
+
+  /* Told of a scroll anywhere: a finger that stops one is not a tap. */
+  useEffect(() => {
+    window.addEventListener('scroll', finger.scrolled, { capture: true, passive: true })
+    return () => window.removeEventListener('scroll', finger.scrolled, { capture: true })
+  }, [finger])
 
   /* The hand let go: the bar comes up now, over what it chose. */
   // biome-ignore lint/correctness/useExhaustiveDependencies: hold is new on every render and reads only the editor, which is listed
@@ -1210,7 +1223,7 @@ export function Editor({
          too — React carries a portal's events through its tree — and are
          not presses in the body. */
       onPointerDown={(e) => {
-        if ((e.target as HTMLElement).closest('[data-text-bar], [data-table-bar], [data-node-control]')) return
+        if ((e.target as HTMLElement).closest('[data-text-bar], [data-table-bar], [data-node-control], [data-open-link]')) return
         pressing.current = true
         setBar(null)
       }}
@@ -1225,6 +1238,7 @@ export function Editor({
       {editable && phone && writing && !linking && (
         <PhoneDock editor={editor} onLink={openLink} onFile={() => pick.current?.click()} words={onWords} />
       )}
+      {editable && tapped && !linking && <OpenLink editor={editor} link={tapped} onGone={untap} />}
       {/* On a phone the dock has the marks; the bar comes up only to take
           an address, over the words it goes on. */}
       {(editable || onWords?.comment || onWords?.link) &&

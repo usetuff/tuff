@@ -74,5 +74,6 @@ export const EDITOR: Words<typeof en.EDITOR> = {
   pasteLink: 'Տեղադրեք կամ մուտքագրեք հղում',
   removeLink: 'Հեռացնել հղումը',
   applyLink: 'Կիրառել հղումը',
+  openLink: 'Բացել հղումը',
   apply: 'Կիրառել',
 }

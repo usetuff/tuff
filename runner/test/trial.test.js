@@ -38,7 +38,7 @@ test('the command line of a trial: Claude Code in plan mode, its writing tools d
     assert.equal(deny.length, 1)
     const rules = deny[0].slice('--disallowedTools='.length).split(',')
     for (const tool of TRIAL_DENIED) assert.ok(rules.includes(tool), `${tool} denied under ${preset}`)
-    assert.deepEqual(TRIAL_DENIED, ['Bash', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
+    assert.deepEqual(TRIAL_DENIED, ['Bash', 'PowerShell', 'Monitor', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
 
     const c = argv('codex', { prompt: 'P', preset, server: 'https://usetuff.com', trial: true })
     assert.deepEqual(c.slice(0, 4), ['exec', '--json', '--sandbox', 'read-only'], preset)
@@ -81,6 +81,11 @@ test('the guard of a trial refuses every command and every file written, a read 
   for (const [tool, input] of [
     ['Bash', { command: 'ls' }],
     ['Bash', { command: 'git push origin main' }],
+    ['Monitor', { command: 'tail -f x.log', description: 'the log', timeout_ms: 1000 }],
+    ['Monitor', { ws: { url: 'wss://example.com' } }],
+    ['PowerShell', { command: 'Get-ChildItem' }],
+    ['SomeNewShell', { command: 'ls' }],
+    ['mcp__shell__run', { command: 'ls' }],
     ['Write', { file_path: '/tmp/x.txt', content: 'hi' }],
     ['Edit', { file_path: '/tmp/x.txt' }],
     ['MultiEdit', { file_path: '/tmp/x.txt' }],
@@ -88,6 +93,12 @@ test('the guard of a trial refuses every command and every file written, a read 
   ])
     assert.deepEqual(await judge(call(tool, input), { trial: true }), { deny: TRIAL_REFUSED }, tool)
   assert.deepEqual(await judge(call('Read', { file_path: '/tmp/x.txt' }), { trial: true }), { allow: true })
+  for (const [tool, input] of [
+    ['mcp__tuff_agent__read_task', { task: 'ACM-41' }],
+    ['Agent', { prompt: 'Read the tests', description: 'Read' }],
+    ['ExitPlanMode', { plan: 'x' }],
+  ])
+    assert.deepEqual(await judge(call(tool, input), { trial: true }), { allow: true }, tool)
   /* Not a trial: an ordinary command is let by, as before. */
   assert.deepEqual(await judge(call('Bash', { command: 'ls' }), {}), { allow: true })
 })

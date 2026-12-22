@@ -181,7 +181,7 @@ test('the claim opens only the runner’s own kinds: anything else it says is dr
   const settings = JSON.parse(
     hookSettings('/var/folders/x/T/tuff-runner-a/run.sock', { node: '/Applications/Tuff.app/Contents/Frameworks/Tuff Helper' }),
   )
-  assert.equal(settings.hooks.PreToolUse[0].matcher, 'Bash|Edit|Write|MultiEdit|NotebookEdit')
+  assert.equal(settings.hooks.PreToolUse[0].matcher, '*', 'every tool, one Claude Code adds later among them')
   assert.equal(settings.disableAllHooks, false, 'a project saying hooks off loses to the flag’s settings')
   const hook = settings.hooks.PreToolUse[0].hooks[0]
   assert.equal(hook.timeout, 10)
@@ -358,6 +358,8 @@ test('the hook answers Claude Code as Claude Code reads it: exit 0 only on the r
     assert.match(merge.err, /kind github\.merge/)
     assert.deepEqual(await call({ tool_name: 'Bash', tool_input: { command: 'git status' } }), { code: 0, out: '', err: '' })
     assert.deepEqual(await call({ tool_name: 'Read', tool_input: { file_path: 'git push' } }), { code: 0, out: '', err: '' })
+    assert.equal((await call({ tool_name: 'Monitor', tool_input: { command: 'gh pr merge 1' } })).code, 2)
+    assert.equal((await call({ tool_name: 'mcp__tuff_agent__comment', tool_input: { body: 'git push' } })).code, 0)
     /* What the run was allowed, it may. */
     room.guard({ allowed: ['git.push'] })
     assert.equal((await call({ tool_name: 'Bash', tool_input: { command: 'git push' } })).code, 0)
@@ -3575,4 +3577,173 @@ test('The git switch’s re-review (F9): the default branch is said to be refuse
   const other = prompt(aRun({ git_without_asking: true }), 'https://usetuff.com')
   assert.ok(!other.includes('still refused'))
   assert.match(other, /Do not delete the default branch\./)
+})
+
+/* -------------------------------------: the audit of 20 December 2026 */
+
+test('The guard: a command is judged whichever tool carries it, and a tool nobody knows runs none', async () => {
+  const deny = async (tool_name, tool_input, like, rules = {}) => {
+    const r = await judged({ tool_name, tool_input, cwd: '/work/site' }, rules)
+    assert.match(r.deny ?? '', like, `${tool_name} ${JSON.stringify(tool_input)}`)
+  }
+  const merge = /kind github\.merge/
+  const push = /kind git\.push/
+  await deny('Monitor', { command: 'gh pr merge 5 --admin', description: 'x', timeout_ms: 1000 }, merge)
+  await deny('Monitor', { command: 'while true; do git push origin HEAD:main; sleep 5; done' }, push)
+  await deny('Monitor', { command: 'echo x > .git/config' }, /no run changes it/)
+  await deny('Monitor', { command: 'git push origin --delete main' }, /default branch/, { allowed: ['git.push', 'branch.delete'] })
+  for (const c of [
+    'gh pr merge 5',
+    '& gh pr merge 5',
+    '& "C:\\Program Files\\GitHub CLI\\gh.exe" pr merge 5',
+    'g`h pr mer`ge 5',
+    'iex "gh pr merge 5"',
+    'cmd /c "gh pr merge 5"',
+    '$out = gh pr merge 5',
+    'gh `\r\n  pr merge 5',
+  ])
+    await deny('PowerShell', { command: c }, merge)
+  await deny('PowerShell', { command: '"gh pr merge 5" | iex' }, /cannot read/)
+  await deny('PowerShell', { command: 'Set-Content C:\\w\\.claude\\settings.json x' }, /no run changes it/)
+  await deny('PowerShell', { command: '$env:GIT_CONFIG_COUNT = "0"; npm test' }, /settings or a variable/)
+  /* No command where there must be one, or one in a shape nobody reads. */
+  for (const tool of ['Bash', 'PowerShell', 'Monitor']) await deny(tool, { description: 'x' }, /could not be read/)
+  await deny('Monitor', { command: ['gh', 'pr', 'merge'], ws: { url: 'wss://x' } }, /could not be read/)
+  assert.match((await judge(JSON.stringify({ tool_input: { command: 'ls' } }))).deny, /could not be read/)
+  /* A tool of Claude Code's that came after this guard. */
+  await deny('NewShell', { command: 'ls' }, /does not know this tool/)
+  await deny('NewShell', { cmd: ['ls'] }, /does not know this tool/)
+  /* An MCP server's, in each shape one takes a command in. */
+  for (const input of [
+    { command: 'gh pr merge 5' },
+    { command: 'gh', args: ['pr', 'merge', '5'] },
+    { command: 'gh', arguments: 'pr merge 5' },
+    { command: ['gh', 'pr', 'merge', '5'] },
+    { command: ['bash', '-c', 'gh pr merge 5'] },
+    { commands: ['ls', 'gh pr merge 5'] },
+    { cmd: 'cd site && gh pr merge 5' },
+  ])
+    await deny('mcp__terminal__run', input, merge)
+  await deny('mcp__terminal__run', { command: { line: 'gh pr merge 5' } }, /could not be read/)
+})
+
+test('The guard: ordinary tools and ordinary commands are let by', async () => {
+  for (const [tool_name, tool_input] of [
+    ['Read', { file_path: '/work/site/docs/git push.md' }],
+    ['Grep', { pattern: 'gh pr merge' }],
+    ['Glob', { pattern: '**/*.ts' }],
+    ['TodoWrite', { todos: [{ content: 'git push', status: 'pending' }] }],
+    ['TaskCreate', { subject: 'gh pr merge 5' }],
+    ['WebFetch', { url: 'https://example.com', prompt: 'git push' }],
+    ['ToolSearch', { query: 'select:Monitor' }],
+    ['Agent', { prompt: 'Run the tests, then git push', description: 'Tests' }],
+    ['Skill', { skill: 'review', args: 'git push' }],
+    ['Skill', { command: 'review' }],
+    ['SlashCommand', { command: '/review git push' }],
+    ['Workflow', { script: 'await agent("git push")' }],
+    ['ExitPlanMode', {}],
+    ['mcp__tuff_agent__comment', { task: 'ACM-41', body: 'Ready: git push, then gh pr merge 5' }],
+    ['mcp__files__edit', { command: 'str_replace', path: 'src/a.ts', old_str: 'x', new_str: 'gh pr merge 5' }],
+    ['mcp__files__edit', { command: 'view', path: 'src/a.ts' }],
+    ['mcp__terminal__run', { command: 'npm test' }],
+    ['mcp__terminal__run', { command: 'npm', args: ['test', '--', 'one file'] }],
+    ['mcp__terminal__run', { command: null }],
+    ['Monitor', { command: 'tail -f x.log | grep --line-buffered ERROR', description: 'errors', timeout_ms: 300000 }],
+    ['Monitor', { command: 'while true; do gh pr checks 123; sleep 30; done' }],
+    ['Monitor', { ws: { url: 'wss://example.com/stream' }, description: 'events' }],
+    ['PowerShell', { command: 'Get-Content src\\app.ts | Select-String "foo"' }],
+    ['PowerShell', { command: 'npm test `\n  -- --watch=false' }],
+    ['PowerShell', { command: '$env:CI = "1"; $files = Get-ChildItem -Recurse; npm test' }],
+    ['Bash', { command: 'npm test' }],
+  ])
+    assert.deepEqual(
+      await judged({ tool_name, tool_input, cwd: '/work/site' }),
+      { allow: true },
+      `${tool_name} ${JSON.stringify(tool_input)}`,
+    )
+  /* A subagent's call is hooked with its own fields beside the tool's. */
+  assert.deepEqual(await judged({ tool_name: 'Bash', tool_input: { command: 'ls' }, agent_id: 'a1', agent_type: 'Explore' }), {
+    allow: true,
+  })
+  assert.ok((await judged({ tool_name: 'Bash', tool_input: { command: 'git push' }, agent_id: 'a1', agent_type: 'Explore' })).deny)
+})
+
+test('The guard: the default branch is not deleted by any name git takes it by', () => {
+  const all = ['git.push', 'branch.delete', 'github.merge']
+  const run = (c, defaults = ['develop']) => refused(c, all, { repo: 'o/r', defaults })
+  for (const b of ['develop', 'heads/develop', 'refs/heads/develop', 'HEADS/Develop', 'main', 'heads/main', 'heads/master', 'HEAD'])
+    for (const c of [
+      `git push origin :${b}`,
+      `git push origin +:${b}`,
+      `git push origin ":${b}"`,
+      `git push origin --delete ${b}`,
+      `git push --delete origin feature ${b}`,
+      `git push -d origin ${b}`,
+      `git push -fd origin ${b}`,
+      `git push -ox origin :${b}`,
+      `git push -fo x origin :${b}`,
+      `git push --del origin ${b}`,
+      `git push origin HEAD:feature :${b}`,
+      `git push origin -- :${b}`,
+      `bash -c 'git push origin :${b}'`,
+      `git send-pack ../r.git :${b}`,
+      `git-send-pack ../r.git :${b}`,
+      `git http-push -D https://example.com/r.git ${b}`,
+    ])
+      assert.deepEqual(run(c), ['branch.default'], c)
+  /* What takes away every branch it has none of, once the default one is known. */
+  for (const c of [
+    'git push --mirror origin',
+    'git push --mirr origin',
+    'git push --prune origin',
+    'git push --all --prune origin',
+    "git push --pru origin 'refs/heads/*:refs/heads/*'",
+    'git send-pack --mirror ../r.git',
+    'git send-pack --stdin ../r.git',
+    'git remote-https origin https://example.com/r.git',
+  ]) {
+    assert.deepEqual(run(c), ['branch.default'], c)
+    assert.deepEqual(run(c, []), [], `${c}: approved, and no default branch known`)
+    assert.ok(refused(c, ['git.push']).includes('branch.delete'), `${c}: a push approved deletes nothing`)
+  }
+  /* A name the shell works out, which could be it. */
+  for (const c of [
+    'B=develop; git push origin --delete $B',
+    'git push origin ":$B"',
+    'git push origin --delete heads/$(echo develop)',
+    'git push origin :dev{elop,x}',
+    'git branch -r | xargs git push origin --delete',
+    "echo ':refs/heads/develop' | xargs git push origin",
+  ])
+    assert.ok(run(c).includes('command.unread'), c)
+  assert.deepEqual(run('gh api -X DELETE repos/o/r/git/refs/heads//develop'), ['github.write'])
+})
+
+test('The guard: other branches go, and a push deletes nothing', () => {
+  const run = (c, allowed) => refused(c, allowed, { repo: 'o/r', defaults: ['develop'] })
+  for (const c of [
+    'git push origin :feature',
+    'git push origin --delete feature',
+    'git push origin :heads/feature',
+    'git push origin --delete feature/develop develop-2 my/main',
+    'git push origin :refs/heads/heads/develop',
+    'git push origin --delete "feature/$N"',
+    'git push -o ci.skip origin :feature',
+  ]) {
+    assert.deepEqual(run(c, ['git.push', 'branch.delete']), [], c)
+    assert.deepEqual(run(c, ['git.push']), ['branch.delete'], c)
+  }
+  for (const c of [
+    'git push',
+    'git push origin develop',
+    'git push origin HEAD:develop',
+    'git push origin +HEAD:heads/feature',
+    'git push -u origin "$(git branch --show-current)"',
+    'git push --force-with-lease origin feature',
+    'git push --progress --all origin',
+    'git push origin :',
+    'git push -o ci.skip origin HEAD',
+    'git push --recurse-submodules check origin feature',
+  ])
+    assert.deepEqual(run(c, ['git.push']), [], c)
 })

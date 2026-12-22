@@ -74,5 +74,6 @@ export const EDITOR: Words<typeof en.EDITOR> = {
   pasteLink: 'リンクを貼り付けるか入力',
   removeLink: 'リンクを解除',
   applyLink: 'リンクを適用',
+  openLink: 'リンクを開く',
   apply: '適用',
 }
