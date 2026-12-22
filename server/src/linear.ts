@@ -4,7 +4,7 @@
  * Only `api.linear.app` and `uploads.linear.app` are ever asked, and the key
  * goes to nothing else. No package: GraphQL is one POST.
  */
-import { capped, Later, Refused } from './importing.js'
+import { capped, cappedJson, Later, Refused } from './importing.js'
 
 const API = 'https://api.linear.app/graphql'
 
@@ -17,10 +17,19 @@ export async function linear<T>(key: string, query: string, variables: Record<st
     /* A personal key is the header's whole value, with no `Bearer`. */
     headers: { authorization: key, 'content-type': 'application/json', 'user-agent': 'Tuff' },
     body: JSON.stringify({ query, variables }),
+    /* A key is never carried to wherever a redirect points. */
+    redirect: 'manual',
     signal: AbortSignal.timeout(30_000),
   })
   if (r.status === 429) throw new Later(Number(r.headers.get('retry-after')) || 60)
-  const body = (await r.json().catch(() => null)) as { data?: T; errors?: { message?: string; extensions?: { code?: string } }[] } | null
+  if (r.status >= 300 && r.status < 400) {
+    await r.body?.cancel().catch(() => {})
+    throw new Refused(502, `Linear answered ${r.status}`)
+  }
+  const body = ((await cappedJson(r, 'Linear')) ?? null) as {
+    data?: T
+    errors?: { message?: string; extensions?: { code?: string } }[]
+  } | null
   if (body?.errors?.some((e) => e.extensions?.code === 'RATELIMITED')) {
     throw new Later(Number(r.headers.get('retry-after')) || 60)
   }

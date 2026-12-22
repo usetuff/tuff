@@ -522,15 +522,20 @@ export const QuestionAnswer = z.object({
 /**
  * `POST /api/tasks/:id/approvals` — an approval asked. `approved` true when a
  * standing approval answered it at once (`standing`), null while it waits
- * for a press.
+ * for a press. `id` is null when nothing was asked: the agent's own switch
+ * allows a push, a merge or a deleted branch, so there is no question to
+ * wait on.
  */
 export const ApprovalAsked = z.object({
-  id: Uuid,
+  id: Uuid.nullable(),
   asked: z.array(Uuid),
   approved: z.boolean().nullable(),
   standing: z.boolean(),
   /** The older open approvals of the same kind on the task it replaced. */
   replaced: z.array(Uuid),
+  /** Allowed without asking, and asked all the same: something in this run
+      came from the workspace's own domain. Said only when it is so. */
+  held_by_domain: z.boolean().optional(),
 })
 
 /** A standing approval: this agent, this project, this kind. */

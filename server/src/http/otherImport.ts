@@ -6,7 +6,7 @@ import { projectsOf as jiraProjects, siteOf, type JiraKey } from '../jira.js'
 import { projectsOf as asanaProjects } from '../asana.js'
 import { spendOn } from './limits.js'
 import { begin } from './linearImport.js'
-import { Options } from '../importBase.js'
+import { inPerson, Options } from '../importBase.js'
 
 /**
  * A project brought across from Jira or Asana.
@@ -39,7 +39,7 @@ const AsanaToken = z
 /* As Linear's (`linearImport.ts`): the owner, by hand. Written here again
    so each refusal is in the file that sends it, with its words. */
 function mayStart(ctx: AuthContext): string | null {
-  if (ctx.viaMcp || ctx.viaGithub || ctx.viaImport) return 'Connected tools can’t import.'
+  if (!inPerson(ctx)) return 'Connected tools can’t import.'
   if (!allow(ctx, 'audit.read')) return 'Only the workspace owner can import.'
   return null
 }

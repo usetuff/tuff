@@ -85,6 +85,32 @@ export async function capped(r: Response, max = MAX_FILE): Promise<ArrayBuffer |
   return bytes.buffer
 }
 
+/** A page of a source's answers, at the most: far past what one is, and short of filling the worker. */
+const MAX_JSON = 24 * 1024 * 1024
+
+/**
+ * An answer's JSON, read as it streams and given up past the cap — a page
+ * of issues is somebody else's to size, and one read whole however long it
+ * is takes the worker's memory with it. `undefined` when it is not JSON.
+ */
+export async function cappedJson(r: Response, name: string, max = MAX_JSON): Promise<unknown> {
+  const said = Number(r.headers.get('content-length'))
+  if (said > max) {
+    await r.body?.cancel().catch(() => {})
+    throw new Refused(502, `${name} answered with more than Tuff reads at once.`)
+  }
+  const bytes = await capped(r, max)
+  if (!bytes) {
+    if (!r.body) return undefined
+    throw new Refused(502, `${name} answered with more than Tuff reads at once.`)
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes))
+  } catch {
+    return undefined
+  }
+}
+
 /** An https address on exactly this host, or nothing. */
 export function on(url: string, host: (h: string) => boolean): URL | null {
   let u: URL

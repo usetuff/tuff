@@ -1246,6 +1246,7 @@ async function commentsOut(t: Target, project: string, taskId: string, number: n
           author_id: string
           author_name: string
           changed_by: string | null
+          changed_on_a_host: boolean
           origin: string
           said_as: string | null
           deleted_at: string | null
@@ -1255,7 +1256,7 @@ async function commentsOut(t: Target, project: string, taskId: string, number: n
           author_github_id: string | null
         }[]
       >`
-      select c.id, c.body, md5(c.body::text) as hash, c.author_id, a.name as author_name, c.changed_by,
+      select c.id, c.body, md5(c.body::text) as hash, c.author_id, a.name as author_name, c.changed_by, c.changed_on_a_host,
              c.origin::text, c.said_as, c.deleted_at,
              g.github_id::text, g.seen_body, g.said_hash, g.author_github_id::text
       from comment c join actor a on a.id = c.author_id
@@ -1312,8 +1313,11 @@ async function commentsOut(t: Target, project: string, taskId: string, number: n
        words changed since they were sent. Unchanged is not theirs: the
        owner's words the app edited into their comment, where GitHub would
        not take it down, are unchanged since; so is a row from before 292
-       that the old sync wrote as them. Those are left as GitHub has them. */
-    const theirs = c.origin !== 'import' && !c.said_as && c.changed_by === c.author_id
+       that the old sync wrote as them. Those are left as GitHub has them.
+       Nor when it was made in a session on the workspace's own domain:
+       their GitHub is the account's, which that session never reaches,
+       so the app says it under their name. */
+    const theirs = c.origin !== 'import' && !c.said_as && c.changed_by === c.author_id && !c.changed_on_a_host
     const mine = theirs ? await personToken(c.author_id, { workspace: t.workspace_id, project }) : null
     /* GitHub busy or limiting is a retry of the whole job (`Later`); a
        refusal is an answer, and nothing is kept as sent that was not. */

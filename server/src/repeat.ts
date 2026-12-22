@@ -279,6 +279,10 @@ export async function makeNext(tx: Tx, ctx: AuthContext, t: Finished, opened?: {
       select actor_id from agent where actor_id = any(${agentsOn}::uuid[]) and deleted_at is null`
     if (agents.length) {
       const who = await doer(tx, ctx.actorId)
+      /* Written on the workspace's own domain before, the next one is too
+         (`app.series_of`, above), and the run this wakes is held with it —
+         migration 521. */
+      await tx`select set_config('app.series_wake', ${id}, true)`
       await notify(tx, ctx, {
         objectType: 'task',
         objectId: id,
@@ -286,6 +290,7 @@ export async function makeNext(tx: Tx, ctx: AuthContext, t: Finished, opened?: {
         watchers: false,
         whatFor: { assigned: (l) => LINES(l).gaveYou(who(l)) },
       })
+      await tx`select set_config('app.series_wake', '', true)`
     }
   }
 

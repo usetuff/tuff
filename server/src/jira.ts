@@ -6,7 +6,7 @@
  * field is the one place a person types where our server goes, and it is
  * not a way to send it anywhere else.
  */
-import { capped, Later, patiently, Refused } from './importing.js'
+import { capped, cappedJson, Later, patiently, Refused } from './importing.js'
 
 export type JiraKey = { site: string; email: string; token: string }
 
@@ -42,7 +42,9 @@ async function jira<T>(k: JiraKey, path: string, body?: unknown, inPlace = true)
   )
   if (r.status === 401 || r.status === 403) throw new Refused(401, 'Jira didn’t accept that email and token.')
   if (!r.ok) throw new Refused(r.status, `Jira answered ${r.status}`)
-  return (await r.json()) as T
+  const said = await cappedJson(r, 'Jira')
+  if (said === undefined || said === null) throw new Refused(502, 'Jira answered something that isn’t JSON.')
+  return said as T
 }
 
 export type Project = { id: string; key: string; name: string; issues: number }

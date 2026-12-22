@@ -249,6 +249,10 @@ function waiting(tx: Tx, ctx: AuthContext) {
       /* Only what was handed to the run going: a next run's messages are
          in its prompt, from the claim. */
       and h.mode = 'now'
+      /* Changed on the workspace's own domain after it was handed over: not
+         given to a run nothing there started. It goes back to the queue
+         when this one ends, and the run that takes it is held. */
+      and (not h.on_a_host or r.on_a_host)
       and h.taken_at is null and h.fell_back_at is null and h.removed_at is null
       and (m.id is not null or c.id is not null) and coalesce(m.deleted_at, c.deleted_at) is null
     order by h.handed_at, h.id
@@ -489,9 +493,13 @@ function takeRun(ctx: AuthContext, b: z.infer<typeof Claim>): Promise<Taken | nu
               order by p.finished_at desc nulls last
               limit 1) as session_id,
              (select cli from me) as agent_cli, (select model from me) as agent_model, (select thinking from me) as agent_thinking,
-             /* Its own row's switch, read as the run is taken — never
-                another agent's. */
-             coalesce((select git_without_asking from me), false) as git_without_asking,
+             /* Its own agent's switch, kept on the run as it is taken
+                (migration 521) — never another agent's, and what
+                ask_approval asks afterwards. */
+             /* And never for a run a session on the workspace's own domain
+                woke or wrote into, nor one that goes on from it (migration
+                517). */
+             t.git_without_asking,
              /* Where its work is from, for the clock its prompt says:
                 a scheduled run's own zone, or
                 the account's of whoever woke it, read as a colleague's

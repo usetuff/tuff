@@ -902,7 +902,11 @@ files.get('/files/:id', async (c) => {
     !file.url &&
     !file.conversation_id &&
     Boolean(file.project_id) &&
-    allowIn(ctx, 'file.editors', String(file.project_id), { isAuthor: file.author_id === ctx.actorId })
+    allowIn(ctx, 'file.editors', String(file.project_id), {
+      isAuthor: file.author_id === ctx.actorId,
+      forAgents: file.for_agents === true,
+      agentMemory: memory,
+    })
   return c.json({
     file: { ...file, upload: Boolean(storage_key), may_edit, may_share, may_for_agents, may_choose_editors },
     comments,
@@ -1231,9 +1235,16 @@ function mayShare(ctx: AuthContext, authorId: string, projectId: string, editing
  * somebody else's, `file.delete`, which the right that deletes others'
  * tasks grants and no token holds. Both are `can()`'s answer, nothing here.
  */
-function mayDelete(ctx: AuthContext, row: { author_id: string; upload: boolean }, projectId: string): boolean {
-  if (row.author_id === ctx.actorId) return allowIn(ctx, 'file.delete.own', projectId, { isAuthor: true, upload: row.upload })
-  return allowIn(ctx, 'file.delete', projectId)
+function mayDelete(
+  ctx: AuthContext,
+  row: { author_id: string; upload: boolean; memory: boolean; for_agents: boolean },
+  projectId: string,
+): boolean {
+  /* What agents are told, which a session on the workspace's own domain
+     does not take away. */
+  const told = { agentMemory: row.memory, forAgents: row.for_agents }
+  if (row.author_id === ctx.actorId) return allowIn(ctx, 'file.delete.own', projectId, { isAuthor: true, upload: row.upload, ...told })
+  return allowIn(ctx, 'file.delete', projectId, told)
 }
 
 /*
@@ -1305,9 +1316,19 @@ files.delete('/files/:id', async (c) => {
   const id = c.req.param('id')
   const result = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     const [row] = await tx<
-      { author_id: string; project_id: string | null; name: string; chosen: boolean; dir: boolean; upload: boolean }[]
+      {
+        author_id: string
+        project_id: string | null
+        name: string
+        chosen: boolean
+        dir: boolean
+        upload: boolean
+        memory: boolean
+        for_agents: boolean
+      }[]
     >`
-      select f.author_id, f.project_id, f.name, ${apart(tx)} as chosen, ${dirOf(tx)} as dir,
+      select f.author_id, f.project_id, f.name, ${apart(tx)} as chosen, ${dirOf(tx)} as dir, f.for_agents,
+             exists(select 1 from agent_memory m where m.workspace_id = f.workspace_id and m.file_id = f.id) as memory,
              f.storage_key is not null as upload
       from file f
       where f.id = ${id} and f.workspace_id = ${ctx.workspaceId} and f.deleted_at is null
@@ -1330,6 +1351,9 @@ files.delete('/files/:id', async (c) => {
     if (row.dir) {
       const own = allowIn(ctx, 'content.edit.own', row.project_id, { isAuthor: true })
       const any = allowIn(ctx, 'file.delete', row.project_id)
+      /* A document agents are told by stays standing, as one not theirs
+         to delete does, when its deleter may not delete that one. */
+      const told = allowIn(ctx, any ? 'file.delete' : 'content.edit.own', row.project_id, { isAuthor: true, forAgents: true })
       const went = await tx<{ id: string }[]>`
         with recursive tree(id, n) as (
           select ${id}::uuid, 0
@@ -1337,6 +1361,8 @@ files.delete('/files/:id', async (c) => {
           select c.id, tree.n + 1 from file c join tree on c.folder_id = tree.id
           where c.project_id = ${row.project_id} and c.deleted_at is null and tree.n < 8
             and (${any} or (${own} and c.author_id = ${ctx.actorId}))
+            and (${told} or not (c.for_agents or exists (
+              select 1 from agent_memory m where m.workspace_id = c.workspace_id and m.file_id = c.id)))
         )
         update file set deleted_at = now(), deleted_by = ${ctx.actorId}
         where id in (select id from tree where n > 0) and deleted_at is null
@@ -1844,15 +1870,32 @@ files.put('/files/:id/editors', async (c) => {
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
   const result = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     const [row] = await tx<
-      { author_id: string; project_id: string | null; audience: string; editors: string; written: boolean; author_agent: boolean }[]
+      {
+        author_id: string
+        project_id: string | null
+        audience: string
+        editors: string
+        for_agents: boolean
+        memory: boolean
+        written: boolean
+        author_agent: boolean
+      }[]
     >`
-      select author_id, project_id, audience, editors,
+      select author_id, project_id, audience, editors, for_agents,
+             exists(select 1 from agent_memory m where m.workspace_id = file.workspace_id and m.file_id = file.id) as memory,
              (body is not null and storage_key is null and url is null) as written,
              exists (select 1 from agent g where g.actor_id = file.author_id and g.workspace_id = file.workspace_id) as author_agent
       from file where id = ${id} and workspace_id = ${ctx.workspaceId} and deleted_at is null and conversation_id is null
       for update`
     if (!row?.project_id) return 'missing' as const
-    if (!allowIn(ctx, 'file.editors', row.project_id, { isAuthor: row.author_id === ctx.actorId })) return 'forbidden' as const
+    if (
+      !allowIn(ctx, 'file.editors', row.project_id, {
+        isAuthor: row.author_id === ctx.actorId,
+        forAgents: row.for_agents,
+        agentMemory: row.memory,
+      })
+    )
+      return 'forbidden' as const
     if (!row.written) return 'not_document' as const
 
     const was = await tx<{ actor_id: string }[]>`
@@ -2884,6 +2927,19 @@ export function sniff(bytes: Uint8Array): string {
   if (at(0) === 0x25 && at(1) === 0x50 && at(2) === 0x44 && at(3) === 0x46) return 'application/pdf'
   if (svgish(bytes)) return 'image/svg+xml'
   return 'application/octet-stream'
+}
+
+/**
+ * Whether a stored object is a picture, by its own first bytes — for a
+ * reader with no session, who is shown pictures and no other file. The
+ * type kept on the row is what the browser that sent it said.
+ */
+export async function isPicture(key: string): Promise<boolean> {
+  const known = types.get(key)
+  if (known) return known.startsWith('image/')
+  const head = await open(key, { start: 0, end: 1023 }).catch(() => null)
+  if (!head) return false
+  return learn(key, sniff(new Uint8Array(await new Response(head.body).arrayBuffer()))).startsWith('image/')
 }
 
 /** The pictures a browser paints and runs nothing in. */

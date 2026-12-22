@@ -5,7 +5,7 @@
  * short-lived signed addresses in its own Amazon bucket, fetched with no
  * token at all.
  */
-import { capped, on, patiently, Refused } from './importing.js'
+import { capped, cappedJson, on, patiently, Refused } from './importing.js'
 
 const API = 'https://app.asana.com/api/1.0'
 
@@ -27,7 +27,9 @@ async function asana<T>(token: string, path: string, inPlace = true): Promise<{ 
   )
   if (r.status === 401 || r.status === 403) throw new Refused(401, 'Asana didn’t accept that token.')
   if (!r.ok) throw new Refused(r.status, `Asana answered ${r.status}`)
-  const body = (await r.json()) as { data: T; next_page?: { offset?: string } | null }
+  const said = await cappedJson(r, 'Asana')
+  if (said === undefined || said === null) throw new Refused(502, 'Asana answered something that isn’t JSON.')
+  const body = said as { data: T; next_page?: { offset?: string } | null }
   return { data: body.data, next: body.next_page?.offset ?? null }
 }
 

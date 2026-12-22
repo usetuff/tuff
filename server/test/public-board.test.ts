@@ -1,11 +1,14 @@
+import './storageOfItsOwn.js'
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
+import { rm } from 'node:fs/promises'
 import { app } from '../src/http/routes.js'
 import { hashToken } from '../src/auth/crypto.js'
 import { attempt } from '../src/http/limits.js'
 import { keepBoardHeadsFor } from '../src/http/publicBoard.js'
 import { origin } from '../src/publicUrl.js'
 import { closeRealtime } from '../src/realtime.js'
+import { put as store } from '../src/storage.js'
 import { addManager, addPerson, asTableOwner, bearerFor, closeDb, makeOwner, makeProject, severalOn, uuidv7, withActor } from './helpers.js'
 
 /*
@@ -13,6 +16,7 @@ import { addManager, addPerson, asTableOwner, bearerFor, closeDb, makeOwner, mak
  * optional password.
  */
 after(async () => {
+  await rm(process.env.STORAGE_DIR!, { recursive: true, force: true })
   await closeRealtime()
   await closeDb()
 })
@@ -483,10 +487,12 @@ test('pictures are only the description’s own, of the project, and not sent in
   const roomFile = uuidv7()
   const unnamed = uuidv7()
   const room = uuidv7()
+  /* Its bytes are read before it is shown: a picture is one by what it is. */
+  const kept = await store(s.workspaceId, new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]), 'image/png')
   await withActor(s.ctx.actorId, async (tx) => {
     await tx`insert into conversation (id, workspace_id, project_id, name) values (${room}, ${s.workspaceId}, ${s.project}, 'main')`
     await tx`insert into file (id, workspace_id, project_id, author_id, name, storage_key, content_type)
-             values (${own}, ${s.workspaceId}, ${s.project}, ${s.ctx.actorId}, 'shot.png', ${`k/${own}`}, 'image/png')`
+             values (${own}, ${s.workspaceId}, ${s.project}, ${s.ctx.actorId}, 'shot.png', ${kept.key}, 'image/png')`
     await tx`insert into file (id, workspace_id, project_id, author_id, name, storage_key, content_type)
              values (${theirs}, ${s.workspaceId}, ${s.other}, ${s.ctx.actorId}, 'secret.png', ${`k/${theirs}`}, 'image/png')`
     await tx`insert into file (id, workspace_id, project_id, conversation_id, author_id, name, storage_key, content_type)

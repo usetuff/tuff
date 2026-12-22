@@ -1870,7 +1870,11 @@ data class APIToken (
 data class ApprovalAsked (
     val approved: Boolean? = null,
     val asked: List<String>,
-    val id: String,
+
+    @SerialName("held_by_domain")
+    val heldByDomain: Boolean? = null,
+
+    val id: String? = null,
     val replaced: List<String>,
     val standing: Boolean
 )

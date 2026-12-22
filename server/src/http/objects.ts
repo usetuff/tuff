@@ -920,6 +920,11 @@ const notTakingWords = {
   },
 }
 
+/* An answer from the workspace's own domain, to a run that may push. */
+const notFromHere = {
+  error: { code: 'not_on_a_host', message: 'This agent is working and may push. Open Tuff at usetuff.com to answer it.' },
+} as const
+
 comments.put('/comments/:id/answer', async (c) => {
   const ctx = c.get('ctx')
   const id = c.req.param('id')
@@ -964,6 +969,15 @@ comments.put('/comments/:id/answer', async (c) => {
       select choices, author_id, asked, stops_passes from comment where id = ${id} and deleted_at is null`
     if (!q) return { said: 'missing' as const }
     if (!q.choices) return { said: 'not_a_question' as const }
+    /* A run going keeps the leave it was started with until it ends, and
+       one alone cannot be held through the hello: so while the agent that
+       asked has one that may push, a session on the workspace's own domain
+       does not answer it; any other is held from here on,
+       migration 521. */
+    if (ctx.host) {
+      const [f] = await tx<{ ok: boolean }[]>`select answer_from_a_host(${id}) as ok`
+      if (!f?.ok) return { said: 'not_from_here' as const }
+    }
     const [r] = approval
       ? await tx<{ said: string }[]>`select answer_approval(${id}, ${choice}) as said`
       : await tx<{ said: string }[]>`select answer_question(${id}, ${choice}::int, ${words}::text) as said`
@@ -1021,6 +1035,7 @@ comments.put('/comments/:id/answer', async (c) => {
   if (done.said === 'missing') return c.json(missing, 404)
   if (done.said === 'forbidden') return c.json(forbidden, 403)
   if (done.said === 'not_taking') return c.json(notTakingWords, 403)
+  if (done.said === 'not_from_here') return c.json(notFromHere, 403)
   if (done.said === 'closed')
     return c.json({ error: { code: 'closed', message: 'This question was closed without an answer.' }, ...done.now }, 409)
   if (done.said === 'not_a_question')

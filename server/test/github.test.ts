@@ -1695,6 +1695,57 @@ test('a comment and its edits go as its author when they made them, and as the a
   assert.equal(back.body?.body, '**Ada** on Tuff:\n\nsecond')
 })
 
+/* The weekly audit of 20 December 2026, finding 7: a session on a workspace's
+   own domain does not reach the account's GitHub, so what is written there
+   goes as the app. */
+test('a comment written or changed on a workspace’s own domain goes as the app under their name, never with their token', async () => {
+  const { bounded } = await import('../src/db.js')
+  const { person, workspaceId, theirs, personal, task } = await linked()
+  const asThem = (s: Sent) => s.auth === `Bearer ${personal}`
+  const change = (id: string, text: string) =>
+    bounded({ actorId: person.actorId, tokenProjectIds: [], host: 'projects.example.org' }, () =>
+      withActor(person.actorId, workspaceId, async (tx) => {
+        await tx`update comment set body = ${tx.json(doc(text) as never)} where id = ${id}`
+      }),
+    )
+  // Written at usetuff.com: as them. Changed on the host before it is synced again: not.
+  const said = await api('POST', `/api/tasks/${task}/comments`, theirs, { body: doc('mine') })
+  assert.equal(said.status, 201)
+  await drain()
+  await change(said.body.id, 'changed on the host')
+  sent.length = 0
+  assert.equal((await api('PATCH', `/api/tasks/${task}`, theirs, { title: 'Renamed' })).status, 200)
+  await drain()
+  assert.ok(!comments().some(asThem), JSON.stringify(comments()))
+  const posted = comments().find((s) => s.method === 'POST')
+  assert.ok(posted && asApp(posted))
+  assert.equal(posted.body?.body, '**Ada** on Tuff:\n\nchanged on the host')
+
+  // New on the host: the app says it from the first.
+  sent.length = 0
+  const id = H.uuidv7()
+  await bounded({ actorId: person.actorId, tokenProjectIds: [], host: 'projects.example.org' }, () =>
+    withActor(
+      person.actorId,
+      workspaceId,
+      (tx) => tx`
+      insert into comment (id, workspace_id, project_id, object_type, object_id, author_id, body)
+      select ${id}, workspace_id, project_id, 'task', id, ${person.actorId}, ${tx.json(doc('new on the host') as never)}
+      from task where id = ${task}`,
+    ),
+  )
+  assert.equal((await api('PATCH', `/api/tasks/${task}`, theirs, { title: 'Renamed again' })).status, 200)
+  await drain()
+  assert.ok(!comments().some(asThem))
+  assert.ok(comments().some((s) => s.method === 'POST' && asApp(s) && s.body?.body === '**Ada** on Tuff:\n\nnew on the host'))
+
+  // And at usetuff.com again it is theirs.
+  sent.length = 0
+  assert.equal((await api('POST', `/api/tasks/${task}/comments`, theirs, { body: doc('mine again') })).status, 201)
+  await drain()
+  assert.ok(comments().some((s) => s.method === 'POST' && asThem(s) && s.body?.body === 'mine again'))
+})
+
 test('somebody removed from the workspace is never written as again, and their linked GitHub goes', async () => {
   const { owner, person, theirs, personal, task } = await linked()
   const asThem = (s: Sent) => s.auth === `Bearer ${personal}`

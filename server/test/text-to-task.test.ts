@@ -251,14 +251,12 @@ test('the line goes through the shared state and back, cleaned, and every reader
   // Markdown out: the line, links and all, after the handle.
   const md = markdown(back, () => null, [])
   assert.equal(md, 'ACM-5 Read [the brief](https://example.com/brief) with @Sam today!')
-  // A stranger reads the line, links and mentions kept, threads taken out.
+  // A stranger reads the line, its links kept, the person in it as a name, threads taken out.
   const strangers = forStrangers(back) as { content: { content: unknown[] }[] }
   assert.deepEqual(strangers.content[0]!.content, [
     { type: 'text', text: 'Read ' },
     { type: 'text', text: 'the brief', marks: [{ type: 'link', attrs: { href: 'https://example.com/brief' } }] },
-    { type: 'text', text: ' with ' },
-    { type: 'mention', attrs: { id: 'u1', label: 'Sam' } },
-    { type: 'text', text: ' today!' },
+    { type: 'text', text: ' with @Sam today!' },
   ])
   // Renamed in the node: the title in words, everywhere.
   const renamed = structuredClone(back) as unknown as { content: { content: { attrs: { title: string } }[] }[] }

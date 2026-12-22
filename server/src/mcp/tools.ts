@@ -2146,7 +2146,7 @@ export function tuffServer(
    */
   made.ask_approval = server.tool(
     'ask_approval',
-    'Ask for approval before a step that cannot be taken back: pushing, merging a pull request, deleting a branch, sending mail to a client, spending money. what is one plain line (Merge #212 into main); kind names the sort of action (git.push, github.merge, branch.delete, mail.send, …); ref is what exactly, when there is one (the commit you will push or merge). Only the person who connected you or whoever runs the project can answer, with Approve or Deny, and Approve always for kinds other than git.push, branch.delete and github.merge — you do not write the choices. Asking the same kind again on the task replaces your older request. If it was allowed without asking, it answers approved: true at once. Otherwise wait with get_answer, or end your turn: when you run through the Tuff runner, pushing, merging and deleting branches are refused until approved, and the run after the approval may do that one thing; a branch is deleted through GitHub’s API (gh api -X DELETE …/git/refs/heads/<branch>) unless pushing is approved too. Before acting, check that ref is still what is there: a new commit is not what was approved.',
+    'Ask for approval before a step that cannot be taken back: pushing, merging a pull request, deleting a branch, sending mail to a client, spending money. what is one plain line (Merge #212 into main); kind names the sort of action (git.push, github.merge, branch.delete, mail.send, …); ref is what exactly, when there is one (the commit you will push or merge). Only the person who connected you or whoever runs the project can answer, with Approve or Deny, and Approve always for kinds other than git.push, branch.delete and github.merge — you do not write the choices. Asking the same kind again on the task replaces your older request. If it was allowed without asking, it answers approved: true at once, and so do git.push, github.merge and branch.delete while the switch on your page to push, merge and delete branches without asking is on, if it was on when this run started. A run with something in it from the workspace’s own domain asks all the same, and the answer says so in why. Otherwise wait with get_answer, or end your turn: when you run through the Tuff runner, pushing, merging and deleting branches are refused until approved, and the run after the approval may do that one thing; a branch is deleted through GitHub’s API (gh api -X DELETE …/git/refs/heads/<branch>) unless pushing is approved too. Before acting, check that ref is still what is there: a new commit is not what was approved.',
     {
       task: z.string().describe('The task id or its handle, like ACM-41.'),
       what: z.string().min(1).max(200).describe('One line: what you ask to do.'),
@@ -2158,7 +2158,14 @@ export function tuffServer(
       const made = (await call(`/api/tasks/${id}/approvals`, {
         method: 'POST',
         body: JSON.stringify({ what, kind, ...(ref ? { ref } : {}) }),
-      })) as { id: string; asked: string[]; approved: boolean | null; standing: boolean; replaced: string[] }
+      })) as {
+        id: string | null
+        asked: string[]
+        approved: boolean | null
+        standing: boolean
+        replaced: string[]
+        held_by_domain?: boolean
+      }
       const { task: t } = (await call(`/api/tasks/${id}`)) as { task: { project_id: string; number: number } }
       return brief({
         question_id: made.id,
@@ -2166,6 +2173,11 @@ export function tuffServer(
         standing: made.standing,
         asked: made.asked,
         ...(made.replaced.length ? { replaced: made.replaced } : {}),
+        ...(made.held_by_domain
+          ? {
+              why: 'This run has to ask, although this is allowed without asking: something in it came from the workspace’s own domain, not from usetuff.com. A person has to approve this one.',
+            }
+          : {}),
         url: await url(t.project_id, 'tasks', t.number),
       })
     },

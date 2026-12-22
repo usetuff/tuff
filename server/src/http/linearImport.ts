@@ -34,7 +34,7 @@ export const linearImport = new Hono<{ Variables: Vars }>()
  * another import.
  */
 function mayStart(ctx: AuthContext): string | null {
-  if (ctx.viaMcp || ctx.viaGithub || ctx.viaImport || ctx.agent || ctx.board || ctx.feedbackPage) return 'Connected tools can’t import.'
+  if (!inPerson(ctx)) return 'Connected tools can’t import.'
   if (!allow(ctx, 'audit.read')) return 'Only the workspace owner can import.'
   return null
 }
@@ -184,7 +184,7 @@ linearImport.get('/import', async (c) => {
     stays. */
 linearImport.post('/import/linear/:id/stop', async (c) => {
   const ctx = c.get('ctx')
-  if (ctx.viaMcp || ctx.viaGithub || ctx.viaImport) return c.json(forbidden, 403)
+  if (!inPerson(ctx)) return c.json(forbidden, 403)
   const id = c.req.param('id')
   if (!/^[0-9a-f-]{36}$/i.test(id)) return c.json({ error: { code: 'not_found' } }, 404)
   const [r] = await withActor(ctx.actorId, ctx.workspaceId, (tx) => tx<{ ok: boolean }[]>`select linear_import_stop(${id}) as ok`)

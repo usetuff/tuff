@@ -29,6 +29,7 @@ import {
   repeatFits,
 } from '@tracker/shared-schema'
 import { withActor, withoutActor, type Tx } from '../db.js'
+import { inPerson } from '../importBase.js'
 import { allow, type AuthContext } from '../auth/context.js'
 import { sealSecret } from '../github.js'
 import { putFile, remove } from '../storage.js'
@@ -78,7 +79,7 @@ export const tuffImport = new Hono<{ Variables: Vars }>()
 
 /** As every import: a person, the owner, never a token. */
 function mayStart(ctx: AuthContext): string | null {
-  if (ctx.viaMcp || ctx.viaGithub || ctx.viaImport) return 'Connected tools can’t import.'
+  if (!inPerson(ctx)) return 'Connected tools can’t import.'
   if (!allow(ctx, 'audit.read')) return 'Only the workspace owner can import.'
   return null
 }

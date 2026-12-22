@@ -64,7 +64,14 @@ export const sql: Sql = postgres(env.databaseUrlApp, { ...OPTIONS, max: env.pool
  * anybody else — a mention's reader, a linked GitHub account — is not
  * bound by this token, and the worker, outside any request, never is.
  */
-type Bound = { actorId: string; projectIds: readonly string[]; sessionId: string | null; tokenId: string | null; viaTool: boolean }
+type Bound = {
+  actorId: string
+  projectIds: readonly string[]
+  sessionId: string | null
+  tokenId: string | null
+  viaTool: boolean
+  onAHost: boolean
+}
 const scope = new AsyncLocalStorage<Bound>()
 
 /**
@@ -82,6 +89,7 @@ export function bounded<T>(
     viaGithub?: boolean | undefined
     viaImport?: string | undefined
     agent?: boolean | undefined
+    host?: string | undefined
   },
   fn: () => T,
 ): T {
@@ -95,6 +103,9 @@ export function bounded<T>(
          somebody — the database's floor under what `can()` keeps from a
          tool (`via_tool()`, migration 320). */
       viaTool: who.viaMcp === true || who.viaGithub === true || Boolean(who.viaImport) || who.agent === true,
+      /* A session made on a workspace's own domain: `on_a_host()`,
+         migration 517. */
+      onAHost: Boolean(who.host),
     },
     fn,
   )
@@ -105,6 +116,14 @@ export function bounded<T>(
 function toolFor(actorId: string): string {
   const b = scope.getStore()
   return b && b.actorId === actorId && b.viaTool ? 'on' : ''
+}
+
+/** `on` when the request came with a session made on a workspace's own
+    domain — whoever the transaction is made as, unlike the two around it:
+    what such a session starts is held to what it may do, in whosever name
+    it is written. */
+function hostFor(): string {
+  return scope.getStore()?.onAHost ? 'on' : ''
 }
 
 /** The settings for the limit, or empty strings for none — set every time,
@@ -179,6 +198,7 @@ function actorOn<T>(pool: Sql, actorId: string, workspaceId: string, fn: (tx: Tx
      socket's callback, where the request's store is not. */
   const [tokenActor, tokenProjects] = limitFor(actorId)
   const [who, sid, tid] = stillIn()
+  const onAHost = hostFor()
   return pool.begin(async (tx) => {
     /*
      * One statement for both, and not waited for.
@@ -204,6 +224,7 @@ function actorOn<T>(pool: Sql, actorId: string, workspaceId: string, fn: (tx: Tx
                           set_config('app.token_actor', ${tokenActor}, true),
                           set_config('app.token_projects', ${tokenProjects}, true),
                           set_config('app.via_tool', ${toolFor(actorId)}, true),
+                          set_config('app.on_a_host', ${onAHost}, true),
                           auth_still_in(${who}::uuid, ${sid}::uuid, ${tid}::uuid)`.execute()
     const [, out] = await Promise.all([set, fn(tx)])
     return out
@@ -231,12 +252,14 @@ export async function withActorEverywhere<T>(actorId: string, fn: (tx: Tx) => Pr
 function everywhereOn<T>(pool: Sql, actorId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
   const [tokenActor, tokenProjects] = limitFor(actorId)
   const [who, sid, tid] = stillIn()
+  const onAHost = hostFor()
   return pool.begin(async (tx) => {
     // Sent ahead of the handler's queries, as `withActor` does, and asking the same.
     const set = tx`select set_config('app.actor_id', ${actorId}, true),
                           set_config('app.token_actor', ${tokenActor}, true),
                           set_config('app.token_projects', ${tokenProjects}, true),
                           set_config('app.via_tool', ${toolFor(actorId)}, true),
+                          set_config('app.on_a_host', ${onAHost}, true),
                           auth_still_in(${who}::uuid, ${sid}::uuid, ${tid}::uuid)`.execute()
     const [, out] = await Promise.all([set, fn(tx)])
     return out

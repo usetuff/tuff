@@ -2296,13 +2296,21 @@ public enum API {
     public struct ApprovalAsked: Codable, Sendable {
         public let approved: Bool?
         public let asked: [String]
-        public let id: String
+        public let heldByDomain: Bool?
+        public let id: String?
         public let replaced: [String]
         public let standing: Bool
 
-        public init(approved: Bool?, asked: [String], id: String, replaced: [String], standing: Bool) {
+        public enum CodingKeys: String, CodingKey {
+            case approved, asked
+            case heldByDomain = "held_by_domain"
+            case id, replaced, standing
+        }
+
+        public init(approved: Bool?, asked: [String], heldByDomain: Bool?, id: String?, replaced: [String], standing: Bool) {
             self.approved = approved
             self.asked = asked
+            self.heldByDomain = heldByDomain
             self.id = id
             self.replaced = replaced
             self.standing = standing

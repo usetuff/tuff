@@ -612,6 +612,20 @@ projects.get('/projects/deleted', async (c) => {
   return c.json({ projects: rows })
 })
 
+/*
+ * A project brought back brings the times on its tasks with it, and the
+ * worker runs them again at the next. By somebody who may set no schedule —
+ * a session on a workspace's own domain, which never leaves one running
+ * (`NEVER_ON_A_HOST`) — it comes back with them paused, as one deleted task
+ * does, and the line in the feed says so (the audit of 20 December).
+ * Everybody else brings it back as it was.
+ */
+async function schedulesPaused(tx: Tx, ctx: AuthContext, projectId: string): Promise<{ meta?: { schedule_paused: true } }> {
+  if (!ctx.host || allowIn(ctx, 'task.schedule', projectId, { inProject: true })) return {}
+  const [r] = await tx<{ n: number }[]>`select project_schedules_pause(${projectId}) as n`
+  return r?.n ? { meta: { schedule_paused: true } } : {}
+}
+
 projects.post('/projects/:id/restore', async (c) => {
   const ctx = c.get('ctx')
   if (!allow(ctx, 'project.archive')) return c.json({ error: { code: 'forbidden' } }, 403)
@@ -619,11 +633,10 @@ projects.post('/projects/:id/restore', async (c) => {
   const done = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     const [r] = await tx<{ ok: boolean }[]>`
       select restore_project(${ctx.workspaceId}, ${id}) as ok`
-    return r?.ok === true
+    if (r?.ok !== true) return false
+    await record(tx, ctx, 'project.restore', { projectId: id, ...(await schedulesPaused(tx, ctx, id)) })
+    return true
   })
-  if (done) {
-    await withActor(ctx.actorId, ctx.workspaceId, (tx) => record(tx, ctx, 'project.restore', { projectId: id }))
-  }
   return done ? c.json({ ok: true }) : c.json(missing, 404)
 })
 
@@ -940,7 +953,7 @@ projects.post('/projects/:id/unarchive', async (c) => {
       update project set archived_at = null
       where id = ${id} and deleted_at is null and archived_at is not null
       returning id`
-    if (rows.length) await record(tx, ctx, 'project.unarchive', { projectId: id })
+    if (rows.length) await record(tx, ctx, 'project.unarchive', { projectId: id, ...(await schedulesPaused(tx, ctx, id)) })
     return rows.length > 0
   })
   return done ? c.json({ ok: true }) : c.json(missing, 404)

@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { v7 as uuidv7 } from 'uuid'
-import { APPROVAL_REF, ApprovalKind } from '@tracker/shared-schema'
+import { APPROVAL_REF, ApprovalKind, RUNNER_HELD_KINDS } from '@tracker/shared-schema'
 import { withActor } from '../db.js'
 import { allow, allowIn, type AuthContext } from '../auth/context.js'
 import { record } from './activity.js'
@@ -29,7 +29,17 @@ const Ask = z.object({
  * An approval asked. Written as a question on the task, its choices the
  * server's (`approval_choices`), asked of whoever connected the agent and
  * whoever runs the project. A standing approval of this agent, project
- * and kind answers it at once — written answered, telling nobody. An open
+ * and kind answers it at once — written answered, telling nobody. For the
+ * three kinds the runner holds there is none of those, but the agent's own
+ * switch: on, the push, the merge or the deletion is allowed
+ * already, so nobody is asked and nothing is written — an
+ * approval left on the task would be a second key, spent by some later
+ * run after the switch went off. On when this run was claimed, that is:
+ * the runner keeps to what the claim told it, so a switch turned on since
+ * asks as before (`agent_run_goes_unasked`, migration 521). Neither answers a trial, nor an agent
+ * whose run a session on the workspace's own domain started
+ * (`agent_on_a_host_now`, migration 517): that asks a person, and the
+ * answer says why (`held_by_domain`). An open
  * approval of the same kind the agent asked on the task before is folded
  * to Replaced: only the newest is live.
  */
@@ -53,15 +63,37 @@ approvals.post('/tasks/:id/approvals', async (c) => {
   const made = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     if (!(await isInProject(tx, projectId))) return 'missing' as const
     const asked = await whoMayApprove(tx, ctx, taskId, projectId)
-    if (!asked.length) return 'nobody' as const
-    const [standing] = await tx<{ id: string }[]>`
+    const [may] = await tx<{ switched: boolean; claimed: boolean; held: boolean }[]>`
+      select g.git_without_asking and g.reach = 'runner' as switched, agent_run_goes_unasked(${taskId}) as claimed,
+             agent_on_a_host_now(g.actor_id) as held
+      from agent g where g.actor_id = ${ctx.actorId} and g.workspace_id = ${ctx.workspaceId} and g.deleted_at is null`
+    const byItself = may !== undefined && !may.held && !ctx.trialRun
+    const runners = (RUNNER_HELD_KINDS as readonly string[]).includes(kind)
+    const switched = byItself && may.switched && may.claimed && runners
+    if (!asked.length && !switched) return 'nobody' as const
+    const [allowed] = switched
+      ? []
+      : await tx<{ id: string }[]>`
       select id from agent_allow
       where agent_id = ${ctx.actorId} and project_id = ${projectId} and kind = ${kind} and taken_back_at is null`
+    const standing = byItself ? allowed : undefined
+    /* Asked only because of where its work came from: said, or the agent
+       and whoever reads it take the switch for broken. */
+    const held = may?.held === true && !ctx.trialRun && (allowed !== undefined || (may.switched && runners))
     const replaced = await tx<{ id: string }[]>`
       update comment set closed_at = now(), closed_by = ${ctx.actorId}, closed_why = 'replaced'
       where object_type = 'task' and object_id = ${taskId} and author_id = ${ctx.actorId}
         and approval_kind = ${kind} and answered_at is null and closed_at is null and deleted_at is null
       returning id`
+    /* The older ones drop out of every Needs you they were in. */
+    if (replaced.length)
+      await publishTo(
+        tx,
+        asked.map((x) => `actor:${x}`),
+        'notification',
+        { reason: 'asked', object_type: 'task', object_id: taskId, workspace_id: ctx.workspaceId },
+      )
+    if (switched) return { id: null, asked: [], approved: true, standing: true, replaced: replaced.map((r) => r.id) }
     const said = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: what }] }] }
     await tx`
       insert into comment
@@ -75,16 +107,15 @@ approvals.post('/tasks/:id/approvals', async (c) => {
     /* Allowed without asking: written so the task says what happened, and
        nobody is told. */
     if (!standing) await askedApprovalNote(tx, ctx, taskId, said, asked, kind)
-    /* The older ones drop out of every Needs you they were in. */
-    if (replaced.length)
-      await publishTo(
-        tx,
-        asked.map((x) => `actor:${x}`),
-        'notification',
-        { reason: 'asked', object_type: 'task', object_id: taskId, workspace_id: ctx.workspaceId },
-      )
     await record(tx, ctx, 'task.comment', { projectId, objectType: 'task', objectId: taskId })
-    return { id, asked, approved: standing ? true : null, standing: Boolean(standing), replaced: replaced.map((r) => r.id) }
+    return {
+      id,
+      asked,
+      approved: standing ? true : null,
+      standing: Boolean(standing),
+      replaced: replaced.map((r) => r.id),
+      ...(held ? { held_by_domain: true } : {}),
+    }
   })
   if (made === 'missing') return c.json(missing, 404)
   if (made === 'nobody') return c.json({ error: { code: 'nobody_to_ask', message: 'No one who may approve this can see this task.' } }, 409)

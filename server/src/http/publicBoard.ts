@@ -10,6 +10,7 @@ import { faceLink, linkFor } from '../storage.js'
 import { origin } from '../publicUrl.js'
 import { forStrangers } from '../yjson.js'
 import { record } from './activity.js'
+import { isPicture } from './files.js'
 import { attempt, clientOf, spendOn } from './limits.js'
 import { fromOurPage } from './machine.js'
 import { forbidden, isInProject, missing } from './objects.js'
@@ -527,9 +528,17 @@ publicBoards.get('/boards/:token/tasks/:number', async (c) => {
   if (read === 'locked') return c.json(locked, 401)
   if (read === 'missing') return c.json(missing, 404)
   const pictures: Record<string, { url: string; display_url: string | null }> = {}
-  for (const f of read.files) {
-    pictures[f.id] = { url: linkFor(f.storage_key), display_url: f.display_key ? linkFor(f.display_key) : null }
-  }
+  /* Pictures and nothing else, by their bytes: the row's type is what the
+     sender said, and a PDF called `image/png` would go out with the board.
+     One no browser draws — a HEIC — goes as the copy made for drawing. */
+  await Promise.all(
+    read.files.map(async (f) => {
+      const [whole, drawn] = await Promise.all([isPicture(f.storage_key), f.display_key ? isPicture(f.display_key) : false])
+      const display = drawn && f.display_key ? linkFor(f.display_key) : null
+      const url = whole ? linkFor(f.storage_key) : display
+      if (url) pictures[f.id] = { url, display_url: display }
+    }),
+  )
   const t = read.task
   return c.json({
     task: {

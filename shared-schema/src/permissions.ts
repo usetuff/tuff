@@ -1097,8 +1097,11 @@ export const NEVER_ON_A_HOST: readonly Action[] = [
   /* People let in or given a role, and what sends the workspace's work out
      of it — webhooks, Slack, GitHub (behind `audit.read`), a room's
      incoming hooks, a public feedback page: each outlives the session. A
-     document shared to the web is not here: sharing a link is the work. */
-  'people.invite', 'people.role', 'audit.read', 'hook.manage', 'feedback.manage',
+     document shared to the web is not here: sharing a link is the work. A
+     whole board is (the audit of 20 December): its link opens every card of
+     the project and goes on after the session, as a feedback page does.
+     Taking it off the web stays open (`project.unshare`): it only narrows. */
+  'people.invite', 'people.role', 'audit.read', 'hook.manage', 'feedback.manage', 'project.share',
   'operator', 'instance',
   /* And code merged with the person's own GitHub, which is the account's,
      not the workspace's. And the same
@@ -1111,11 +1114,25 @@ export const NEVER_ON_A_HOST: readonly Action[] = [
   /* And an agent's standing leave to push, merge and delete branches with
      that machine's GitHub. Turning it off stays open: it only narrows. */
   'agent.git_without_asking',
+  /* And what every agent on the project is told before it starts: the mark
+     on a document, on or off. Changing such a document, or an agent's
+     memory, is refused below (`TOLD_TO_AGENTS`). */
+  'file.for_agents',
   /* And what goes on as the person after the session has ended: an
      agent's repeating run, a message sent later (the weekly audit).
      Cancelling one stays open (`message.unschedule`): it only narrows. */
   'task.schedule',
   'message.schedule',
+]
+
+/*
+ * What a session on a workspace's own domain does to no document marked for
+ * agents and to no agent's memory, its author's included: both are read by
+ * runs nobody there started, before they do anything else.
+ * Deleting counts: it takes the mark off.
+ */
+const TOLD_TO_AGENTS: readonly Action[] = [
+  'content.edit.own', 'content.edit.any', 'file.share', 'file.editors', 'file.delete', 'file.delete.own',
 ]
 
 /* Whether a document is kept to some editors. */
@@ -1173,6 +1190,7 @@ export function can(action: Action, input: PermissionInput): boolean {
   }
   if (input.byHand && action === 'workspace.transfer') return false
   if (input.onAHost && NEVER_ON_A_HOST.includes(action)) return false
+  if (input.onAHost && (input.forAgents === true || input.agentMemory === true) && TOLD_TO_AGENTS.includes(action)) return false
 
   if (input.viaMcp && NEVER_VIA_MCP.includes(action)) return false
   if (input.agent && NEVER_AN_AGENT.includes(action)) return false

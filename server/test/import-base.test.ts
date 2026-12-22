@@ -4,7 +4,7 @@ import postgres from 'postgres'
 import { app } from '../src/http/routes.js'
 import { kitOf, type Claimed } from '../src/importKit.js'
 import { issueAccessToken } from '../src/auth/tokens.js'
-import { issueApiToken } from '../src/auth/flows.js'
+import { issueApiToken, startSession } from '../src/auth/flows.js'
 import { addPerson, bearerFor, closeDb, makeOwner, makeProject } from './helpers.js'
 
 /*
@@ -345,7 +345,7 @@ test('the workspace’s owner may stop a file import its starter can no longer, 
   const me = await makeOwner()
   const { id } = (await (await start(me)).json()) as { id: string }
   const member = await addPerson(me.ctx, me.workspaceId, 'member')
-  assert.equal((await call(`/import/linear/${id}/stop`, await bearerFor(member.actorId, me.workspaceId), {})).status, 404)
+  assert.equal((await call(`/import/linear/${id}/stop`, await inTheirSession(member.actorId, me.workspaceId), {})).status, 404)
   const second = await member2Owner(me)
   // The new owner sees it, to stop it.
   const seen = (await (await call('/import', second)).json()) as { imports: { id: string; mine: boolean }[] }
@@ -361,8 +361,11 @@ async function member2Owner(me: Awaited<ReturnType<typeof makeOwner>>): Promise<
   await owner`update membership set role = 'member' where workspace_id = ${me.workspaceId} and actor_id = ${me.ctx.actorId}`
   await owner`insert into membership (id, workspace_id, actor_id, role, joined_at)
               values (gen_random_uuid(), ${me.workspaceId}, ${other.ctx.actorId}, 'owner', now())`
-  return bearerFor(other.ctx.actorId, me.workspaceId)
+  return inTheirSession(other.ctx.actorId, me.workspaceId)
 }
+
+/* Signed in: an import is stopped by a person in a session of their own. */
+const inTheirSession = async (actorId: string, workspaceId: string) => (await startSession(actorId, workspaceId, {}, null)).access_token
 
 test('an email in a file’s page assigns nobody: only Who’s who does', async () => {
   const me = await makeOwner()

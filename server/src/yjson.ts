@@ -654,8 +654,9 @@ export function withoutThreads<T>(body: T): T {
 /**
  * A body for somebody outside the project, a reader by link: no thread's
  * mark, and a task named in it as its title in words — not its id, its
- * project or where it stands. And no block's anchor: the page a link
- * opens does not go to a paragraph.
+ * project or where it stands. A person named in it as their name in words,
+ * never their id, which is what the workspace keys them by. And no block's
+ * anchor: the page a link opens does not go to a paragraph.
  */
 export function forStrangers<T>(body: T): T {
   const walk = (n: unknown): unknown => {
@@ -665,12 +666,16 @@ export function forStrangers<T>(body: T): T {
       const { attrs: __, ...bare } = n
       return walk(Object.keys(rest).length ? { ...bare, attrs: rest } : bare)
     }
+    if (n.type === 'mention') {
+      const label = isObject(n.attrs) && typeof n.attrs.label === 'string' ? n.attrs.label.trim() : ''
+      return label ? { type: 'text', text: `@${label}`, ...(Array.isArray(n.marks) ? { marks: n.marks } : {}) } : null
+    }
     /* A task or another document named in it: its title, not its id or its project's. */
     if (n.type === 'taskref' || n.type === 'docref') {
       const title = isObject(n.attrs) && typeof n.attrs.title === 'string' ? n.attrs.title : ''
-      /* A chip that still says its line: the line, links and mentions kept; its threads go below. */
+      /* A chip that still says its line: the line, its links kept and the people in it as names; its threads go below. */
       const line = n.type === 'taskref' && isObject(n.attrs) ? cleanLine(n.attrs.line) : null
-      if (lineSays(line, title)) return lineNodes(line)
+      if (lineSays(line, title)) return lineNodes(line).map(walk)
       return title ? { type: 'text', text: title } : null
     }
     if (!Array.isArray(n.content)) return n
