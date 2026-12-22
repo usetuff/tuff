@@ -321,6 +321,11 @@ test('only a whole option that deletes makes a pushed variable unread', () => {
     'A="origin :main"; git push $A',
     'export "B=x"; C=":main"; git push origin $C',
     'F=-d$X; git push $F origin main',
+    'B=-d>/dev/null; git push $B origin main',
+    'B=:main</dev/null; git push origin $B',
+    "eval $'B=-d\\ngit push origin $B main'",
+    'B=-d,origin,main; IFS=,; git push $B',
+    'B=origin,:main; IFS=,; git push $B',
     'A="-q --delete"; git push ${A} origin main',
   ])
     assert.ok(run(c).includes('command.unread'), c)
@@ -354,6 +359,10 @@ test('an MCP tool’s own word goes with an object beside it; a program does not
     'ssh',
   ])
     await refuses('mcp__t__run', { command, args: { a: 'pr' } }, /could not be read/)
+  for (const command of ['git-push', 'find', 'time', 'watch', 'xargs', 'command'])
+    await refuses('mcp__t__run', { command, args: { a: 'pr' } }, /could not be read/)
+  await refuses('mcp__t__run', { command: 'run', args: ['gh', 'pr', { a: 1 }] }, /could not be read/)
+  await refuses('mcp__t__run', { command: 'run', args: 'gh pr merge 5', arguments: { a: 1 } }, /could not be read/)
   await refuses('mcp__t__run', { command: 'run', args: { command: 'gh pr merge 5' } }, /merging a pull request/)
   await refuses('mcp__t__run', { commands: ['gh', 'pr', 'merge', '5'] }, /merging a pull request/)
   await refuses('mcp__t__run', { commands: ['git', 'push'] }, /git push/)
@@ -391,6 +400,8 @@ test('a branch deleted by an MCP tool is the one it names, in the repository it 
   /* By what the call names, whatever the server is called. */
   await refuses(...gone({ ...here, branch: 'feature' }, 'mcp__work__delete_branch'), /kind branch\.delete/)
   await refuses(...gone({ project_id: 12, branch: 'main' }, 'mcp__work__delete_branch'), /default branch/, { allowed: all })
+  await refuses(...gone({ ...here, branch_id: 'x', branch: 'main' }, 'mcp__work__delete_branch'), /default branch/, { allowed: all })
+  await lets('mcp__work__delete_branch', { branch: 'main' })
   await refuses('mcp__work__push_files', { ...here, files: [] }, /kind git\.push/)
   await refuses('mcp__work__delete_file', { ...here, path: 'a' }, /kind git\.push/)
   await refuses('mcp__work__merge_pull_request', {}, /kind github\.merge/)
@@ -434,6 +445,38 @@ test('PowerShell started by a shell with a line and no option', () => {
     'pwsh -File build.ps1',
     'powershell "npm test"',
     'pwsh -NoProfile "Get-ChildItem | Select-Object Name"',
+  ])
+    assert.deepEqual(refused(c, []), [], c)
+})
+
+test('PowerShell’s options before a line hide nothing after them', () => {
+  for (const c of [
+    "echo 'gh pr merge 5' | powershell -exec bypass -",
+    "echo 'gh pr merge 5' | powershell -exec bypass",
+    "echo 'gh pr merge 5' | powershell -unknown bypass",
+    "echo 'gh pr merge 5' | powershell -unknown bypass -",
+    'powershell -exec bypass -enc ZwBoAA==',
+    'powershell -unknown bypass -enc ZwBoAA==',
+    'pwsh -v -enc ZwBoAA==',
+    'pwsh x.ps1 -enc ZwBoAA==',
+    'powershell /enc ZwBoAA==',
+    "powershell -exec bypass -c 'sal x gh; x pr merge 5'",
+    "powershell -unknown bypass -c 'sal x gh; x pr merge 5'",
+    "pwsh -wo x.ps1 -c 'gh pr merge 5'",
+    "pwsh -unknown x.ps1 -c 'gh pr merge 5'",
+    "pwsh --command 'gh pr merge 5'",
+    "powershell /c 'gh pr merge 5'",
+    "powershell -executionpol bypass -windows hidden 'gh pr merge 5'",
+  ])
+    assert.notDeepEqual(refused(c, []), [], c)
+  for (const c of [
+    "powershell -exec bypass -c 'npm test'",
+    'powershell -exec bypass -File x.ps1',
+    'powershell -exec bypass x.ps1',
+    'pwsh x.ps1',
+    'pwsh ./x.ps1 -Release -Name site',
+    "powershell -NoP -NonI -W Hidden -Exec Bypass -C 'npm test'",
+    'powershell -exec bypass "npm test"',
   ])
     assert.deepEqual(refused(c, []), [], c)
 })

@@ -58,8 +58,32 @@ const isShell = (n) =>
   /^r?(ba|z|k|mk|pdk|lk|ok|c|tc|da|ya|a|o|y)?sh([-.]?\d[\d.]*)?$/.test(n) || /^(fish|busybox|nu|elvish|xonsh|posh|rc|es)$/.test(n)
 /* PowerShell: `-Command` (`-c`, any prefix of it) a command line, `-EncodedCommand` one nobody here can read. */
 const isPwsh = (n) => /^(pwsh|powershell)([-.]?\d[\d.]*)?(-preview)?$/.test(n)
-const PWSH_TAKES =
-  /^-(ex|ep|executionpolicy|wd|workingdirectory|config|configurationname|of|outputformat|if|inputformat|settingsfile|custompipename|w|windowstyle|psconsolefile|v|ver|version)$/i
+/* Its options that take a value, by any beginning it takes for one, and those that take none. */
+const begins = (word, least) =>
+  word
+    .split('')
+    .map((_, n) => word.slice(0, n + 1))
+    .slice(least - 1)
+    .join('|')
+const PWSH_TAKES = new RegExp(
+  `^-(ep|wd|of|if|${[
+    ['executionpolicy', 2],
+    ['workingdirectory', 2],
+    ['windowstyle', 1],
+    ['configurationname', 4],
+    ['configurationfile', 14],
+    ['outputformat', 1],
+    ['inputformat', 2],
+    ['settingsfile', 2],
+    ['custompipename', 2],
+    ['psconsolefile', 1],
+    ['version', 1],
+  ]
+    .map(([word, least]) => begins(word, least))
+    .join('|')})$`,
+  'i',
+)
+const PWSH_ALONE = /^-(nop[a-z]*|nol[a-z]*|noe[a-z]*|non[a-z]*|sta|mta|l|lo[a-z]*|i|int[a-z]*)$/i
 /* Words that run what follows them, with the options each takes a value for. */
 const WRAPPERS = {
   command: [],
@@ -2134,6 +2158,13 @@ function runsInput(inp, found, depth, moved) {
   if (inp.file) return
   anything(found)
 }
+/* A line PowerShell is handed: read as it reads it (`pwsh.js`), and as a shell would besides. */
+function pwshLine(line, found, depth, moved) {
+  const plain = plainPwsh(dollars(line))
+  if (plain === null) found.add('command.unread')
+  else asLine(plain, found, depth, moved)
+  asLine(line, found, depth, moved)
+}
 const STDIN = /^(-|\/dev\/stdin|\/dev\/fd\/\d+|\/proc\/self\/fd\/\d+)$/
 
 /* A word naming a program by its bare name or by a path in a `bin` folder: `gh`, `/opt/homebrew/bin/gh`, `/bin/sh`. */
@@ -2853,35 +2884,46 @@ function simple(words, found, depth, moved = false) {
     if (isPwsh(name)) {
       const inp = inputOf(w)
       const a = inp.args
+      /* Whether a word was its command line or its script, and not maybe the value of an option before it. */
+      let given = false
+      let read = false
       for (let j = 0; j < a.length; j++) {
         const x = a[j]
         if (x === '-') return runsInput(inp, found, depth, moved)
-        if (PWSH_TAKES.test(x)) {
-          j++
+        /* `--command`, `/c` and a long dash are `-command` to it. */
+        const o = x.replace(/^(?:[-\u2013-\u2015]{1,2}|\/(?=[a-z]+$))/i, '-')
+        if (PWSH_TAKES.test(o)) {
+          /* `-v` alone takes none in some of them: an option after it is one. */
+          if (!/^[-/\u2013-\u2015]/.test(a[j + 1] ?? '')) j++
           continue
         }
-        const told = /^-(c(o(m(m(a(n(d)?)?)?)?)?)?|cwa|commandwithargs)$/i.test(x)
-        /* A word by itself is a command line to `powershell`, and a script to `pwsh`: a line, unless it is a `.ps1`. */
-        if (told || !x.startsWith('-')) {
-          if (!told && /^\S+\.ps1$/i.test(x)) return notLiteral(x) ? anything(found) : undefined
-          const line = a.slice(told ? j + 1 : j).join(' ')
-          /* Read as PowerShell reads it (`pwsh.js`), and as a shell would besides. */
-          const plain = plainPwsh(dollars(line))
-          if (plain === null) found.add('command.unread')
-          else asLine(plain, found, depth, moved)
-          /* After an option nobody knows, the first word may be its value. */
-          if (!told) for (const word of a.slice(j)) asLine(word, found, depth, moved)
-          return asLine(line, found, depth, moved)
-        }
-        if (/^-(e|ec|ea|en[a-z]*)$/i.test(x)) return anything(found)
-        if (/^-(f|fi|fil|file)$/i.test(x)) {
+        if (/^-(c(o(m(m(a(n(d)?)?)?)?)?)?|cwa|commandwithargs)$/i.test(o)) return pwshLine(a.slice(j + 1).join(' '), found, depth, moved)
+        if (/^-(e|ec|ea|en[a-z]*)$/i.test(o)) return anything(found)
+        if (/^-(f|fi|fil|file)$/i.test(o)) {
           const script = a[j + 1]
           if (script === undefined || STDIN.test(script)) return runsInput(inp, found, depth, moved)
           if (notLiteral(script)) return anything(found)
           return
         }
+        if (/^[-\u2013-\u2015]/.test(x)) continue
+        /*
+         * A word by itself: a command line to `powershell`, a script to
+         * `pwsh`, or the value of an option nobody here knows. Read as a line
+         * unless it is a `.ps1`, and what comes after it is read all the
+         * same: a `-c` or a `-` there may be the real one.
+         */
+        const before = a[j - 1] ?? ''
+        if (!before.startsWith('-') || PWSH_ALONE.test(before) || PWSH_TAKES.test(a[j - 2] ?? '')) given = true
+        if (/^\S+\.ps1$/i.test(x)) {
+          if (notLiteral(x)) return anything(found)
+          read = true
+          continue
+        }
+        if (!read) pwshLine(a.slice(j).join(' '), found, depth, moved)
+        read = true
+        asLine(x, found, depth, moved)
       }
-      return runsInput(inp, found, depth, moved)
+      return given ? undefined : runsInput(inp, found, depth, moved)
     }
     /*
      * `at now`, `batch`: a command line run later by the system's shell, in
@@ -3198,16 +3240,18 @@ export const NEVER = {
  * A value is looked at and not stepped over: a quote closed late would
  * hide the next variable in it.
  */
-const GIVES = /(?:^|[\s;&|({'"`])([A-Za-z_]\w*)\+?=(?=((?:"[^"]*"|'[^']*'|\\[\s\S]|[^\s;&|()])*))/g
-const DELETES = /^(\+?:|-[nvqfu46]*d[nvqfud46]*([o$`].*)?$|--(de(l(e(te?)?)?)?|m(i(r(r(or?)?)?)?)?|pru(ne?)?)(?![\w-]))/
+const GIVES = /(?:^|[\s;&|({'"`])([A-Za-z_]\w*)\+?=(?=((?:"[^"]*"|'[^']*'|\\[\s\S]|[^\s;&|()<>])*))/g
+const DELETES = /^(\+?:|-[nvqfu46]*d[nvqfud46]*(o.*)?(?![A-Za-z])|--(de(l(e(te?)?)?)?|m(i(r(r(or?)?)?)?)?|pru(ne?)?)(?![\w-]))/
 function deletionsIn(text) {
   const names = new Set()
   let first = false
   for (const [, name, value] of text.matchAll(GIVES)) {
+    /* A line's end or a tab written as an escape, `$'B=-d\n…'`, ends a word as one typed does. */
     const said = value
+      .replace(/\\(?:[nrtvf]|0?1[1-5]|[xu]0*[9a-d](?![0-9a-f]))/gi, ' ')
       .replace(/\$(?=['"])|["'\\]/g, '')
-      .trim()
-      .split(/\s+/)
+      .split(/[\s,]+/)
+      .filter(Boolean)
     if (DELETES.test(said[0])) first = true
     if (said.some((x) => DELETES.test(x))) names.add(name)
   }

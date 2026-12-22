@@ -79,7 +79,7 @@ const NOT_PLAIN = Symbol('not plain')
 const quoted = (w) => `'${w.replaceAll("'", `'\\''`)}'`
 /* Programs that run another, or push: with words nobody can read, never a tool's own word. */
 const PROGRAMS =
-  /^(git|gh|hub|glab|tea|jj|(ba|z|k|mk|c|tc|da|a|ya|fi|s)?sh|busybox|nu|elvish|cmd|powershell\w*|pwsh[\w-]*|wsl|env|exec|eval|sudo|doas|su|nohup|timeout|nice|setsid|stdbuf|parallel|xargs|tmux|node|nodejs|tsx|deno|bunx?|python[\w.]*|pip\w*|pipx|uvx?|poetry|ruby|perl|php|lua\w*|java|dotnet|osascript|awk|gawk|sed|vim?|npx|npm|pnpx?|pnpm|yarn|corepack|make|gmake|cargo|go|docker|podman|kubectl|nix\w*|brew|curl|wget)$/i
+  /^(git(-[\w-]+)?|gh|hub|glab|tea|jj|(ba|z|k|mk|c|tc|da|a|ya|fi|s)?sh|busybox|nu|elvish|cmd|powershell\w*|pwsh[\w-]*|wsl|env|exec|eval|sudo|doas|su|nohup|timeout|nice|setsid|stdbuf|parallel|xargs|find|fd|time|gtime|gtimeout|watch|script|unbuffer|flock|ionice|chrt|taskset|strace|ltrace|arch|caffeinate|runuser|chroot|unshare|nsenter|systemd-run|entr|command|builtin|source|trap|at|batch|crontab|direnv|mise|asdf|ts-node|zx|just|tmux|node|nodejs|tsx|deno|bunx?|python[\w.]*|pip\w*|pipx|uvx?|poetry|ruby|perl|php|lua\w*|java|dotnet|osascript|awk|gawk|sed|vim?|npx|npm|pnpx?|pnpm|yarn|corepack|make|gmake|cargo|go|docker|podman|kubectl|nix\w*|brew|curl|wget)$/i
 const strings = (v) => Array.isArray(v) && v.every((w) => typeof w === 'string')
 
 /*
@@ -126,8 +126,10 @@ function carried(input, lax, lines, depth) {
     if (!beside.every((a) => typeof a === 'string' || strings(a))) {
       /* A tool's own word with what it takes, `navigate` and `{ url }`: no program, and a command inside is judged as one. */
       if (!lax || typeof v !== 'string' || !/^[\w-]+$/.test(v) || PROGRAMS.test(v)) return false
-      const inside = beside.flat().filter((x) => x && typeof x === 'object')
-      if (!inside.every((x) => !Array.isArray(x) && carried(x, lax, lines, depth + 1))) return false
+      const inside = beside.flat()
+      /* Words among them are a program's. */
+      if (inside.some((x) => typeof x === 'string')) return false
+      if (!inside.every((x) => !x || typeof x !== 'object' || (!Array.isArray(x) && carried(x, lax, lines, depth + 1)))) return false
       continue
     }
     /* One word alone — `view`, `undo` — is an MCP tool's own word for what it does, and no command that pushes or merges. A trial takes none. */
@@ -168,7 +170,7 @@ function byName(tool, input, own) {
   const hub = /git_?(hub|lab)|(^|_)(gh|glab)(_|$)/.test(`${server}_${name.startsWith('github_') ? 'github' : ''}`)
   const repository = (has('owner') && repos.length > 0) || repos.some((r) => /\w\/\w/.test(String(r)))
   /* Supabase's and Neon's branches are a database's, with an id. */
-  const database = !hub && (has('branch_id') || has('branchId') || /supabase|neon/.test(server))
+  const database = !hub && !repository && (has('branch_id') || has('branchId') || /supabase|neon/.test(server))
   const git = hub || repository || (project && !database)
   const does = name.replace(/^github_/, '')
   if (/^(merge_pull_request|enable_(pull_request_)?auto_merge|merge_merge_request|accept_merge_request|merge_pr)$/.test(does))
