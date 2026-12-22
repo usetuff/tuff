@@ -125,6 +125,25 @@ export type Drag = {
   touch: boolean
 }
 
+/**
+ * Where the copy in the hand is drawn: `translate` on a layer of its own.
+ *
+ * It was `left` and `top`, which lays the box out and paints it again on
+ * every move, its wide shadow with it, and Safari on a 5K screen is where
+ * that is dearest. A layer is painted once and moved. `translate`
+ * and not `transform`, because the flight home animates `transform`, and the
+ * two add up where one would replace the other.
+ */
+const carriedPlace = (d: Drag): string => `${d.x - d.grabX}px ${d.y - d.grabY}px`
+
+export const carriedStyle = (d: Drag): React.CSSProperties => ({
+  left: 0,
+  top: 0,
+  width: d.w,
+  translate: carriedPlace(d),
+  willChange: 'translate, transform',
+})
+
 const reduced = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Faster the closer to the edge, and nothing at all outside it. */
@@ -345,8 +364,7 @@ export function useBoardDrag({
       d.spot?.column === was.spot?.column &&
       d.spot?.index === was.spot?.index
     ) {
-      node.style.left = `${d.x - d.grabX}px`
-      node.style.top = `${d.y - d.grabY}px`
+      node.style.translate = carriedPlace(d)
       return
     }
     setDrag(d)

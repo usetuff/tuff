@@ -10,6 +10,7 @@ import { ListBar } from './listBar.jsx'
 import { ListTaker } from './listTaker.jsx'
 import { Unread } from './unread.jsx'
 import { type TasksProps } from '../Tasks.jsx'
+import { carriedStyle } from '../useDrag.js'
 import { type TaskData } from './useTaskData.js'
 import { type BoardMoves } from './useBoardMoves.js'
 import { type BoardLayout } from './useBoardLayout.js'
@@ -609,12 +610,7 @@ export function boardView({
             to anything — the board underneath is.
           */}
               {drag && held && (
-                <div
-                  ref={layer}
-                  data-in-flight
-                  className="pointer-events-none fixed z-50"
-                  style={{ left: drag.x - drag.grabX, top: drag.y - drag.grabY, width: drag.w }}
-                >
+                <div ref={layer} data-in-flight className="pointer-events-none fixed z-50" style={carriedStyle(drag)}>
                   {/*
                 A stack, when several are being carried.
 

@@ -4,7 +4,7 @@ import { MAKE } from '../../data/words.js'
 import { TASKS as W } from '../../words/tasks.js'
 import { useWorkingOf } from '../../data/working.js'
 import { severalIn } from '../../data/several.js'
-import { columnAt, useBoardDrag, slid, stopSlides, type Drag, type Spot } from '../useDrag.js'
+import { carriedStyle, columnAt, useBoardDrag, slid, stopSlides, type Drag, type Spot } from '../useDrag.js'
 import { Avatar, Fluid, doingSaid, whoOf, TINT_AT, tintOf, type Label } from '../kit.jsx'
 import { Icon } from '../glyphs.jsx'
 import { NewButton, type What } from '../New.jsx'
@@ -673,12 +673,7 @@ export function peopleView({
             })}
             {/* The card in flight, outside every column — `boardView`. */}
             {drag && held && (
-              <div
-                ref={layer}
-                data-in-flight
-                className="pointer-events-none fixed z-50"
-                style={{ left: drag.x - drag.grabX, top: drag.y - drag.grabY, width: drag.w }}
-              >
+              <div ref={layer} data-in-flight className="pointer-events-none fixed z-50" style={carriedStyle(drag)}>
                 <div
                   data-lift
                   className="relative px-4 py-3"

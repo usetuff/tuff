@@ -8,7 +8,7 @@ import { REPORTS as W } from '../../words/reports.js'
 import { Dot, WhoPick } from '../kit.jsx'
 import { short } from '../MyTasks.jsx'
 import { reassigned } from '../tasks/peopleView.jsx'
-import { columnAt, type Spot, useBoardDrag } from '../useDrag.js'
+import { carriedStyle, columnAt, type Spot, useBoardDrag } from '../useDrag.js'
 import type { Dropping } from './Workload.jsx'
 
 /*
@@ -385,12 +385,7 @@ export function Carried({ hand }: { hand: Handing }) {
   const t = hand.held
   if (!d || !t) return null
   return (
-    <div
-      ref={hand.layer}
-      data-in-flight
-      className="pointer-events-none fixed z-50"
-      style={{ left: d.x - d.grabX, top: d.y - d.grabY, width: d.w }}
-    >
+    <div ref={hand.layer} data-in-flight className="pointer-events-none fixed z-50" style={carriedStyle(d)}>
       <div
         data-lift
         className="flex h-14 items-center gap-3 px-2"
