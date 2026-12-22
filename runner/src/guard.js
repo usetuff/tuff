@@ -9,8 +9,8 @@
  * answer is a refusal with the line the agent reads. A call it cannot read
  * is refused too: a guard that waves through what it cannot read is no
  * guard. The hook is on every tool, and a command is judged whichever one
- * carries it (`commandOf`): `Monitor` and `PowerShell` as `Bash`, an MCP
- * server's tool with a `command` too, and a tool of Claude Code's this file
+ * carries it (`commandOf`): `Monitor` as `Bash`, `PowerShell` where it is
+ * plain (`pwsh.js`), an MCP server's tool with a `command` too, and a tool of Claude Code's this file
  * does not know that carries one is refused. Anything else — reading,
  * searching, a subagent started, Tuff's own tools — is let by.
  *
@@ -32,6 +32,7 @@ import { dirname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import { allowedKinds, GUARDED, guardsPath, namesGuarded, refusal, refused, SHELL_TOOLS, WRITES } from './approvals.js'
+import { plainPwsh } from './pwsh.js'
 import { uploadWord } from './upload.js'
 
 /** The runner's own folder, which no run writes to. */
@@ -65,65 +66,99 @@ export const UNREADABLE = 'Refused by the Tuff runner: the command could not be 
 export const UNKNOWN_TOOL =
   'Refused by the Tuff runner: its guard does not know this tool, and it runs a command. Run the command with Bash instead.'
 
+/** What the agent is told of a PowerShell line that is not plain (`pwsh.js`). */
+export const PWSH_UNREAD =
+  'Refused by the Tuff runner: a command the guard cannot read. It reads PowerShell only as plain commands: no blocks, brackets, backticks, aliases or lines run as code. Write it as a plain command, or run it with Bash.'
+
 /* The fields a tool gives a command in. */
 const CARRIES = ['command', 'cmd', 'commands']
-/* Claude Code's own tools whose `command` is a skill's or a slash command's name: whatever it then does is a hooked call of its own. */
+/* Claude Code's own tools whose `command` is a skill's or a slash command's name. The commands it then calls are hooked, each on its own; the ones written into the skill's text (`!`) never are, and are off in a run (`hookSettings`). */
 const NAMES_ONE = new Set(['Skill', 'SlashCommand'])
+/* A PowerShell line that is not plain: refused in its own words. */
+const NOT_PLAIN = Symbol('not plain')
 const quoted = (w) => `'${w.replaceAll("'", `'\\''`)}'`
+const strings = (v) => Array.isArray(v) && v.every((w) => typeof w === 'string')
 
 /*
  * The command a call carries: its text, null when it carries none,
  * undefined when it carries one nobody here can read. An MCP server's may
  * be one line, a program's words (`["git", "push"]`), a program with its
- * `args` beside it, or several lines.
+ * `args` beside it, or several lines; read each way a server could run it.
  */
-function commandOf(call, trial) {
+function commandOf(call, trial, repo) {
   const input = call.tool_input && typeof call.tool_input === 'object' ? call.tool_input : {}
   if (SHELL_TOOLS.includes(call.tool_name)) {
-    if (typeof input.command === 'string') return call.tool_name === 'PowerShell' ? asShell(input.command) : input.command
+    if (typeof input.command === 'string') return call.tool_name === 'PowerShell' ? (plainPwsh(input.command) ?? NOT_PLAIN) : input.command
     /* A watch over a websocket runs nothing. */
     return call.tool_name === 'Monitor' && input.command === undefined && input.ws && typeof input.ws === 'object' ? null : undefined
   }
-  const lines = []
-  for (const key of CARRIES) {
-    const v = input[key]
-    if (v === undefined || v === null || v === '') continue
-    const words = Array.isArray(v) ? v : [v]
-    if (!words.every((w) => typeof w === 'string')) return undefined
-    if (words.length === 0) continue
-    /* Several lines, or a program and its words — and a line among those is read as one too. */
-    if (Array.isArray(v)) {
-      if (key !== 'commands' && !/\s/.test(words[0])) lines.push(words.map(quoted).join(' '))
-      lines.push(...(key === 'commands' ? words : words.filter((w) => /\s/.test(w))))
-      continue
-    }
-    const args = input.args ?? input.arguments ?? input.argv
-    /* One word alone — `view`, `undo` — is an MCP tool's own word for what it does, and no command that pushes or merges. A trial takes none. */
-    if (!trial && call.tool_name.startsWith('mcp__') && args === undefined && /^[\w-]+$/.test(v)) continue
-    if (Array.isArray(args) && !args.every((w) => typeof w === 'string')) return undefined
-    if (Array.isArray(args)) lines.push([v, ...args.map(quoted)].join(' '))
-    else if (typeof args === 'string') lines.push(`${v} ${args}`)
-    else lines.push(v)
-  }
+  const mcp = call.tool_name.startsWith('mcp__')
+  const lines = mcp ? byName(call.tool_name, input, repo) : []
+  if (!carried(input, mcp && !trial, lines, 0)) return undefined
   return lines.length ? lines.join('\n') : null
 }
 
+/* The lines an input carries, added to `lines`; false for one in a shape nobody reads. */
+function carried(input, lax, lines, depth) {
+  if (depth > 4) return false
+  /* The program's words given beside it: a string, or strings, or a shape nobody reads. */
+  const beside = ['args', 'arguments', 'argv'].map((k) => input[k]).filter((v) => v !== undefined && v !== null)
+  for (const key of CARRIES) {
+    const v = input[key]
+    if (v === undefined || v === null || v === '') continue
+    if (key === 'commands' && Array.isArray(v)) {
+      for (const one of v) {
+        if (typeof one === 'string') lines.push(one)
+        else if (!one || typeof one !== 'object' || Array.isArray(one)) return false
+        /* Steps of its own — `{ type: 'click' }` — with a command in one judged as one. */ else if (!carried(one, lax, lines, depth + 1))
+          return false
+      }
+      if (beside.length && v.some((one) => typeof one === 'string')) return false
+      continue
+    }
+    if (typeof v !== 'string' && !strings(v)) return false
+    if (v.length === 0) continue
+    if (!beside.every((a) => typeof a === 'string' || strings(a))) return false
+    /* One word alone — `view`, `undo` — is an MCP tool's own word for what it does, and no command that pushes or merges. A trial takes none. */
+    if (lax && typeof v === 'string' && !beside.length && /^[\w-]+$/.test(v)) continue
+    const words = [v].flat()
+    for (const a of beside.length ? beside : [[]]) {
+      /* As a program and its words, and as the line a shell would be handed. */
+      if (typeof a !== 'string') lines.push([...words, ...a].map(quoted).join(' '))
+      else lines.push(`${words.map(quoted).join(' ')} ${a}`)
+      if (typeof v === 'string' || /\s/.test(words[0])) lines.push([...words, ...(typeof a === 'string' ? [a] : a.map(quoted))].join(' '))
+    }
+    /* A line among a program's words is read as one too: `["bash", "-c", "…"]`. */
+    if (Array.isArray(v)) lines.push(...words.filter((w) => /\s/.test(w)))
+  }
+  return true
+}
+
 /*
- * PowerShell's text as the guard reads a shell's: its escape is a backtick
- * and not a backslash, which there parts a path (`.git\\config`), a curly
- * quote quotes, and `$x = …` gives a variable what the command after it
- * says, which is judged as any command.
+ * What an MCP server's tool does by its name, as the command it stands
+ * for, so it asks for the approval that command does: GitHub's and
+ * GitLab's own names for merging, deleting a branch and pushing. One
+ * called anything else is not known by its name.
  */
-const asShell = (text) =>
-  text
-    .replace(/[\u2018-\u201b]/g, "'")
-    .replace(/[\u201c-\u201e]/g, '"')
-    .replace(/`\r?\n/g, ' ')
-    .replace(/`([\s\S])/g, '$1')
-    .replaceAll('\\', '/')
-    .replace(/\|\s*iex\b/gi, '| Invoke-Expression')
-    .replace(/(^|[;\n{(|&])([ \t]*)\$env:([A-Za-z_]\w*)[ \t]*=[ \t]*(?=['"\d])/gi, '$1$2export $3=')
-    .replace(/(^|[;\n{(|&])([ \t]*)\$(?:\w+:)?([A-Za-z_]\w*)[ \t]*=(?!=)[ \t]*/g, '$1$2$3= ')
+function byName(tool, input, repo) {
+  const name = tool
+    .slice(tool.lastIndexOf('__') + 2)
+    .replace(/([a-z])([A-Z])/g, '$1_$2')
+    .replaceAll('-', '_')
+    .toLowerCase()
+  const hub = /git(hub|lab)/i.test(tool)
+  const text = (...keys) => keys.map((k) => input[k]).find((v) => typeof v === 'string' && v) ?? null
+  if (/^(github_)?(merge_pull_request|enable_(pull_request_)?auto_merge|merge_merge_request|accept_merge_request|merge_pr)$/.test(name))
+    return ['gh pr merge 1']
+  if (/^(github_)?(delete_branch|delete_ref)$/.test(name)) {
+    const branch = text('branch', 'branch_name', 'branchName', 'ref', 'name')?.replace(/^refs\/heads\//, '')
+    const where = text('owner') && text('repo') ? `${text('owner')}/${text('repo')}` : (repo ?? '')
+    return [branch ? `gh api -X DELETE ${quoted(`repos/${where}/git/refs/heads/${branch}`)}` : 'git push origin --delete "$branch"']
+  }
+  if (/^(github_)?(push_files|update_pull_request_branch)$/.test(name) || (hub && /^(create_or_update_file|delete_file|push)$/.test(name)))
+    return ['git push origin HEAD']
+  return []
+}
 
 /**
  * One hooked call judged: `text` is Claude Code's JSON as the hook read it.
@@ -158,7 +193,7 @@ export function judge(
   } catch {}
   if (!call || typeof call !== 'object' || typeof call.tool_name !== 'string') return Promise.resolve({ deny: UNREADABLE })
   const writes = WRITES.includes(call.tool_name)
-  const command = writes || NAMES_ONE.has(call.tool_name) ? null : commandOf(call, trial === true)
+  const command = writes || NAMES_ONE.has(call.tool_name) ? null : commandOf(call, trial === true, repo)
   /* A trial run: every command and every file
      written refused, before anything else is read — whatever a deny rule
      or the CLI's mode would have said. */
@@ -188,6 +223,7 @@ export function judge(
   /* A tool of Claude Code's own that is new here: what it does with a command is not known, so it runs none. */
   if (!SHELL_TOOLS.includes(call.tool_name) && !call.tool_name.startsWith('mcp__')) return Promise.resolve({ deny: UNKNOWN_TOOL })
   if (command === undefined) return Promise.resolve({ deny: UNREADABLE })
+  if (command === NOT_PLAIN) return Promise.resolve({ deny: PWSH_UNREAD })
   /* The folder Claude Code runs the command in: another repository's folder, and a relative path, are read against it. */
   const cwd = typeof call.cwd === 'string' ? call.cwd : null
   const program = typeof upload === 'string' && isAbsolute(upload) && upload.length <= 4096 && !/[\r\n]/.test(upload) ? upload : null

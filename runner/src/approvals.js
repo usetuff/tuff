@@ -21,6 +21,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, realpat
 import { homedir } from 'node:os'
 import { posix as nodePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { plainPwsh } from './pwsh.js'
 
 /** The kinds, and how a refusal names each to the agent. */
 export const KINDS = {
@@ -1610,8 +1611,17 @@ const pushOption = (w) => {
  * beside it, since git's lock holds a deletion until the run may push; and
  * the default branch is `branch.default`, which nothing approves.
  */
-function pushKinds(sub, rest, found) {
+function pushKinds(sub, written, found) {
   found.add('git.push')
+  /* A brace list is several words, options and refspecs alike: `{:main,x}`, `{--delete,origin}`. */
+  const rest = []
+  for (const w of written) {
+    const each = braces(w)
+    if (each.cut) found.add('command.unread')
+    rest.push(...(each.length > 1 ? each.filter((x) => x !== '') : each))
+  }
+  /* A variable in it, where the line gives one a deletion for its value, or the word gives its own: `B=:main; git push origin $B`, `${B:-:main}`. */
+  if (rest.some(notLiteral) && (found.deletion || rest.some((w) => /\$\{[^}]*[-=+]\+?:[^}]/.test(w)))) found.add('command.unread')
   let deletes = false
   let deleteAll = false
   /* What takes away every branch it has none of, the default one with them. */
@@ -2844,7 +2854,14 @@ function simple(words, found, depth, moved = false) {
           j++
           continue
         }
-        if (/^-(c(o(m(m(a(n(d)?)?)?)?)?)?|cwa|commandwithargs)$/i.test(x)) return asLine(a.slice(j + 1).join(' '), found, depth, moved)
+        if (/^-(c(o(m(m(a(n(d)?)?)?)?)?)?|cwa|commandwithargs)$/i.test(x)) {
+          const line = a.slice(j + 1).join(' ')
+          /* Read as PowerShell reads it (`pwsh.js`), and as a shell would besides. */
+          const plain = plainPwsh(dollars(line))
+          if (plain === null) found.add('command.unread')
+          else asLine(plain, found, depth, moved)
+          return asLine(line, found, depth, moved)
+        }
         if (/^-(e|ec|ea|en[a-z]*)$/i.test(x)) return anything(found)
         if (/^-(f|fi|fil|file)$/i.test(x)) {
           const script = a[j + 1]
@@ -3165,6 +3182,9 @@ export const NEVER = {
     'reading a GitHub token, a stored password or a signed-in session (gh auth token, git credential fill, the keychain, a browser’s or Tuff’s own data)',
 }
 
+/* A variable given what deletes a branch when a push is handed it: `B=:main`, `B="+:x"`, `F=-d`, `F=--delete`. */
+const GIVES_DELETION = /(^|[\s;&|({'"`])[A-Za-z_]\w*\+?=[$'"\\]*(\+?:|-[A-Za-z]*d|--(de|m|pru))/
+
 /** The kinds a shell command line would do, as a set. `defaults` — the default branch the runner found, beside main and master. */
 export function kindsOf(command, { defaults = [], repo = null, cwd = null, aliases = null, within = 3000 } = {}) {
   const found = new Set()
@@ -3188,6 +3208,7 @@ export function kindsOf(command, { defaults = [], repo = null, cwd = null, alias
   found.repo = typeof repo === 'string' && /^[^/\s]+\/[^/\s]+$/.test(repo) ? repo.toLowerCase() : null
   if (DUMPS_ENV.test(String(command ?? ''))) found.add('token.read')
   const text = String(command ?? '')
+  found.deletion = GIVES_DELETION.test(text)
   const got = commands(text)
   if (!got) {
     fallback(String(command ?? ''), found)
@@ -4856,13 +4877,17 @@ export const GUARDED =
  * matters is the judge's to say, so one Claude Code adds later is not
  * passed by unseen; hooks on (`disableAllHooks:
  * false`), so a project's a file of the hosted service saying otherwise
- * loses; and git's lock in `env`, every pair of it, so a project's settings
+ * loses; the commands written into a skill's or a slash command's own text
+ * (`!`…``) off, since they run as it loads and no `PreToolUse` hook hears
+ * them (tried on 2.1.337: run without `disableSkillShellExecution`, not
+ * with it); and git's lock in `env`, every pair of it, so a project's settings
  * cannot set the count back or a pair over. `socket` is the run's own
  * (`runRoom` in `proxy.js`), which knows the run's kinds.
  */
 export function hookSettings(socket, { env = null, platform = process.platform, node = process.execPath } = {}) {
   return JSON.stringify({
     disableAllHooks: false,
+    disableSkillShellExecution: true,
     hooks: {
       PreToolUse: [
         {

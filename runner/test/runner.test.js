@@ -111,7 +111,7 @@ test('a run: claimed, started in the folder, its steps sent, finished with the s
   assert.match(r.argv[7], /^--mcp-config=\/.+\/mcp\.json$/)
   assert.deepEqual(r.argv.slice(8, 11), ['--permission-mode', 'acceptEdits', '--allowedTools=mcp__tuff_agent__*'])
   /* The hook that reads every command for what a person has not approved — `approvals.js`. */
-  assert.match(r.argv[11], /^--settings=\{"disableAllHooks":false,"hooks":\{"PreToolUse":/)
+  assert.match(r.argv[11], /^--settings=\{"disableAllHooks":false,"disableSkillShellExecution":true,"hooks":\{"PreToolUse":/)
   assert.match(r.argv[11], / tuff-guard '\/[^']+\/run\.sock'","timeout":10/)
   /* Careful: its file tools kept out of the runner's own settings folder, the token in it; and git push, gh pr merge. */
   assert.match(
@@ -721,7 +721,7 @@ test('the trusted preset, from the settings, is the CLIs’ own no-questions fla
   assert.deepEqual(a.slice(3, 7), ['--output-format', 'stream-json', '--verbose', '--replay-user-messages'])
   assert.deepEqual(a.slice(8, 10), ['--strict-mcp-config', '--dangerously-skip-permissions'])
   /* And what a person has not approved, under trusted too — `approvals.js`. */
-  assert.match(a[10], /^--settings=\{"disableAllHooks":false,"hooks"/)
+  assert.match(a[10], /^--settings=\{"disableAllHooks":false,"disableSkillShellExecution":true,"hooks"/)
   assert.deepEqual(a.slice(11), ['--disallowedTools=mcp__plugin_tuff_tuff__*,Bash(git push:*),Bash(git send-pack:*),Bash(gh pr merge:*)'])
 })
 
