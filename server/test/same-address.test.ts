@@ -5,7 +5,7 @@ import { whoIs } from '../src/http/access.js'
 import { edition } from '../src/edition.js'
 import { app } from '../src/http/routes.js'
 import { outbox } from '../src/mail.js'
-import { asAuth, asTableOwner, closeDb, held, heldAddress, makeOwner, stamp, uuidv7 } from './helpers.js'
+import { asTableOwner, closeDb, held, heldAddress, makeOwner, stamp, uuidv7 } from './helpers.js'
 
 /*
  * Two people whose workspaces would get one address, at the same instant.
