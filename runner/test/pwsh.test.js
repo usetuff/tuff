@@ -292,3 +292,148 @@ test('an MCP tool named for merging, deleting a branch or pushing needs that app
   await lets('mcp__tuff_agent__delete_file', { id: 'x' })
   await lets('mcp__github__list_branches', { owner: 'o', repo: 'r' })
 })
+
+/* ------------------------------------- the second review, the same day */
+
+test('only a whole option that deletes makes a pushed variable unread', () => {
+  const run = (c) => refused(c, all, { repo: 'o/r', defaults: ['develop'] })
+  for (const c of [
+    'NODE_OPTIONS=--max-old-space-size=8192 npm test && git push origin $BRANCH',
+    'FLAGS=--mode=ci; npm test -- $FLAGS && git push origin $BRANCH',
+    'ARGS=-build; make $ARGS; git push origin $BRANCH',
+    'F=--detach; git switch $F; git push origin $BRANCH',
+    'F=--minify npm run build; git push origin "$BRANCH"',
+    'F=--prune-empty; git push origin $BRANCH',
+    'MSG="fix :smile: it"; git commit -m "$MSG" && git push origin $BRANCH',
+  ])
+    assert.deepEqual(run(c), [], c)
+  for (const c of [
+    'F=--del; git push origin $F main',
+    'F=--de; git push origin $F main',
+    'F=--mirr; git push $F origin',
+    'F=--pru; git push $F origin',
+    'F="--delete main"; git push origin $F',
+    'F=-qd; git push $F origin main',
+    'F=-dox; git push $F origin main',
+    'B+=" :main"; git push origin $B',
+    'B=\\:main; git push origin $B',
+    "B=$':main'; git push origin $B",
+    'A="origin :main"; git push $A',
+    'export "B=x"; C=":main"; git push origin $C',
+    'F=-d$X; git push $F origin main',
+    'A="-q --delete"; git push ${A} origin main',
+  ])
+    assert.ok(run(c).includes('command.unread'), c)
+})
+
+test('an MCP tool’s own word goes with an object beside it; a program does not', async () => {
+  for (const input of [
+    { command: 'navigate', args: { url: 'https://example.com' } },
+    { commands: [{ command: 'click', arguments: { x: 1 } }] },
+    { command: 'refresh', args: [{ hard: true }] },
+    { command: 'open', arguments: { path: 'a' } },
+  ]) {
+    await lets('mcp__browser__do', input)
+    await refuses('mcp__browser__do', input, /trial run|could not be read/, { trial: true })
+  }
+  for (const command of [
+    'git',
+    'gh',
+    'GH',
+    'gh.exe',
+    '/usr/bin/git',
+    'hub',
+    'glab',
+    'bash',
+    'zsh',
+    'env',
+    'node',
+    'python3',
+    'npx',
+    'pnpm',
+    'ssh',
+  ])
+    await refuses('mcp__t__run', { command, args: { a: 'pr' } }, /could not be read/)
+  await refuses('mcp__t__run', { command: 'run', args: { command: 'gh pr merge 5' } }, /merging a pull request/)
+  await refuses('mcp__t__run', { commands: ['gh', 'pr', 'merge', '5'] }, /merging a pull request/)
+  await refuses('mcp__t__run', { commands: ['git', 'push'] }, /git push/)
+})
+
+test('a branch deleted by an MCP tool is the one it names, in the repository it names', async () => {
+  const gone = (input, tool = 'mcp__github__delete_branch') => [tool, input]
+  const here = { owner: 'o', repo: 'r' }
+  for (const input of [
+    { ...here, branch: 'heads/main' },
+    { ...here, ref: 'refs/heads/develop' },
+    { ...here, branch: 'feature', ref: 'heads/develop' },
+    { ...here, name: 'x', branch_name: 'main' },
+  ])
+    await refuses(...gone(input), /default branch/, { allowed: all })
+  await refuses(...gone({ ...here, branch: 5 }), /cannot read/, { allowed: all })
+  for (const input of [
+    { owner: 'o', branch: 'feature' },
+    { repo: 'r', branch: 'feature' },
+    { repo: 'x/y', branch: 'feature' },
+    { repository: 'x/y', branch: 'feature' },
+    { ...here, repository: 'x/y', branch: 'feature' },
+    { owner: 'x', repo: 'o/r', branch: 'feature' },
+    { project_id: 12, branch: 'feature' },
+    { projectId: 'o/r', branch: 'feature' },
+  ])
+    await refuses(...gone(input), /that call to GitHub/, { allowed: all })
+  for (const input of [
+    { ...here, branch: 'feature' },
+    { repo: 'O/R', branch: 'heads/feature' },
+    { repository: 'o/r', ref: 'feature' },
+    { branch: 'feature' },
+  ])
+    await lets(...gone(input), { allowed: ['branch.delete'] })
+  /* By what the call names, whatever the server is called. */
+  await refuses(...gone({ ...here, branch: 'feature' }, 'mcp__work__delete_branch'), /kind branch\.delete/)
+  await refuses(...gone({ project_id: 12, branch: 'main' }, 'mcp__work__delete_branch'), /default branch/, { allowed: all })
+  await refuses('mcp__work__push_files', { ...here, files: [] }, /kind git\.push/)
+  await refuses('mcp__work__delete_file', { ...here, path: 'a' }, /kind git\.push/)
+  await refuses('mcp__work__merge_pull_request', {}, /kind github\.merge/)
+  await refuses('mcp__git__git_push', {}, /kind git\.push/)
+  /* A database's branch, a phone's files, a file of Tuff's. */
+  await lets('mcp__supabase__delete_branch', { branch_id: 'x' })
+  await lets('mcp__supabase__delete_branch', { project_id: 'p', name: 'x' })
+  await lets('mcp__neon__delete_branch', { projectId: 'p', branchId: 'main' })
+  await lets('mcp__db__delete_branch', { projectId: 'p', branchId: 'b' })
+  await lets('mcp__adb__push_files', { files: ['a'], to: '/sdcard' })
+  await lets('mcp__notes__delete_file', { project_id: 'p', file_id: 'x' })
+})
+
+test('PowerShell: a long line is refused unread, and names ignore case', async () => {
+  assert.equal(plainPwsh(`echo ${'a'.repeat(64 * 1024)}`), null)
+  assert.notEqual(plainPwsh(`echo ${'a'.repeat(60 * 1024)}`), null)
+  for (const command of ['echo $env:gh_token', 'echo "$Env:Github_Token"', 'Write-Host x$ENV:gh_token'])
+    await refuses('PowerShell', { command }, /token/, { allowed: all })
+  await refuses('PowerShell', { command: '$env:git_config_count = "0"; git status' }, /settings or a variable/, { allowed: all })
+  await refuses('PowerShell', { command: 'gh. pr merge 5' }, /github\.merge/)
+  await refuses('PowerShell', { command: 'iex. "gh pr merge 5"' }, /cannot read/, { allowed: all })
+  await lets('PowerShell', { command: 'echo $env:ci' })
+})
+
+test('PowerShell started by a shell with a line and no option', () => {
+  for (const c of [
+    'powershell "gh pr merge 5"',
+    'powershell gh pr merge 5',
+    'pwsh -NoProfile "gh pr merge 5"',
+    'powershell -Version 5.1 "gh pr merge 5"',
+    'powershell -Unknown x "gh pr merge 5"',
+    'pwsh-preview -c "gh pr merge 5"',
+    'pwsh -NoProfile -ExecutionPolicy Bypass "gh pr merge 5"',
+  ])
+    assert.ok(refused(c, []).includes('github.merge'), c)
+  for (const c of ["powershell '&{gh pr merge 5}'", "pwsh -NoProfile 'sal x gh; x pr merge 5'", "powershell 'gh pr merge 5; x.ps1 &{}'"])
+    assert.ok(refused(c, all).includes('command.unread'), c)
+  for (const c of [
+    'powershell tools/build.ps1',
+    'pwsh ./build.ps1 -Release',
+    'pwsh -File build.ps1',
+    'powershell "npm test"',
+    'pwsh -NoProfile "Get-ChildItem | Select-Object Name"',
+  ])
+    assert.deepEqual(refused(c, []), [], c)
+})

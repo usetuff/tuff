@@ -77,6 +77,9 @@ const NAMES_ONE = new Set(['Skill', 'SlashCommand'])
 /* A PowerShell line that is not plain: refused in its own words. */
 const NOT_PLAIN = Symbol('not plain')
 const quoted = (w) => `'${w.replaceAll("'", `'\\''`)}'`
+/* Programs that run another, or push: with words nobody can read, never a tool's own word. */
+const PROGRAMS =
+  /^(git|gh|hub|glab|tea|jj|(ba|z|k|mk|c|tc|da|a|ya|fi|s)?sh|busybox|nu|elvish|cmd|powershell\w*|pwsh[\w-]*|wsl|env|exec|eval|sudo|doas|su|nohup|timeout|nice|setsid|stdbuf|parallel|xargs|tmux|node|nodejs|tsx|deno|bunx?|python[\w.]*|pip\w*|pipx|uvx?|poetry|ruby|perl|php|lua\w*|java|dotnet|osascript|awk|gawk|sed|vim?|npx|npm|pnpx?|pnpm|yarn|corepack|make|gmake|cargo|go|docker|podman|kubectl|nix\w*|brew|curl|wget)$/i
 const strings = (v) => Array.isArray(v) && v.every((w) => typeof w === 'string')
 
 /*
@@ -110,15 +113,23 @@ function carried(input, lax, lines, depth) {
       for (const one of v) {
         if (typeof one === 'string') lines.push(one)
         else if (!one || typeof one !== 'object' || Array.isArray(one)) return false
-        /* Steps of its own — `{ type: 'click' }` — with a command in one judged as one. */ else if (!carried(one, lax, lines, depth + 1))
-          return false
+        /* Steps of its own — `{ type: 'click' }` — with a command in one judged as one. */
+        if (one && typeof one === 'object' && !carried(one, lax, lines, depth + 1)) return false
       }
+      /* Or one program's words: `["git", "push"]`. */
+      if (v.length > 1 && strings(v)) lines.push(v.map(quoted).join(' '))
       if (beside.length && v.some((one) => typeof one === 'string')) return false
       continue
     }
     if (typeof v !== 'string' && !strings(v)) return false
     if (v.length === 0) continue
-    if (!beside.every((a) => typeof a === 'string' || strings(a))) return false
+    if (!beside.every((a) => typeof a === 'string' || strings(a))) {
+      /* A tool's own word with what it takes, `navigate` and `{ url }`: no program, and a command inside is judged as one. */
+      if (!lax || typeof v !== 'string' || !/^[\w-]+$/.test(v) || PROGRAMS.test(v)) return false
+      const inside = beside.flat().filter((x) => x && typeof x === 'object')
+      if (!inside.every((x) => !Array.isArray(x) && carried(x, lax, lines, depth + 1))) return false
+      continue
+    }
     /* One word alone — `view`, `undo` — is an MCP tool's own word for what it does, and no command that pushes or merges. A trial takes none. */
     if (lax && typeof v === 'string' && !beside.length && /^[\w-]+$/.test(v)) continue
     const words = [v].flat()
@@ -137,27 +148,49 @@ function carried(input, lax, lines, depth) {
 /*
  * What an MCP server's tool does by its name, as the command it stands
  * for, so it asks for the approval that command does: GitHub's and
- * GitLab's own names for merging, deleting a branch and pushing. One
- * called anything else is not known by its name.
+ * GitLab's own names for merging, deleting a branch and pushing. Merging a
+ * pull request is nothing else; a branch and a file may be a database's or
+ * a phone's, so those are git's when the server is named for one or the
+ * call names a repository. One called anything else is not known.
  */
-function byName(tool, input, repo) {
-  const name = tool
-    .slice(tool.lastIndexOf('__') + 2)
-    .replace(/([a-z])([A-Z])/g, '$1_$2')
-    .replaceAll('-', '_')
-    .toLowerCase()
-  const hub = /git(hub|lab)/i.test(tool)
-  const text = (...keys) => keys.map((k) => input[k]).find((v) => typeof v === 'string' && v) ?? null
-  if (/^(github_)?(merge_pull_request|enable_(pull_request_)?auto_merge|merge_merge_request|accept_merge_request|merge_pr)$/.test(name))
+function byName(tool, input, own) {
+  const cut = tool.lastIndexOf('__')
+  const plain = (s) =>
+    s
+      .replace(/([a-z])([A-Z])/g, '$1_$2')
+      .replaceAll('-', '_')
+      .toLowerCase()
+  const name = plain(tool.slice(cut + 2))
+  const server = plain(tool.slice(5, Math.max(5, cut)))
+  const has = (k) => input[k] !== undefined && input[k] !== null && input[k] !== ''
+  const project = has('project_id') || has('projectId')
+  const repos = ['repo', 'repository', 'repo_name', 'repoName'].filter(has).map((k) => input[k])
+  const hub = /git_?(hub|lab)|(^|_)(gh|glab)(_|$)/.test(`${server}_${name.startsWith('github_') ? 'github' : ''}`)
+  const repository = (has('owner') && repos.length > 0) || repos.some((r) => /\w\/\w/.test(String(r)))
+  /* Supabase's and Neon's branches are a database's, with an id. */
+  const database = !hub && (has('branch_id') || has('branchId') || /supabase|neon/.test(server))
+  const git = hub || repository || (project && !database)
+  const does = name.replace(/^github_/, '')
+  if (/^(merge_pull_request|enable_(pull_request_)?auto_merge|merge_merge_request|accept_merge_request|merge_pr)$/.test(does))
     return ['gh pr merge 1']
-  if (/^(github_)?(delete_branch|delete_ref)$/.test(name)) {
-    const branch = text('branch', 'branch_name', 'branchName', 'ref', 'name')?.replace(/^refs\/heads\//, '')
-    const where = text('owner') && text('repo') ? `${text('owner')}/${text('repo')}` : (repo ?? '')
-    return [branch ? `gh api -X DELETE ${quoted(`repos/${where}/git/refs/heads/${branch}`)}` : 'git push origin --delete "$branch"']
+  if (does === 'update_pull_request_branch' || does === 'git_push' || (server === 'git' && does === 'push')) return ['git push origin HEAD']
+  if (/^delete_(branch|ref)$/.test(does) && git && !database) {
+    /* In this run's repository only when nothing in the call says another: half a name, or a number, is another. */
+    const owner = has('owner') ? `${input.owner}/` : ''
+    const said = repos.map((r) => (String(r).includes('/') ? String(r) : `${owner}${r}`).toLowerCase())
+    if (owner && !repos.every((r) => !String(r).includes('/') || String(r).toLowerCase().startsWith(owner.toLowerCase())))
+      said.push('another')
+    const elsewhere = project || (owner && !repos.length) || said.some((r) => r !== String(own ?? '').toLowerCase())
+    const where = elsewhere ? 'another/repository' : (own ?? '')
+    const branches = ['branch', 'branch_name', 'branchName', 'ref', 'ref_name', 'refName', 'name'].filter(has).map((k) => input[k])
+    if (!branches.length || !strings(branches)) return ['git push origin --delete "$branch"']
+    return branches.map((b) => `gh api -X DELETE ${quoted(`repos/${where}/git/refs/heads/${b.replace(/^(refs\/)?heads\//i, '')}`)}`)
   }
-  if (/^(github_)?(push_files|update_pull_request_branch)$/.test(name) || (hub && /^(create_or_update_file|delete_file|push)$/.test(name)))
+  if (does === 'push_files' && git) return ['git push origin HEAD']
+  /* A file written through the API is a commit on the branch. */
+  if (/^(create_or_update_file|create_file|update_file|delete_file)$/.test(does) && (hub || repository || (project && has('branch'))))
     return ['git push origin HEAD']
-  return []
+  return hub && does === 'push' ? ['git push origin HEAD'] : []
 }
 
 /**

@@ -186,7 +186,15 @@ exist), so `git push` fails whichever way it is spelled. It is a guard
 against an agent talked into a step, not a sandbox: a remote with its own
 `pushurl`, the GitHub API through `curl`, or `gh` under a CLI other than
 Claude Code get past it. The agent approvals spec says what it does
-not stop.
+not stop. On Windows none of this has been tried, and without Git Bash the
+hook is not expected to work: do not count on approvals there.
+
+**Whoever can write to the repository can run code as you.** Claude Code
+runs the hooks in a project's a file of the hosted service, a server in its
+`.mcp.json` can start with the run, and the agent runs the project's own
+scripts. That happens on your machine, as your user, with approvals or
+without them. Run an agent only on a repository whose authors you would let
+run code on your computer.
 
 `trusted`, `send_output` and `"isolate_mcp": false` are read only from the
 settings file. A command line is easy to copy from somewhere without

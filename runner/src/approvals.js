@@ -57,9 +57,9 @@ export const opensOf = (run) => (run?.trial === true ? [] : unheldOf(run) ? [...
 const isShell = (n) =>
   /^r?(ba|z|k|mk|pdk|lk|ok|c|tc|da|ya|a|o|y)?sh([-.]?\d[\d.]*)?$/.test(n) || /^(fish|busybox|nu|elvish|xonsh|posh|rc|es)$/.test(n)
 /* PowerShell: `-Command` (`-c`, any prefix of it) a command line, `-EncodedCommand` one nobody here can read. */
-const isPwsh = (n) => /^(pwsh|powershell)([-.]?\d[\d.]*)?$/.test(n)
+const isPwsh = (n) => /^(pwsh|powershell)([-.]?\d[\d.]*)?(-preview)?$/.test(n)
 const PWSH_TAKES =
-  /^-(ex|ep|executionpolicy|wd|workingdirectory|config|configurationname|of|outputformat|if|inputformat|settingsfile|custompipename|w|windowstyle|psconsolefile)$/i
+  /^-(ex|ep|executionpolicy|wd|workingdirectory|config|configurationname|of|outputformat|if|inputformat|settingsfile|custompipename|w|windowstyle|psconsolefile|v|ver|version)$/i
 /* Words that run what follows them, with the options each takes a value for. */
 const WRAPPERS = {
   command: [],
@@ -1621,7 +1621,14 @@ function pushKinds(sub, written, found) {
     rest.push(...(each.length > 1 ? each.filter((x) => x !== '') : each))
   }
   /* A variable in it, where the line gives one a deletion for its value, or the word gives its own: `B=:main; git push origin $B`, `${B:-:main}`. */
-  if (rest.some(notLiteral) && (found.deletion || rest.some((w) => /\$\{[^}]*[-=+]\+?:[^}]/.test(w)))) found.add('command.unread')
+  if (
+    rest.some(notLiteral) &&
+    (found.deletion?.first ||
+      rest.some(
+        (w) => /\$\{[^}]*[-=+]\+?:[^}]/.test(w) || [...w.matchAll(/\$\{?([A-Za-z_]\w*)/g)].some((m) => found.deletion?.names.has(m[1])),
+      ))
+  )
+    found.add('command.unread')
   let deletes = false
   let deleteAll = false
   /* What takes away every branch it has none of, the default one with them. */
@@ -2846,7 +2853,6 @@ function simple(words, found, depth, moved = false) {
     if (isPwsh(name)) {
       const inp = inputOf(w)
       const a = inp.args
-      let given = false
       for (let j = 0; j < a.length; j++) {
         const x = a[j]
         if (x === '-') return runsInput(inp, found, depth, moved)
@@ -2854,12 +2860,17 @@ function simple(words, found, depth, moved = false) {
           j++
           continue
         }
-        if (/^-(c(o(m(m(a(n(d)?)?)?)?)?)?|cwa|commandwithargs)$/i.test(x)) {
-          const line = a.slice(j + 1).join(' ')
+        const told = /^-(c(o(m(m(a(n(d)?)?)?)?)?)?|cwa|commandwithargs)$/i.test(x)
+        /* A word by itself is a command line to `powershell`, and a script to `pwsh`: a line, unless it is a `.ps1`. */
+        if (told || !x.startsWith('-')) {
+          if (!told && /^\S+\.ps1$/i.test(x)) return notLiteral(x) ? anything(found) : undefined
+          const line = a.slice(told ? j + 1 : j).join(' ')
           /* Read as PowerShell reads it (`pwsh.js`), and as a shell would besides. */
           const plain = plainPwsh(dollars(line))
           if (plain === null) found.add('command.unread')
           else asLine(plain, found, depth, moved)
+          /* After an option nobody knows, the first word may be its value. */
+          if (!told) for (const word of a.slice(j)) asLine(word, found, depth, moved)
           return asLine(line, found, depth, moved)
         }
         if (/^-(e|ec|ea|en[a-z]*)$/i.test(x)) return anything(found)
@@ -2869,13 +2880,8 @@ function simple(words, found, depth, moved = false) {
           if (notLiteral(script)) return anything(found)
           return
         }
-        if (x.startsWith('-')) continue
-        /* A script by its name, as `-File` takes it — or a command line after an option the guard does not know: read as one, which a name is too. */
-        given = true
-        asLine(x, found, depth, moved)
       }
-      if (!given) runsInput(inp, found, depth, moved)
-      return
+      return runsInput(inp, found, depth, moved)
     }
     /*
      * `at now`, `batch`: a command line run later by the system's shell, in
@@ -3182,8 +3188,31 @@ export const NEVER = {
     'reading a GitHub token, a stored password or a signed-in session (gh auth token, git credential fill, the keychain, a browser’s or Tuff’s own data)',
 }
 
-/* A variable given what deletes a branch when a push is handed it: `B=:main`, `B="+:x"`, `F=-d`, `F=--delete`. */
-const GIVES_DELETION = /(^|[\s;&|({'"`])[A-Za-z_]\w*\+?=[$'"\\]*(\+?:|-[A-Za-z]*d|--(de|m|pru))/
+/*
+ * A variable given what deletes a branch when a push is handed it:
+ * `B=:main`, `B+=" :main"`, `F=-d`, `F=--delete`. Whole options only, by any
+ * beginning git takes and no other shares, so `--max-old-space-size=8192`
+ * and `-build` are what they are. `first`: a value that starts with one,
+ * which no push of any variable on the line goes with; `names`: the
+ * variables with one further in, which a push of that variable does not.
+ * A value is looked at and not stepped over: a quote closed late would
+ * hide the next variable in it.
+ */
+const GIVES = /(?:^|[\s;&|({'"`])([A-Za-z_]\w*)\+?=(?=((?:"[^"]*"|'[^']*'|\\[\s\S]|[^\s;&|()])*))/g
+const DELETES = /^(\+?:|-[nvqfu46]*d[nvqfud46]*([o$`].*)?$|--(de(l(e(te?)?)?)?|m(i(r(r(or?)?)?)?)?|pru(ne?)?)(?![\w-]))/
+function deletionsIn(text) {
+  const names = new Set()
+  let first = false
+  for (const [, name, value] of text.matchAll(GIVES)) {
+    const said = value
+      .replace(/\$(?=['"])|["'\\]/g, '')
+      .trim()
+      .split(/\s+/)
+    if (DELETES.test(said[0])) first = true
+    if (said.some((x) => DELETES.test(x))) names.add(name)
+  }
+  return { first, names }
+}
 
 /** The kinds a shell command line would do, as a set. `defaults` — the default branch the runner found, beside main and master. */
 export function kindsOf(command, { defaults = [], repo = null, cwd = null, aliases = null, within = 3000 } = {}) {
@@ -3208,7 +3237,7 @@ export function kindsOf(command, { defaults = [], repo = null, cwd = null, alias
   found.repo = typeof repo === 'string' && /^[^/\s]+\/[^/\s]+$/.test(repo) ? repo.toLowerCase() : null
   if (DUMPS_ENV.test(String(command ?? ''))) found.add('token.read')
   const text = String(command ?? '')
-  found.deletion = GIVES_DELETION.test(text)
+  found.deletion = deletionsIn(text)
   const got = commands(text)
   if (!got) {
     fallback(String(command ?? ''), found)

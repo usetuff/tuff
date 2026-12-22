@@ -13,6 +13,9 @@
  * single quotes, which the guard judges as any other.
  */
 
+/* The longest line read, in characters: a line is read on the runner's own thread. */
+const LONGEST = 64 * 1024
+
 const V = '[A-Za-z_][A-Za-z0-9_]*'
 /* PowerShell takes the typographer's quotes for quotes. */
 const SINGLE = /['\u2018-\u201b]/
@@ -107,7 +110,8 @@ function word(t, i) {
     const next = t[at + m[0].length]
     /* A longer name, another drive's, or an element of it. */
     if (next !== undefined && /[:?[]|[^\x00-\x7f]/.test(next)) return null
-    return { name: m[2], env: Boolean(m[1]), end: at + m[0].length }
+    /* The environment's names ignore case there: `$env:gh_token` is GH_TOKEN. */
+    return { name: m[1] ? m[2].toUpperCase() : m[2], env: Boolean(m[1]), end: at + m[0].length }
   }
   /* A here-string: its text whole, `@'` … `'@`; one in double quotes only without a variable or an escape in it. */
   if (t[i] === '@') {
@@ -189,7 +193,8 @@ function command(words, called, slashes) {
   const first = literal(words[0])
   if (first === null || first === '' || (words[0].quoted && !called)) return null
   /* `C:\Program Files\GitHub CLI\gh.exe`, `Microsoft.PowerShell.Utility\Invoke-Expression`. */
-  const path = first.replaceAll('\\', '/')
+  /* Windows leaves out the dots a name ends in: `gh.` is `gh`. */
+  const path = first.replaceAll('\\', '/').replace(/([^./])\.+$/, '$1')
   const name = path
     .split('/')
     .at(-1)
@@ -266,6 +271,7 @@ function command(words, called, slashes) {
  * line another shell is handed, so a program's words are read both ways.
  */
 export function plainPwsh(text) {
+  if (String(text).length > LONGEST) return null
   /* A carriage return alone ends a line too. */
   const t = String(text).replace(/\r\n?/g, '\n')
   const read = (slashes) => {
@@ -354,7 +360,7 @@ export function plainPwsh(text) {
       if (set?.env) {
         /* Where git and gh look for their settings on Windows. */
         if (!value || /^(userprofile|homedrive|homepath|appdata|localappdata|pathext|ps\w*)$/i.test(set.name)) return null
-        out += `export ${set.name}=${said(value, false)}`
+        out += `export ${set.name.toUpperCase()}=${said(value, false)}`
       } else if (set) {
         if (/^(home|input|args|matches|this|error|host|pid|ofs|ps\w+)$/i.test(set.name)) return null
         out += value ? `${set.name}=${said(value, false)}` : `${line}${files}\n${set.name}=x`
