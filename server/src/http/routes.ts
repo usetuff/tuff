@@ -168,8 +168,23 @@ export const answerError = (e: Error, c: Context) => {
      server with sign-up closed — migration 202.
      Wherever it came from: the database decides, not the route. */
   if (isClosed(e)) return c.json(SIGN_UP_CLOSED, 403)
+  if (leftEarly(e, c)) {
+    console.log(`api: ${c.req.method} ${loggedPath(c.req.path)}: the sender left before its body had arrived`)
+    return c.json({ error: { code: 'invalid' } }, 400)
+  }
   console.error(`[api] ${c.req.method} ${loggedPath(c.req.path)}`, e)
   return c.json({ error: { code: 'internal' } }, 500)
+}
+
+/**
+ * Whoever sent this closed the connection with part of the body still to
+ * come: nothing of ours failed, and nobody is left to answer. Asked of the
+ * request itself, because a connection of our own that breaks — storage, a
+ * provider — says the same `ECONNRESET`, and that one is an error.
+ */
+function leftEarly(e: Error, c: Context): boolean {
+  const incoming = (c.env as { incoming?: { complete?: boolean; destroyed?: boolean } } | undefined)?.incoming
+  return (e as { code?: string }).code === 'ECONNRESET' && incoming?.complete === false && incoming.destroyed === true
 }
 
 /**
