@@ -11,7 +11,7 @@ import { record } from './activity.js'
 import type { AuthContext } from '../auth/context.js'
 import { todayFor } from '../day.js'
 import { asLanguage, atOf, LOCALES, type Language } from '../words.js'
-import { forbidden, isInProject, missing } from './objects.js'
+import { forbidden, heldRunTellsNothing, isInProject, missing } from './objects.js'
 
 type Vars = { ctx: AuthContext }
 
@@ -98,7 +98,7 @@ memory.post('/me/memory', async (c) => {
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
   const projectId = body.data.project_id
   if (!ctx.agent) return c.json({ error: { code: 'forbidden', message: 'Only an agent keeps a memory, through its own token.' } }, 403)
-  if (!allowIn(ctx, 'agent.remember', projectId)) return c.json(forbidden, 403)
+  if (!allowIn(ctx, 'agent.remember', projectId)) return c.json(ctx.heldByAHost ? heldRunTellsNothing : forbidden, 403)
   const note = memoryNote(body.data.note)
   if (!note) return c.json({ error: { code: 'invalid', message: 'Say what to remember.' } }, 400)
   if (note.length > AGENT_MEMORY_NOTE_MOST)

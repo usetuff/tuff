@@ -24,6 +24,14 @@ import { type Delivery, mayRestartOn, pausedOn, restarted, sayingTo, workingOn }
 
 export const missing = { error: { code: 'not_found' } } as const
 export const forbidden = { error: { code: 'forbidden' } } as const
+/** What an agent hears when its run is held by the workspace's own domain. */
+export const heldRunTellsNothing = {
+  error: {
+    code: 'forbidden',
+    message:
+      'This run can’t change your memory or a document for agents: something in it came from the workspace’s own domain. Say in a comment what is worth keeping, and a person can add it.',
+  },
+} as const
 
 export type ObjectKind = 'post' | 'task' | 'file' | 'message'
 

@@ -27,6 +27,7 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   yourAnswer: '你的回答',
   sendAnswer: '发送回答',
   couldNotAnswer: '无法发送你的回答，请重试。',
+  answerAtUsetuff: '目前只能在 usetuff.com 上回答这个问题。',
   replaced: '已被更新的请求替代',
   closedBy: (name: string) => `${name} 已关闭`,
   mergedBy: (name: string) => `${name} 已合并`,

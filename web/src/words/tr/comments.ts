@@ -27,6 +27,7 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   yourAnswer: 'Yanıtınız',
   sendAnswer: 'Yanıtı gönder',
   couldNotAnswer: 'Yanıtınız gönderilemedi. Tekrar deneyin.',
+  answerAtUsetuff: 'Bu soru şu anda yalnızca usetuff.com üzerinden yanıtlanabilir.',
   replaced: 'Daha yeni bir istekle değiştirildi',
   closedBy: (name: string) => `Kapatan: ${name}`,
   mergedBy: (name: string) => `Birleştiren: ${name}`,

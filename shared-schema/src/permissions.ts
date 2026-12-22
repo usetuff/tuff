@@ -810,6 +810,12 @@ export type PermissionInput = {
    * reaches past its workspace (`NEVER_ON_A_HOST`), wherever it is used.
    */
   onAHost?: boolean
+  /**
+   * Whether the one asking is an agent with a run going that such a session
+   * started or wrote to (`agent_run.on_a_host`, `after_a_host`): it writes
+   * nothing later runs read before they start (`TOLD_TO_AGENTS`).
+   */
+  heldByAHost?: boolean
 }
 
 /**
@@ -1130,6 +1136,8 @@ export const NEVER_ON_A_HOST: readonly Action[] = [
  * agents and to no agent's memory, its author's included: both are read by
  * runs nobody there started, before they do anything else.
  * Deleting counts: it takes the mark off.
+ * Nor does an agent while a run of its is held by one: the host's words
+ * would only go round through it.
  */
 const TOLD_TO_AGENTS: readonly Action[] = [
   'content.edit.own', 'content.edit.any', 'file.share', 'file.editors', 'file.delete', 'file.delete.own',
@@ -1190,7 +1198,9 @@ export function can(action: Action, input: PermissionInput): boolean {
   }
   if (input.byHand && action === 'workspace.transfer') return false
   if (input.onAHost && NEVER_ON_A_HOST.includes(action)) return false
-  if (input.onAHost && (input.forAgents === true || input.agentMemory === true) && TOLD_TO_AGENTS.includes(action)) return false
+  const told = input.forAgents === true || input.agentMemory === true
+  if ((input.onAHost || input.heldByAHost) && told && TOLD_TO_AGENTS.includes(action)) return false
+  if (input.heldByAHost && action === 'agent.remember') return false
 
   if (input.viaMcp && NEVER_VIA_MCP.includes(action)) return false
   if (input.agent && NEVER_AN_AGENT.includes(action)) return false

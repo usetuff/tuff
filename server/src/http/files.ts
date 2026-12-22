@@ -21,6 +21,7 @@ import {
   commentsIn,
   follow,
   forbidden,
+  heldRunTellsNothing,
   isInProject,
   listComments,
   mayEdit,
@@ -1055,7 +1056,7 @@ files.patch('/files/:id', async (c) => {
         forAgents: row.for_agents,
       })
     )
-      return 'forbidden' as const
+      return ctx.heldByAHost && (row.memory || row.for_agents) ? ('held' as const) : ('forbidden' as const)
     /* A folder is a name: no words, no address. */
     const dir = row.body === null && row.url === null && !row.upload
     if (dir && body.data.body) return 'folder_body' as const
@@ -1205,6 +1206,7 @@ files.patch('/files/:id', async (c) => {
   if (result instanceof Refused)
     return c.json({ error: { code: 'too_large', message: 'This document is too large to add more. Remove something first.' } }, 413)
   if (result === 'missing') return c.json(missing, 404)
+  if (result === 'held') return c.json(heldRunTellsNothing, 403)
   if (result === 'forbidden') return c.json(forbidden, 403)
   if (result === 'not_link') return c.json({ error: { code: 'invalid', message: 'Only a link has an address to change.' } }, 400)
   if (result === 'not_document')

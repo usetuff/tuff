@@ -163,3 +163,62 @@ test('a question is answered in words through Other…', async ({ page }) => {
   await page.getByTestId('notes-needs-you').click()
   await expect(page.locator('[data-question-row]').filter({ hasText: `Drop the old route ${stamp}?` })).toHaveCount(0)
 })
+
+/**
+ * On a workspace's own domain an answer is refused while the agent may
+ * push.
+ * The refusal is the server's (`cloud/weekly-audit.test.ts`) and
+ * stood in for here: this is what the person reads, and the buttons are
+ * back for when it is over.
+ */
+test('a question refused on a workspace’s own domain says where it is answered', async ({ page }) => {
+  await login(page)
+  await openProject(page, 'Website')
+  const stamp = Date.now()
+
+  const made = await page.evaluate(async (n) => {
+    const s = JSON.parse(localStorage.getItem('session') ?? '{}') as { access_token?: string }
+    const h = { authorization: `Bearer ${s.access_token}`, 'x-api-version': '1', 'content-type': 'application/json' }
+    const projects = (await (await fetch('/api/projects', { headers: h })).json()) as { projects: { id: string; name: string }[] }
+    const p = projects.projects.find((x) => x.name === 'Website')!
+    const agent = await fetch('/api/agents', {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({ name: `Asker ${String(n).slice(-5)}`, project_ids: [p.id], reach: 'mcp' }),
+    })
+    if (!agent.ok) return { error: `agents ${agent.status}` }
+    const { token } = (await agent.json()) as { token: string }
+    const t = await fetch(`/api/projects/${p.id}/tasks`, {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({ title: `Domain question ${n}` }),
+    })
+    if (!t.ok) return { error: `task ${t.status}` }
+    const { id } = (await t.json()) as { id: string }
+    const body = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: `Which branch ${n}?` }] }] }
+    const q = await fetch(`/api/tasks/${id}/comments`, {
+      method: 'POST',
+      headers: { ...h, authorization: `Bearer ${token}` },
+      body: JSON.stringify({ body, choices: [{ label: 'main' }, { label: 'A new one' }] }),
+    })
+    if (!q.ok) return { error: `ask ${q.status}` }
+    return { ok: true }
+  }, stamp)
+  expect(made, JSON.stringify(made)).toEqual({ ok: true })
+  await page.reload()
+
+  let code = 'not_on_a_host'
+  await page.route('**/api/comments/*/answer', (route) => route.fulfill({ status: 403, json: { error: { code, message: 'No.' } } }))
+  await page
+    .locator('[data-open-task]')
+    .filter({ hasText: `Domain question ${stamp}` })
+    .click()
+  const asked = page.locator('[data-question]')
+  await asked.locator('[data-choice="0"]').click({ timeout: 15_000 })
+  await expect(asked.locator('[data-not-answered]')).toHaveText('This question can only be answered at usetuff.com for now.')
+  await expect(asked.locator('[data-choice]')).toHaveCount(2)
+  /* Any other refusal reads as it did. */
+  code = 'forbidden'
+  await asked.locator('[data-choice="0"]').click()
+  await expect(asked.locator('[data-not-answered]')).toHaveText('Couldn’t send your answer. Try again.')
+})

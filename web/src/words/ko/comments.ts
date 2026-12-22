@@ -27,6 +27,7 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   yourAnswer: '내 답변',
   sendAnswer: '답변 보내기',
   couldNotAnswer: '답변을 보내지 못했어요. 다시 시도해 주세요.',
+  answerAtUsetuff: '지금은 이 질문에 usetuff.com에서만 답할 수 있어요.',
   replaced: '새 요청으로 대체됨',
   closedBy: (name: string) => `${name} 님이 닫음`,
   mergedBy: (name: string) => `${name} 님이 병합함`,

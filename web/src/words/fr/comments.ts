@@ -27,6 +27,7 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   yourAnswer: 'Votre réponse',
   sendAnswer: 'Envoyer la réponse',
   couldNotAnswer: 'Impossible d’envoyer votre réponse. Réessayez.',
+  answerAtUsetuff: 'Pour le moment, on ne peut répondre à cette question que sur usetuff.com.',
   replaced: 'Remplacée par une demande plus récente',
   closedBy: (name: string) => `Fermée par ${name}`,
   mergedBy: (name: string) => `Fusionnée par ${name}`,

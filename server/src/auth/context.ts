@@ -47,6 +47,12 @@ export type AuthContext = {
    */
   trialRun?: string
   /**
+   * An agent with a run going that a session on the workspace's own domain
+   * started or wrote to. Read with
+   * everything else about the agent, so a socket's next reading says it too.
+   */
+  heldByAHost?: boolean
+  /**
    * A change a code host caused, made as the person who linked the
    * repository — GitHub, or GitLab or Gitea (`viaForge` says which):
    * every rule that holds for GitHub's changes holds for theirs.
@@ -165,6 +171,7 @@ type Row = {
   live: boolean
   unproved: boolean
   by_hand: boolean | null
+  held: boolean
   checked_at: Date
 }
 
@@ -188,6 +195,7 @@ async function load(
     select c.*, (${sessionId}::uuid is null or auth_session_alive(${sessionId}::uuid)) as live,
            auth_email_confirmed(${actorId}) is false as unproved,
            auth_email_by_hand(${actorId}) as by_hand,
+           (c.agent is true and agent_on_a_host_now(${actorId})) as held,
            statement_timestamp() as checked_at,
            /* Only where there are instance owners: the service never asks. */
            ${edition.instance ? db`instance_sign_up_open() is false` : db`false`} as sign_up_closed
@@ -217,6 +225,7 @@ async function load(
        answers null for it. */
     unproved: row.unproved === true,
     byHand: row.by_hand === true,
+    heldByAHost: row.held === true,
     plan: row.plan,
     viaMcp,
     tokenProjectIds,
@@ -502,6 +511,7 @@ export function allow(ctx: AuthContext, action: z.infer<typeof Action>, about: P
     byHand: ctx.byHand === true,
     /* And nothing a handler says lifts what a host's session may not do. */
     onAHost: Boolean(ctx.host),
+    heldByAHost: ctx.heldByAHost === true,
     /* Nor makes a connection that only reads one that writes. */
     readOnly: ctx.readOnly === true,
     /* Nor a trial's token one that writes anything at all. */

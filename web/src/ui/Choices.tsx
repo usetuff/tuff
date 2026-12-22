@@ -66,14 +66,16 @@ export function Choices({
      answer that stands when it was refused because somebody was first. */
   type Said = { answer: number | null; text: string | null; by: string | null }
   const [picked, setPicked] = useState<Said | null>(null)
-  const [failed, setFailed] = useState(false)
+  /* Not taken: sent again, or — asked on the workspace's own domain of an
+     agent that may push — answered at usetuff.com. */
+  const [failed, setFailed] = useState<'again' | 'elsewhere' | null>(null)
   /* The field under the buttons: null while it is the line "Other…". */
   const [other, setOther] = useState<string | null>(null)
   const given = answer != null || answerText != null
   const said: Said | null = given ? { answer: answer ?? null, text: answerText ?? null, by: answeredBy ?? null } : picked
 
   async function send(sent: { choice: number } | { text: string }) {
-    setFailed(false)
+    setFailed(null)
     setPicked({ answer: 'choice' in sent ? sent.choice : null, text: 'text' in sent ? sent.text : null, by: meName ?? null })
     try {
       await api(`/comments/${id}/answer`, { method: 'PUT', body: JSON.stringify(sent) })
@@ -87,7 +89,8 @@ export function Choices({
         setPicked({ answer: stands.answer ?? null, text: stands.answer_text ?? null, by: stands.answered_by_name ?? null })
       } else {
         setPicked(null)
-        setFailed(true)
+        const code = e instanceof Refused ? (e.said as { error?: { code?: string } } | undefined)?.error?.code : undefined
+        setFailed(code === 'not_on_a_host' ? 'elsewhere' : 'again')
       }
       await onAnswered?.()
     }
@@ -274,7 +277,11 @@ export function Choices({
             </button>
           </form>
         ))}
-      {failed && <span className="text-xs text-danger">{W.couldNotAnswer}</span>}
+      {failed && (
+        <span data-not-answered={failed} className="text-xs text-danger">
+          {failed === 'elsewhere' ? W.answerAtUsetuff : W.couldNotAnswer}
+        </span>
+      )}
     </div>
   )
 }

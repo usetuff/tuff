@@ -387,6 +387,8 @@ type Taken = {
   /* Whether its switch lets it push, merge and delete branches without
      asking. Never on a trial. */
   git_without_asking: boolean
+  /* Held by a session on the workspace's own domain. */
+  held: boolean
   /* Messages waiting for this run. */
   messages: { id: string; by_name: string | null; text: string | null; path: string | null; restart: boolean }[]
   /* The incoming webhook that made its task. */
@@ -500,6 +502,7 @@ function takeRun(ctx: AuthContext, b: z.infer<typeof Claim>): Promise<Taken | nu
                 woke or wrote into, nor one that goes on from it (migration
                 517). */
              t.git_without_asking,
+             t.on_a_host or t.after_a_host as held,
              /* Where its work is from, for the clock its prompt says:
                 a scheduled run's own zone, or
                 the account's of whoever woke it, read as a colleague's
@@ -570,7 +573,7 @@ function takeRun(ctx: AuthContext, b: z.infer<typeof Claim>): Promise<Taken | nu
  * agent itself (`my_agent_brief`, migration 391). Each document with its
  * whole link; the runner keeps a link only on the server's own origin.
  */
-async function briefOf(ctx: AuthContext, kind: string, objectId: string, site: string, trial = false) {
+async function briefOf(ctx: AuthContext, kind: string, objectId: string, site: string, trial = false, held = false) {
   type Doc = { id: string; name: string; about?: string | null; path: string }
   const [b] = await withActor(
     ctx.actorId,
@@ -597,9 +600,10 @@ async function briefOf(ctx: AuthContext, kind: string, objectId: string, site: s
     agent_skills: brief.agent_skills.map((k) => ({ id: k.id, name: k.name, about: k.about ?? null, link: `${site}${k.path}` })),
     /* Its memory on the project, and whether it may add to it.
        Not through a token made read-only,
-       which the agent's own flag does not say. */
+       which the agent's own flag does not say; nor on a run held by the
+       workspace's own domain. */
     memory: brief.memory ? { id: brief.memory.id, name: brief.memory.name, link: `${site}${brief.memory.path}` } : null,
-    may_remember: brief.may_remember === true && ctx.readOnly !== true && !trial,
+    may_remember: brief.may_remember === true && ctx.readOnly !== true && !trial && !held,
   }
 }
 
@@ -701,7 +705,7 @@ runner.post('/runner/claim', async (c) => {
               restart: m.restart,
             })),
             /* What it is told to read. */
-            ...(await briefOf(ctx, r.object_type, r.object_id, site, r.trial)),
+            ...(await briefOf(ctx, r.object_type, r.object_id, site, r.trial, r.held)),
           },
         })
       }

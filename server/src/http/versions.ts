@@ -4,7 +4,7 @@ import type { AuthContext } from '../auth/context.js'
 import { faceLink } from '../storage.js'
 import { record } from './activity.js'
 import { pageSize } from './limits.js'
-import { forbidden, mayEdit, missing } from './objects.js'
+import { forbidden, heldRunTellsNothing, mayEdit, missing } from './objects.js'
 import { Refused, restoreBody } from '../coedit.js'
 import { keepVersion } from '../versions.js'
 
@@ -131,7 +131,7 @@ versions.post('/files/:id/versions/:versionId/restore', async (c) => {
         forAgents: f.for_agents,
       })
     )
-      return 'forbidden' as const
+      return ctx.heldByAHost && (f.memory || f.for_agents) ? ('held' as const) : ('forbidden' as const)
     const done = await restoreBody(tx, ctx, id, v.body)
     if (!done) return 'missing' as const
     if (!done.changed) return { version: done.version }
@@ -158,6 +158,7 @@ versions.post('/files/:id/versions/:versionId/restore', async (c) => {
   if (result instanceof Refused)
     return c.json({ error: { code: 'too_large', message: 'This document is too large to add more. Remove something first.' } }, 413)
   if (result === 'missing') return c.json(missing, 404)
+  if (result === 'held') return c.json(heldRunTellsNothing, 403)
   if (result === 'forbidden') return c.json(forbidden, 403)
   return c.json({ ok: true, version: result.version })
 })
