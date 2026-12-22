@@ -47,7 +47,7 @@ const { sameToken } = await import('../src/http/setup.js')
 const { mailHost } = await import('../src/http/mailSettings.js')
 const { smtpResolving, mailServerAddress } = await import('../src/outbound.js')
 const { send } = await import('../src/mail.js')
-const { closeDb } = await import('./helpers.js')
+const { closeDb, heldAddress } = await import('./helpers.js')
 
 /* Mail servers' names, as this test's DNS answers them — no real lookup. */
 const DNS: Record<string, string> = {
@@ -206,6 +206,24 @@ test('without SETUP_TOKEN your own server has no setup screen either', async () 
   )
   /* And sign-up behaves as before: open on an unclaimed server. */
   assert.equal((await call('/auth/providers')).body.sign_up, true)
+})
+
+test('the owner’s workspace steps past an address somebody takes that instant', async () => {
+  await freshServer()
+  const name = `Ida${uid()}`
+  await using held = await heldAddress(`${name}-s-workspace`)
+  const asked = call('/auth/setup/owner', {
+    setup: TOKEN,
+    from: fresh(),
+    body: { name, email: `${name}@example.com`.toLowerCase(), password: PASSWORD },
+  })
+  await held.waitedOnBy(1)
+  await held.commit()
+  const made = await asked
+  assert.equal(made.status, 201, made.raw)
+  const [w] = await owner<{ slug: string }[]>`select slug::text from workspace where id = ${made.body.workspace_id as string}`
+  assert.equal(w!.slug, `${name}-s-workspace-2`.toLowerCase())
+  assert.deepEqual(await owners(), [made.body.actor_id])
 })
 
 test('setup is refused without the token and with a wrong one, and guesses run out', async () => {

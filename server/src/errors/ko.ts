@@ -145,6 +145,7 @@ export const ERRORS_KO: ErrorWords = {
     'Too many requests. Try again in a minute.': '요청이 너무 많아요. 1분 후에 다시 시도해 주세요.',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': '읽고 있는 링크가 너무 많아요. 잠시 후 다시 시도해 주세요.',
+    'Couldn’t create your account. Try again.': '계정을 만들지 못했어요. 다시 시도해 주세요.',
     'Couldn’t create that workspace. Try again.': '워크스페이스를 만들지 못했어요. 다시 시도해 주세요.',
     'Enter the code from your authenticator app.': '인증 앱의 코드를 입력하세요.',
     'That code didn’t match. Try again.': '코드가 맞지 않아요. 다시 시도해 주세요.',

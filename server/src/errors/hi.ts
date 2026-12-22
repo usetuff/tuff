@@ -140,6 +140,7 @@ export const ERRORS_HI: ErrorWords = {
     'Too many requests. Try again in a minute.': 'बहुत ज़्यादा अनुरोध। एक मिनट बाद फिर से कोशिश करें।',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': 'बहुत सारे लिंक पढ़े जा रहे हैं। थोड़ी देर में फिर से कोशिश करें।',
+    'Couldn’t create your account. Try again.': 'आपका खाता नहीं बन सका। फिर से कोशिश करें।',
     'Couldn’t create that workspace. Try again.': 'यह वर्कस्पेस नहीं बन सका। फिर से कोशिश करें।',
     'Enter the code from your authenticator app.': 'अपने ऑथेंटिकेटर ऐप का कोड डालें।',
     'That code didn’t match. Try again.': 'यह कोड मेल नहीं खाया। फिर से कोशिश करें।',

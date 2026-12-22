@@ -160,6 +160,7 @@ export const ERRORS_RU: ErrorWords = {
     'Too many requests. Try again in a minute.': 'Слишком много запросов. Попробуйте через минуту.',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': 'Сейчас открывается слишком много ссылок. Попробуйте ещё раз чуть позже.',
+    'Couldn’t create your account. Try again.': 'Не удалось создать аккаунт. Попробуйте ещё раз.',
     'Couldn’t create that workspace. Try again.': 'Не удалось создать рабочее пространство. Попробуйте ещё раз.',
     'Enter the code from your authenticator app.': 'Введите код из приложения-аутентификатора.',
     'That code didn’t match. Try again.': 'Неверный код. Попробуйте ещё раз.',

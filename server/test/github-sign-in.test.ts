@@ -18,8 +18,8 @@ process.env.GITHUB_PRIVATE_KEY = generateKeyPairSync('rsa', { modulusLength: 204
 }) as string
 
 const { app } = await import('../src/http/routes.js')
-const { registerUser } = await import('../src/auth/flows.js')
-const { closeDb, asTableOwner } = await import('./helpers.js')
+const { ADDRESS, registerUser } = await import('../src/auth/flows.js')
+const { closeDb, asTableOwner, held: holding, heldAddress, stamp: unique, uuidv7 } = await import('./helpers.js')
 const { hashToken } = await import('../src/auth/crypto.js')
 const { desktopCode } = await import('../src/http/access.js')
 
@@ -186,6 +186,45 @@ test('a new GitHub account makes an account, is the same person next time, and k
   await db.end()
   assert.equal(lines.length, 2)
   assert.ok(lines.every((l) => l.workspace_id === (second as unknown as { workspace_id: string }).workspace_id))
+})
+
+test('a new account that finds no address for its workspace goes back to the sign-in page, and nothing is made', async () => {
+  const name = `Hal${Date.now().toString(36)}`
+  const who = account(`${name}@example.com`.toLowerCase(), { name })
+  const tries = ADDRESS.tries
+  ADDRESS.tries = 1
+  try {
+    await using held = await heldAddress(`${name}-s-workspace`)
+    const back = signIn(who)
+    await held.waitedOnBy(1)
+    await held.commit()
+    assert.equal(await back, '/signin?oauth=failed')
+  } finally {
+    ADDRESS.tries = tries
+  }
+  const [left] = await asTableOwner()<{ n: number }[]>`select count(*)::int as n from actor where name = ${name}`
+  assert.equal(left!.n, 0)
+  // The next press is an account.
+  assert.ok((await session(await signIn(who))).actor_id)
+})
+
+test('an email that got an account that instant is refused as any known one is, and is in no log', async () => {
+  const email = `lia${unique()}@example.com`
+  await using held = await holding(
+    (tx) => tx`select register_owner(${uuidv7()}, 'Else', ${email}, null, ${uuidv7()}, 'Else', ${`else-${unique()}`}, true, true)`,
+  )
+  const lines: unknown[] = []
+  const error = console.error
+  console.error = (...a: unknown[]) => void lines.push(...a)
+  try {
+    const back = signIn(account(email))
+    await held.waitedOnBy(1)
+    await held.commit()
+    assert.equal(await back, '/signin?oauth=github')
+  } finally {
+    console.error = error
+  }
+  assert.deepEqual(lines, [])
 })
 
 test('an address with an account here is never handed to a GitHub account', async () => {

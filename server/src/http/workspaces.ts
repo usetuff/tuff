@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { withActor, withActorEverywhere, withoutActor } from '../db.js'
 import { edition } from '../edition.js'
 import { allow, type AuthContext } from '../auth/context.js'
-import { newWorkspace, startSession } from '../auth/flows.js'
+import { newWorkspace, NoAddressLeft, startSession } from '../auth/flows.js'
 import { MarkIcon, MarkTint, zoneOrNull } from '@tracker/shared-schema'
 import { workZoneOf } from '../day.js'
 import { linkFor, put } from '../storage.js'
@@ -122,6 +122,9 @@ export async function makeWorkspace(c: Context<{ Variables: Vars }>) {
     )
     return c.json(made, 201)
   } catch (e) {
+    if (e instanceof NoAddressLeft) {
+      return c.json({ error: { code: 'busy', message: 'Couldn’t create that workspace. Try again.' } }, 503, { 'retry-after': '1' })
+    }
     /* Taken between being told it was free and pressing Create: said, with
        the next free one, rather than bent into it silently. */
     const said = String((e as Error).message)

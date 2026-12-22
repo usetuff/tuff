@@ -4,7 +4,7 @@ import { Hono } from 'hono'
 import { v7 as uuidv7 } from 'uuid'
 import { z } from 'zod'
 import { hashPassword } from '../auth/crypto.js'
-import { ownWorkspaceName, planNewWorkspace, startSession } from '../auth/flows.js'
+import { atFreeAddress, ownWorkspaceName, planNewWorkspace, startSession } from '../auth/flows.js'
 import { asAuth } from '../db.js'
 import { edition } from '../edition.js'
 import { env, PLAIN_ADDRESS } from '../env.js'
@@ -152,11 +152,10 @@ setup.post('/setup/owner', async (c) => {
   const wsName = ownWorkspaceName(body.data.name)
   let made: { actor_id: string; workspace_id: string; made: boolean; workspace_made: boolean }
   try {
-    made = await asAuth(async (tx) => {
-      const [free] = await tx<{ slug: string }[]>`select free_workspace_slug(${wsName}) as slug`
+    made = await atFreeAddress(wsName, async (tx, slug) => {
       const [r] = await tx<{ r: typeof made }[]>`
         select instance_setup_owner(${a.hash}, ${uuidv7()}, ${body.data.name}, ${email}, ${passwordHash},
-                                    ${uuidv7()}, ${wsName}, ${free!.slug}) as r`
+                                    ${uuidv7()}, ${wsName}, ${slug}) as r`
       return r!.r
     })
   } catch (e) {

@@ -152,6 +152,7 @@ export const ERRORS_UK: ErrorWords = {
     'Too many requests. Try again in a minute.': 'Забагато запитів. Спробуйте ще раз за хвилину.',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': 'Зараз читається забагато посилань. Спробуйте ще раз за мить.',
+    'Couldn’t create your account. Try again.': 'Не вдалося створити акаунт. Спробуйте ще раз.',
     'Couldn’t create that workspace. Try again.': 'Не вдалося створити цей робочий простір. Спробуйте ще раз.',
     'Enter the code from your authenticator app.': 'Введіть код із застосунку автентифікації.',
     'That code didn’t match. Try again.': 'Код не збігається. Спробуйте ще раз.',

@@ -152,6 +152,7 @@ export const ERRORS_HY: ErrorWords = {
     'Too many requests. Try again in a minute.': 'Չափազանց շատ հարցումներ։ Նորից փորձեք մեկ րոպեից։',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': 'Չափազանց շատ հղումներ են կարդացվում։ Նորից փորձեք մի պահից։',
+    'Couldn’t create your account. Try again.': 'Չհաջողվեց ստեղծել Ձեր հաշիվը։ Նորից փորձեք։',
     'Couldn’t create that workspace. Try again.': 'Չհաջողվեց ստեղծել այդ աշխատանքային տարածքը։ Նորից փորձեք։',
     'Enter the code from your authenticator app.': 'Մուտքագրեք Ձեր նույնականացման հավելվածի կոդը։',
     'That code didn’t match. Try again.': 'Այդ կոդը չհամընկավ։ Նորից փորձեք։',

@@ -11,9 +11,12 @@ import { origin } from '../publicUrl.js'
 import { asAuth, bounded, outsideRequest, withActorEverywhere } from '../db.js'
 import { generateToken, hashPassword, hashToken } from '../auth/crypto.js'
 import {
+  atFreeAddress,
   checkedNow,
   confirmed,
+  emailTaken,
   firstWorkspace,
+  NoAddressLeft,
   ownWorkspaceName,
   planNewWorkspace,
   secondFactor,
@@ -525,6 +528,11 @@ async function callback(c: Context, p: Provider, params: { code?: string; state?
     /* An account that should have held its address weakly and does not:
        made nothing, signed nobody in. */
     if (e instanceof NotWeak) return back('failed')
+    /* Every try at an address for the workspace lost: made nothing either. */
+    if (e instanceof NoAddressLeft) return back('failed')
+    /* The email got an account and lost it again meanwhile. Not thrown on:
+       the log would hold the database's detail, which is the email. */
+    if (emailTaken(e)) return back('failed')
     throw e
   }
   if (seen.made) await edition.cameFrom?.byProvider(seen.made, bound.state)
@@ -956,16 +964,29 @@ export async function whoIs(
        invitation (`joinByProvider`). On a server nobody has claimed yet a
        provider makes nothing either (migration 207): only a mailed link or
        the machine's `instance:owner` claims one. */
-    await orClosed(
-      asAuth(async (tx) => {
-        const [s] = await tx<{ slug: string }[]>`select free_workspace_slug(${wsName}) as slug`
-        await tx`select register_owner(${id}, ${who}, ${email}, ${null}, ${workspaceId}, ${wsName}, ${s!.slug}, true, true)`
-        if (weakly(p, owns)) await weaken(tx, id)
-      }),
-    )
-    await planNewWorkspace(id, workspaceId)
-    seen.made = workspaceId
-    actorId = id
+    try {
+      await orClosed(
+        atFreeAddress(wsName, async (tx, slug) => {
+          await tx`select register_owner(${id}, ${who}, ${email}, ${null}, ${workspaceId}, ${wsName}, ${slug}, true, true)`
+          if (weakly(p, owns)) await weaken(tx, id)
+        }),
+      )
+      actorId = id
+    } catch (e) {
+      if (!emailTaken(e)) throw e
+      /* An account since `knownActor` looked — the form, another provider or
+         this one pressed twice. Who may be handed it is `knownActor`'s to
+         say, as on the next press. */
+      const since = await knownActor(p, subject, email, owns, seen)
+      if (since === 'conflict') return 'conflict'
+      if (!since) throw e
+      actorId = since
+    }
+    /* Only what was made here, and after the tries. */
+    if (actorId === id) {
+      await planNewWorkspace(id, workspaceId)
+      seen.made = workspaceId
+    }
   }
   await asAuth((tx) => tx`select auth_identity_link(${actorId}, ${p}, ${subject}, ${email || null})`)
   /* In no workspace: signed in all the same, to the screen for that —

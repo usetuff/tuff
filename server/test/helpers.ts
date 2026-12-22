@@ -65,6 +65,62 @@ export async function alone<T>(queue: string, work: () => Promise<T>): Promise<T
   }) as Promise<T>
 }
 
+type Held = AsyncDisposable & { waitedOnBy: (n: number) => Promise<void>; commit: () => Promise<void> }
+
+/**
+ * Work of the tables' owner in a transaction not yet committed, so what it
+ * writes is not seen, whoever needs the same row waits, and is refused when
+ * it commits. A clash made certain — `waitedOnBy` returns once
+ * that many wait on it, or on somebody who does.
+ *
+ * Held with `await using`: let go when the test leaves the block, by an
+ * assertion too, or whoever waits on it would wait for ever.
+ */
+export async function held(work: (tx: postgres.Sql) => Promise<unknown>): Promise<Held> {
+  /* Two connections: one holds, one watches who waits on it. Its own, so
+     that letting go closes both, whatever became of the file's others. */
+  const db = postgres(process.env.DATABASE_URL!, { max: 2, onnotice: () => {} })
+  const tx = await db.reserve()
+  let open = true
+  const end = async (how: 'commit' | 'rollback') => {
+    if (!open) return
+    open = false
+    await tx.unsafe(how)
+    tx.release()
+    await db.end()
+  }
+  try {
+    await tx`begin`
+    await work(tx)
+    const [me] = await tx<{ pid: number }[]>`select pg_backend_pid() as pid`
+    return {
+      waitedOnBy: async (n) => {
+        for (let i = 0; i < 500 && open; i++) {
+          const [r] = await db<{ n: number }[]>`
+            with recursive a as materialized (
+              select pid, pg_blocking_pids(pid) as by from pg_stat_activity where datname = current_database()
+            ), waiting as (
+              select pid from a where ${me!.pid}::int = any(by)
+              union select a.pid from a join waiting w on w.pid = any(a.by)
+            ) select count(*)::int as n from waiting`
+          if (r!.n >= n) return
+          await new Promise((done) => setTimeout(done, 20))
+        }
+        throw new Error(`fewer than ${n} waited`)
+      },
+      commit: () => end('commit'),
+      [Symbol.asyncDispose]: () => end('rollback'),
+    }
+  } catch (e) {
+    await end('rollback')
+    throw e
+  }
+}
+
+/** A workspace's address somebody else is taking this instant — `held`. */
+export const heldAddress = (slug: string): Promise<Held> =>
+  held((tx) => tx`insert into workspace (id, name, slug) values (${uuidv7()}, ${slug}, ${slug.toLowerCase()})`)
+
 export async function closeDb(): Promise<void> {
   if (tableOwner) await tableOwner.end()
   tableOwner = null

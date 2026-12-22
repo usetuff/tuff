@@ -137,6 +137,7 @@ export const ERRORS_TR: ErrorWords = {
     'Too many attempts. Try again in a minute.': 'Çok fazla deneme. Bir dakika sonra tekrar deneyin.',
     'Too many requests. Try again in a minute.': 'Çok fazla istek. Bir dakika sonra tekrar deneyin.',
     'Too many links being read. Try again in a moment.': 'Çok fazla bağlantı okunuyor. Birazdan tekrar deneyin.',
+    'Couldn’t create your account. Try again.': 'Hesabınız oluşturulamadı. Tekrar deneyin.',
     'Couldn’t create that workspace. Try again.': 'Bu çalışma alanı oluşturulamadı. Tekrar deneyin.',
     'Enter the code from your authenticator app.': 'Kimlik doğrulama uygulamanızdaki kodu girin.',
     'That code didn’t match. Try again.': 'Bu kod eşleşmedi. Tekrar deneyin.',

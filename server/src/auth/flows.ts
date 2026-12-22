@@ -217,6 +217,64 @@ export function ownWorkspaceName(name: string): string {
   return `${name.trim().split(/\s+/)[0]}’s workspace`
 }
 
+/** How many times a workspace's address is tried before giving up, and how
+    many of those are at the plain one made from the name; the rest have a
+    random ending, which nobody else is trying. A setting for the tests that
+    run out of them. */
+export const ADDRESS = { tries: 5, plain: 2 }
+
+/** Every try at an address was lost to somebody else: nothing was made. */
+export class NoAddressLeft extends Error {
+  constructor() {
+    super('no_address_left')
+  }
+}
+
+const constraintOf = (e: unknown) => (e as { constraint_name?: string } | null)?.constraint_name
+
+/** Somebody else has the workspace's address: found by `new_workspace`
+    (`slug_taken`), or taken between its being free and the insert. */
+const addressTaken = (e: unknown) =>
+  constraintOf(e) === 'workspace_slug_key' || (e as { message?: string } | null)?.message === 'slug_taken'
+
+/** The address asked for cannot be had: taken, or the shape or one of the
+    site's words no address may be (`workspace_slug_shape`, migration 093). */
+export const addressRefused = (e: unknown) => addressTaken(e) || constraintOf(e) === 'workspace_slug_shape'
+
+/** The email has an account by now, made after it was looked up. */
+export const emailTaken = (e: unknown) => constraintOf(e) === 'app_user_email_key'
+
+/**
+ * Makes a workspace at an address made from `name`, again when somebody
+ * takes that address first.
+ * `make` runs in the sign-in transaction that chose the address, so
+ * a lost try is rolled back whole. Every other error is thrown as it is.
+ *
+ * The next free address twice, then the name with a random ending: with the
+ * next free one alone, each round has one winner and a crowd under one name
+ * runs out. Nobody waits for a turn: a wait would hold one of the few
+ * connections everybody signs in through (`db.ts`), and the name is a
+ * stranger's to choose.
+ */
+export async function atFreeAddress<T>(name: string, make: (tx: Tx, slug: string) => Promise<T>): Promise<T> {
+  for (let i = 0; i < ADDRESS.tries; i++) {
+    const ending = i < ADDRESS.plain ? null : randomBytes(3).toString('hex')
+    try {
+      return await asAuth(async (tx) => {
+        /* At most 33, a hyphen and six: the forty an address may be. */
+        const [free] = ending
+          ? await tx<{ slug: string }[]>`
+              select trim(both '-' from left(coalesce(slugify(${name}), 'workspace'), 33)) || '-' || ${ending}::text as slug`
+          : await tx<{ slug: string }[]>`select free_workspace_slug(${name}) as slug`
+        return make(tx, free!.slug)
+      })
+    } catch (e) {
+      if (!addressTaken(e)) throw e
+    }
+  }
+  throw new NoAddressLeft()
+}
+
 type Registration = {
   email: string
   /** Only for an account made on somebody's behalf: a sign-up holds no
@@ -246,21 +304,17 @@ async function makeAccount(
   const actorId = uuidv7()
   const workspaceId = uuidv7()
   const passwordHash = input.password ? await hashPassword(input.password) : null
-  const slug =
-    input.workspace_slug ??
-    (await asAuth((tx) => tx<{ slug: string }[]>`select free_workspace_slug(${input.workspace_name}) as slug`))[0]!.slug
-
+  const wanted = input.workspace_slug
   // The bootstrap goes through a security definer function: RLS requires a
   // membership that does not exist at registration time.
   // On your own server it decides too, in the same statement: refused
   // when sign-up is closed and this is somebody asking.
-  await orClosed(
-    asAuth(async (tx) => {
-      await tx`select register_owner(
-        ${actorId}, ${input.name}, ${input.email}, ${passwordHash},
-        ${workspaceId}, ${input.workspace_name}, ${slug}, ${confirmed}, ${asked})`
-    }),
-  )
+  const make = async (tx: Tx, slug: string) => {
+    await tx`select register_owner(
+      ${actorId}, ${input.name}, ${input.email}, ${passwordHash},
+      ${workspaceId}, ${input.workspace_name}, ${slug}, ${confirmed}, ${asked})`
+  }
+  await orClosed(wanted ? asAuth((tx) => make(tx, wanted)) : atFreeAddress(input.workspace_name, make))
   await planNewWorkspace(actorId, workspaceId)
   return { actorId, workspaceId }
 }
@@ -306,13 +360,21 @@ export async function newWorkspace(
   chosen: { slug?: string | null; plan?: string | null; icon?: string | null; tint?: number | null } = {},
 ): Promise<Session & { slug: string }> {
   const workspaceId = uuidv7()
-  const slug = await asAuth(async (tx) => {
+  const make = async (tx: Tx, slug: string) => {
     const [row] = await tx<{ slug: string }[]>`
-      select new_workspace(${actorId}, ${workspaceId}, ${name}, ${chosen.slug ?? null}::text,
+      select new_workspace(${actorId}, ${workspaceId}, ${name}, ${slug}::text,
                            ${chosen.plan ?? edition.newWorkspacePlan}::text, ${chosen.icon ?? null}::text,
                            ${chosen.tint ?? null}::smallint) as slug`
     return row!.slug
-  })
+  }
+  /* One that was typed is that one or refused, never bent into the next:
+     taken this instant is `slug_taken` too. */
+  const typed = chosen.slug
+  const slug = await (typed
+    ? asAuth((tx) => make(tx, typed)).catch((e: unknown) => {
+        throw addressTaken(e) ? new Error('slug_taken') : e
+      })
+    : atFreeAddress(name, make))
   return { ...(await startSession(actorId, workspaceId, meta, null)), slug }
 }
 

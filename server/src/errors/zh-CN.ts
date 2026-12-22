@@ -135,6 +135,7 @@ export const ERRORS_ZH_CN: ErrorWords = {
     'Too many requests. Try again in a minute.': '请求过多。请一分钟后重试。',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': '正在读取的链接太多。请稍后重试。',
+    'Couldn’t create your account. Try again.': '无法创建账号，请重试。',
     'Couldn’t create that workspace. Try again.': '无法创建该工作区，请重试。',
     'Enter the code from your authenticator app.': '请输入验证器应用中的验证码。',
     'That code didn’t match. Try again.': '验证码不正确，请重试。',

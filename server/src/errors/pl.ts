@@ -159,6 +159,7 @@ export const ERRORS_PL: ErrorWords = {
     'Too many requests. Try again in a minute.': 'Zbyt wiele żądań. Spróbuj ponownie za minutę.',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': 'Odczytywanych jest zbyt wiele linków. Spróbuj ponownie za chwilę.',
+    'Couldn’t create your account. Try again.': 'Nie udało się utworzyć konta. Spróbuj ponownie.',
     'Couldn’t create that workspace. Try again.': 'Nie udało się utworzyć przestrzeni roboczej. Spróbuj ponownie.',
     'Enter the code from your authenticator app.': 'Wpisz kod z aplikacji uwierzytelniającej.',
     'That code didn’t match. Try again.': 'Nieprawidłowy kod. Spróbuj ponownie.',

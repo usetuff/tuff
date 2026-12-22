@@ -153,6 +153,7 @@ export const ERRORS_JA: ErrorWords = {
     'Too many requests. Try again in a minute.': 'リクエストが多すぎます。1分ほどしてからもう一度お試しください。',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': '読み込み中のリンクが多すぎます。しばらくしてからもう一度お試しください。',
+    'Couldn’t create your account. Try again.': 'アカウントを作成できませんでした。もう一度お試しください。',
     'Couldn’t create that workspace. Try again.': 'ワークスペースを作成できませんでした。もう一度お試しください。',
     'Enter the code from your authenticator app.': '認証アプリのコードを入力してください。',
     'That code didn’t match. Try again.': 'コードが一致しません。もう一度お試しください。',

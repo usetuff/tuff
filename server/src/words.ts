@@ -328,6 +328,7 @@ export const ERRORS_FR: Record<string, string> = {
   'Too many requests. Try again in a minute.': 'Trop de requêtes. Réessayez dans une minute.',
   /* Link previews with every place taken — `http/preview.ts`. */
   'Too many links being read. Try again in a moment.': 'Trop de liens sont en cours de lecture. Réessayez dans un instant.',
+  'Couldn’t create your account. Try again.': 'Impossible de créer votre compte. Réessayez.',
   'Couldn’t create that workspace. Try again.': 'Impossible de créer cet espace de travail. Réessayez.',
   'Enter the code from your authenticator app.': 'Saisissez le code de votre application d’authentification.',
   'That code didn’t match. Try again.': 'Ce code est incorrect. Réessayez.',
@@ -970,6 +971,7 @@ export const ERRORS_PT: Record<string, string> = {
   'Too many requests. Try again in a minute.': 'Muitas solicitações. Tente novamente em um minuto.',
   /* Link previews with every place taken — `http/preview.ts`. */
   'Too many links being read. Try again in a moment.': 'Muitos links sendo lidos. Tente novamente em instantes.',
+  'Couldn’t create your account. Try again.': 'Não foi possível criar sua conta. Tente novamente.',
   'Couldn’t create that workspace. Try again.': 'Não foi possível criar esse espaço de trabalho. Tente novamente.',
   'Enter the code from your authenticator app.': 'Digite o código do seu app autenticador.',
   'That code didn’t match. Try again.': 'Esse código não confere. Tente novamente.',

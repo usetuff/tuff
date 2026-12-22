@@ -146,6 +146,7 @@ export const ERRORS_ID: ErrorWords = {
     'Too many requests. Try again in a minute.': 'Terlalu banyak permintaan. Coba lagi dalam satu menit.',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': 'Terlalu banyak tautan yang sedang dibaca. Coba lagi sebentar lagi.',
+    'Couldn’t create your account. Try again.': 'Tidak dapat membuat akun Anda. Coba lagi.',
     'Couldn’t create that workspace. Try again.': 'Tidak dapat membuat ruang kerja itu. Coba lagi.',
     'Enter the code from your authenticator app.': 'Masukkan kode dari aplikasi autentikator Anda.',
     'That code didn’t match. Try again.': 'Kode itu tidak cocok. Coba lagi.',

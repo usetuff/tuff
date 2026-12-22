@@ -27,6 +27,9 @@ import { brandHere } from '../brand.js'
 import { UNPROVED, authenticate, allow, allowedActions, offHostActions, planSaid, type AuthContext } from '../auth/context.js'
 import { agentsHeld } from '../ceilings.js'
 import {
+  addressRefused,
+  emailTaken,
+  NoAddressLeft,
   signUp,
   login,
   startNowhereSession,
@@ -510,6 +513,10 @@ const Register = z.object({
    another `{ email, approve }` — `Pending` in `shared-schema`. */
 const pending = (email: string) => ({ pending: true, email, approve: false })
 
+const NO_ACCOUNT_MADE = {
+  error: { code: 'busy', message: 'Couldn’t create your account. Try again.' },
+} as const
+
 const PASSWORD_NOT_HERE = {
   error: { code: 'password_not_here', message: 'Passwords aren’t used here. Sign in with a code sent to your email.' },
 } as const
@@ -553,24 +560,31 @@ app.post('/auth/register', async (c) => {
   }
   /* A workspace address asked for and taken is not said: a known address
      answers 202 whatever it asked, so a new one does too, with the next
-     free address made from the name. And the same email made a moment ago
-     by another request is a known address, which that request has told. */
-  const taken = (e: unknown) => ['23505', '23514'].includes((e as { code?: string }).code ?? '')
+     free address made from the name — and so does one that is a word of the
+     site's own. And the same email made a moment ago by another request is
+     a known address: by this form, which has sent the letter, or by a
+     provider or an invitation, which send none — so the address is told
+     here, as a known one is. */
   let made: { actorId: string; workspaceId: string }
   try {
     made = await signUp({ ...asked, workspace_slug: body.data.workspace_slug }).catch((e: unknown) => {
-      if (body.data.workspace_slug && taken(e)) return signUp(asked)
+      if (body.data.workspace_slug && addressRefused(e)) return signUp(asked)
       throw e
     })
   } catch (e) {
     /* Closed between the question above and the account: the database's
        answer is the one that counts. */
     if (isClosed(e)) return c.json(SIGN_UP_CLOSED, 403)
-    if (taken(e)) {
+    if (emailTaken(e)) {
       const [now] = await authSql()<{ actor_id: string }[]>`select actor_id from auth_lookup_user(${email})`
-      if (now) await bindBrowser(c, now.actor_id)
-      return c.json(pending(email), 202)
+      if (now) {
+        if (await confirmed(now.actor_id)) await sendAlreadyHere(c, now.actor_id, email)
+        await bindBrowser(c, now.actor_id)
+        return c.json(pending(email), 202)
+      }
     }
+    /* No account and no letter coming: said, never "check your email". */
+    if (emailTaken(e) || e instanceof NoAddressLeft) return c.json(NO_ACCOUNT_MADE, 503, { 'retry-after': '1' })
     throw e
   }
   /* With the workspace, before the letter: it may be opened anywhere. */
