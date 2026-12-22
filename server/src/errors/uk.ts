@@ -47,6 +47,10 @@ export const ERRORS_UK: ErrorWords = {
     'Passwords aren’t used here. Sign in with a code sent to your email.':
       'Паролі тут не використовуються. Увійдіть з кодом, надісланим на вашу пошту.',
     'Open Tuff at usetuff.com to change this.': 'Щоб змінити це, відкрийте Tuff на usetuff.com.',
+    'This agent is working and may push. Open Tuff at usetuff.com to answer it.':
+      'Цей агент працює і може надсилати код. Щоб відповісти йому, відкрийте Tuff на usetuff.com.',
+    'This run can’t change your memory or a document for agents: something in it came from the workspace’s own domain. Say in a comment what is worth keeping, and a person can add it.':
+      'Цей запуск не може змінювати вашу пам’ять і документи для агентів: частина його вмісту надійшла з власного домену простору. Напишіть у коментарі, що варто зберегти, і людина зможе це додати.',
     /* A project's feedback page. */
     'This page doesn’t exist.': 'Цієї сторінки не існує.',
     'This page is paused. Try again later.': 'Цю сторінку призупинено. Спробуйте пізніше.',

@@ -41,6 +41,10 @@ export const ERRORS_HI: ErrorWords = {
     'Passwords aren’t used here. Sign in with a code sent to your email.':
       'यहां पासवर्ड का इस्तेमाल नहीं होता। अपने ईमेल पर भेजे गए कोड से साइन इन करें।',
     'Open Tuff at usetuff.com to change this.': 'इसे बदलने के लिए usetuff.com पर Tuff खोलें।',
+    'This agent is working and may push. Open Tuff at usetuff.com to answer it.':
+      'यह एजेंट काम कर रहा है और कोड पुश कर सकता है। जवाब देने के लिए usetuff.com पर Tuff खोलें।',
+    'This run can’t change your memory or a document for agents: something in it came from the workspace’s own domain. Say in a comment what is worth keeping, and a person can add it.':
+      'यह रन आपकी मेमोरी या एजेंटों के लिए बना कोई दस्तावेज़ नहीं बदल सकता: इसकी कुछ सामग्री वर्कस्पेस के अपने डोमेन से आई है। जो सहेजने लायक है उसे टिप्पणी में लिखें, और कोई व्यक्ति उसे जोड़ सकता है।',
     /* A project's feedback page. */
     'This page doesn’t exist.': 'यह पेज मौजूद नहीं है।',
     'This page is paused. Try again later.': 'यह पेज अभी रोका गया है। बाद में फिर से कोशिश करें।',

@@ -40,6 +40,10 @@ export const ERRORS_ZH_TW: ErrorWords = {
     /* A workspace's own domain, and a session made on it. */
     'Passwords aren’t used here. Sign in with a code sent to your email.': '這裡不使用密碼。請用傳送到你電子郵件的驗證碼登入。',
     'Open Tuff at usetuff.com to change this.': '請在 usetuff.com 開啟 Tuff 進行變更。',
+    'This agent is working and may push. Open Tuff at usetuff.com to answer it.':
+      '此代理程式正在工作，並且可以推送程式碼。請在 usetuff.com 開啟 Tuff 回答。',
+    'This run can’t change your memory or a document for agents: something in it came from the workspace’s own domain. Say in a comment what is worth keeping, and a person can add it.':
+      '此次執行無法變更你的記憶或供代理程式使用的文件：其中部分內容來自工作區的自有網域。請在留言中寫明值得保留的內容，由他人加入。',
     /* A project's feedback page. */
     'This page doesn’t exist.': '這個頁面不存在。',
     'This page is paused. Try again later.': '這個頁面已暫停。請稍後再試。',

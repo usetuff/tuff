@@ -43,6 +43,10 @@ export const ERRORS_ID: ErrorWords = {
     'Passwords aren’t used here. Sign in with a code sent to your email.':
       'Kata sandi tidak digunakan di sini. Masuk dengan kode yang dikirim ke email Anda.',
     'Open Tuff at usetuff.com to change this.': 'Buka Tuff di usetuff.com untuk mengubah ini.',
+    'This agent is working and may push. Open Tuff at usetuff.com to answer it.':
+      'Agen ini sedang bekerja dan dapat melakukan push. Buka Tuff di usetuff.com untuk menjawabnya.',
+    'This run can’t change your memory or a document for agents: something in it came from the workspace’s own domain. Say in a comment what is worth keeping, and a person can add it.':
+      'Proses ini tidak dapat mengubah memori Anda atau dokumen untuk agen: sebagian isinya berasal dari domain milik ruang kerja. Tulis di komentar apa yang perlu disimpan, dan seseorang dapat menambahkannya.',
     /* A project's feedback page. */
     'This page doesn’t exist.': 'Halaman ini tidak ada.',
     'This page is paused. Try again later.': 'Halaman ini dijeda. Coba lagi nanti.',

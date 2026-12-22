@@ -46,6 +46,10 @@ export const ERRORS_HY: ErrorWords = {
     'Passwords aren’t used here. Sign in with a code sent to your email.':
       'Այստեղ գաղտնաբառեր չեն օգտագործվում։ Մուտք գործեք Ձեր էլ. փոստին ուղարկված կոդով։',
     'Open Tuff at usetuff.com to change this.': 'Բացեք Tuff-ը usetuff.com-ում՝ սա փոխելու համար։',
+    'This agent is working and may push. Open Tuff at usetuff.com to answer it.':
+      'Այս գործակալն աշխատում է և կարող է կոդ ուղարկել։ Պատասխանելու համար բացեք Tuff-ը usetuff.com-ում։',
+    'This run can’t change your memory or a document for agents: something in it came from the workspace’s own domain. Say in a comment what is worth keeping, and a person can add it.':
+      'Այս գործարկումը չի կարող փոխել ձեր հիշողությունը կամ գործակալների համար նախատեսված փաստաթուղթ․ դրա բովանդակության մի մասը եկել է աշխատատարածքի սեփական տիրույթից։ Մեկնաբանության մեջ գրեք, թե ինչն արժե պահպանել, և մարդը կարող է ավելացնել այն։',
     /* A project's feedback page. */
     'This page doesn’t exist.': 'Այս էջը գոյություն չունի։',
     'This page is paused. Try again later.': 'Այս էջը դադարեցված է։ Նորից փորձեք ավելի ուշ։',

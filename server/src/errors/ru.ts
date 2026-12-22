@@ -56,6 +56,10 @@ export const ERRORS_RU: ErrorWords = {
     'Passwords aren’t used here. Sign in with a code sent to your email.':
       'Здесь пароли не используются. Войдите с кодом, отправленным на вашу почту.',
     'Open Tuff at usetuff.com to change this.': 'Чтобы изменить это, откройте Tuff на usetuff.com.',
+    'This agent is working and may push. Open Tuff at usetuff.com to answer it.':
+      'Этот агент работает и может отправлять код. Чтобы ответить ему, откройте Tuff на usetuff.com.',
+    'This run can’t change your memory or a document for agents: something in it came from the workspace’s own domain. Say in a comment what is worth keeping, and a person can add it.':
+      'Этот запуск не может менять вашу память и документы для агентов: часть его содержимого пришла с собственного домена пространства. Напишите в комментарии, что стоит сохранить, и человек сможет это добавить.',
     /* A project's feedback page. */
     'This page doesn’t exist.': 'Этой страницы не существует.',
     'This page is paused. Try again later.': 'Эта страница приостановлена. Попробуйте позже.',

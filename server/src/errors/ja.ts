@@ -45,6 +45,10 @@ export const ERRORS_JA: ErrorWords = {
     'Passwords aren’t used here. Sign in with a code sent to your email.':
       'ここではパスワードを使いません。メールで届いたコードでログインしてください。',
     'Open Tuff at usetuff.com to change this.': 'これを変更するには、usetuff.comでTuffを開いてください。',
+    'This agent is working and may push. Open Tuff at usetuff.com to answer it.':
+      'このエージェントは作業中で、プッシュできます。回答するには、usetuff.comでTuffを開いてください。',
+    'This run can’t change your memory or a document for agents: something in it came from the workspace’s own domain. Say in a comment what is worth keeping, and a person can add it.':
+      'この実行では、メモリやエージェント向けドキュメントを変更できません。内容の一部がワークスペースの独自ドメインから来ています。残しておきたいことをコメントに書けば、メンバーが追加できます。',
     /* A project's feedback page. */
     'This page doesn’t exist.': 'このページは存在しません。',
     'This page is paused. Try again later.': 'このページは一時停止中です。あとでもう一度お試しください。',

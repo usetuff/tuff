@@ -45,6 +45,10 @@ export const ERRORS_KO: ErrorWords = {
     'Passwords aren’t used here. Sign in with a code sent to your email.':
       '여기서는 비밀번호를 사용하지 않아요. 이메일로 받은 코드로 로그인하세요.',
     'Open Tuff at usetuff.com to change this.': '이 항목을 바꾸려면 usetuff.com에서 Tuff를 여세요.',
+    'This agent is working and may push. Open Tuff at usetuff.com to answer it.':
+      '이 에이전트는 작업 중이고 푸시할 수 있어요. 답하려면 usetuff.com에서 Tuff를 여세요.',
+    'This run can’t change your memory or a document for agents: something in it came from the workspace’s own domain. Say in a comment what is worth keeping, and a person can add it.':
+      '이 실행에서는 메모리나 에이전트용 문서를 바꿀 수 없어요. 내용 일부가 워크스페이스의 자체 도메인에서 왔어요. 남겨 둘 내용을 댓글에 적으면 사람이 추가할 수 있어요.',
     /* A project's feedback page. */
     'This page doesn’t exist.': '이 페이지는 없어요.',
     'This page is paused. Try again later.': '이 페이지는 일시 중지되었어요. 나중에 다시 시도해 주세요.',

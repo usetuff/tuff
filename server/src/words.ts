@@ -224,6 +224,10 @@ export const ERRORS_FR: Record<string, string> = {
   'Passwords aren’t used here. Sign in with a code sent to your email.':
     'Les mots de passe ne sont pas utilisés ici. Connectez-vous avec un code envoyé par e-mail.',
   'Open Tuff at usetuff.com to change this.': 'Ouvrez Tuff sur usetuff.com pour modifier ceci.',
+  'This agent is working and may push. Open Tuff at usetuff.com to answer it.':
+    'Cet agent travaille et peut pousser du code. Ouvrez Tuff sur usetuff.com pour lui répondre.',
+  'This run can’t change your memory or a document for agents: something in it came from the workspace’s own domain. Say in a comment what is worth keeping, and a person can add it.':
+    'Cette exécution ne peut pas modifier votre mémoire ni un document destiné aux agents : une partie de son contenu vient du domaine de l’espace de travail. Indiquez dans un commentaire ce qui mérite d’être conservé, et une personne pourra l’ajouter.',
   /* A project's feedback page. */
   'This page doesn’t exist.': 'Cette page n’existe pas.',
   'This page is paused. Try again later.': 'Cette page est en pause. Réessayez plus tard.',
@@ -862,6 +866,10 @@ export const ERRORS_PT: Record<string, string> = {
   'Passwords aren’t used here. Sign in with a code sent to your email.':
     'Senhas não são usadas aqui. Entre com um código enviado para o seu e-mail.',
   'Open Tuff at usetuff.com to change this.': 'Abra o Tuff em usetuff.com para mudar isso.',
+  'This agent is working and may push. Open Tuff at usetuff.com to answer it.':
+    'Este agente está trabalhando e pode fazer push. Abra o Tuff em usetuff.com para responder.',
+  'This run can’t change your memory or a document for agents: something in it came from the workspace’s own domain. Say in a comment what is worth keeping, and a person can add it.':
+    'Esta execução não pode mudar sua memória nem um documento para agentes: parte do conteúdo veio do domínio próprio do workspace. Diga em um comentário o que vale guardar, e uma pessoa pode adicionar.',
   /* A project's feedback page. */
   'This page doesn’t exist.': 'Esta página não existe.',
   'This page is paused. Try again later.': 'Esta página está pausada. Tente novamente mais tarde.',

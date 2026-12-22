@@ -43,6 +43,10 @@ export const ERRORS_TR: ErrorWords = {
     'Passwords aren’t used here. Sign in with a code sent to your email.':
       'Burada şifre kullanılmaz. E-postanıza gönderilen bir kodla giriş yapın.',
     'Open Tuff at usetuff.com to change this.': 'Bunu değiştirmek için Tuff’ı usetuff.com adresinde açın.',
+    'This agent is working and may push. Open Tuff at usetuff.com to answer it.':
+      'Bu ajan çalışıyor ve kod gönderebilir. Yanıtlamak için Tuff’ı usetuff.com adresinde açın.',
+    'This run can’t change your memory or a document for agents: something in it came from the workspace’s own domain. Say in a comment what is worth keeping, and a person can add it.':
+      'Bu çalıştırma belleğinizi veya ajanlara yönelik bir belgeyi değiştiremez: içeriğinin bir kısmı çalışma alanının kendi alan adından geldi. Saklamaya değer olanı bir yorumda yazın, bir kişi ekleyebilir.',
     'This page doesn’t exist.': 'Bu sayfa yok.',
     'This page is paused. Try again later.': 'Bu sayfa duraklatıldı. Daha sonra tekrar deneyin.',
     'Send your request from the page.': 'İsteğinizi sayfadan gönderin.',

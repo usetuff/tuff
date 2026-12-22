@@ -38,6 +38,10 @@ export const ERRORS_ZH_CN: ErrorWords = {
     /* A workspace's own domain, and a session made on it. */
     'Passwords aren’t used here. Sign in with a code sent to your email.': '这里不使用密码。请用发送到你邮箱的验证码登录。',
     'Open Tuff at usetuff.com to change this.': '请在 usetuff.com 打开 Tuff 进行更改。',
+    'This agent is working and may push. Open Tuff at usetuff.com to answer it.':
+      '此智能体正在工作，并且可以推送代码。请在 usetuff.com 打开 Tuff 回答。',
+    'This run can’t change your memory or a document for agents: something in it came from the workspace’s own domain. Say in a comment what is worth keeping, and a person can add it.':
+      '此次运行无法更改你的记忆或供智能体使用的文档：其中部分内容来自工作区的自有域名。请在评论中写明值得保留的内容，由他人添加。',
     /* A project's feedback page. */
     'This page doesn’t exist.': '此页面不存在。',
     'This page is paused. Try again later.': '此页面已暂停。请稍后重试。',

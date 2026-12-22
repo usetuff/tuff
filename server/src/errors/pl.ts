@@ -54,6 +54,10 @@ export const ERRORS_PL: ErrorWords = {
     'Passwords aren’t used here. Sign in with a code sent to your email.':
       'Hasła nie są tu używane. Zaloguj się kodem wysłanym na twój adres e-mail.',
     'Open Tuff at usetuff.com to change this.': 'Aby to zmienić, otwórz Tuff na usetuff.com.',
+    'This agent is working and may push. Open Tuff at usetuff.com to answer it.':
+      'Ten agent pracuje i może wypychać kod. Aby mu odpowiedzieć, otwórz Tuff na usetuff.com.',
+    'This run can’t change your memory or a document for agents: something in it came from the workspace’s own domain. Say in a comment what is worth keeping, and a person can add it.':
+      'To uruchomienie nie może zmienić Twojej pamięci ani dokumentu dla agentów: część jego treści pochodzi z własnej domeny przestrzeni roboczej. Napisz w komentarzu, co warto zachować, a ktoś będzie mógł to dodać.',
     /* A project's feedback page. */
     'This page doesn’t exist.': 'Ta strona nie istnieje.',
     'This page is paused. Try again later.': 'Ta strona jest wstrzymana. Spróbuj ponownie później.',
