@@ -54,8 +54,8 @@ const opened = (page: Page) => page.evaluate(() => (window as unknown as { __ope
 async function openBody(page: Page, address: string, testId: string): Promise<Locator> {
   await page.goto(address)
   const body = page.getByTestId(testId)
-  /* An announcement is only read until Edit; the other two are open to write in. */
-  await expect(body).toHaveAttribute('contenteditable', testId === 'post-body' ? 'false' : 'true', { timeout: 15_000 })
+  /* All three are open to write in: an announcement is its author's to change where it stands. */
+  await expect(body).toHaveAttribute('contenteditable', 'true', { timeout: 15_000 })
   await expect(body.getByText('on the drive')).toBeVisible()
   return body
 }
@@ -109,12 +109,6 @@ test('a tap on a link opens it in a task, a document and an announcement, and of
     await body.locator('a', { hasText: 'example.com/plain' }).tap()
     expect(await opened(page), testId).toEqual(['https://example.com/brief', 'https://example.com/plain'])
     await expect(body).not.toBeFocused()
-
-    if (testId === 'post-body') {
-      await page.getByTestId('post-menu').tap()
-      await page.getByTestId('edit-post').tap()
-      await expect(body).toHaveAttribute('contenteditable', 'true')
-    }
 
     // Writing: the tap moves the caret and opens nothing; Open link comes up, and nothing moves for it.
     await body.getByText('Nothing to press here.').tap()
