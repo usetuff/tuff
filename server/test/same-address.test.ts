@@ -2,6 +2,7 @@ import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ADDRESS, newWorkspace, registerUser } from '../src/auth/flows.js'
 import { whoIs } from '../src/http/access.js'
+import { edition } from '../src/edition.js'
 import { app } from '../src/http/routes.js'
 import { outbox } from '../src/mail.js'
 import { asAuth, asTableOwner, closeDb, held, heldAddress, makeOwner, stamp, uuidv7 } from './helpers.js'
@@ -324,6 +325,24 @@ test('a provider whose email got an account that instant is answered as the next
       }
       assert.equal((await made([email])).length, 1, what)
     }
+  }
+})
+
+test('on a server of one’s own, losing the email to an account made that instant still signs in', async () => {
+  /* There a workspace just made is put on a plan (`planNewWorkspace`), which
+     throws for one that was never made: only what this sign-in made is put on one. */
+  const plan = edition.newWorkspacePlan
+  Object.assign(edition, { newWorkspacePlan: 'unlimited' })
+  try {
+    const email = `iris${stamp()}@example.com`
+    const { id, by } = await heldAccount(email, true)
+    await using holding = by
+    const asked = whoIs('google', `google-${email}`, email, true, 'Iris', true)
+    await holding.waitedOnBy(1)
+    await holding.commit()
+    assert.equal(((await asked) as { actorId: string }).actorId, id)
+  } finally {
+    Object.assign(edition, { newWorkspacePlan: plan })
   }
 })
 
