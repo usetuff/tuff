@@ -685,3 +685,64 @@ test("a handle is the task it names, never another project's task whose words me
   const read = (await ok(w.token, 'read_task', { task: `${key}-${number}` })) as { task: { id: string } }
   assert.equal(read.task.id, made.id)
 })
+
+/* -------------------------------------------------------- the third audit */
+
+test('list_projects walks every project once by its cursor, in short rows, and archived ones only when asked', async () => {
+  const w = await world()
+  const db = asTableOwner()
+  const ws = w.owner.workspaceId
+  const me = w.owner.ctx.actorId
+  /* 250 with the one the world made, by twos in one moment, as an import makes them. */
+  const made = await db<{ id: string }[]>`
+    insert into project (id, workspace_id, name, description, created_at)
+    select gen_random_uuid(), ${ws}, 'Client work ' || i, 'Words about it. ', now() - make_interval(mins => i / 2)
+    from generate_series(1, 249) i returning id`
+  await db`
+    insert into project_member (id, workspace_id, project_id, actor_id, added_by)
+    select gen_random_uuid(), ${ws}, p.id, ${me}, ${me} from unnest(${made.map((p) => p.id)}::uuid[]) as p(id)`
+  const [shelved, narrow] = [made[0]!.id, made[1]!.id]
+  await db`update project set archived_at = now() where id = ${shelved}`
+  await db`update project set tools = array['tasks', 'files']::tool_kind[], calendar = false where id = ${narrow}`
+
+  type Projects = {
+    projects: { id: string; key: string; name: string; url: string; archived?: boolean; tools_off?: string[] }[]
+    next_cursor?: string
+  }
+  const seen: Projects['projects'] = []
+  let cursor: string | undefined
+  let pages = 0
+  let size = 0
+  do {
+    const r = await call(w.token, 'list_projects', cursor ? { cursor } : {})
+    assert.notEqual(r.isError, true, textOf(r))
+    assert.ok(!textOf(r).includes('"can"'))
+    size = Math.max(size, textOf(r).length)
+    const page = dataOf(r) as Projects
+    assert.ok(page.projects.length <= 100)
+    seen.push(...page.projects)
+    cursor = page.next_cursor
+  } while (cursor && ++pages < 10)
+  assert.equal(seen.length, 249)
+  assert.equal(new Set(seen.map((p) => p.id)).size, 249, 'each once')
+  /* Two hundred were a hundred and sixty thousand characters. */
+  assert.ok(size < 20_000, `${size} characters a page`)
+  const one = seen.find((p) => p.id === w.project.id)!
+  assert.deepEqual(Object.keys(one).sort(), ['id', 'key', 'name', 'url'], 'all five tools: nothing said of them')
+  assert.equal(one.key, w.project.key)
+  assert.deepEqual(seen.find((p) => p.id === narrow)!.tools_off, ['posts', 'messages', 'calendar'])
+
+  const archived = (await ok(w.token, 'list_projects', { archived: true })) as Projects
+  assert.deepEqual(
+    archived.projects.map((p) => [p.id, p.archived]),
+    [[shelved, true]],
+  )
+  await refused(w.token, 'list_projects', { cursor: 'nonsense' })
+
+  /* The whole of one says its tools, and not what the asker may do. */
+  const { project } = (await ok(w.token, 'read_project', { project_id: narrow })) as { project: J }
+  assert.deepEqual(project.tools, ['tasks', 'files'])
+  assert.equal(project.calendar, false)
+  assert.equal(project.home, false)
+  assert.equal(project.can, undefined)
+})

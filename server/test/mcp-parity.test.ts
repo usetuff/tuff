@@ -175,6 +175,34 @@ test('update_project renames it, changes its description, tools and mark', async
   await refused(token, 'update_project', { project_id: project, tools: ['nonsense'] })
 })
 
+test('update_project turns a project’s home on, and refuses a setting it does not know by name', async () => {
+  const { owner, token, project } = await world()
+  assert.equal((await ok(token, 'update_project', { project_id: project, home: true })).ok, true)
+  const read = await rest(owner.token, 'GET', `/api/projects/${project}`)
+  assert.equal(read.body.home, true)
+  const feed = await db<{ home: boolean }[]>`
+    select (meta->>'home')::boolean as home from activity_event where project_id = ${project} and meta ? 'home'`
+  assert.deepEqual([...feed], [{ home: true }])
+
+  /* Refused whole: nothing beside the unknown one is written either. */
+  const said = await refused(token, 'update_project', { project_id: project, name: 'Renamed', homepage: true })
+  assert.match(said, /update_project has no "homepage", so nothing was changed\. It takes project_id, name, .*home/)
+  assert.equal((await rest(owner.token, 'GET', `/api/projects/${project}`)).body.name, 'Website')
+  /* A person's arranging, which the server refuses a token: said, not dropped. */
+  assert.match(await refused(token, 'update_project', { project_id: project, tool_order: ['tasks'] }), /"tool_order"/)
+  /* n8n's own four, beside every call it makes: left out of the change, and no cover for a fifth. */
+  const n8n = { sessionId: 's', action: 'sendMessage', chatInput: 'Turn the home off', toolCallId: 'x' }
+  assert.equal((await ok(token, 'update_project', { project_id: project, home: false, ...n8n })).ok, true)
+  assert.equal((await rest(owner.token, 'GET', `/api/projects/${project}`)).body.home, false)
+  const beside = await refused(token, 'update_project', { project_id: project, name: 'Renamed', homepage: true, ...n8n })
+  assert.match(beside, /update_project has no "homepage", so nothing/)
+  assert.equal((await rest(owner.token, 'GET', `/api/projects/${project}`)).body.name, 'Website')
+  /* And spelled otherwise it is one it does not know. */
+  assert.match(await refused(token, 'update_project', { project_id: project, sessionid: 's' }), /"sessionid"/)
+  /* What a client adds of its own beside another tool's words is still let by. */
+  await ok(token, 'create_task', { project_id: project, title: 'From n8n', toolCallId: 'x' })
+})
+
 test('copy_project makes a template of a project, with its lists and tasks', async () => {
   const { token, project } = await world()
   await ok(token, 'create_list', { project_id: project, name: 'Ideas' })

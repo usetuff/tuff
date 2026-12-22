@@ -24,6 +24,7 @@ import {
   RepeatAtInput,
   SPEND_COST_MOST,
   SPEND_TOKENS_MOST,
+  Tool as PROJECT_TOOLS,
   localNow,
   zoneOrNull,
 } from '@tracker/shared-schema'
@@ -220,6 +221,17 @@ export function siteOf(raw: string): string {
   return raw.replace(/\/+$/, '')
 }
 
+/*
+ * What a write answers: what was made or changed, by its id, its number
+ * and where it opens — never the thing read back. `create_doc` answered
+ * with the whole document in the editor's own nested JSON, thousands of
+ * lines in an agent's context to say "done", about words the agent had
+ * just written itself. `read_doc` is there for reading.
+ */
+export const brief = (said: Record<string, unknown>) => ({
+  content: [{ type: 'text' as const, text: JSON.stringify(said) }],
+})
+
 export function tuffServer(
   given: Call,
   site: string,
@@ -394,20 +406,16 @@ export function tuffServer(
     `${site}/${await workspace()}/${await slugOf(projectId)}${tool ? `/${tool}${number ? `/${number}` : ''}` : ''}`
   const SEARCHED: Record<string, Tool> = { task: 'tasks', post: 'posts', file: 'files', event: 'events' }
 
-  /*
-   * What a write answers: what was made or changed, by its id, its number
-   * and where it opens — never the thing read back. `create_doc` answered
-   * with the whole document in the editor's own nested JSON, thousands of
-   * lines in an agent's context to say "done", about words the agent had
-   * just written itself. `read_doc` is there for reading.
-   */
-  const brief = (said: Record<string, unknown>) => ({
-    content: [{ type: 'text' as const, text: JSON.stringify(said) }],
+  /* `brief` with what somebody else wrote — a list's name, a label, a
+     person: beside the receipt and wrapped, never in it. A test asks this
+     of every tool that writes (`mcp-receipts.test.ts`). */
+  const briefWith = (said: Record<string, unknown>, kind: string, theirs: unknown) => ({
+    content: [...brief(said).content, { type: 'text' as const, text: asData(kind, theirs) }],
   })
   /* Where a document or a file opens, from the one read that knows. */
   const fileAt = async (id: string) => {
-    const { file } = (await call(`/api/files/${id}`)) as { file: { project_id: string; number: number; name: string } }
-    return { id, number: file.number, name: file.name, url: await url(file.project_id, 'files', file.number) }
+    const { file } = (await call(`/api/files/${id}`)) as { file: { project_id: string; number: number } }
+    return { id, number: file.number, url: await url(file.project_id, 'files', file.number) }
   }
 
   /*
@@ -666,12 +674,54 @@ export function tuffServer(
     .max(EDITS_MOST)
     .describe('Up to 50 edits, applied in order, all or none; old and new at most 20 000 characters each, at most 1 000 places in all.')
 
-  made.list_projects = server.tool('list_projects', 'The projects you are on, each with its url.', {}, async () => {
-    const said = (await call('/api/projects?limit=200')) as { projects: { id: string; slug: string }[] }
-    const ws = await workspace()
-    const projects = said.projects.map((p) => ({ ...p, url: `${site}/${ws}/${p.slug}` }))
-    return { content: [{ type: 'text' as const, text: asData('projects', { ...said, projects }) }] }
-  })
+  /*
+   * Finding a project, a page at a time.
+   * It read two hundred and answered a cursor no tool took,
+   * so in a workspace of five hundred the project asked for was "not
+   * there"; and each row was the whole project with its eighteen actions.
+   * A row is what naming one takes, and the tools it is missing, since most
+   * have all five; `read_project` says the rest.
+   */
+  made.list_projects = server.tool(
+    'list_projects',
+    'The projects you are on, a hundred at a time, as short rows: id, key (the start of its task handles), name and url. next_cursor means there are more: pass it back as cursor before saying a project is not there. Archived ones are listed only with archived: true, which lists those alone. A project has all five tools (posts, tasks, files, messages, calendar) unless its tools_off names the ones it does not have; read_project says the rest about one.',
+    { cursor: z.string().max(400).optional(), archived: z.boolean().optional() },
+    async ({ cursor, archived }) => {
+      const q = new URLSearchParams({ limit: '100' })
+      if (archived) q.set('archived', 'true')
+      if (cursor) q.set('cursor', cursor)
+      const said = (await call(`/api/projects?${q}`)) as {
+        projects: {
+          id: string
+          slug: string
+          key?: string | null
+          name: string
+          tools?: string[]
+          calendar?: boolean
+          archived_at?: string | null
+        }[]
+        next_cursor?: string | null
+      }
+      const ws = await workspace()
+      const projects = said.projects.map((p) => {
+        const off = [
+          ...PROJECT_TOOLS.options.filter((t) => p.tools && !p.tools.includes(t)),
+          ...(p.calendar === false ? ['calendar' as const] : []),
+        ]
+        return {
+          id: p.id,
+          key: p.key ?? null,
+          name: p.name,
+          ...(p.archived_at ? { archived: true } : {}),
+          ...(off.length ? { tools_off: off } : {}),
+          url: `${site}/${ws}/${p.slug}`,
+        }
+      })
+      return {
+        content: [{ type: 'text' as const, text: asData('projects', { projects, next_cursor: said.next_cursor ?? null }) }],
+      }
+    },
+  )
 
   /**
    * Making one, which the layer could not do.
@@ -759,7 +809,7 @@ export function tuffServer(
       }
       return brief({
         id,
-        name: read.name,
+        name: project.name,
         key: read.key ?? null,
         slug: read.slug,
         url: await url(id),
@@ -886,8 +936,12 @@ export function tuffServer(
             }
           }),
       )
+      /* What the asker may do in it is the server's to say when it is
+         tried, and `list_project_members` says the rights: eighteen lines
+         on every read. */
+      const { can: _can, ...about } = project
       const answer = {
-        project: { ...project, url: await url(project_id) },
+        project: { ...about, url: await url(project_id) },
         ...toldOf(pointer),
         lists,
         open_tasks: open.filter((l) => l.tasks.length > 0),
@@ -1631,17 +1685,22 @@ export function tuffServer(
         repeat?: unknown
         repeat_time_left?: boolean
       }
-      return brief({
-        id: made.id,
-        number: made.number,
-        url: await url(project_id, 'tasks', made.number),
-        list: made.list_name,
-        labels_dropped: made.labels_dropped,
-        assignees_dropped: made.assignees_dropped.map((a) => a.name),
-        comments_copied: made.comments_copied ?? 0,
-        repeats: Boolean(made.repeat),
-        ...(made.repeat_time_left ? { repeat_time_left: true } : {}),
-      })
+      return briefWith(
+        {
+          id: made.id,
+          number: made.number,
+          url: await url(project_id, 'tasks', made.number),
+          comments_copied: made.comments_copied ?? 0,
+          repeats: Boolean(made.repeat),
+          ...(made.repeat_time_left ? { repeat_time_left: true } : {}),
+        },
+        'copied',
+        {
+          list: made.list_name,
+          labels_dropped: made.labels_dropped,
+          assignees_dropped: made.assignees_dropped.map((a) => a.name),
+        },
+      )
     },
   )
 
@@ -1734,7 +1793,7 @@ export function tuffServer(
         method: 'PUT',
         body: JSON.stringify(preset ? { preset } : { at }),
       })) as { reminder: { at: string } }
-      return brief({ ok: true, task_id: id, reminder: set.reminder })
+      return brief({ ok: true, task_id: id, reminder: { at: set.reminder.at } })
     },
   )
 
@@ -1787,8 +1846,7 @@ export function tuffServer(
           ...(template ? { template } : {}),
         }),
       })) as { id: string }
-      const { name: _n, ...made } = await fileAt(id)
-      return brief(made)
+      return brief(await fileAt(id))
     },
   )
 
@@ -2151,13 +2209,7 @@ export function tuffServer(
       /* Stopped there by a person.
          Said in words, so a model that reads only the
          text cannot miss it. */
-      if (stopped)
-        return brief({
-          stopped: true,
-          by_name: stopped.by_name,
-          at: stopped.at,
-          what_to_do: STOP_WORDS,
-        })
+      if (stopped) return briefWith({ stopped: true, at: stopped.at, what_to_do: STOP_WORDS }, 'stopped', { by_name: stopped.by_name })
       return brief(
         status
           ? {
@@ -2691,7 +2743,7 @@ export function tuffServer(
       const { id } = (await call(`/api/projects/${project_id}/uploads`, { method: 'POST', body: form })) as {
         id: string
       }
-      return brief(await fileAt(id))
+      return brief({ ...(await fileAt(id)), name })
     },
   )
 
@@ -2780,8 +2832,8 @@ export function tuffServer(
         method: 'POST',
         body: JSON.stringify({ name, is_folder: true, ...(folder_id ? { folder_id } : {}) }),
       })) as { id: string }
-      const { file } = (await call(`/api/files/${id}`)) as { file: { number: number; name: string } }
-      return brief({ id, number: file.number, name: file.name, url: await folderUrl(project_id, file.number) })
+      const { file } = (await call(`/api/files/${id}`)) as { file: { number: number } }
+      return brief({ id, number: file.number, name, url: await folderUrl(project_id, file.number) })
     },
   )
 
@@ -2812,7 +2864,6 @@ export function tuffServer(
         file: {
           project_id: string
           number: number
-          name: string
           folder_id: string | null
           body: unknown
           url: string | null
@@ -2823,7 +2874,6 @@ export function tuffServer(
       return brief({
         id: file_id,
         number: file.number,
-        name: file.name,
         folder_id: file.folder_id,
         url: dir ? await folderUrl(file.project_id, file.number) : await url(file.project_id, 'files', file.number),
       })

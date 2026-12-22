@@ -4444,8 +4444,8 @@ named: `create_project` also takes `template`, `mark_icon`, `mark_tint`,
 /api/projects/:id/lists` after the six it starts with) and `labels` (`{
 name, color? }`, each a `POST …/labels`), answering their ids and, for one
 the endpoint refused, `refused` — the project is kept; `update_project {
-project_id, name?, description?, tools?, calendar?, mark_icon?, mark_tint?, several_assignees?, week_starts?, weekend? }` — `PATCH
-/api/projects/:id`; `copy_project { project_id, name, starts_on? }` —
+project_id, name?, description?, tools?, calendar?, home?, mark_icon?, mark_tint?, several_assignees?, week_starts?, weekend? }` — `PATCH
+/api/projects/:id`, a key it does not know refused by name with nothing written, but for the four n8n's client adds to every call (`sessionId`, `action`, `chatInput`, `toolCallId`), which are left out; `copy_project { project_id, name, starts_on? }` —
 `POST /api/projects/:id/copy`, five an hour a token; `list_project_members` —
 `GET /api/projects/:id/members`; `create_list`
 and `update_list { list_id, name?, icon?, color?, progress?,
@@ -4468,7 +4468,11 @@ work, taking anybody out of a channel, and every deletion stay out; the
 spec says why for each. `update_project` answers its `name` only when the
 call gave one, and `update_label` its `name` and `color` only when the call
 set them: another person's words come back wrapped as data, never in a
-receipt.
+receipt. So `copy_task` answers `{ id, number, url, comments_copied,
+repeats }` and, in a second block that is wrapped, `{ list,
+labels_dropped, assignees_dropped }`; `set_status`, stopped, `{ stopped,
+at, what_to_do }` and `{ by_name }` wrapped; `move_file` `{ id, number,
+folder_id, url }`, without the file's name.
 
 Every write answers with a receipt, shaped in the tool rather than in the
 endpoint: `{id, number, url}` from `create_task`, `create_subtask`,
@@ -4479,6 +4483,11 @@ the new `version`). Never the thing read back: `create_doc` answered with the
 whole document in the editor's JSON. In `search` and `my_mentions` a
 project's channel is named `Project · channel` — every project has a `main` —
 and a direct conversation by the people in it.
+
+`list_projects { cursor?, archived? }` is `GET /api/projects` a hundred at
+a time, with `next_cursor`: rows of `{ id, key, name, url }`, `archived`
+where it is and `tools_off`, the ones of the five tools a project does not
+have, where it lacks any. Neither it nor `read_project` carries `can`.
 
 `read_project` is a summary: the project, its
 lists as `{ id, name, tasks, finishes }`, each open list's first ten tasks
@@ -5399,6 +5408,13 @@ down is not its author's to bring back (`403`). Never through a token
 not the asker's to see. It only works while the row is still there:
 deleting is soft, and the clear-out takes it some days later. This is
 what the toast's **Undo** presses.
+
+What says something only about the task goes in the same statement as its
+row: its labels among it since migration 520 (`task_label.task_id`, `on
+delete cascade` — the link, never the label). That key was a plain one,
+so a deleted task with a label was never cleared.
+A deleted repeating task still
+waiting for its date is kept as before.
 
 ### Copying a task
 

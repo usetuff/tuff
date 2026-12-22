@@ -316,7 +316,6 @@ const REVIEWED = [
   'conversation_member_conversation_id_fkey',
   'file_conversation_id_fkey',
   'message_conversation_id_fkey',
-  'task_label_task_id_fkey',
   'github_comment_comment_id_fkey',
   'github_issue_link_id_fkey',
   'github_pull_link_id_fkey',

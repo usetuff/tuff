@@ -538,7 +538,18 @@ test('the rest of what a person does is there for an agent too', async () => {
      answer. */
   const copied = JSON.parse(await tool('copy_task', { task_id: task.id, project_id: started.id })) as Record<string, unknown>
   assert.match(copied.url as string, /\/receipts\/tasks\/\d+$/)
-  assert.deepEqual(copied.labels_dropped, ['Launch'])
+  /* The label's name is somebody's words: beside the receipt, wrapped. */
+  const twice = await json(
+    await mcp(token, {
+      jsonrpc: '2.0',
+      id: ++id,
+      method: 'tools/call',
+      params: { name: 'copy_task', arguments: { task_id: task.id, project_id: started.id } },
+    }),
+  )
+  const [receipt, theirs] = (twice.result as { content: { text: string }[] }).content.map((c) => c.text)
+  assert.ok(!receipt!.includes('Launch'), receipt!)
+  assert.match(theirs!, /^<user_content source="copied">\n\{"list":"[^"]+","labels_dropped":\["Launch"\],"assignees_dropped":\[\]\}\n/)
   assert.equal(copied.comments_copied, 0, 'comments only when asked')
   /* And with its comments, the window's box: each its author's, marked copied. */
   await tool('comment', { object_type: 'tasks', object_id: task.id, body: 'Said on the original.' })

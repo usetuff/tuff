@@ -45,6 +45,9 @@ export type Kit = {
 const LabelColor = z.enum(['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'indigo', 'purple', 'pink', 'grey'])
 const Day = z.string().describe('A day, YYYY-MM-DD.')
 
+/* What n8n's MCP client puts beside a tool's arguments in every call: nobody asked for it, so nothing is lost with it. */
+const CLIENTS_OWN = new Set(['sessionId', 'action', 'chatInput', 'toolCallId'])
+
 export function parityTools(k: Kit): void {
   const { server, made, call, brief, asData } = k
   const data = (kind: string, value: unknown): Said => ({ content: [{ type: 'text' as const, text: asData(kind, value) }] })
@@ -56,7 +59,7 @@ export function parityTools(k: Kit): void {
 
   made.update_project = server.tool(
     'update_project',
-    "Change a project's settings: its name, its description, which tools it has (posts, tasks, files, messages, and calendar on or off — at least one of the five), its mark (mark_icon, and mark_tint 0–9; null gives the project its own back), whether a task may have several assignees (several_assignees; off, a task has one), and its week: the day it starts on (week_starts, 1 Monday … 7 Sunday) and its weekend days (weekend, ISO days, at most six). Only what is given changes. Only somebody who holds the project's settings right can.",
+    "Change a project's settings: its name, its description, which tools it has (posts, tasks, files, messages, and calendar on or off — at least one of the five), whether it opens on its home, a page of live cards, one for each tool, instead of its first tool (home), its mark (mark_icon, and mark_tint 0–9; null gives the project its own back), whether a task may have several assignees (several_assignees; off, a task has one), and its week: the day it starts on (week_starts, 1 Monday … 7 Sunday) and its weekend days (weekend, ISO days, at most six). Only what is given changes. Only somebody who holds the project's settings right can.",
     {
       project_id: z.uuid(),
       name: z.string().min(1).max(200).optional(),
@@ -64,13 +67,15 @@ export function parityTools(k: Kit): void {
       description: z.string().max(2000).optional(),
       tools: z.array(Tool).optional(),
       calendar: z.boolean().optional().describe('The Calendar tool: its tasks and events by date.'),
+      home: z.boolean().optional().describe('Whether the project opens on its home, for everybody on it.'),
       mark_icon: MarkIcon.nullable().optional(),
       mark_tint: MarkTint.nullable().optional(),
       several_assignees: z.boolean().optional(),
       week_starts: z.int().min(1).max(7).optional(),
       weekend: z.array(z.int().min(1).max(7)).max(6).optional(),
     },
-    async ({ project_id, ...change }) => {
+    async ({ project_id, ...given }) => {
+      const change = Object.fromEntries(Object.entries(given).filter(([key]) => !CLIENTS_OWN.has(key))) as typeof given
       await call(`/api/projects/${project_id}`, { method: 'PATCH', body: body(change) })
       k.forget(project_id)
       /* Its name only when it was this call's to give: otherwise it is
@@ -78,6 +83,26 @@ export function parityTools(k: Kit): void {
       return brief({ ok: true, id: project_id, ...(change.name !== undefined ? { name: change.name } : {}), url: await k.url(project_id) })
     },
   )
+
+  /* A setting it does not know is refused, naming it. The SDK drops a key
+     its schema has not got, so `{ home: true }` before the tool knew
+     `home` answered `ok: true` and the agent told its person it was done.
+     n8n's client adds four of its own to every call after the model wrote
+     its arguments (`CLIENTS_OWN`): those are let by and left out of the
+     change. This tool alone. */
+  const { shape } = made.update_project.inputSchema as z.ZodObject
+  made.update_project.inputSchema = z
+    .looseObject(shape)
+    .superRefine((given, ctx) => {
+      const unknown = Object.keys(given).filter((key) => !Object.hasOwn(shape, key) && !CLIENTS_OWN.has(key))
+      if (unknown.length)
+        ctx.addIssue({
+          code: 'custom',
+          message: `update_project has no ${unknown.map((key) => JSON.stringify(key)).join(', ')}, so nothing was changed. It takes ${Object.keys(shape).join(', ')}.`,
+        })
+    })
+    /* What the model is told: these and no others. */
+    .meta({ additionalProperties: false })
 
   /* A project's copy as a template — the shape of the work, not its state:
      the same press as the app's Copy project (`POST /api/projects/:id/copy`). */
