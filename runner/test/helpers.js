@@ -73,6 +73,8 @@ const settingsFile = after('--settings=')
 const agy = room ? { workspace: room, mode: fs.statSync(room + '/.agents/mcp_config.json').mode & 0o777, dirMode: fs.statSync(require('path').dirname(room)).mode & 0o777, config: JSON.parse(fs.readFileSync(room + '/.agents/mcp_config.json', 'utf8')), settings: settingsFile ? JSON.parse(fs.readFileSync(settingsFile, 'utf8')) : null, settingsMode: settingsFile ? fs.statSync(settingsFile).mode & 0o777 : null } : null
 if (cfg.record) fs.appendFileSync(cfg.record, JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd(), token: process.env.TUFF_TOKEN ?? null, agentToken: process.env.TUFF_AGENT_TOKEN ?? null, claudeAi: process.env.ENABLE_CLAUDEAI_MCP_SERVERS ?? null, mcp, agy, pid: process.pid }) + '\\n')
 if (cfg.ignoreTerm) process.on('SIGTERM', () => {})
+/* \`lateBy\`: milliseconds before it reads or says anything, as a CLI slow to start is. */
+if (cfg.lateBy) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, cfg.lateBy)
 const say = (l) => process.stdout.write((typeof l === 'string' ? l : JSON.stringify(l)) + '\\n')
 const streaming = process.argv.includes('--input-format') && process.argv[process.argv.indexOf('--input-format') + 1] === 'stream-json'
 const answers = [...cfg.lines, ...Object.values(cfg.after).flat()].some((l) => l && l.type === 'result')

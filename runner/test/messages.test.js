@@ -314,6 +314,19 @@ test('a message written and never matched to an echo: taken when the run ends we
   assert.equal(bad.tuff.of(/\/finish$/)[0].body.took, undefined, 'a run that failed sends back what it never echoed')
 })
 
+test('a message handed over before the CLI has answered anything is not said taken: a run that then fails sends it back', async (t) => {
+  const message = { id: MESSAGE_ID, run_id: RUN_ID, by_name: 'Anna', text: 'Hi', link: null }
+  const failed = { type: 'result', subtype: 'error_during_execution', is_error: true, session_id: SESSION, usage: {} }
+  const { tuff } = await scenario(t, {
+    stubCfg: { lateBy: 1500, echoAs: { 2: 'garbled' }, lines: [init, working], after: { 2: [failed] } },
+    handle: handing(message),
+  })
+  await until(() => tuff.of(/\/finish$/).length, 10_000, 'finish')
+  assert.ok(!tuff.of('/api/runner/hello').some((h) => h.body.took?.length), 'not said taken while the CLI was starting')
+  assert.equal(tuff.of(/\/finish$/)[0].body.outcome, 'failed')
+  assert.equal(tuff.of(/\/finish$/)[0].body.took, undefined)
+})
+
 test('a sub-agent’s own messages are never an echo of the runner’s, nor the start of a turn', async (t) => {
   const message = { id: MESSAGE_ID, run_id: RUN_ID, by_name: 'Anna', text: 'Hi', link: null }
   /* The words the runner writes for it: with no link they do not depend on the server. */

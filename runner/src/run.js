@@ -739,6 +739,9 @@ export function startRun({
      messages it took, to tell Tuff in the next hello or the finish. */
   const awaiting = []
   let echoes = false
+  /* Whether the CLI has begun to answer. Until then it has echoed nothing
+     because it has read nothing, not because it is one that never echoes. */
+  let answering = false
   const written = new Set()
   const tookIds = new Set()
   let listening = false
@@ -807,7 +810,10 @@ export function startRun({
     dirs: realAndGiven([settings.dir, ...(Array.isArray(settings.add_dirs) ? settings.add_dirs : [])]),
     onUser,
     onResult,
-    onTurn: () => turnStarts(),
+    onTurn: () => {
+      answering = true
+      turnStarts()
+    },
   })
   const started = Date.now()
   let stopped = false
@@ -1277,8 +1283,10 @@ export function startRun({
   }
 
   /*
-   * What it took, for Tuff: echoed; or written, when the CLI echoes
-   * nothing, or when the run ended well (`all`). A message written and
+   * What it took, for Tuff: echoed; or written, when the CLI answers and
+   * echoes nothing — a message handed over before it has answered anything
+   * is not said yet, or one still starting would be said to have read it,
+   * and lose it if the run then failed — or when the run ended well (`all`). A message written and
    * never matched to an echo in a run that went on to finish was most
    * likely read — the echo kept neither its id nor its words — and sending
    * it back would have it answered twice; the miss this risks (one the CLI
@@ -1287,7 +1295,7 @@ export function startRun({
    */
   function taken(all = false) {
     const ids = new Set(tookIds)
-    if (!echoes || all) for (const a of awaiting) if (a.id) ids.add(a.id)
+    if ((!echoes && answering) || all) for (const a of awaiting) if (a.id) ids.add(a.id)
     return [...ids]
   }
 
