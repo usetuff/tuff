@@ -395,6 +395,7 @@ export const ERRORS_UK: ErrorWords = {
     'Couldn’t find that repository with this token.': 'З цим токеном репозиторій не знайдено.',
     'Couldn’t read that repository. Check its address and the token.':
       'Не вдалося прочитати цей репозиторій. Перевірте його адресу й токен.',
+    'Use a repository on port 443, 8443 or 3000.': 'Укажіть репозиторій на порту 443, 8443 або 3000.',
     'That server didn’t accept the request. Try again.': 'Сервер не прийняв запит. Спробуйте знову.',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       'Щоб додати вебхук, токену потрібна роль Maintainer (у Gitea — права адміністратора).',

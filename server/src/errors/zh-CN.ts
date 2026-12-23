@@ -357,6 +357,7 @@ export const ERRORS_ZH_CN: ErrorWords = {
     'That token wasn’t accepted.': '该令牌未被接受。',
     'Couldn’t find that repository with this token.': '无法用此令牌找到该仓库。',
     'Couldn’t read that repository. Check its address and the token.': '无法读取该仓库。请检查其地址和令牌。',
+    'Use a repository on port 443, 8443 or 3000.': '请使用端口 443、8443 或 3000 上的仓库。',
     'That server didn’t accept the request. Try again.': '该服务器未接受请求。请重试。',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       '令牌需要 Maintainer 角色（在 Gitea 上需要管理员权限）才能添加 Webhook。',

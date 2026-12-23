@@ -392,6 +392,7 @@ export const ERRORS_ID: ErrorWords = {
     'That token wasn’t accepted.': 'Token itu tidak diterima.',
     'Couldn’t find that repository with this token.': 'Repositori itu tidak ditemukan dengan token ini.',
     'Couldn’t read that repository. Check its address and the token.': 'Repositori itu tidak bisa dibaca. Periksa alamat dan tokennya.',
+    'Use a repository on port 443, 8443 or 3000.': 'Gunakan repositori di port 443, 8443, atau 3000.',
     'That server didn’t accept the request. Try again.': 'Server itu tidak menerima permintaan. Coba lagi.',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       'Token memerlukan peran Maintainer (hak admin di Gitea) untuk menambahkan webhook.',

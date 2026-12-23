@@ -209,11 +209,13 @@ forgeApi.put('/projects/:id/forge', async (c) => {
   if (before === 'linked')
     return c.json({ error: { code: 'conflict', message: 'This project already has a repository. Disconnect it first.' } }, 409)
 
+  /* Said before a try is counted: which ports is the same for everybody and
+     says nothing of what answers there. */
+  if (!portAllowed(address.base)) return c.json({ error: { code: 'invalid', message: 'Use a repository on port 443, 8443 or 3000.' } }, 400)
   /* Ten in fifteen minutes a person: each asks somebody's server from
      Tuff's address. */
   if (!(await spendOn(`forge-connect:${ctx.actorId}`, 10, 900)))
     return c.json({ error: { code: 'rate_limited', message: 'Too many attempts. Try again in a few minutes.' } }, 429)
-  if (!portAllowed(address.base)) return unread(c)
 
   const provider = PROVIDERS[host]
   let repo: Repository

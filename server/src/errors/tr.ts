@@ -365,6 +365,7 @@ export const ERRORS_TR: ErrorWords = {
     'That token wasn’t accepted.': 'Bu token kabul edilmedi.',
     'Couldn’t find that repository with this token.': 'Bu token ile o depo bulunamadı.',
     'Couldn’t read that repository. Check its address and the token.': 'O depo okunamadı. Adresini ve token’ı kontrol edin.',
+    'Use a repository on port 443, 8443 or 3000.': '443, 8443 veya 3000 numaralı porttaki bir depo kullanın.',
     'That server didn’t accept the request. Try again.': 'Sunucu isteği kabul etmedi. Yeniden deneyin.',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       'Webhook eklemek için token’ın Maintainer rolüne (Gitea’da yönetici haklarına) sahip olması gerekir.',

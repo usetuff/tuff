@@ -28,7 +28,7 @@
  *    any workspace, is known.
  *
  * Rows: none read into, changed or removed; the policies ask of rows
- * written from now on. Locks: ACCESS EXCLUSIVE for a moment on
+ * written from now on. Locks: ACCESS EXCLUSIVE until this commits on
  * `forge_link`, `forge_change`, `forge_change_task`, `github_install`, `github_link`,
  * `github_pull`, `github_pull_task` and `github_issue` while their policies are made, and
  * SHARE on the three `forge_*` while their indexes are, a row for each
@@ -168,7 +168,9 @@ create policy gpt_changed_by_the_linker on github_pull_task as restrictive for u
 
 /* An issue is paired with a task by whoever made either, so not the linker's
    alone: the link and the task are the project's. A re-attachment changes
-   the link on a row already here (`githubIssues.ts`), so inserts only. */
+   the link on a row already here (`githubIssues.ts`), within the project;
+   a row is asked again when what it pairs changes, and only then, so one
+   whose task has since moved to another project is still written. */
 create function github_issue_is_its_projects(p_workspace uuid, p_project uuid, p_link uuid, p_task uuid) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
   select github_pull_is_the_links(p_workspace, p_project, p_link, false)
@@ -178,6 +180,20 @@ revoke all on function github_issue_is_its_projects(uuid, uuid, uuid, uuid) from
 grant execute on function github_issue_is_its_projects(uuid, uuid, uuid, uuid) to tracker_app;
 create policy gi2_paired_in_its_project on github_issue as restrictive for insert to tracker_app
   with check (github_issue_is_its_projects(workspace_id, project_id, link_id, task_id));
+create function github_issue_stays_its_projects() returns trigger
+language plpgsql set search_path = public, pg_temp as $$
+begin
+  if current_user = 'tracker_app'
+     and not github_issue_is_its_projects(new.workspace_id, new.project_id, new.link_id, new.task_id) then
+    raise exception 'github_issue: paired only with a task of its link''s project' using errcode = 'insufficient_privilege';
+  end if;
+  return new;
+end $$;
+revoke all on function github_issue_stays_its_projects() from public;
+create trigger github_issue_stays_its_projects before update on github_issue
+  for each row when ((old.workspace_id, old.project_id, old.link_id, old.task_id)
+                     is distinct from (new.workspace_id, new.project_id, new.link_id, new.task_id))
+  execute function github_issue_stays_its_projects();
 
 /* ---------------------------------------------------- 3. the doors' queue */
 

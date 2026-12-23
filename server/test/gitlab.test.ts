@@ -363,9 +363,12 @@ test('on the service, an address is asked on a few ports, and every failure to r
       await connect('https://nowhere.example.com/acme/web'),
     ]
     for (const s of said) assert.deepEqual(s, { status: 400, body: { error: { code: 'invalid', message: UNREAD } } })
-    // A port that is not one of them: the same words, and its name is not even looked up.
+    // A port that is not one of them is told which are, and its name is not even looked up.
     resolved.length = 0
-    assert.deepEqual(await connect('https://nowhere.example.com:6379/acme/web'), said[0])
+    assert.deepEqual(await connect('https://nowhere.example.com:6379/acme/web'), {
+      status: 400,
+      body: { error: { code: 'invalid', message: 'Use a repository on port 443, 8443 or 3000.' } },
+    })
     assert.deepEqual(resolved, [])
   } finally {
     reach.resolve = was

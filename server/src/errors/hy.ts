@@ -394,6 +394,7 @@ export const ERRORS_HY: ErrorWords = {
     'That token wasn’t accepted.': 'Այդ թոքենը չընդունվեց։',
     'Couldn’t find that repository with this token.': 'Այս թոքենով այդ պահոցը չգտնվեց։',
     'Couldn’t read that repository. Check its address and the token.': 'Չհաջողվեց կարդալ այդ պահոցը։ Ստուգեք դրա հասցեն և թոքենը։',
+    'Use a repository on port 443, 8443 or 3000.': 'Օգտագործեք 443, 8443 կամ 3000 պորտի պահոց։',
     'That server didn’t accept the request. Try again.': 'Սերվերը չընդունեց հարցումը։ Նորից փորձեք։',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       'Webhook ավելացնելու համար թոքենին անհրաժեշտ է Maintainer դերը (Gitea-ում՝ ադմինիստրատորի իրավունքներ)։',

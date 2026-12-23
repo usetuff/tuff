@@ -5073,8 +5073,8 @@ the address, no redirect followed, fifteen seconds and a megabyte at most,
 and the address checked at the socket after the name is resolved. On the
 service a private, loopback or link-local address is refused, always; a
 repository is connected only on port 443, 8443 or 3000 (one linked before
-keeps its own), and whatever kept it from being read is one `400 invalid`,
-a refused token aside. Ten tries in fifteen minutes a person, on every
+keeps its own; another is `400 invalid` that names the three), and whatever
+kept it from being read is one `400 invalid`, a refused token aside. Ten tries in fifteen minutes a person, on every
 edition, then `429 rate_limited`. On
 your own server it is refused too unless `CODE_HOSTS_ALLOW_PRIVATE=1` —
 then a LAN address is allowed, and plain http to it; never the metadata

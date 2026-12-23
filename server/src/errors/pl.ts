@@ -403,6 +403,7 @@ export const ERRORS_PL: ErrorWords = {
     'Couldn’t find that repository with this token.': 'Nie znaleziono tego repozytorium przy użyciu tego tokenu.',
     'Couldn’t read that repository. Check its address and the token.':
       'Nie udało się odczytać tego repozytorium. Sprawdź jego adres i token.',
+    'Use a repository on port 443, 8443 or 3000.': 'Użyj repozytorium na porcie 443, 8443 lub 3000.',
     'That server didn’t accept the request. Try again.': 'Serwer nie przyjął żądania. Spróbuj ponownie.',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       'Aby dodać webhook, token potrzebuje roli Maintainer (w Gitea — uprawnień administratora).',

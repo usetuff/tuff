@@ -367,6 +367,7 @@ export const ERRORS_HI: ErrorWords = {
     'That token wasn’t accepted.': 'यह टोकन स्वीकार नहीं किया गया।',
     'Couldn’t find that repository with this token.': 'इस टोकन से वह रिपॉज़िटरी नहीं मिली।',
     'Couldn’t read that repository. Check its address and the token.': 'वह रिपॉज़िटरी पढ़ी नहीं जा सकी। उसका पता और टोकन जाँचें।',
+    'Use a repository on port 443, 8443 or 3000.': 'पोर्ट 443, 8443 या 3000 पर मौजूद रिपॉज़िटरी का इस्तेमाल करें।',
     'That server didn’t accept the request. Try again.': 'उस सर्वर ने अनुरोध स्वीकार नहीं किया। फिर से कोशिश करें।',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       'webhook जोड़ने के लिए टोकन के पास Maintainer भूमिका (Gitea पर एडमिन अधिकार) होनी चाहिए।',

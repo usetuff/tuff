@@ -232,6 +232,17 @@ test('a pull request, the tasks it names and an issue’s pair are the link’s 
   await assert.rejects(pair(w.lead, l, w.elsewhere), refused)
   await assert.rejects(pair(w.lead, l2, w.task), refused)
   await pair(w.member, l, w.task)
+  /* Nor moved onto one afterwards, by itself or with its project; what it says is still written. */
+  await assert.rejects(
+    w.as(w.member, (tx) => tx`update github_issue set task_id = ${w.elsewhere} where task_id = ${w.task}`),
+    refused,
+  )
+  await assert.rejects(
+    w.as(w.owner, (tx) => tx`update github_issue set link_id = ${l2} where task_id = ${w.task}`),
+    refused,
+  )
+  const said = await w.as(w.lead, (tx) => tx`update github_issue set synced_at = now() where task_id = ${w.task} returning 1`)
+  assert.equal(said.length, 1)
 })
 
 test('every unique key of the code hosts’ tables has the workspace first', async () => {
