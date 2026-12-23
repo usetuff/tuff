@@ -56,6 +56,11 @@ export const RUNNER = {
   poll: 5_000,
   /* How often a run's steps are said on its room, at most (`told`). */
   roomEvery: Number(process.env.RUNNER_ROOM_EVERY_MS) || 2_500,
+  /* How long hello after hello may not name a running run before it is
+     closed, and the longest gap between two of them that still counts as
+     one line (`letGo`): past it the count starts again. */
+  unnamedFor: Number(process.env.RUNNER_UNNAMED_MS) || 300_000,
+  unnamedGap: Number(process.env.RUNNER_UNNAMED_GAP_MS) || 120_000,
 }
 /** The most steps a run keeps — a hooked session's too (`hooks.ts`). */
 export const STEPS_KEPT = 2_000
@@ -215,7 +220,9 @@ const Hello = z.object({
       }),
     )
     .max(5),
-  running: z.array(z.uuid()).max(20).default([]),
+  /* Every runner published says it, on every hello, an empty list when it
+     runs nothing. Left out, it says nothing about what runs (`letGo`). */
+  running: z.array(z.uuid()).max(20).optional(),
   /* The runs whose CLI takes a message while it works, now — "A message
      while it works". Absent from a runner from before it: none. */
   listening: z.array(z.uuid()).max(20).default([]),
@@ -260,6 +267,52 @@ function waiting(tx: Tx, ctx: AuthContext) {
 }
 
 /**
+ * What a hello says of the runs taken by this agent.
+ * A run it names is heard of, and is never put back in
+ * the queue after. One it does not name is counted: named by no hello for
+ * `RUNNER.unnamedFor`, hellos coming all the while, it is closed as failed,
+ * `runner_lost` — its claim was cut off, or its finish never arrived.
+ *
+ * What a live run needs is one hello that names it, or one step of it, in
+ * that time, and its runner sends a hello every five seconds, whether the
+ * run works, waits for an answer or has been asked to pause. Hellos that
+ * stop coming count for nothing: after a gap past `RUNNER.unnamedGap` — the
+ * server was down, the network was — the count starts again, so a second
+ * runner's hello is never the end of a run whose own runner had no time to
+ * speak. (No hello at all for five minutes is `agent_runs_lost`, as before.)
+ *
+ * Closed, never queued again: that nobody names it does not say it never
+ * started.
+ */
+async function letGo(tx: Tx, ctx: AuthContext, running: string[]) {
+  await tx`
+    update agent_run set heard_at = coalesce(heard_at, now()), unnamed_since = null, unnamed_at = null
+    where agent_id = ${ctx.actorId} and workspace_id = ${ctx.workspaceId} and state = 'running' and via = 'runner'
+      and id = any(${running}::uuid[]) and (heard_at is null or unnamed_at is not null)`
+  /* One being finished or claimed right now is somebody's: skipped, not waited for. */
+  const unnamed = await tx<{ id: string; lost: boolean }[]>`
+    with q as (
+      select id from agent_run
+      where agent_id = ${ctx.actorId} and workspace_id = ${ctx.workspaceId} and state = 'running' and via = 'runner'
+        and id <> all(${running}::uuid[])
+      for update skip locked
+    )
+    update agent_run r
+    set unnamed_at = now(),
+        unnamed_since = case when r.unnamed_at > now() - make_interval(secs => ${RUNNER.unnamedGap / 1000})
+                             then r.unnamed_since else now() end
+    from q where r.id = q.id
+    returning r.id, r.unnamed_since <= now() - make_interval(secs => ${RUNNER.unnamedFor / 1000}) as lost`
+  const lost = unnamed.filter((r) => r.lost).map((r) => r.id)
+  if (!lost.length) return
+  const closed = await tx<{ id: string; project_id: string | null; object_type: string; object_id: string; agent_id: string }[]>`
+    update agent_run set state = 'failed', error_code = 'runner_lost'
+    where id = any(${lost}::uuid[]) and state = 'running'
+    returning id, project_id, object_type::text as object_type, object_id, agent_id`
+  for (const r of closed) await told(tx, r)
+}
+
+/**
  * Every 30 seconds, and every five while a run is going: where it is, what
  * it found, what it is running. Answers the runs somebody asked to stop —
  * pressed Stop on one running, or one it says it runs that was ended here
@@ -271,6 +324,7 @@ runner.post('/runner/hello', async (c) => {
   const body = Hello.safeParse(await c.req.json().catch(() => null))
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
   const b = body.data
+  const running = b.running ?? []
   const site = origin(c)
   const { stop, messages, gitWithoutAsking } = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     await tx`
@@ -300,7 +354,7 @@ runner.post('/runner/hello', async (c) => {
     await tx`
       update agent_run set listening = (id = any(${b.listening}::uuid[]))
       where agent_id = ${ctx.actorId} and workspace_id = ${ctx.workspaceId} and state = 'running'
-        and id = any(${b.running}::uuid[])
+        and id = any(${running}::uuid[])
         /* A trial takes no message while it works: one would be spent on a
            run that may answer nothing. */
         and not trial
@@ -309,11 +363,12 @@ runner.post('/runner/hello', async (c) => {
        one a wake left alone as it was being claimed or finished — gives way
        now, and is in the stop list below. */
     await tx`select agent_run_trials_give_way()`
+    if (b.running) await letGo(tx, ctx, b.running)
     const stop = await tx<{ id: string }[]>`
       select id from agent_run
       where agent_id = ${ctx.actorId} and workspace_id = ${ctx.workspaceId}
         and ((state = 'running' and stop_asked_at is not null)
-             or (id = any(${b.running}::uuid[]) and state <> 'running'))
+             or (id = any(${running}::uuid[]) and state <> 'running'))
       order by queued_at`
     /* The agent's switch as it is now: a run that started with it on is held again once it is off. */
     const [me] = await tx<{ on: boolean }[]>`
@@ -407,10 +462,17 @@ type Taken = {
  * one at a time (an advisory lock), so two claims at once cannot both find
  * room for one. The run is the agent's
  * CLI, as its manager set it.
+ *
+ * `gone` says the request is cut off: a trial taken for it is put back
+ * before its one token is made.
  */
-async function take(ctx: AuthContext, b: z.infer<typeof Claim>): Promise<Taken | null> {
+async function take(ctx: AuthContext, b: z.infer<typeof Claim>, gone: () => boolean): Promise<Taken | null> {
   const r = await takeRun(ctx, b)
   if (!r?.trial) return r
+  if (gone()) {
+    await putBack(ctx, r)
+    return null
+  }
   /*
    * A trial's CLI holds a token of its own that only reads, keeps to the
    * task's project and dies with the run (`agent_run_trial_token`,
@@ -425,7 +487,13 @@ async function take(ctx: AuthContext, b: z.infer<typeof Claim>): Promise<Taken |
     ctx.actorId,
     ctx.workspaceId,
     (tx) => tx<{ ok: boolean }[]>`select agent_run_trial_token(${r.id}, ${hashToken(token)}) as ok`,
-  ).catch(() => [])
+  ).catch((e: unknown) => {
+    /* The run and the error's own code: never its words or its parameters,
+       which are where a token would be. */
+    const why = (e as { code?: unknown } | null)?.code
+    console.error(`[runner] no token was made for the trial run ${r.id}: ${typeof why === 'string' ? why.slice(0, 60) : 'no code'}`)
+    return []
+  })
   if (made[0]?.ok === true) {
     r.trial_token = token
     return r
@@ -437,6 +505,41 @@ async function take(ctx: AuthContext, b: z.infer<typeof Claim>): Promise<Taken |
     await told(tx, r)
   })
   return null
+}
+
+/**
+ * A run taken for an answer that never left the server, back in the queue
+ * where it stood (`agent_run_put_back`, migration 528, which refuses one a
+ * runner has been heard of on). Answers what became of it, or null when it
+ * was left alone. Never throws: what it cannot put back is closed by the
+ * hellos that do not name it (`letGo`).
+ */
+async function putBack(ctx: AuthContext, run: Pick<Taken, 'id' | 'project_id' | 'object_type' | 'object_id' | 'agent_id'>) {
+  try {
+    return await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+      const [r] = await tx<{ became: string | null }[]>`select agent_run_put_back(${run.id}) as became`
+      if (r?.became) await told(tx, run)
+      return r?.became ?? null
+    })
+  } catch (e) {
+    const why = (e as { code?: unknown } | null)?.code
+    console.error(`[runner] run ${run.id} was not put back: ${typeof why === 'string' ? why.slice(0, 60) : 'no code'}`)
+    return null
+  }
+}
+
+/**
+ * Calls `fn` when the connection closes with the answer not all handed to
+ * it. An answer cut short is no answer: the runner reads a run out of the
+ * whole JSON or not at all. One handed over whole and lost further on, in
+ * a proxy or on the wire, is not told apart from one that arrived, so it
+ * is left to `letGo`.
+ */
+function whenCutOff(c: { env: unknown }, fn: () => void) {
+  const out = (c.env as { outgoing?: { writableFinished: boolean; once(e: 'close', f: () => void): unknown } } | undefined)?.outgoing
+  out?.once('close', () => {
+    if (!out.writableFinished) fn()
+  })
 }
 
 function takeRun(ctx: AuthContext, b: z.infer<typeof Claim>): Promise<Taken | null> {
@@ -530,7 +633,17 @@ function takeRun(ctx: AuthContext, b: z.infer<typeof Claim>): Promise<Taken | nu
        runs never take one press (`approvals_for_run`, migration 374). */
     const [held] = await tx<{ kinds: string[] | null }[]>`
       select approvals_for_run(${r.id}, ${[...RUNNER_HELD_KINDS]}::text[]) as kinds`
-    r.allowed = (held?.kinds ?? []).filter((k) => (RUNNER_HELD_KINDS as readonly string[]).includes(k))
+    /* And those this very run was given before its answer was cut off and
+       it was put back: an approval is used once, by one run, and this is
+       still that run. */
+    const kept = await tx<{ kind: string }[]>`
+      select distinct c.approval_kind as kind from comment c join agent_run x on x.id = c.approval_used_by
+      where c.approval_used_by = ${r.id} and c.workspace_id = ${ctx.workspaceId} and not x.on_a_host
+        and c.object_type = 'task' and c.object_id = x.object_id and c.project_id = x.project_id
+        and c.closed_at is null and c.deleted_at is null`
+    r.allowed = [...new Set([...(held?.kinds ?? []), ...kept.map((k) => k.kind)])].filter((k) =>
+      (RUNNER_HELD_KINDS as readonly string[]).includes(k),
+    )
     /* The messages written while its last run on this worked, waiting for
        this one: people's words, which the runner puts in the prompt as data.
        Read as the agent, so one it cannot
@@ -655,6 +768,7 @@ runner.post('/runner/claim', async (c) => {
   }
   const site = origin(c)
   const signal = c.req.raw.signal
+  const gone = () => signal?.aborted === true
   const deadline = Date.now() + RUNNER.wait
   let poked = false
   let poke: () => void = () => {}
@@ -665,10 +779,27 @@ runner.post('/runner/claim', async (c) => {
       poke()
     })
     for (;;) {
+      /* Cut off — the runner stopped, or drained: nothing is taken for a
+         request that is gone. The wait below ends on the abort, and this
+         comes before the next take rather than after it. */
+      if (gone()) return c.body(null, 204)
       poked = false
-      const r = await take(ctx, body.data)
+      const r = await take(ctx, body.data, gone)
       if (r) {
         const path = r.path ?? ''
+        let brief: Awaited<ReturnType<typeof briefOf>>
+        try {
+          brief = await briefOf(ctx, r.object_type, r.object_id, site, r.trial, r.held)
+        } catch (e) {
+          await putBack(ctx, r)
+          throw e
+        }
+        /* Cut off while it was being taken, or while the answer goes out. */
+        if (gone()) {
+          await putBack(ctx, r)
+          return c.body(null, 204)
+        }
+        whenCutOff(c, () => void putBack(ctx, r))
         return c.json({
           run: {
             id: r.id,
@@ -705,13 +836,14 @@ runner.post('/runner/claim', async (c) => {
               restart: m.restart,
             })),
             /* What it is told to read. */
-            ...(await briefOf(ctx, r.object_type, r.object_id, site, r.trial, r.held)),
+            ...brief,
           },
         })
       }
       const left = deadline - Date.now()
-      if (left <= 0 || signal?.aborted) return c.body(null, 204)
+      if (left <= 0) return c.body(null, 204)
       if (poked) continue
+      if (gone()) continue
       await new Promise<void>((resolve) => {
         const t = setTimeout(done, Math.min(left, RUNNER.poll))
         function done() {
@@ -831,6 +963,10 @@ runner.post('/runner/runs/:id/steps', async (c) => {
     const run = await ownRun(tx, ctx, c.req.param('id'))
     if (!run) return 'missing' as const
     if (run.state !== 'running') return 'finished' as const
+    /* A step is word of the run, as a hello that names it is (`letGo`). */
+    await tx`
+      update agent_run set heard_at = coalesce(heard_at, now()), unnamed_since = null, unnamed_at = null
+      where id = ${run.id} and (heard_at is null or unnamed_at is not null)`
     await tx`
       insert into agent_run_step (run_id, workspace_id, seq, kind, title, detail, at, tool, act, path)
       select ${run.id}, ${ctx.workspaceId}, x.seq, x.kind, x.title, x.detail,
@@ -849,6 +985,29 @@ runner.post('/runner/runs/:id/steps', async (c) => {
   if (done === 'missing') return c.json(missing, 404)
   if (done === 'finished') return c.json({ error: { code: 'conflict', message: 'This run is not running.' } }, 409)
   return c.json({ ok: true, stop: done.stop })
+})
+
+/**
+ * A run its runner took and never started, because it was asked to stop
+ * between the two: back in the queue, where another runner, or this one
+ * started again, takes it. `{ became }` is `queued`, or how it ended when
+ * it could not wait again (`agent_run_put_back`). Refused with `409` for a
+ * run any hello has named or that has a step: that one may have done
+ * something, and is finished instead.
+ */
+runner.post('/runner/runs/:id/back', async (c) => {
+  const ctx = c.get('ctx')
+  if (!(await isRunner(ctx))) return c.json(forbidden, 403)
+  const became = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+    const run = await ownRun(tx, ctx, c.req.param('id'))
+    if (!run) return 'missing' as const
+    const [r] = await tx<{ became: string | null }[]>`select agent_run_put_back(${run.id}) as became`
+    if (r?.became) await told(tx, run)
+    return r?.became ?? null
+  })
+  if (became === 'missing') return c.json(missing, 404)
+  if (!became) return c.json({ error: { code: 'conflict', message: 'This run has started or has finished.' } }, 409)
+  return c.json({ became })
 })
 
 const Count = z.int().min(0).max(Number.MAX_SAFE_INTEGER)

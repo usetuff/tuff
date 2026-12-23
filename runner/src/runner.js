@@ -9,7 +9,7 @@ import { AuthError, client } from './api.js'
 import { gitTooOld, gitVersionOf } from './approvals.js'
 import { capabilities } from './capabilities.js'
 import { forHello, LOOKED_FOR, NAMES, pathFor, probe, shellCache } from './cli.js'
-import { isUuid, TRIAL_CLIS } from './fields.js'
+import { flat, isUuid, TRIAL_CLIS } from './fields.js'
 import { modelLists } from './models.js'
 import { chooseCli, startRun, sweepStale } from './run.js'
 import { TOO_OLD } from './stream.js'
@@ -104,6 +104,9 @@ export function createRunner(settings, deps = {}) {
   const machine = deps.machine ?? machineName()
   const runs = new Map()
   const claims = new Set()
+  /* The claims asked and not settled yet: each ends in a run in `runs`, in
+     one given back (`giveBack`), or in nothing. The way out waits for them. */
+  const claiming = new Set()
   const timers = new Set()
   let found = {}
   /* Whether the first search for the CLIs has finished: before it, an
@@ -112,9 +115,10 @@ export function createRunner(settings, deps = {}) {
   let closing = false
   /* `drain()`: no more work is claimed, and the runs in hand finish as they would. */
   let draining = false
-  let drained
-  const drainedSignal = new Promise((r) => {
-    drained = r
+  /* Said by either way out, so nothing waits past it and nothing starts after it. */
+  let leave
+  const leavingSignal = new Promise((r) => {
+    leave = r
   })
   const loops = []
   let exitCode = 0
@@ -133,8 +137,9 @@ export function createRunner(settings, deps = {}) {
     return h
   }
   const sleep = (ms) => new Promise((r) => later(ms, r))
-  /* A claim loop's wait, cut short by a drain: with nothing in hand it has nothing to wait for. */
-  const nap = (ms) => Promise.race([sleep(ms), drainedSignal])
+  const leaving = () => closing || draining
+  /* A claim loop's wait, cut short by the way out: with nothing in hand it has nothing to wait for. */
+  const nap = (ms) => Promise.race([sleep(ms), leavingSignal])
 
   const taken = () => found[settings.cli]
   const ready = (c) => Boolean(c && !c.missing && !c.outdated)
@@ -368,10 +373,89 @@ export function createRunner(settings, deps = {}) {
     return Math.round(d / 2 + (Math.random() * d) / 2)
   }
 
+  /*
+   * A run Tuff handed over that will not be started here, because the
+   * runner is on its way out: back to Tuff's queue, for another runner or
+   * this one started again. Asked once and never again: an answer lost on
+   * the way may be of a run already back and taken by somebody else, and a
+   * second ask would take it from them. A run that no answer came for is
+   * named by no hello, and Tuff closes it.
+   *
+   * A Tuff from before `back` says 404: the run is still this one's, and it
+   * is finished as stopped rather than left going.
+   */
+  async function giveBack(run) {
+    const name = [run.handle, run.title].filter((x) => typeof x === 'string' && x).join(' — ') || 'a run'
+    const once = (what, body) =>
+      call(`/api/runner/runs/${run.id}/${what}`, body, { timeoutMs: timings.byeTimeout }).catch(() => ({ status: 0 }))
+    const res = await once('back', {})
+    if (res.status === 200) log(`Gave ${flat(name, 200)} back to Tuff: it had not started here.`)
+    else if (res.status === 404) await once('finish', { outcome: 'stopped' })
+  }
+
+  /**
+   * One claim, to its end: `{ res }`, or `{ failed }` when Tuff did not
+   * answer; with `r` and `pick` when a run was started. Whether the runner
+   * is on its way out is asked after the last wait, and between that and
+   * the start nothing waits — so a run is either among `runs`, where the
+   * way out finds it, or never started.
+   */
+  async function claimOne() {
+    const c = new AbortController()
+    claims.add(c)
+    let res
+    try {
+      const cli = taken()
+      res = await call(
+        '/api/runner/claim',
+        (older && !OLDER_CLIS.includes(settings.cli)) || (newerUnknown && NEWER_CLIS.includes(settings.cli))
+          ? { machine, cli_version: cli?.version ?? null }:
+          /* `trial`: the CLIs it starts a trial in — a server hands a trial only to a claim that names its CLI. */
+            { machine, cli: settings.cli, cli_version: cli?.version ?? null, trial: TRIAL_CLIS },
+        { signal: c.signal, timeoutMs: timings.claimTimeout },
+      )
+    } catch (failed) {
+      return { failed }
+    } finally {
+      claims.delete(c)
+    }
+    const run = res.status === 200 ? res.body?.run : null
+    if (!run) return { res }
+    if (!isUuid(run.id)) {
+      log('Tuff sent a run without a proper id; it was left alone.')
+      return { res, odd: true }
+    }
+    if (runs.has(run.id)) return { res, odd: true }
+    const pick = chooseCli(run, settings, found)
+    /* The CLI's own folder and the login shell's PATH on the PATH it runs with (`pathFor`). */
+    const asked = pick.cli && typeof shell === 'function' ? Promise.resolve(shell(env)).catch(() => null) : null
+    const shellPath = asked ? ((await Promise.race([asked, leavingSignal]))?.path ?? '') : ''
+    if (leaving()) {
+      await giveBack(run)
+      return { res }
+    }
+    const runEnv = pick.cli ? { ...env, PATH: pathFor(pick.cli.path ?? pick.cli, env, shellPath) } : env
+    const r = startRun({
+      run,
+      settings,
+      cli: pick.cli,
+      cliName: pick.name,
+      agent: pick.agent,
+      missing: pick.cli ? null : { why: pick.why, said: pick.said },
+      call,
+      log,
+      timings,
+      env: runEnv,
+      onAuth: fatal,
+    })
+    runs.set(run.id, r)
+    return { res, r, pick }
+  }
+
   let crowded = false
   async function claimLoop() {
     let failures = 0
-    while (!closing && !draining) {
+    while (!leaving()) {
       if (!usable()) {
         await new Promise((r) => {
           const prev = wake
@@ -384,29 +468,17 @@ export function createRunner(settings, deps = {}) {
         continue
       }
       const asked = Date.now()
-      const c = new AbortController()
-      claims.add(c)
-      let res
-      try {
-        const cli = taken()
-        res = await call(
-          '/api/runner/claim',
-          (older && !OLDER_CLIS.includes(settings.cli)) || (newerUnknown && NEWER_CLIS.includes(settings.cli))
-            ? { machine, cli_version: cli?.version ?? null }:
-            /* `trial`: the CLIs it starts a trial in — a server hands a trial only to a claim that names its CLI. */
-              { machine, cli: settings.cli, cli_version: cli?.version ?? null, trial: TRIAL_CLIS },
-          { signal: c.signal, timeoutMs: timings.claimTimeout },
-        )
-      } catch (e) {
-        claims.delete(c)
-        if (closing || draining) return
-        if (e instanceof AuthError) return fatal(e)
+      const one = claimOne()
+      claiming.add(one)
+      const { res, failed, odd, r, pick } = await one.finally(() => claiming.delete(one))
+      if (failed) {
+        if (leaving()) return
+        if (failed instanceof AuthError) return fatal(failed)
         const wait = backoff(failures++)
-        log(`Cannot reach ${settings.server} (${e.message ?? e}). Trying again in ${Math.ceil(wait / 1000)} s.`)
+        log(`Cannot reach ${settings.server} (${failed.message ?? failed}). Trying again in ${Math.ceil(wait / 1000)} s.`)
         await nap(wait)
         continue
       }
-      claims.delete(c)
       if (closing) return
       // Tuff holds at most eight claims open for one agent: a ninth is
       // told to wait. That is another runner on the same token, not a
@@ -426,40 +498,16 @@ export function createRunner(settings, deps = {}) {
         continue
       }
       failures = 0
-      const run = res.status === 200 ? res.body?.run : null
-      if (!run) {
+      if (!r) {
         const quick = timings.claimGap - (Date.now() - asked)
-        if (quick > 0) await nap(quick)
+        if (!odd && quick > 0) await nap(quick)
         continue
       }
-      if (!isUuid(run.id)) {
-        log('Tuff sent a run without a proper id; it was left alone.')
-        continue
-      }
-      if (runs.has(run.id)) continue
-      const pick = chooseCli(run, settings, found)
-      /* The CLI's own folder and the login shell's PATH on the PATH it runs with (`pathFor`). */
-      const shellPath = pick.cli && typeof shell === 'function' ? ((await Promise.resolve(shell(env)).catch(() => null))?.path ?? '') : ''
-      const runEnv = pick.cli ? { ...env, PATH: pathFor(pick.cli.path ?? pick.cli, env, shellPath) } : env
-      const r = startRun({
-        run,
-        settings,
-        cli: pick.cli,
-        cliName: pick.name,
-        agent: pick.agent,
-        missing: pick.cli ? null : { why: pick.why, said: pick.said },
-        call,
-        log,
-        timings,
-        env: runEnv,
-        onAuth: fatal,
-      })
-      runs.set(run.id, r)
       /* Say hello now, so the stop list is read every five seconds from
          the first. */
       hello()
       const body = await r.done
-      runs.delete(run.id)
+      runs.delete(r.id)
       if (body?.error_code === TOO_OLD) {
         /* Claude Code said it is too old. Its version is asked again and
            held to CLAUDE_MIN, rather than the copy being marked too old
@@ -506,9 +554,12 @@ export function createRunner(settings, deps = {}) {
   function shutdown(step) {
     if (closing) return ended
     closing = true
+    leave()
     for (const c of claims) c.abort(new Error('shutting down'))
     for (const r of runs.values()) r.stop('stopped', step)
-    Promise.allSettled([...runs.values()].map((r) => r.done)).then(async () => {
+    /* The claims in hand too: one answered as this began gives its run back
+       before the goodbye. None of them starts one (`claimOne`). */
+    Promise.allSettled([...[...runs.values()].map((r) => r.done), ...claiming]).then(async () => {
       for (const h of timers) clearTimeout(h)
       timers.clear()
       await bye()
@@ -519,7 +570,7 @@ export function createRunner(settings, deps = {}) {
 
   /**
    * The way out that waits: no more work is claimed, the runs in hand
-   * finish as they would — the hellos go on meanwhile, so Stop and
+   * finish as they would, one claimed and not started is given back — the hellos go on meanwhile, so Stop and
    * messages still reach them — and then the goodbye and the exit, as
    * `shutdown`. The Mac app's, when a setting the runner cannot be told
    * changes.
@@ -527,14 +578,14 @@ export function createRunner(settings, deps = {}) {
   function drain() {
     if (closing || draining) return ended
     draining = true
-    drained()
+    leave()
     log(runs.size ? 'Taking no more work: stopping once the run in hand is finished.' : 'Taking no more work.')
     for (const c of claims) c.abort(new Error('draining'))
     const w = wake
     wake = () => {}
     w()
-    /* Each claim loop ends once the run it holds is finished — one claimed
-       as the drain began is run too, rather than left taken. */
+    /* Each claim loop ends once the run it holds is finished, or given back
+       when it was claimed as the drain began and had not started. */
     Promise.allSettled(loops).then(() => shutdown())
     return ended
   }

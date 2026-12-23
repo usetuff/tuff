@@ -27,9 +27,9 @@ const LINES = [
   },
 ]
 
-async function start(t, { runs, cliPath }) {
-  const tuff = await fakeTuff({ runs })
-  const { runner, log } = runnerFor(tuff, { cliPath })
+async function start(t, { runs, cliPath, handle, deps }) {
+  const tuff = await fakeTuff({ runs, handle })
+  const { runner, log } = runnerFor(tuff, { cliPath, deps })
   const ended = runner.start()
   t.after(async () => {
     await runner.shutdown()
@@ -108,4 +108,132 @@ test('a plain shutdown says no reason of its own', async (t) => {
   assert.equal(await ended, 0)
   assert.equal(tuff.of(/\/finish$/)[0].body.outcome, 'stopped')
   assert.ok(!tuff.of(/\/steps$/).some((c) => c.body.steps.some((s) => s.title === SETTINGS_CHANGED)))
+})
+
+/*
+ * Nothing starts once the way out has begun: a run handed over
+ * and not started goes back to Tuff's queue, before the goodbye.
+ */
+
+const takesBack = (path) => (/\/back$/.test(path) ? { status: 200, body: { became: 'queued' } } : null)
+
+/** A login shell that answers the search for the CLIs, and then keeps the run waiting for as long as the test does. */
+function slowShell() {
+  let asked
+  const waiting = new Promise((r) => {
+    asked = r
+  })
+  let hold = false
+  return {
+    waiting,
+    hold: () => {
+      hold = true
+    },
+    shell: async () => {
+      if (!hold) return null
+      asked()
+      return new Promise(() => {})
+    },
+  }
+}
+
+for (const way of ['shutdown', 'drain']) {
+  test(`${way} while a run waits for the login shell: it never starts, goes back once, and the exit does not wait for the shell`, async (t) => {
+    const dir = tmp()
+    const record = join(dir, 'record.jsonl')
+    const slow = slowShell()
+    const { tuff, runner, ended } = await start(t, {
+      runs: [aRun(), aRun({ id: RUN_2 })],
+      cliPath: stub(dir, 'claude', { lines: LINES, record }),
+      /* The search is over by the first claim: from here the shell keeps whoever asks waiting. */
+      handle: (path) => {
+        if (path === '/api/runner/claim') slow.hold()
+        return takesBack(path)
+      },
+      deps: { shell: slow.shell },
+    })
+    await slow.waiting
+    runner[way]()
+    assert.equal(await ended, 0)
+    assert.equal(records(record).length, 0, 'no process was started')
+    assert.equal(runner.runs.size, 0)
+    const backs = tuff.of(/\/back$/)
+    assert.deepEqual(
+      backs.map((c) => c.path),
+      [`/api/runner/runs/${RUN_ID}/back`],
+    )
+    assert.equal(tuff.of(/\/finish$/).length, 0)
+    assert.ok(tuff.of('/api/runner/bye')[0].at >= backs[0].at, 'the goodbye after it')
+    assert.ok(!tuff.calls.some((c) => c.path.includes(RUN_2)), 'and no other was claimed')
+  })
+
+  test(`${way} as a claim is answered: the run goes back and never starts`, async (t) => {
+    const dir = tmp()
+    const record = join(dir, 'record.jsonl')
+    let answer
+    const answered = new Promise((r) => {
+      answer = r
+    })
+    let given = false
+    const { tuff, runner, ended } = await start(t, {
+      runs: [],
+      cliPath: stub(dir, 'claude', { lines: LINES, record }),
+      handle: async (path) => {
+        if (path !== '/api/runner/claim' || given) return takesBack(path)
+        given = true
+        await answered
+        return { status: 200, body: { run: aRun() } }
+      },
+      /* The whole answer was here before the abort: the abort cuts nothing. */
+      deps: { fetch: (url, init) => fetch(url, url.endsWith('/claim') ? { ...init, signal: undefined } : init) },
+    })
+    await until(() => tuff.of('/api/runner/claim').length, 5000, 'a claim')
+    runner[way]()
+    answer()
+    assert.equal(await ended, 0)
+    assert.equal(records(record).length, 0, 'no process was started')
+    assert.equal(tuff.of(/\/back$/).length, 1)
+    assert.ok(tuff.of('/api/runner/bye')[0].at >= tuff.of(/\/back$/)[0].at, 'the goodbye after it')
+  })
+}
+
+test('a Tuff from before `back`: the run is finished as stopped rather than left going', async (t) => {
+  const dir = tmp()
+  const record = join(dir, 'record.jsonl')
+  const slow = slowShell()
+  const { tuff, runner, ended } = await start(t, {
+    runs: [aRun()],
+    cliPath: stub(dir, 'claude', { lines: LINES, record }),
+    handle: (path) => {
+      if (path === '/api/runner/claim') slow.hold()
+      return null
+    },
+    deps: { shell: slow.shell },
+  })
+  await slow.waiting
+  runner.shutdown()
+  assert.equal(await ended, 0)
+  assert.equal(records(record).length, 0)
+  assert.deepEqual(
+    tuff.of(/\/finish$/).map((c) => c.body),
+    [{ outcome: 'stopped' }],
+  )
+})
+
+test('a `back` that fails is not asked again: it may have been taken by somebody else since', async (t) => {
+  const slow = slowShell()
+  const { tuff, runner, ended } = await start(t, {
+    runs: [aRun()],
+    cliPath: stub(tmp(), 'claude', { lines: LINES }),
+    handle: (path) => {
+      if (path === '/api/runner/claim') slow.hold()
+      return /\/back$/.test(path) ? { status: 502, body: {} } : null
+    },
+    deps: { shell: slow.shell },
+  })
+  await slow.waiting
+  runner.shutdown()
+  assert.equal(await ended, 0)
+  assert.equal(tuff.of(/\/back$/).length, 1)
+  assert.equal(tuff.of(/\/finish$/).length, 0)
 })
