@@ -189,6 +189,11 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   couldntRename: 'Nie udało się zmienić nazwy. Spróbuj ponownie.',
   newToken: 'Nowy token',
   stopped: 'Zatrzymany',
+  disconnected: 'Odłączony',
+  goneExpired: 'Nie był używany przez około 90 dni.',
+  goneReused: 'Jego logowania użyto dwa razy, więc Tuff je zakończył dla bezpieczeństwa.',
+  goneUnlinked: 'Osoba, która go podłączyła, już nim nie zarządza.',
+  connectAgain: 'Podłącz ponownie',
   reachStopped:
     'Do tego agenta nic nie jest wysyłane. Jego adres ustawiono, zanim twoje konto przeszło w inne ręce. Wpisz adres ponownie, aby wznowić wysyłanie, z nowym sekretem.',
   newTokenAsk: (name: string) => `Utworzyć nowy token dla agenta ${name}?`,

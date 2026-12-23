@@ -2143,7 +2143,7 @@ export type PullMerged = z.infer<typeof PullMerged>
  */
 export const NotificationInInbox = z.object({
   id: Uuid,
-  /** Why it is here: `mentioned`, `assigned`, `subscribed`, `due`, `replied`, `posted`, `joined`, `added`, `shared`, `reminder`, `unblocked`, `asked`, `unsent`, `deploy_failed`, `signed_in`, `calendar_link_made`, `calendar_link_stopped`. */
+  /** Why it is here: `mentioned`, `assigned`, `subscribed`, `due`, `replied`, `posted`, `joined`, `added`, `shared`, `reminder`, `unblocked`, `asked`, `unsent`, `deploy_failed`, `signed_in`, `calendar_link_made`, `calendar_link_stopped`, `agent_disconnected`. */
   reason: z.string(),
   object_type: z.string(),
   object_id: Uuid,
@@ -3458,6 +3458,10 @@ export const AgentRow = z.object({
       tokens revoked, its webhook off, until its connector gives it a new
       token. */
   stopped: z.boolean().optional(),
+  /** The server ended its connection through Tuff's connector and nothing
+      has connected since: `why` is `expired`, `reused` or `unlinked` — a
+      string, so a reason added later still decodes. Absent otherwise. */
+  disconnected: z.object({ why: z.string(), at: z.string() }).optional(),
   /** Reached by runner: what its runner said in its last hello, or null
       when it never said one. */
   runner: RunnerPresence.nullable().optional(),

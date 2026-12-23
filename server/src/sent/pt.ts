@@ -223,6 +223,7 @@ export const SENT_PT: Sent = {
     signed_in: 'Novo login',
     calendar_link_made: 'Link do calendário criado',
     calendar_link_stopped: 'Link do calendário desativado',
+    agent_disconnected: 'Agente desconectado',
     aMessage: 'Uma mensagem',
     something: 'Sem título',
   },
@@ -251,6 +252,12 @@ export const SENT_PT: Sent = {
       'Sair de todos os dispositivos também desativou seu link de calendário do Tuff. Seu app de calendário não vai mais receber novas tarefas e eventos por ele.',
     stoppedThen: 'Para vê-los no seu calendário de novo, gere um novo link em Configurações › Calendário e assine-o.',
     open: 'Abrir configurações do calendário',
+  },
+  agentGone: {
+    expired: (name: string) => `${name} foi desconectado: não foi usado por cerca de 90 dias. Conecte-o de novo.`,
+    reused: (name: string) =>
+      `${name} foi desconectado: o acesso dele foi usado duas vezes, então o Tuff o encerrou por segurança. Conecte-o de novo.`,
+    unlinked: (name: string) => `${name} foi desconectado: a pessoa que o conectou não o gerencia mais. Conecte-o de novo.`,
   },
   digest: {
     subject: (n: number) => (one(n, 'pt') ? 'Um item está esperando por você no Tuff' : `${n} itens estão esperando por você no Tuff`),

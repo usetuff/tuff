@@ -100,6 +100,8 @@ export const AUTH_DEFINERS = [
   'instance_remove_owner',
   'instance_setup_owner',
   'nowhere_session_end',
+  /* 531: a refresh refused after it was spent, so its connection is over. */
+  'oauth_agent_grant_lost',
   'oauth_agent_link',
   'oauth_code_make',
   'oauth_code_take',

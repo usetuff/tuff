@@ -255,6 +255,7 @@ export type Due = {
     | 'signed_in'
     | 'calendar_link_made'
     | 'calendar_link_stopped'
+    | 'agent_disconnected'
   object_type: 'post' | 'task' | 'file' | 'message' | 'conversation' | 'actor' | 'project' | 'event'
   object_id: string
   /** What happened, in the product's words — `docs/specs/notifications.md`. */
@@ -362,6 +363,18 @@ export async function about(d: Due, language?: Tongue): Promise<Told | null> {
         where a.id = ${d.object_id} and w.id = ${d.workspace_id} and a.deleted_at is null`,
     ).catch(() => [])
     if (!row) return null
+    /* An agent of theirs the server disconnected: its page, where it is
+       connected again. */
+    if (d.reason === 'agent_disconnected') {
+      const title = WHY.agent_disconnected
+      return {
+        title,
+        body: d.what ?? row.name,
+        reason: d.reason,
+        url: `/${row.slug}/members/${d.object_id}`,
+        tag: `agent_disconnected:${d.object_id}`,
+      }
+    }
     return {
       title: row.name,
       body: WHY.joined,

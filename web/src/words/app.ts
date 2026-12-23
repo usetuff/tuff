@@ -135,6 +135,8 @@ export const APP = say('app', 'APP', {
   newSignInTitle: 'New sign-in to your account',
   calendarLinkMade: 'Calendar link made',
   calendarLinkStopped: 'Calendar link stopped',
+  /* The server ended an agent's connection. */
+  agentDisconnected: 'Agent disconnected',
   notMe: 'This wasn’t me',
   wasMe: 'It was me',
   /* The inbox's two views. */

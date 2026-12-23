@@ -221,6 +221,7 @@ export const SENT_KO: Sent = {
     signed_in: '새 로그인',
     calendar_link_made: '캘린더 링크가 만들어졌어요',
     calendar_link_stopped: '캘린더 링크가 꺼졌어요',
+    agent_disconnected: '에이전트 연결이 끊겼어요',
     aMessage: '메시지',
     something: '제목 없음',
   },
@@ -248,6 +249,11 @@ export const SENT_KO: Sent = {
       '모든 기기에서 로그아웃하면서 Tuff 캘린더 링크도 꺼졌어요. 이제 캘린더 앱에 이 링크로 새 작업과 일정이 들어오지 않아요.',
     stoppedThen: '캘린더에서 다시 보려면 설정 › 캘린더에서 새 링크를 받아 구독하세요.',
     open: '캘린더 설정 열기',
+  },
+  agentGone: {
+    expired: (name: string) => `${name} 연결이 끊겼어요. 약 90일 동안 사용되지 않았어요. 다시 연결하세요.`,
+    reused: (name: string) => `${name} 연결이 끊겼어요. 로그인 정보가 두 번 사용되어 Tuff가 안전을 위해 끊었어요. 다시 연결하세요.`,
+    unlinked: (name: string) => `${name} 연결이 끊겼어요. 연결한 사람이 더 이상 관리하지 않아요. 다시 연결하세요.`,
   },
   digest: {
     subject: (n: number) => `Tuff에서 항목 ${n}개가 기다리고 있어요`,

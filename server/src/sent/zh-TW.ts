@@ -213,6 +213,7 @@ export const SENT_ZH_TW: Sent = {
     signed_in: '新的登入',
     calendar_link_made: '已建立日曆連結',
     calendar_link_stopped: '日曆連結已關閉',
+    agent_disconnected: '代理程式已中斷連結',
     aMessage: '一則訊息',
     something: '無標題',
   },
@@ -238,6 +239,11 @@ export const SENT_ZH_TW: Sent = {
     stoppedSignedOut: '登出所有裝置也關閉了你的 Tuff 日曆連結。你的日曆應用程式 將不再透過它收到新的任務和活動。',
     stoppedThen: '若要在日曆中再次看到它們，請在「設定 › 日曆」中取得新連結並重新訂閱。',
     open: '開啟日曆設定',
+  },
+  agentGone: {
+    expired: (name: string) => `${name} 已中斷連結：已有約 90 天未使用。請重新連結。`,
+    reused: (name: string) => `${name} 已中斷連結：它的登入憑證被使用了兩次，為了安全，Tuff 已中斷連結。請重新連結。`,
+    unlinked: (name: string) => `${name} 已中斷連結：連結它的人已不再管理它。請重新連結。`,
   },
   digest: {
     subject: (n: number) => `Tuff 上有 ${n} 項內容等你查看`,

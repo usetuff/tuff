@@ -14582,6 +14582,21 @@
         "stopped": {
           "type": "boolean"
         },
+        "disconnected": {
+          "type": "object",
+          "properties": {
+            "why": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "why",
+            "at"
+          ]
+        },
         "runner": {
           "anyOf": [
             {

@@ -121,6 +121,7 @@ export const APP: Words<typeof en.APP> = {
   newSignInTitle: 'Ada yang baru masuk ke akun Anda',
   calendarLinkMade: 'Tautan kalender dibuat',
   calendarLinkStopped: 'Tautan kalender dinonaktifkan',
+  agentDisconnected: 'Agen terputus',
   notMe: 'Ini bukan saya',
   wasMe: 'Itu saya',
   markRead: 'Tandai sudah dibaca',

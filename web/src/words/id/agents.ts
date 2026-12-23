@@ -185,6 +185,11 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   couldntRename: 'Tidak dapat mengganti namanya. Coba lagi.',
   newToken: 'Token baru',
   stopped: 'Berhenti',
+  disconnected: 'Terputus',
+  goneExpired: 'Tidak digunakan selama sekitar 90 hari.',
+  goneReused: 'Akses masuknya dipakai dua kali, jadi Tuff mengakhirinya demi keamanan.',
+  goneUnlinked: 'Orang yang menghubungkannya tidak lagi mengelolanya.',
+  connectAgain: 'Hubungkan lagi',
   reachStopped:
     'Tidak ada yang dikirim ke agen ini. Alamatnya disetel sebelum akun Anda berpindah tangan. Masukkan alamatnya lagi untuk mulai mengirim, dengan secret baru.',
   newTokenAsk: (name: string) => `Buat token baru untuk ${name}?`,

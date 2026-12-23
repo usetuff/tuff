@@ -292,6 +292,7 @@ export const SENT = {
     signed_in: 'New sign-in',
     calendar_link_made: 'Calendar link made',
     calendar_link_stopped: 'Calendar link stopped',
+    agent_disconnected: 'Agent disconnected',
     /* What stands in for a title there is none of. */
     aMessage: 'A message',
     something: 'Something',
@@ -322,6 +323,12 @@ export const SENT = {
       'Signing out of every device also turned off your Tuff calendar link. Your calendar app won’t get new tasks and events from it.',
     stoppedThen: 'To see them in your calendar again, get a new link in Settings › Calendar and subscribe to it.',
     open: 'Open calendar settings',
+  },
+  /* An agent whose connection the server ended: its note and its push — `agentGone.ts`. */
+  agentGone: {
+    expired: (name: string) => `${name} disconnected: it wasn’t used for about 90 days. Connect it again.`,
+    reused: (name: string) => `${name} disconnected: its sign-in was used twice, so Tuff ended it to be safe. Connect it again.`,
+    unlinked: (name: string) => `${name} disconnected: the person who connected it no longer manages it. Connect it again.`,
   },
   /* One letter a day with what was not read — `digest.ts`. */
   digest: {

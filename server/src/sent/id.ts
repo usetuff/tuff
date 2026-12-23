@@ -223,6 +223,7 @@ export const SENT_ID: Sent = {
     signed_in: 'Masuk baru',
     calendar_link_made: 'Tautan kalender dibuat',
     calendar_link_stopped: 'Tautan kalender dinonaktifkan',
+    agent_disconnected: 'Agen terputus',
     aMessage: 'Sebuah pesan',
     something: 'Tanpa judul',
   },
@@ -252,6 +253,11 @@ export const SENT_ID: Sent = {
       'Keluar dari semua perangkat juga menonaktifkan tautan kalender Tuff Anda. Aplikasi kalender Anda tidak akan menerima tugas dan acara baru darinya.',
     stoppedThen: 'Untuk melihatnya lagi di kalender Anda, dapatkan tautan baru di Pengaturan › Kalender, lalu berlangganan.',
     open: 'Buka pengaturan kalender',
+  },
+  agentGone: {
+    expired: (name: string) => `${name} terputus: tidak digunakan selama sekitar 90 hari. Hubungkan lagi.`,
+    reused: (name: string) => `${name} terputus: akses masuknya dipakai dua kali, jadi Tuff mengakhirinya demi keamanan. Hubungkan lagi.`,
+    unlinked: (name: string) => `${name} terputus: orang yang menghubungkannya tidak lagi mengelolanya. Hubungkan lagi.`,
   },
   digest: {
     subject: (n: number) => `${n} hal menunggu Anda di Tuff`,

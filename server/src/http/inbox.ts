@@ -95,6 +95,7 @@ const BELL = [
   'signed_in',
   'calendar_link_made',
   'calendar_link_stopped',
+  'agent_disconnected',
 ] as const
 
 /** The notes the bell counts, for this person, in this workspace. */

@@ -190,6 +190,11 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   couldntRename: 'Impossible de le renommer. Réessayez.',
   newToken: 'Nouveau jeton',
   stopped: 'Arrêté',
+  disconnected: 'Déconnecté',
+  goneExpired: 'Il n’a pas été utilisé pendant environ 90 jours.',
+  goneReused: 'Sa connexion a été utilisée deux fois. Tuff y a mis fin par sécurité.',
+  goneUnlinked: 'La personne qui l’a connecté ne le gère plus.',
+  connectAgain: 'Le reconnecter',
   reachStopped:
     'Rien n’est envoyé à cet agent. Son adresse a été définie avant que votre compte change de main. Saisissez de nouveau l’adresse pour reprendre les envois, avec un nouveau secret.',
   newTokenAsk: (name: string) => `Créer un nouveau jeton pour ${name} ?`,

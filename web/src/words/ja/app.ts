@@ -122,6 +122,7 @@ export const APP: Words<typeof en.APP> = {
   newSignInTitle: 'あなたのアカウントへの新しいログイン',
   calendarLinkMade: 'カレンダーのリンクを作成',
   calendarLinkStopped: 'カレンダーのリンクを停止',
+  agentDisconnected: 'エージェントの接続が切れました',
   notMe: '自分ではありません',
   wasMe: '自分です',
   markRead: '既読にする',

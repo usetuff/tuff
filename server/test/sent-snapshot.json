@@ -467,6 +467,7 @@
       "why.signed_in": "New sign-in",
       "why.calendar_link_made": "Calendar link made",
       "why.calendar_link_stopped": "Calendar link stopped",
+      "why.agent_disconnected": "Agent disconnected",
       "why.aMessage": "A message",
       "why.something": "Something",
       "signIn.newSignIn": "New sign-in",
@@ -492,6 +493,15 @@
       "calendarLink.stoppedSignedOut": "Signing out of every device also turned off your Tuff calendar link. Your calendar app won’t get new tasks and events from it.",
       "calendarLink.stoppedThen": "To see them in your calendar again, get a new link in Settings › Calendar and subscribe to it.",
       "calendarLink.open": "Open calendar settings",
+      "agentGone.expired": [
+        "⟨a⟩ disconnected: it wasn’t used for about 90 days. Connect it again."
+      ],
+      "agentGone.reused": [
+        "⟨a⟩ disconnected: its sign-in was used twice, so Tuff ended it to be safe. Connect it again."
+      ],
+      "agentGone.unlinked": [
+        "⟨a⟩ disconnected: the person who connected it no longer manages it. Connect it again."
+      ],
       "digest.subject": [
         "One thing is waiting for you on Tuff",
         "2 things are waiting for you on Tuff",
@@ -564,6 +574,7 @@
         "signed_in": "New sign-in",
         "calendar_link_made": "Calendar link made",
         "calendar_link_stopped": "Calendar link stopped",
+        "agent_disconnected": "Agent disconnected",
         "aMessage": "A message",
         "something": "Something"
       },
@@ -1043,6 +1054,7 @@
       "why.signed_in": "Nouvelle connexion",
       "why.calendar_link_made": "Lien de calendrier créé",
       "why.calendar_link_stopped": "Lien de calendrier désactivé",
+      "why.agent_disconnected": "Agent déconnecté",
       "why.aMessage": "Un message",
       "why.something": "Sans titre",
       "signIn.newSignIn": "Nouvelle connexion",
@@ -1068,6 +1080,15 @@
       "calendarLink.stoppedSignedOut": "La déconnexion de tous vos appareils a aussi désactivé votre lien de calendrier Tuff. Votre application de calendrier ne recevra plus de nouvelles tâches ni de nouveaux événements par ce lien.",
       "calendarLink.stoppedThen": "Pour les revoir dans votre calendrier, obtenez un nouveau lien dans Paramètres › Calendrier et abonnez-vous-y.",
       "calendarLink.open": "Ouvrir les paramètres du calendrier",
+      "agentGone.expired": [
+        "⟨a⟩ est déconnecté : il n’a pas été utilisé pendant environ 90 jours. Reconnectez-le."
+      ],
+      "agentGone.reused": [
+        "⟨a⟩ est déconnecté : sa connexion a été utilisée deux fois et Tuff y a mis fin par sécurité. Reconnectez-le."
+      ],
+      "agentGone.unlinked": [
+        "⟨a⟩ est déconnecté : la personne qui l’a connecté ne le gère plus. Reconnectez-le."
+      ],
       "digest.subject": [
         "Un élément vous attend sur Tuff",
         "2 éléments vous attendent sur Tuff",
@@ -1140,6 +1161,7 @@
         "signed_in": "Nouvelle connexion",
         "calendar_link_made": "Lien de calendrier créé",
         "calendar_link_stopped": "Lien de calendrier désactivé",
+        "agent_disconnected": "Agent déconnecté",
         "aMessage": "Un message",
         "something": "Sans titre"
       },
@@ -1619,6 +1641,7 @@
       "why.signed_in": "Novo login",
       "why.calendar_link_made": "Link do calendário criado",
       "why.calendar_link_stopped": "Link do calendário desativado",
+      "why.agent_disconnected": "Agente desconectado",
       "why.aMessage": "Uma mensagem",
       "why.something": "Sem título",
       "signIn.newSignIn": "Novo login",
@@ -1644,6 +1667,15 @@
       "calendarLink.stoppedSignedOut": "Sair de todos os dispositivos também desativou seu link de calendário do Tuff. Seu app de calendário não vai mais receber novas tarefas e eventos por ele.",
       "calendarLink.stoppedThen": "Para vê-los no seu calendário de novo, gere um novo link em Configurações › Calendário e assine-o.",
       "calendarLink.open": "Abrir configurações do calendário",
+      "agentGone.expired": [
+        "⟨a⟩ foi desconectado: não foi usado por cerca de 90 dias. Conecte-o de novo."
+      ],
+      "agentGone.reused": [
+        "⟨a⟩ foi desconectado: o acesso dele foi usado duas vezes, então o Tuff o encerrou por segurança. Conecte-o de novo."
+      ],
+      "agentGone.unlinked": [
+        "⟨a⟩ foi desconectado: a pessoa que o conectou não o gerencia mais. Conecte-o de novo."
+      ],
       "digest.subject": [
         "Um item está esperando por você no Tuff",
         "2 itens estão esperando por você no Tuff",
@@ -1716,6 +1748,7 @@
         "signed_in": "Novo login",
         "calendar_link_made": "Link do calendário criado",
         "calendar_link_stopped": "Link do calendário desativado",
+        "agent_disconnected": "Agente desconectado",
         "aMessage": "Uma mensagem",
         "something": "Sem título"
       },

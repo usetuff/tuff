@@ -184,6 +184,11 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   couldntRename: '이름을 바꾸지 못했어요. 다시 시도해 주세요.',
   newToken: '새 토큰',
   stopped: '중지됨',
+  disconnected: '연결 끊김',
+  goneExpired: '약 90일 동안 사용되지 않았어요.',
+  goneReused: '로그인 정보가 두 번 사용되어 Tuff가 안전을 위해 연결을 끊었어요.',
+  goneUnlinked: '연결한 사람이 더 이상 관리하지 않아요.',
+  connectAgain: '다시 연결',
   reachStopped:
     '이 에이전트에 아무것도 전송되지 않아요. 계정 소유자가 바뀌기 전에 주소가 설정되었어요. 다시 전송하려면 주소를 다시 입력하세요. 새 시크릿이 발급돼요.',
   newTokenAsk: (name: string) => `${name}의 새 토큰을 만들까요?`,

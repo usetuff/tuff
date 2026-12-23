@@ -210,6 +210,12 @@ export const AGENTS = say('agents', 'AGENTS', {
   newToken: 'New token',
   /** Its tokens ended and its webhook off: a new token starts it again. */
   stopped: 'Stopped',
+  /** The server ended its connection. */
+  disconnected: 'Disconnected',
+  goneExpired: 'It wasn’t used for about 90 days.',
+  goneReused: 'Its sign-in was used twice, so Tuff ended it to be safe.',
+  goneUnlinked: 'The person who connected it no longer manages it.',
+  connectAgain: 'Connect it again',
   /** Its webhook, turned off when its account changed hands. */
   reachStopped:
     'Nothing is sent to this agent. Its address was set before your account changed hands. Enter the address again to start sending, with a new secret.',

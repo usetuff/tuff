@@ -1467,6 +1467,7 @@ public enum API {
         public let createdBy: String
         public let createdByName: String
         public let description: String?
+        public let disconnected: Disconnected?
         public let gitWithoutAsking: Bool?
         public let instructions: String?
         public let mayGiveWork: Bool?
@@ -1500,7 +1501,7 @@ public enum API {
             case createdAt = "created_at"
             case createdBy = "created_by"
             case createdByName = "created_by_name"
-            case description
+            case description, disconnected
             case gitWithoutAsking = "git_without_asking"
             case instructions
             case mayGiveWork = "may_give_work"
@@ -1517,7 +1518,7 @@ public enum API {
             case webhookURL = "webhook_url"
         }
 
-        public init(activeAt: String?, actorID: String, authorizationSet: Bool?, avatarTint: String?, avatarURL: String?, canDisconnect: Bool, canGitWithoutAsking: Bool?, canGitWithoutAskingOff: Bool?, canManage: Bool, chosenPeople: [ChosenPerson]?, cli: String?, concurrency: Int?, connections: [ConnectionElement]?, createdAt: String, createdBy: String, createdByName: String, description: String?, gitWithoutAsking: Bool?, instructions: String?, mayGiveWork: Bool?, memory: [AgentRowMemory]?, model: String?, name: String, offeredProjectIDS: [String], projectIDS: [String], reach: String, readOnly: Bool?, runner: RunnerPresence?, status: AgentStatus?, stopped: Bool?, takesWorkFrom: TakesWorkFrom?, thinking: String?, webhookShape: String?, webhookStopped: Bool?, webhookURL: String?) {
+        public init(activeAt: String?, actorID: String, authorizationSet: Bool?, avatarTint: String?, avatarURL: String?, canDisconnect: Bool, canGitWithoutAsking: Bool?, canGitWithoutAskingOff: Bool?, canManage: Bool, chosenPeople: [ChosenPerson]?, cli: String?, concurrency: Int?, connections: [ConnectionElement]?, createdAt: String, createdBy: String, createdByName: String, description: String?, disconnected: Disconnected?, gitWithoutAsking: Bool?, instructions: String?, mayGiveWork: Bool?, memory: [AgentRowMemory]?, model: String?, name: String, offeredProjectIDS: [String], projectIDS: [String], reach: String, readOnly: Bool?, runner: RunnerPresence?, status: AgentStatus?, stopped: Bool?, takesWorkFrom: TakesWorkFrom?, thinking: String?, webhookShape: String?, webhookStopped: Bool?, webhookURL: String?) {
             self.activeAt = activeAt
             self.actorID = actorID
             self.authorizationSet = authorizationSet
@@ -1535,6 +1536,7 @@ public enum API {
             self.createdBy = createdBy
             self.createdByName = createdByName
             self.description = description
+            self.disconnected = disconnected
             self.gitWithoutAsking = gitWithoutAsking
             self.instructions = instructions
             self.mayGiveWork = mayGiveWork
@@ -1590,6 +1592,16 @@ public enum API {
             self.createdAt = createdAt
             self.id = id
             self.linkedByName = linkedByName
+        }
+    }
+
+    // MARK: - Disconnected
+    public struct Disconnected: Codable, Sendable {
+        public let at, why: String
+
+        public init(at: String, why: String) {
+            self.at = at
+            self.why = why
         }
     }
 

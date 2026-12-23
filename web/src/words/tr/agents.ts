@@ -183,6 +183,11 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   couldntRename: 'Yeniden adlandırılamadı. Tekrar deneyin.',
   newToken: 'Yeni token',
   stopped: 'Durduruldu',
+  disconnected: 'Bağlantı kesildi',
+  goneExpired: 'Yaklaşık 90 gün boyunca kullanılmadı.',
+  goneReused: 'Oturumu iki kez kullanıldı, Tuff da güvenlik için kapattı.',
+  goneUnlinked: 'Onu bağlayan kişi artık onu yönetmiyor.',
+  connectAgain: 'Yeniden bağla',
   reachStopped:
     'Bu ajana hiçbir şey gönderilmiyor. Adresi, hesabınız el değiştirmeden önce ayarlanmıştı. Göndermeye başlamak için adresi yeni bir gizli anahtarla yeniden girin.',
   newTokenAsk: (name: string) => `${name} için yeni token oluşturulsun mu?`,

@@ -224,6 +224,7 @@ export const SENT_IT: Sent = {
     signed_in: 'Nuovo accesso',
     calendar_link_made: 'Link del calendario creato',
     calendar_link_stopped: 'Link del calendario disattivato',
+    agent_disconnected: 'Agente scollegato',
     aMessage: 'Un messaggio',
     something: 'Senza titolo',
   },
@@ -254,6 +255,12 @@ export const SENT_IT: Sent = {
       'L’uscita da tutti i dispositivi ha disattivato anche il tuo link del calendario Tuff. La tua app calendario non riceverà più nuove attività ed eventi da questo link.',
     stoppedThen: 'Per rivederli nel calendario, ottieni un nuovo link in Impostazioni › Calendario e iscriviti di nuovo.',
     open: 'Apri le impostazioni del calendario',
+  },
+  agentGone: {
+    expired: (name: string) => `${name} è stato scollegato: non è stato usato per circa 90 giorni. Ricollegalo.`,
+    reused: (name: string) =>
+      `${name} è stato scollegato: il suo accesso è stato usato due volte, quindi Tuff lo ha chiuso per sicurezza. Ricollegalo.`,
+    unlinked: (name: string) => `${name} è stato scollegato: la persona che lo ha collegato non lo gestisce più. Ricollegalo.`,
   },
   digest: {
     subject: (n: number) => (one(n, 'it') ? 'Una cosa ti aspetta su Tuff' : `${n} cose ti aspettano su Tuff`),

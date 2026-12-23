@@ -120,6 +120,7 @@ export const APP: Words<typeof en.APP> = {
   newSignInTitle: '你的账号有新登录',
   calendarLinkMade: '已创建日历链接',
   calendarLinkStopped: '日历链接已关闭',
+  agentDisconnected: '智能体已断开连接',
   notMe: '不是我',
   wasMe: '是我',
   markRead: '标为已读',

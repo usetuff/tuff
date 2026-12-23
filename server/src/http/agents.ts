@@ -74,6 +74,7 @@ agents.get('/agents', async (c) => {
           webhook_stopped: boolean | null
           connections: { id: string; client: string; created_at: string; linked_by_name: string }[]
           stopped: boolean
+          disconnected: { why: string; at: string } | null
           runner_machine: string | null
           runner_version: string | null
           runner_clis:
@@ -103,6 +104,7 @@ agents.get('/agents', async (c) => {
           memory: { project_id: string; id: string; number: number; name: string }[]
         }[]
       >`
+      with gone as materialized (select * from agents_disconnected())
       select g.actor_id, a.name, a.avatar_key, g.reach, g.takes_work_from, g.created_by, b.name as created_by_name, g.created_at,
              /* Whether every token of it only reads. */
              g.read_only,
@@ -135,6 +137,9 @@ agents.get('/agents', async (c) => {
                 its tokens revoked, its webhook off; a new token starts it
                 again. */
              g.stopped_at is not null as stopped,
+             /* The server ended its connection and nothing has connected
+                since. */
+             (select json_build_object('why', q.why, 'at', q.at) from gone q where q.agent_id = g.actor_id) as disconnected,
              coalesce((select array_agg(pm.project_id order by pm.project_id) from project_member pm
                        where pm.actor_id = g.actor_id and pm.deleted_at is null), '{}') as project_ids,
              /* Where the reader could put it: a live project they are on,
@@ -208,6 +213,7 @@ agents.get('/agents', async (c) => {
         runner_mcp,
         chosen,
         takes_work_from,
+        disconnected,
         ...rest
       } = r
       return {
@@ -261,6 +267,7 @@ agents.get('/agents', async (c) => {
               })),
             }
           : {}),
+        ...(disconnected ? { disconnected: { why: disconnected.why, at: new Date(disconnected.at).toISOString() } } : {}),
         created_at: r.created_at.toISOString(),
         active_at: r.active_at ? r.active_at.toISOString() : null,
         can_disconnect: remove,

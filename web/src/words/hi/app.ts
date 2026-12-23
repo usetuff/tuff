@@ -122,6 +122,7 @@ export const APP: Words<typeof en.APP> = {
   newSignInTitle: 'आपके खाते में नया साइन इन',
   calendarLinkMade: 'कैलेंडर लिंक बनाया गया',
   calendarLinkStopped: 'कैलेंडर लिंक बंद किया गया',
+  agentDisconnected: 'एजेंट डिसकनेक्ट हो गया',
   notMe: 'यह मैं नहीं था',
   wasMe: 'यह मैं ही था',
   markRead: 'पढ़ा हुआ मार्क करें',

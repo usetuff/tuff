@@ -42,6 +42,9 @@ export type Reason =
      Written by `calendarNotice.ts`, never through `notify`. */
   | 'calendar_link_made'
   | 'calendar_link_stopped'
+  /* The server ended an agent's connection.
+     Written by `agentGone.ts`, never through `notify`. */
+  | 'agent_disconnected'
 
 /* A reason addressed to the person outranks one about something they watch,
    when one thing earns somebody two. */
@@ -61,6 +64,7 @@ const RANK: Record<Reason, number> = {
   signed_in: 3,
   calendar_link_made: 3,
   calendar_link_stopped: 3,
+  agent_disconnected: 3,
   messaged: 2,
   joined: 2,
   subscribed: 1,

@@ -122,6 +122,7 @@ export const APP: Words<typeof en.APP> = {
   newSignInTitle: 'Hesabınıza yeni giriş',
   calendarLinkMade: 'Takvim bağlantısı oluşturuldu',
   calendarLinkStopped: 'Takvim bağlantısı kapatıldı',
+  agentDisconnected: 'Ajanın bağlantısı kesildi',
   notMe: 'Bu ben değildim',
   wasMe: 'Bendim',
   markRead: 'Okundu olarak işaretle',

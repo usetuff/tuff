@@ -6,7 +6,8 @@ import { origin } from '../publicUrl.js'
 import { asAuth, asAuthActor, withActor, withoutActor } from '../db.js'
 import { generateToken, hashToken } from '../auth/crypto.js'
 import { checkedNow, issueApiToken } from '../auth/flows.js'
-import { allow, contextOf, type AuthContext } from '../auth/context.js'
+import { allow, type AuthContext } from '../auth/context.js'
+import { stillManages } from '../agentGone.js'
 import { agentsHeld } from '../ceilings.js'
 import { faced } from '../storage.js'
 import { mayManage } from './agents.js'
@@ -342,12 +343,6 @@ async function pair(
   }
 }
 
-/** Whether this person, as they stand now in the workspace, may manage this live agent — `can()`. */
-async function stillManages(person: string, agent: string, workspaceId: string): Promise<boolean> {
-  const ctx = await contextOf(person, workspaceId)
-  return ctx !== null && !ctx.agent && (await mayManage(ctx, agent)) === 'yes'
-}
-
 /**
  * A code and its verifier for a token, or a refresh token for a new pair.
  *
@@ -437,6 +432,9 @@ oauth.post('/oauth/token', async (c) => {
       since,
       was.read_only === true,
     )
+    /* Refused after its refresh was spent, an agent's connection is over
+       with nobody having ended it, and its page says so. */
+    if (!made && linked) await asAuth((tx) => tx`select oauth_agent_grant_lost(${was.grant_id})`)
     return made ? c.json(made) : grantError(c, 'invalid_grant', 'You are no longer in this workspace.')
   }
 

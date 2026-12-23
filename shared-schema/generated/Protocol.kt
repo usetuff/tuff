@@ -1372,6 +1372,7 @@ data class AgentRow (
     val createdByName: String,
 
     val description: String? = null,
+    val disconnected: Disconnected? = null,
 
     @SerialName("git_without_asking")
     val gitWithoutAsking: Boolean? = null,
@@ -1434,6 +1435,12 @@ data class ConnectionElement (
 
     @SerialName("linked_by_name")
     val linkedByName: String
+)
+
+@Serializable
+data class Disconnected (
+    val at: String,
+    val why: String
 )
 
 @Serializable

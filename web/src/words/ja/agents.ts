@@ -186,6 +186,11 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   couldntRename: '名前を変更できませんでした。もう一度お試しください。',
   newToken: '新しいトークン',
   stopped: '停止中',
+  disconnected: '接続が切れています',
+  goneExpired: '約90日間使用されませんでした。',
+  goneReused: 'ログイン情報が2回使用されたため、安全のためTuffが接続を終了しました。',
+  goneUnlinked: '接続した人が管理しなくなりました。',
+  connectAgain: 'もう一度接続',
   reachStopped:
     'このエージェントには何も送信されません。アドレスはあなたのアカウントの持ち主が変わる前に設定されたものです。送信を再開するには、アドレスをもう一度入力してください。新しいシークレットが発行されます。',
   newTokenAsk: (name: string) => `${name}の新しいトークンを作成しますか？`,

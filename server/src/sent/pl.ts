@@ -226,6 +226,7 @@ export const SENT_PL: Sent = {
     signed_in: 'Nowe logowanie',
     calendar_link_made: 'Utworzono link do kalendarza',
     calendar_link_stopped: 'Link do kalendarza wyłączony',
+    agent_disconnected: 'Agent odłączony',
     aMessage: 'Wiadomość',
     something: 'Bez tytułu',
   },
@@ -254,6 +255,12 @@ export const SENT_PL: Sent = {
       'Wylogowanie ze wszystkich urządzeń wyłączyło też twój link do kalendarza Tuff. Twoja aplikacja kalendarza nie będzie już pobierać z niego nowych zadań i wydarzeń.',
     stoppedThen: 'Aby znowu widzieć je w kalendarzu, utwórz nowy link w sekcji Ustawienia › Kalendarz i zasubskrybuj go.',
     open: 'Otwórz ustawienia kalendarza',
+  },
+  agentGone: {
+    expired: (name: string) => `Agent ${name} odłączony: nie był używany przez około 90 dni. Podłącz go ponownie.`,
+    reused: (name: string) =>
+      `Agent ${name} odłączony: jego logowania użyto dwa razy, więc Tuff je zakończył dla bezpieczeństwa. Podłącz go ponownie.`,
+    unlinked: (name: string) => `Agent ${name} odłączony: osoba, która go podłączyła, już nim nie zarządza. Podłącz go ponownie.`,
   },
   digest: {
     subject: (n: number) =>

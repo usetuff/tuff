@@ -24,6 +24,7 @@ import { schedulePass } from './schedule.js'
 import { openBeforeClearing, openOnDates } from './repeat.js'
 import { releaseSettled } from './settle.js'
 import { sweepCalendarLinks } from './calendarNotice.js'
+import { expireAgentConnections, tellAgentsGone } from './agentGone.js'
 
 /**
  * The part of the product that runs when nobody is looking.
@@ -102,6 +103,14 @@ async function pushes(): Promise<void> {
 }
 
 async function purge(): Promise<void> {
+  /* Agents' connections nothing refreshed for ninety days: noticed before
+     anything is cleared, and told on the next pass of `agentsGone`. */
+  try {
+    const out = await expireAgentConnections()
+    if (out > 0) console.log(`worker: ${out} agents' connections ran out`)
+  } catch (e) {
+    console.error('worker: noticing agents’ connections that ran out failed', e)
+  }
   /* A finished repeating task deleted while it waited for its date makes
      its next one before the clear-out takes it. */
   try {
@@ -499,6 +508,19 @@ async function settled(): Promise<void> {
   }
 }
 
+/*
+ * Agents whose connection the server ended, each told once to the person
+ * who connected it.
+ */
+async function agentsGone(): Promise<void> {
+  try {
+    const told = await tellAgentsGone()
+    if (told > 0) console.log(`worker: told of ${told} disconnected agents`)
+  } catch (e) {
+    console.error('worker: telling of disconnected agents failed', e)
+  }
+}
+
 /**
  * A loop that waits *between* runs rather than on a fixed schedule.
  *
@@ -589,6 +611,7 @@ await Promise.all([
   every(60_000, hookedRuns),
   every(30_000, schedules),
   every(5_000, settled),
+  every(30_000, agentsGone),
   /* And the edition's own loops, if it has any. `edition.ts`. */
   ...edition.jobs({ turned: () => turned, cleared: () => clearedAt }).map((j) => every(j.every, j.run)),
 ])

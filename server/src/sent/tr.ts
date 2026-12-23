@@ -220,6 +220,7 @@ export const SENT_TR: Sent = {
     signed_in: 'Yeni giriş',
     calendar_link_made: 'Takvim bağlantısı oluşturuldu',
     calendar_link_stopped: 'Takvim bağlantısı kapatıldı',
+    agent_disconnected: 'Ajanın bağlantısı kesildi',
     aMessage: 'Bir mesaj',
     something: 'Başlıksız',
   },
@@ -248,6 +249,11 @@ export const SENT_TR: Sent = {
       'Tüm cihazlardan çıkış yapmak Tuff takvim bağlantınızı da kapattı. Takvim uygulamanız artık bu bağlantıdan yeni görev ve etkinlik almayacak.',
     stoppedThen: 'Bunları takviminizde yeniden görmek için Ayarlar › Takvim bölümünden yeni bir bağlantı alın ve ona abone olun.',
     open: 'Takvim ayarlarını aç',
+  },
+  agentGone: {
+    expired: (name: string) => `${name} bağlantısı kesildi: yaklaşık 90 gün boyunca kullanılmadı. Yeniden bağlayın.`,
+    reused: (name: string) => `${name} bağlantısı kesildi: oturumu iki kez kullanıldı, Tuff da güvenlik için kapattı. Yeniden bağlayın.`,
+    unlinked: (name: string) => `${name} bağlantısı kesildi: onu bağlayan kişi artık onu yönetmiyor. Yeniden bağlayın.`,
   },
   digest: {
     subject: (n: number) => `Tuff’ta sizi bekleyen ${n} öğe var`,

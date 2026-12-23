@@ -221,6 +221,7 @@ export const SENT_JA: Sent = {
     signed_in: '新しいログイン',
     calendar_link_made: 'カレンダーのリンクを作成',
     calendar_link_stopped: 'カレンダーのリンクを停止',
+    agent_disconnected: 'エージェントの接続が切れました',
     aMessage: 'メッセージ',
     something: '無題',
   },
@@ -248,6 +249,12 @@ export const SENT_JA: Sent = {
       'すべてのデバイスからログアウトしたため、Tuffのカレンダーリンクもオフになりました。カレンダーアプリには、このリンクから新しいタスクや予定が届かなくなります。',
     stoppedThen: 'もう一度カレンダーに表示するには、設定 › カレンダーで新しいリンクを取得して登録してください。',
     open: 'カレンダー設定を開く',
+  },
+  agentGone: {
+    expired: (name: string) => `${name}の接続が切れました。約90日間使用されませんでした。もう一度接続してください。`,
+    reused: (name: string) =>
+      `${name}の接続が切れました。ログイン情報が2回使用されたため、安全のためTuffが終了しました。もう一度接続してください。`,
+    unlinked: (name: string) => `${name}の接続が切れました。接続した人が管理しなくなりました。もう一度接続してください。`,
   },
   digest: {
     subject: (n: number) => `Tuffで${n}件の未読があります`,

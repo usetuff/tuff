@@ -130,6 +130,7 @@ export const APP: Words<typeof en.APP> = {
   newSignInTitle: 'Новый вход в ваш аккаунт',
   calendarLinkMade: 'Создана ссылка на календарь',
   calendarLinkStopped: 'Ссылка на календарь выключена',
+  agentDisconnected: 'Агент отключён',
   notMe: 'Это не я',
   wasMe: 'Это я',
   markRead: 'Отметить как прочитанное',

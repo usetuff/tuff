@@ -91,6 +91,8 @@ type Agent_ = {
   /** Stopped because whoever connected it was put out of the account; a
       new token starts it again. */
   stopped?: boolean
+  /** The server ended its connection and nothing has connected since. */
+  disconnected?: { why: string; at: string }
   /** Reached by runner: what its last hello said. */
   runner?: RunnerPresence | null
   /** Present when it takes work from chosen people: who. */
@@ -825,7 +827,7 @@ export function AgentPage({
                     ? W.uploading
                     : (face ??
                       [
-                        ...(agent.stopped ? [W.stopped] : []),
+                        ...(agent.stopped ? [W.stopped] : agent.disconnected ? [W.disconnected] : []),
                         W.connectedBy(agent.created_by_name),
                         agent.active_at ? W.activeAgo(since(agent.active_at)) : W.neverActive,
                       ].join(' · '))}
@@ -900,6 +902,31 @@ export function AgentPage({
           )}
         </div>
       </div>
+
+      {/* Its connection ended by the server: why, and the way back, over the
+          tabs so each of them has it. */}
+      {agent.disconnected && (
+        <div
+          data-agent-disconnected={agent.disconnected.why}
+          className="mt-4 flex flex-wrap items-center gap-3 bg-panel px-4 py-3"
+          style={{ borderRadius: 'var(--r-card)' }}
+        >
+          <span className="flex min-w-40 flex-1 flex-col gap-1">
+            <span className="text-base font-medium text-danger">{W.disconnected}</span>
+            {GONE[agent.disconnected.why] && <span className="text-sm leading-5 text-ink-2">{GONE[agent.disconnected.why]}</span>}
+          </span>
+          {agent.can_manage && (
+            <button
+              data-testid="agent-connect-again"
+              onClick={() => onTab('settings')}
+              className="shrink-0 rounded-full px-4 text-sm font-medium bg-hover text-ink"
+              style={{ height: 'var(--control-h)' }}
+            >
+              {W.connectAgain}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Its page in tabs, each at its own address.
           Every tab stays drawn under the others, hidden, so going back to one
@@ -1175,8 +1202,15 @@ const OFFERED = OFFERED_FACES
  * says what it is doing, and otherwise neither.
  */
 function faceMood(agent: Agent, working: boolean): FaceMood {
-  if (agent.stopped || (agent.runner && !agent.runner.on_air)) return 'asleep'
+  if (agent.stopped || agent.disconnected || (agent.runner && !agent.runner.on_air)) return 'asleep'
   return working ? 'working' : 'idle'
+}
+
+/** Why the server ended its connection; a reason this build does not know says only that it did. */
+const GONE: Record<string, string | undefined> = {
+  expired: W.goneExpired,
+  reused: W.goneReused,
+  unlinked: W.goneUnlinked,
 }
 
 /** A glaze's name, as the swatch says it. */

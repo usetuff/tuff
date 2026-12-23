@@ -213,6 +213,7 @@ export const SENT_ZH_CN: Sent = {
     signed_in: '新登录',
     calendar_link_made: '已创建日历链接',
     calendar_link_stopped: '日历链接已关闭',
+    agent_disconnected: '智能体已断开连接',
     aMessage: '一条消息',
     something: '无标题',
   },
@@ -238,6 +239,11 @@ export const SENT_ZH_CN: Sent = {
     stoppedSignedOut: '在所有设备上退出登录也关闭了你的 Tuff 日历链接。你的日历应用将不再通过它收到新的任务和日程。',
     stoppedThen: '要在日历中再次看到它们，请在“设置 › 日历”中获取新链接并重新订阅。',
     open: '打开日历设置',
+  },
+  agentGone: {
+    expired: (name: string) => `${name} 已断开连接：已有约 90 天未使用。请重新连接。`,
+    reused: (name: string) => `${name} 已断开连接：它的登录凭证被使用了两次，为安全起见，Tuff 已将其断开。请重新连接。`,
+    unlinked: (name: string) => `${name} 已断开连接：连接它的人已不再管理它。请重新连接。`,
   },
   digest: {
     subject: (n: number) => `Tuff 上有 ${n} 条内容等你查看`,
