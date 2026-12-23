@@ -304,6 +304,51 @@ test('a room read before opens on what this machine kept of it after a reload, b
   }
 })
 
+test('a room stays on the disk behind more tasks than the disk holds', async ({ page }) => {
+  await login(page)
+  const { conversations } = await call<{ conversations: { id: string; project_id?: string | null }[] }>(page, 'GET', '/conversations')
+  const room = conversations.find((c) => c.project_id)!
+  const said = `Kept behind tasks ${Date.now()}`
+  await call(page, 'POST', `/conversations/${room.id}/messages`, { body: doc(said) })
+  const row = page.locator(`aside [data-room][data-order="${room.id}"]`)
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  await row.click()
+  const message = page.locator('[data-message]').filter({ hasText: said })
+  await expect(message).toBeVisible({ timeout: 15_000 })
+  /* Written to the disk a second after the answer — `data/memory.ts`. */
+  await page.waitForTimeout(1500)
+  /* Somebody with a hundred and forty tasks: My Tasks keeps each of them on
+     the disk, newer than the room. Their names alone are what is counted. */
+  await page.evaluate(() => {
+    const scope = localStorage.getItem('memory-scope')
+    const names = JSON.parse(localStorage.getItem('memory-recent') ?? '[]') as string[]
+    for (let i = 0; i < 140; i++) names.push(`${scope}|task:made-up-${i}`)
+    localStorage.setItem('memory-recent', JSON.stringify(names))
+  })
+  /* Another screen, loaded afresh: nothing of the room in the tab. */
+  await page.goto(`/${new URL(page.url()).pathname.split('/')[1]}`)
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  /* The next write to the disk, which is where the oldest are let go. */
+  await expect
+    .poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('memory-recent') ?? '[]') as string[]).length), { timeout: 15_000 })
+    .toBeLessThanOrEqual(120)
+  /* The room's page held until the room has been looked at. */
+  let release!: () => void
+  const held = new Promise<void>((r) => {
+    release = r
+  })
+  await page.route(`**/api/conversations/${room.id}/messages*`, async (r) => {
+    await held
+    await r.continue().catch(() => {})
+  })
+  await row.click()
+  try {
+    await expect(message, 'the room waited for the server with its page on the disk').toBeVisible({ timeout: 5_000 })
+  } finally {
+    release()
+  }
+})
+
 test('a room pressed with nothing kept of it opens with its messages in it, not as an empty frame', async ({ page }) => {
   await login(page)
   const { conversations } = await call<{ conversations: { id: string; project_id?: string | null }[] }>(page, 'GET', '/conversations')

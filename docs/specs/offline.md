@@ -106,7 +106,12 @@ it is said in one place.
 The lists and the shell are one answer each and are kept whole. What is
 about one thing — a task, a document, a post, a person, a room's messages —
 is kept for the last sixty in memory and the last hundred and twenty on the
-disk, the oldest let go as new ones come (`data/memory.ts`). At a start only
+disk, the oldest let go as new ones come (`data/memory.ts`). On the disk each
+kind has its own share of those: forty tasks, forty answers about rooms (the
+messages and the people of twenty), twenty weeks of a calendar, twenty of
+everything else. Counted together, a person with more than a hundred tasks
+had them all written by My Tasks at every start and no room left: the chat
+opened empty after each reload. At a start only
 the lists and the shell are read back; the rest is read when the server
 cannot be reached. Kept without a bound, a phone that had opened a few
 hundred tasks and documents read every one back at every start, and Safari

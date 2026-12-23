@@ -77,7 +77,6 @@ export function remember<T>(key: string, value: T): T {
    the months either side twelve more. */
 const ONE_THING = /^(task|file|post|person|history|activity|room-messages|room-members|candidates|calendar|my-calendar|run-window):/
 const ONE_THING_IN_MEMORY = 60
-const ONE_THING_ON_DISK = 120
 /* A calendar's weeks are counted apart from the things, and held to more of
    them. Counted together, the tasks a month's weeks hand to `seen` pushed out
    the weeks themselves: My Tasks pressed from Created back to Assigned found
@@ -86,6 +85,36 @@ const ONE_THING_ON_DISK = 120
    eighteen weeks a tab; this keeps a few tabs' and projects' windows. */
 const WEEKS = /^(calendar|my-calendar):/
 const WEEKS_IN_MEMORY = 160
+/* On the disk each kind has its own share of the hundred and twenty. Counted
+   together, My Tasks wrote every task it drew at each start, and a person
+   with more than a hundred of them had no room left on the disk: the chat
+   opened empty after every reload. A room is two answers, its messages and
+   its people. */
+const ON_DISK: readonly (readonly [RegExp, number])[] = [
+  [/^task:/, 40],
+  [/^room-(messages|members):/, 40],
+  [WEEKS, 20],
+  [ONE_THING, 20],
+]
+
+/**
+ * Which of the answers kept on the disk are let go: the oldest of each kind
+ * past its share. `order` is their full keys, `<actor>:<workspace>|<key>`,
+ * newest last.
+ */
+export function pastTheirShare(order: readonly string[]): Set<string> {
+  const held = ON_DISK.map(() => 0)
+  const gone = new Set<string>()
+  for (const k of [...order].reverse()) {
+    const key = k.slice(k.indexOf('|') + 1)
+    const kind = ON_DISK.findIndex(([is]) => is.test(key))
+    const share = ON_DISK[kind]
+    if (!share) continue
+    held[kind] = (held[kind] ?? 0) + 1
+    if ((held[kind] ?? 0) > share[1]) gone.add(k)
+  }
+  return gone
+}
 function bound(): void {
   /* A board's keys carry its namespace in front: `board|task:…`. */
   const bare = (k: string) => k.slice(k.indexOf('|') + 1)
@@ -191,16 +220,15 @@ function flush(): void {
   const batch = [...due]
   due.clear()
   /* Which of these are about one thing, moved to the end of the recent
-     list; whatever falls off its front is deleted with the same write. */
+     list; the oldest of a kind past its share go with the same write. */
   let order = recent()
   for (const [k] of batch) {
     if (!ONE_THING.test(k.slice(k.indexOf('|') + 1))) continue
     order = order.filter((x) => x !== k)
     order.push(k)
   }
-  const gone = order.length > ONE_THING_ON_DISK ? order.slice(0, order.length - ONE_THING_ON_DISK) : []
-  if (gone.length) order = order.slice(gone.length)
-  setRecent(order)
+  const gone = pastTheirShare(order)
+  setRecent(order.filter((k) => !gone.has(k)))
   void db()
     .then((d) => {
       const tx = d.transaction(STORE, 'readwrite')
