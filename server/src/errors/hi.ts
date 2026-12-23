@@ -366,6 +366,7 @@ export const ERRORS_HI: ErrorWords = {
     'Couldn’t reach that server. Check the address and try again.': 'उस सर्वर से संपर्क नहीं हो सका। पता जांचें और फिर से कोशिश करें।',
     'That token wasn’t accepted.': 'यह टोकन स्वीकार नहीं किया गया।',
     'Couldn’t find that repository with this token.': 'इस टोकन से वह रिपॉज़िटरी नहीं मिली।',
+    'Couldn’t read that repository. Check its address and the token.': 'वह रिपॉज़िटरी पढ़ी नहीं जा सकी। उसका पता और टोकन जाँचें।',
     'That server didn’t accept the request. Try again.': 'उस सर्वर ने अनुरोध स्वीकार नहीं किया। फिर से कोशिश करें।',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       'webhook जोड़ने के लिए टोकन के पास Maintainer भूमिका (Gitea पर एडमिन अधिकार) होनी चाहिए।',

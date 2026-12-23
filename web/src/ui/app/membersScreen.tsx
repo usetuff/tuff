@@ -1,4 +1,4 @@
-import { doorsAway, membersDoor } from '../../data/doors.js'
+import { doorsAway, membersDoor, staffAway } from '../../data/doors.js'
 import { TOP_BAR } from '../../words/topBar.js'
 import { PLACES, HEADS, shortDay } from '../../data/words.js'
 import { APP as W } from '../../words/app.js'
@@ -345,6 +345,9 @@ export function membersScreen({
                 onOpen={(projectId, taskId) => navigate({ view: 'projects', projectId, tool: 'tasks', objectId: taskId })}
                 onProject={(projectId) => navigate({ view: 'projects', projectId, tool: 'tasks' })}
                 allProjects={projects}
+                staffAway={
+                  beneath.view === 'members' && beneath.actorId ? staffAway(me, `/${me.workspace.slug}/members/${beneath.actorId}`) : null
+                }
               />
             )}
           </div>

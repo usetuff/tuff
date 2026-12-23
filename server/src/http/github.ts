@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono'
 import { keyFor, legacyKey, mac, same } from '../auth/keys.js'
 import { z } from 'zod'
 import { v7 as uuidv7 } from 'uuid'
-import { asAuthActor, withActor, withoutActor } from '../db.js'
+import { asAuth, asAuthActor, withActor, withoutActor } from '../db.js'
 import { env } from '../env.js'
 import { UNPROVED, allow, allowIn, type AuthContext } from '../auth/context.js'
 import {
@@ -75,7 +75,8 @@ githubHooks.post('/hooks/github', async (c) => {
     'deployment_status',
   ]
   if (!kept.includes(event)) return c.json({ ok: true, ignored: true }, 202)
-  await withoutActor(
+  /* As the sign-in role, as GitLab's are (`forge.ts`, migration 527). */
+  await asAuth(
     (tx) => tx`select github_event_put(${delivery}, ${event}, ${payload.installation?.id ?? null}, ${tx.json(payload as never)})`,
   )
   return c.json({ ok: true }, 202)
@@ -147,7 +148,7 @@ githubReturns.get('/auth/github/installed', (c) => {
 export const githubApi = new Hono<{ Vars: Vars; Variables: Vars }>()
 
 /** The installation is the owner's, as the webhooks are, and never a token's. */
-const owns = (ctx: AuthContext) => !ctx.viaMcp && !ctx.viaGithub && allow(ctx, 'audit.read')
+const owns = (ctx: AuthContext) => !ctx.viaMcp && !ctx.viaGithub && !ctx.viaImport && allow(ctx, 'audit.read')
 
 type InstallRow = { id: string; installation_id: string; account_login: string; account_type: string }
 
@@ -353,6 +354,10 @@ githubApi.get('/projects/:id/github', async (c) => {
   return c.json({ link: link ?? null })
 })
 
+/* A person's, and not from a workspace's own domain — `routes.ts` refuses
+   that before this, and the row's own policy asks the same (migration 527). */
+const byHand = (ctx: AuthContext): boolean => !ctx.viaMcp && !ctx.viaGithub && !ctx.viaImport && !ctx.agent && !ctx.host
+
 /**
  * A repository for this project, by whoever may change the project's
  * settings — and they are who GitHub's changes are made as. A public one
@@ -362,7 +367,7 @@ githubApi.get('/projects/:id/github', async (c) => {
 githubApi.put('/projects/:id/github', async (c) => {
   const ctx = c.get('ctx')
   const projectId = c.req.param('id')
-  if (ctx.viaMcp || ctx.viaGithub || !allowIn(ctx, 'project.tools', projectId)) return c.json(forbidden, 403)
+  if (!byHand(ctx) || !allowIn(ctx, 'project.tools', projectId)) return c.json(forbidden, 403)
   const body = z
     .object({ repo_id: z.number().int().positive(), issues: z.boolean().default(false), confirm: z.string().optional() })
     .safeParse(await c.req.json().catch(() => ({})))
@@ -440,7 +445,7 @@ githubApi.put('/projects/:id/github', async (c) => {
 githubApi.delete('/projects/:id/github', async (c) => {
   const ctx = c.get('ctx')
   const projectId = c.req.param('id')
-  if (ctx.viaMcp || ctx.viaGithub || !allowIn(ctx, 'project.tools', projectId)) return c.json(forbidden, 403)
+  if (!byHand(ctx) || !allowIn(ctx, 'project.tools', projectId)) return c.json(forbidden, 403)
   await withActor(
     ctx.actorId,
     ctx.workspaceId,

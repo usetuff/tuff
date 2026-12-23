@@ -402,6 +402,8 @@ export const ERRORS_RU: ErrorWords = {
     'Couldn’t reach that server. Check the address and try again.': 'Не удалось связаться с сервером. Проверьте адрес и попробуйте снова.',
     'That token wasn’t accepted.': 'Этот токен не принят.',
     'Couldn’t find that repository with this token.': 'С этим токеном репозиторий не найден.',
+    'Couldn’t read that repository. Check its address and the token.':
+      'Не удалось прочитать этот репозиторий. Проверьте его адрес и токен.',
     'That server didn’t accept the request. Try again.': 'Сервер не принял запрос. Попробуйте снова.',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       'Чтобы добавить вебхук, токену нужна роль Maintainer (в Gitea — права администратора).',

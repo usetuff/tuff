@@ -399,6 +399,8 @@ export const ERRORS_ES: ErrorWords = {
       'No se pudo conectar con ese servidor. Revisa la dirección e inténtalo de nuevo.',
     'That token wasn’t accepted.': 'Ese token no se aceptó.',
     'Couldn’t find that repository with this token.': 'No se encontró ese repositorio con este token.',
+    'Couldn’t read that repository. Check its address and the token.':
+      'No se pudo leer ese repositorio. Comprueba su dirección y el token.',
     'That server didn’t accept the request. Try again.': 'Ese servidor no aceptó la solicitud. Inténtalo de nuevo.',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       'El token necesita el rol Maintainer (permisos de administrador en Gitea) para añadir un webhook.',

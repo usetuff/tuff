@@ -1108,8 +1108,8 @@ and null at `0.0.0`. Null once an owner dismisses it
 | PATCH | `/api/projects/:id` | `project.tools` — the settings right (`manage`), or the owner — for every field: the name, the description, the tools (`tools`, possibly empty, and `calendar`; `400` when they would leave none of the five), the mark, `several_assignees`, `home`, `week_starts`, `weekend` (`400` for a day out of 1–7, a weekend day twice, or seven of them) and `tool_order` (all five, each once; `400` otherwise); never an agent (`403`). `tool_order` is never taken through a token, an import or GitHub (`403`), even a person's. `404` for a project the caller cannot see, before any right is asked. A person's token may, when its person holds the right. It asked only membership for all but the tools, so anybody on the project, an agent included, could rename it from a token |
 | POST | `/api/projects/:id/archive` | `project.archive` |
 | GET | `/api/projects/:id/members` | membership; `{ members: PersonInProject[] }`, people first, agents after; each with `joined` — whether they are in the workspace and have joined it (`membership.joined_at`), which is whom a task may be given to and an event may name: somebody put on the project who never joined, or has left, is listed with `false` and refused by both (`assigneesBelong`); an agent carries `agent: true`, `active_at`, `status` and `connected_by_name` — whose agent it is, the name of whoever connected it (null when not known), which the panel choosing a document's people says under its name — and `takes_work_from`, `chosen_others` and `may_give_work`, as in `/api/people`, and `wakeable`: whether Tuff can start it when it is given work — true for one reached by runner or webhook (a routine is a webhook), false for one reached through MCP alone, which comes for its work; the task's screen says so beside a schedule; and `can_try`, true or absent: a trial can be started for it — reached by runner, its runner's last hello saying `trial` for the CLI it runs |
-| POST | `/api/projects/:id/members` | `project.member.add`, from people already in the workspace; `rights` defaults to what joining grants; never through a token (`403`) — who is on a project is a person's decision, as taking them off is (`NEVER_VIA_MCP`) |
-| PATCH | `/api/projects/:id/members/:actorId` | whoever runs it; `{ rights }` — never on yourself or an owner |
+| POST | `/api/projects/:id/members` | `project.member.add`, from people already in the workspace; `rights` defaults to what joining grants, and given asks `project.member.rights` too; never through a token, nor from a session on a workspace's own domain (`403`) — who is on a project is a person's decision, as taking them off is (`NEVER_VIA_MCP`) |
+| PATCH | `/api/projects/:id/members/:actorId` | `project.member.rights` — whoever runs it, and the owner; `{ rights }` — never on yourself or an owner, never through a token, nor from a session on a workspace's own domain (`403`) |
 | DELETE | `/api/projects/:id/members/:actorId` | `project.member.remove` — the owner (on the project or not) and whoever runs it; never through a token or by an agent. `403 forbidden` without it; `404` when nobody was taken off — somebody not on the project, or a project that is not there. A member who may add and does not run the project is refused, not answered `200` with nobody removed. **With your own id it is leaving**: `project.leave`, anybody on the project's list of people, holding nothing there; never through a token or by an agent; the feed says `project.leave`. The row's policy says the same (`pm_leave`, and `pm_leave_only`, which lets the leaver change nothing but when their row ended — migration 182) |
 | GET | `/api/projects/:id/at/:number` | membership; what that number is in this project: `{ id, kind }`; `?kind=` picks the counter |
 | GET | `/api/projects/:id/home` | membership; `ProjectHome`, everything a project's home draws in one read — below, "A project's home" |
@@ -3637,7 +3637,7 @@ actor it sets, an operator's or a server owner's included.
 `auth_ticket_spend`, `auth_ticket_start`, `auth_ticket_started`,
 `auth_totp_begin`, `auth_totp_disable`, `auth_totp_enable`,
 `auth_totp_secret`, `auth_totp_secret_for`, `auth_totp_spend`,
-`calendar_feed_make` (495), `came_from_keep`, `came_from_settle`, `came_from_wait` (525), `delete_my_account`, `digest_off`, `github_person_retoken`,
+`calendar_feed_make` (495), `came_from_keep`, `came_from_settle`, `came_from_wait` (525), `delete_my_account`, `digest_off`, `forge_event_put` (527), `github_event_put` (527), `github_person_retoken`,
 `github_person_token`, `host_code_ask` (328), `host_code_live` (327), `host_code_live_for` (328), `host_code_make`, `host_code_spend`, `host_code_try` (325; 328 with an invitation), `auth_invite_bind` (328), `instance_add_owner`, `instance_mail_clear`,
 `instance_mail_write`, `instance_remove_owner`, `instance_setup_owner`,
 `nowhere_session_end`, `oauth_agent_link`, `oauth_code_make`,
@@ -3648,7 +3648,7 @@ That is every definer that writes a password, an address, a second
 factor, a provider's identity, a ticket or a recovery code; that hands
 back what a way in is made of (a password's hash, a factor's sealed
 secret); that makes, trades, widens or ends a session, an OAuth code or a token, or makes a calendar link (495);
-that deletes an account; that confirms or ends a membership the person
+that deletes an account; that queues a code host's delivery its door has checked (527; taken from the application in 530, a deploy later); that confirms or ends a membership the person
 was given before their address was proved (315); a person's GitHub token by request
 (`github_person_retoken` is the worker's too, as it was); and the server's
 mail and its owners on your own server — a way in too, since the mail
@@ -5071,7 +5071,11 @@ it later has nothing to take the webhook off with.
 (`askHost`, `server/src/outbound.ts`): https only, no user or password in
 the address, no redirect followed, fifteen seconds and a megabyte at most,
 and the address checked at the socket after the name is resolved. On the
-service a private, loopback or link-local address is refused, always. On
+service a private, loopback or link-local address is refused, always; a
+repository is connected only on port 443, 8443 or 3000 (one linked before
+keeps its own), and whatever kept it from being read is one `400 invalid`,
+a refused token aside. Ten tries in fifteen minutes a person, on every
+edition, then `429 rate_limited`. On
 your own server it is refused too unless `CODE_HOSTS_ALLOW_PRIVATE=1` —
 then a LAN address is allowed, and plain http to it; never the metadata
 or link-local ranges, and never http to a public address.
@@ -5090,7 +5094,12 @@ stopped, nothing for one already stopped or gone). Disconnecting is
 clears them on any `deleted_at`). Every row carries `workspace_id` and is
 read under the same policy as the project's other rows; a project deleted
 for good takes them with it. `origin_kind` gains `gitlab` and `gitea`, and
-`Origin` in the schema with it.
+`Origin` in the schema with it. Since migration 527 the database holds what
+the server decides, for these tables and GitHub's: a link is made only by whoever it names, in
+person and running the project, and only taken off after; a change, a pull
+request, the tasks each names and an issue's pair are of the link's own
+project; the unique keys are `(workspace_id, project_id)` of live links,
+`(workspace_id, link_id, number)` and `(workspace_id, change_id, task_id)`.
 
 ## Slack
 

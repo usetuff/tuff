@@ -8,7 +8,7 @@ import { v7 as uuidv7 } from 'uuid'
 const { app } = await import('../src/http/routes.js')
 const { withActor } = await import('../src/db.js')
 const { forgeWork } = await import('../src/forgeWork.js')
-const { reach, addressOf, repositoryPage, changePage } = await import('../src/forges/reach.js')
+const { reach, addressOf, repositoryPage, changePage, PATH, portAllowed, HostRefused } = await import('../src/forges/reach.js')
 const { askHost, hostAddressAllowed } = await import('../src/outbound.js')
 const { gitlab } = await import('../src/forges/gitlab.js')
 const { gitea } = await import('../src/forges/gitea.js')
@@ -256,6 +256,39 @@ test('a repository’s address is read as its server and its path', () => {
   assert.equal(addressOf('gitlab', 'https://gitlab.com/acme/../web'), null)
 })
 
+test('a repository’s path from a host’s answer never climbs: `.` and `..` are no segments', async () => {
+  for (const ok of ['acme/web', 'acme/sub/web', '.github/web', 'acme/..web', 'acme/web..', 'acme/...', '_a/w.b-c']) {
+    assert.ok(PATH.test(ok), ok)
+  }
+  for (const bad of [
+    '../web',
+    'acme/..',
+    'acme/.',
+    './web',
+    'acme/../web',
+    'acme/./web',
+    'a/b/../../c',
+    'acme',
+    'acme//web',
+    '/acme/web',
+  ]) {
+    assert.ok(!PATH.test(bad), bad)
+  }
+  // A Gitea that names its repository so is not connected, and nothing is asked at the climbed path.
+  onTheLan()
+  const { token, project } = await setUp()
+  const repo = newRepo('gitea')
+  projects.get(`gitea:${repo.path}`)!.path = '../../admin/users'
+  const before = hooks.length
+  const r = await api(token, `/projects/${project}/forge`, {
+    method: 'PUT',
+    body: { host: 'gitea', url: `${base}/${repo.path}`, token: GITEA_TOKEN },
+  })
+  assert.equal(r.status, 502)
+  assert.equal(((await r.json()) as { error: { message: string } }).error.message, 'That server didn’t accept the request. Try again.')
+  assert.equal(hooks.length, before)
+})
+
 test('a code host is asked only at an address the edition allows', async () => {
   // The service: never a private, loopback or link-local address, and never plain http.
   assert.equal(hostAddressAllowed('8.8.8.8', false, false), true)
@@ -293,6 +326,92 @@ test('a code host is asked only at an address the edition allows', async () => {
     ),
     { why: 'private' },
   )
+})
+
+const UNREAD = 'Couldn’t read that repository. Check its address and the token.'
+type Said = { error: { code: string; message: string } }
+
+test('on the service, an address is asked on a few ports, and every failure to read a repository is one answer', async () => {
+  asTheService()
+  for (const url of ['https://git.example.com', 'https://git.example.com:8443', 'https://git.example.com:3000'])
+    assert.ok(portAllowed(url), url)
+  for (const url of ['https://git.example.com:22', 'https://git.example.com:6379', 'https://git.example.com:80'])
+    assert.ok(!portAllowed(url), url)
+
+  const { token, project } = await setUp()
+  const connect = async (url: string) => {
+    const r = await api(token, `/projects/${project}/forge`, { method: 'PUT', body: { host: 'gitlab', url, token: TOKEN } })
+    return { status: r.status, body: (await r.json()) as Said }
+  }
+  const resolved: string[] = []
+  const was = reach.resolve
+  const answers = new Map<string, { address: string; family: number }[] | null>([
+    ['inside.example.com', [{ address: '10.1.2.3', family: 4 }]],
+    ['nowhere.example.com', null],
+  ])
+  reach.resolve = (name, done) => {
+    resolved.push(name)
+    const a = answers.get(name)
+    if (a) done(null, a)
+    else done(Object.assign(new Error('no such name'), { code: 'ENOTFOUND' }), [])
+  }
+  try {
+    const said = [
+      await connect('https://10.0.0.7/acme/web'),
+      await connect('https://gitlab.local/acme/web'),
+      await connect('https://inside.example.com/acme/web'),
+      await connect('https://nowhere.example.com/acme/web'),
+    ]
+    for (const s of said) assert.deepEqual(s, { status: 400, body: { error: { code: 'invalid', message: UNREAD } } })
+    // A port that is not one of them: the same words, and its name is not even looked up.
+    resolved.length = 0
+    assert.deepEqual(await connect('https://nowhere.example.com:6379/acme/web'), said[0])
+    assert.deepEqual(resolved, [])
+  } finally {
+    reach.resolve = was
+  }
+})
+
+test('a host that answers is told apart by its token alone on the service, and by every kind on your own server', async () => {
+  const { sayRefusal } = await import('../src/http/forge.js')
+  const { HostUnreachable } = await import('../src/outbound.js')
+  const c = { json: (body: Said, status: number) => ({ status, message: body.error.message }) }
+  const say = (e: unknown) => sayRefusal(c as never, e, 'read') as unknown as { status: number; message: string }
+  const kinds = [
+    new HostUnreachable('private'),
+    new HostUnreachable('refused'),
+    new HostUnreachable('unreachable'),
+    new HostUnreachable('too_large'),
+    new HostRefused(302),
+    new HostRefused(403),
+    new HostRefused(404),
+    new HostRefused(500),
+    new HostRefused(502),
+  ]
+  asTheService()
+  for (const e of kinds) assert.deepEqual(say(e), { status: 400, message: UNREAD })
+  assert.equal(say(new HostRefused(401)).message, 'That token wasn’t accepted.')
+  onTheLan()
+  assert.ok(new Set(kinds.map((e) => say(e).message)).size >= 5)
+})
+
+test('connecting a code host is tried ten times in fifteen minutes a person, then waits', async () => {
+  onTheLan()
+  const { token, project } = await setUp()
+  const asked = () =>
+    api(token, `/projects/${project}/forge`, { method: 'PUT', body: { host: 'gitlab', url: `${base}/no/such`, token: TOKEN } })
+  for (let i = 0; i < 10; i++) assert.equal((await asked()).status, 400, String(i))
+  const r = await asked()
+  assert.equal(r.status, 429)
+  assert.equal(((await r.json()) as Said).error.code, 'rate_limited')
+  // Somebody else is not held up by it.
+  const other = await setUp()
+  const repo = newRepo('gitlab')
+  const ok = await api(other.token, `/projects/${other.project}/forge`, {
+    method: 'PUT',
+    body: { host: 'gitlab', url: `${base}/${repo.path}`, token: TOKEN },
+  })
+  assert.equal(ok.status, 201)
 })
 
 test('on the service, a private server address is refused before anything is sent to it', async () => {

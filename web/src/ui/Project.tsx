@@ -131,6 +131,8 @@ export type ProjectProps = {
   /** On a workspace's own domain that keeps inviting shut, this project's
       settings at usetuff.com, for its Invite someone new — `inviteAway`. */
   inviteAway?: string | null | undefined
+  /** And for its Add people — `staffAway`. */
+  staffAway?: string | null | undefined
 }
 
 export function Project({
@@ -161,6 +163,7 @@ export function Project({
   onNavigate: navigate,
   meId,
   inviteAway = null,
+  staffAway = null,
 }: ProjectProps) {
   const {
     canSettings,
@@ -703,6 +706,7 @@ export function Project({
                 onChanged={onChanged}
                 onGone={onGone}
                 inviteAway={inviteAway}
+                staffAway={staffAway}
                 onTimeLog={() => onNavigate({ tool: 'settings', timeLog: {} })}
               />
             )}

@@ -82,6 +82,9 @@ export const AUTH_DEFINERS = [
   'came_from_wait',
   'delete_my_account',
   'digest_off',
+  /* 527: a delivery a door has checked, queued. */
+  'forge_event_put',
+  'github_event_put',
   'github_person_retoken',
   'github_person_token',
   /* 328: a code asked beside an invitation on a host. */
@@ -105,3 +108,6 @@ export const AUTH_DEFINERS = [
   'operator_delete_account',
   'register_owner',
 ]
+
+/** Granted to the sign-in role in 527 and still the application's until 530, a deploy later. */
+export const APPLICATIONS_UNTIL_530: readonly string[] = ['forge_event_put', 'github_event_put']

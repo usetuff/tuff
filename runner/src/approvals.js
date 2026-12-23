@@ -17,8 +17,8 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
+import * as disk from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { posix as nodePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { plainPwsh } from './pwsh.js'
@@ -157,6 +157,53 @@ export const fold = (s) =>
     .replace(/[\u00ad\u034f\u180b-\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff]/g, '')
     .toUpperCase()
     .toLowerCase()
+
+/*
+ * Windows' paths, read as Git Bash writes them: `C:\Users\ann`,
+ * `C:/Users/ann` and `/cygdrive/c/Users/ann` are `/c/Users/ann` here, one
+ * spelling for the person's home, the guard's folders and every word of a
+ * command, so all below knows one kind of path — from `/` (: a
+ * home at `C:\Users\ann` started with no `/`, and was no home at all).
+ * Its name is turned back (`native`) only where the disk is asked. Set by
+ * each judgement; a test says `win32` of itself.
+ */
+let windows = process.platform === 'win32'
+const canon = (path) => {
+  if (!windows || typeof path !== 'string') return path
+  let p = path.replaceAll('\\', '/')
+  /* `\\?\C:\…`, `\\.\C:\…`, and a drive by its share, `\\localhost\c$\…`. */
+  if (p.startsWith('//')) p = p.replaceAll(DOLLAR, '$')
+  p = p.replace(/^\/\/[?.]\/+(?=[a-z]:)/i, '').replace(/^\/\/[^/]+\/([a-z])\$(?=\/|$)/i, '/$1')
+  p = p.replace(/^(?:\/proc)?\/cygdrive\/([a-z])(?=\/|$)/i, '/$1').replace(/^([a-z]):(?=\/|$)/i, '/$1')
+  /* Git Bash's `/tmp` is the person's temporary folder. */
+  if (/^\/tmp(?=\/|$)/i.test(p) && /^[a-z]:/i.test(tmpdir())) p = canon(tmpdir()) + p.slice(4)
+  return p.replace(/^\/([A-Z])(?=\/|$)/, (_, d) => `/${d.toLowerCase()}`)
+}
+const canonEach = (dirs) => (Array.isArray(dirs) ? dirs.map(canon) : canon(dirs))
+/*
+ * A command's word. One with no shell's sign in it is a path as a whole
+ * when it starts as one or has no space; in any other — a script handed to
+ * `bash -c`, whose own words are read here in their turn — only a drive's
+ * name is, and never a `\`, which there may be what keeps a quote shut.
+ */
+const canonWord = (word) => {
+  if (!windows || typeof word !== 'string') return word
+  const whole = !/["'`;|&<>#\n]/.test(word)
+  if (whole && /^([a-z]:[\\/]|\\\\|\/tmp(\/|$)|(\/proc)?\/cygdrive\/|\/[a-z](\/|$))/i.test(word)) return canon(word)
+  const w = word
+    .replace(/(^|[^\w])([a-z]):(?=[\\/])/gi, (_, before, d) => `${before}/${d.toLowerCase()}`)
+    .replace(/(^|[^\w/.])(?:\/proc)?\/cygdrive\/([a-z])(?=\/|$)/gi, (_, before, d) => `${before}/${d.toLowerCase()}`)
+  return whole && /^[~\w.$@+{}()\\/:=,*?[\]-]+$/.test(w) ? w.replaceAll('\\', '/') : w
+}
+/* As Node opens it: `C:/Users/ann`. */
+const native = (path) => (windows && typeof path === 'string' ? path.replace(/^\/([a-z])(\/|$)/i, (_, d) => `${d.toUpperCase()}:/`) : path)
+const existsSync = (p) => disk.existsSync(native(p))
+const lstatSync = (p) => disk.lstatSync(native(p))
+const statSync = (p) => disk.statSync(native(p))
+const readdirSync = (p, o) => disk.readdirSync(native(p), o)
+const readFileSync = (p, o) => disk.readFileSync(native(p), o)
+const readlinkSync = (p) => canon(disk.readlinkSync(native(p)))
+const realpathSync = (p) => canon(disk.realpathSync(native(p)))
 
 function normal(path) {
   const p = String(path)
@@ -3337,9 +3384,11 @@ export const WRITES = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit']
  * Mac's disk ignores case.
  */
 const parts = (path) =>
-  fold(posix.normalize(String(path).replaceAll('\\', '/')))
+  fold(posix.normalize(canon(String(path)).replaceAll('\\', '/')))
     .replace(/\/+$/, '')
     .split('/')
+    /* Windows opens `settings.json.`, `settings.json ` and `settings.json::$DATA` as `settings.json`. */
+    .map((x) => (windows && !/^\.*$/.test(x) ? x.replace(/:.*$/, '').replace(/[. ]+$/, '') : x))
 /*
  * Inside the guard's own folder, or any of them: the runner's code, the
  * run's own folders with their sockets and its upload program (`guard.js`,
@@ -3412,7 +3461,8 @@ const fromHome = (path) => {
 }
 /** The home a judgement is made against: the person's, as the runner knows it; null when it does not. */
 export function judgeHome(home) {
-  judgedHome = typeof home === 'string' && home.startsWith('/') ? posix.normalize(home).replace(/\/+$/, '') || '/' : null
+  const h = canon(home)
+  judgedHome = typeof h === 'string' && h.startsWith('/') ? posix.normalize(h).replace(/\/+$/, '') || '/' : null
   return judgedHome
 }
 /** A folder that holds one: what a command run inside it, or copying into it, can change. */
@@ -3894,10 +3944,16 @@ function realGuarded(path, dir, guardDir) {
 }
 
 /** Whether a file-writing tool's path is one no run writes. */
-export function guardsPath(path, guardDir = null, home = undefined) {
-  if (typeof path !== 'string' || !path) return false
-  judgeHome(home === undefined ? defaultHome() : home)
-  if (path.length > LONGEST_PATH) return true
+export function guardsPath(file, guards = null, home = undefined, platform = process.platform) {
+  if (typeof file !== 'string' || !file) return false
+  windows = platform === 'win32'
+  const mine = judgeHome(home === undefined ? defaultHome() : home)
+  if (file.length > LONGEST_PATH) return true
+  const guardDir = canonEach(guards)
+  const path = canon(file)
+  /* `\Users\ann` names no drive: the one it is asked on, taken as home's. */
+  const drive = /^\/[a-z](?=\/)/.exec(windows && mine ? mine : '')?.[0]
+  if (drive && /^\/(?![a-z](\/|$))/i.test(path) && guardsPath(drive + path, guards, home, platform)) return true
   return guardedFile(path, guardDir) || inGitDir(path, null) || plantedConfig(path, null) || realGuarded(path, null, guardDir)
 }
 
@@ -3947,11 +4003,14 @@ const READERS = new Set([
  */
 export function namesGuarded(
   command,
-  guardDir = null,
-  cwd = null,
+  guards = null,
+  from = null,
   nested = false,
-  { aliases = null, within = 3000, until = null, said = {}, home = undefined, tmp = process.env.TMPDIR } = {},
+  { aliases = null, within = 3000, until = null, said = {}, home = undefined, tmp = process.env.TMPDIR, platform = process.platform } = {},
 ) {
+  if (!nested) windows = platform === 'win32'
+  const guardDir = canonEach(guards)
+  const cwd = canon(from)
   /* Refused for not being read in time or within the budget: `said.unread`, so the agent is told that rather than a guarded file. */
   const unread = () => {
     said.unread = true
@@ -3962,7 +4021,7 @@ export function namesGuarded(
   const deadline = until ?? Date.now() + within
   if (Date.now() > deadline) return unread()
   clock = deadline
-  const got = commands(command)
+  const got = commands(command)?.map((w) => w.map(canonWord)) ?? null
   /*
    * Home and the temporary folder, as the runner knows them: what `~`,
    * `$HOME` and `$TMPDIR` are in this line — unless the line could give
@@ -3981,10 +4040,11 @@ export function namesGuarded(
         ) ||
         (SETS_NAMED.has(base(w.find((x) => !assignment(x)) ?? '')) && w.slice(1).some((x) => notLiteral(x))),
     )
-  const homeNow = home === undefined ? defaultHome() : home
+  const homeNow = canon(home === undefined ? defaultHome() : home)
   const myHome = typeof homeNow === 'string' && homeNow.startsWith('/') && !sets('HOME') ? judgeHome(homeNow) : null
   if (!myHome) judgeHome(typeof homeNow === 'string' ? homeNow : null)
-  const myTmp = typeof tmp === 'string' && tmp.startsWith('/') && !sets('TMPDIR') ? posix.normalize(tmp).replace(/\/+$/, '') : null
+  const tmpNow = canon(tmp)
+  const myTmp = typeof tmpNow === 'string' && tmpNow.startsWith('/') && !sets('TMPDIR') ? posix.normalize(tmpNow).replace(/\/+$/, '') : null
   /* A word with home and the temporary folder put in; null when it names one nobody here knows. */
   const expand = (w) => {
     const x = String(w)
@@ -5193,8 +5253,10 @@ export const gitTooOld = (v) => Boolean(v) && (v.major < GIT_SAFE_BARE[0] || (v.
  */
 export function configFilesOf(dir, env = process.env, run = execFileSync) {
   const files = new Set()
-  const home = typeof env.HOME === 'string' && env.HOME.startsWith('/') ? env.HOME : null
-  const add = (p) => {
+  const said = canon(env.HOME || (windows ? env.USERPROFILE : null))
+  const home = typeof said === 'string' && said.startsWith('/') ? said : null
+  const add = (file) => {
+    const p = canon(file)
     if (typeof p !== 'string' || !p.startsWith('/')) return
     files.add(nodePath.normalize(p))
     try {
@@ -5216,14 +5278,14 @@ export function configFilesOf(dir, env = process.env, run = execFileSync) {
     const parts = String(out).split('\0')
     for (let k = 0; k + 1 < parts.length; k += 2) {
       if (!parts[k].startsWith('file:')) continue
-      const raw = parts[k].slice('file:'.length)
-      const origin = raw.startsWith('/') ? raw : typeof dir === 'string' ? nodePath.join(dir, raw) : null
+      const raw = canon(parts[k].slice('file:'.length))
+      const origin = raw.startsWith('/') ? raw : typeof dir === 'string' ? nodePath.join(canon(dir), raw) : null
       add(origin)
       const entry = parts[k + 1]
       const nl = entry.indexOf('\n')
       const key = (nl < 0 ? entry : entry.slice(0, nl)).toLowerCase()
       if (!/^include(if\..*)?\.path$/.test(key) || nl < 0) continue
-      const v = entry.slice(nl + 1)
+      const v = canon(entry.slice(nl + 1))
       if (v.startsWith('~/')) add(home ? nodePath.join(home, v.slice(2)) : null)
       else if (v.startsWith('/')) add(v)
       else if (origin) add(nodePath.join(nodePath.dirname(origin), v))
@@ -5231,7 +5293,7 @@ export function configFilesOf(dir, env = process.env, run = execFileSync) {
   }
   /* The person's own, by their names, there or not. */
   if (home) for (const p of ['.gitconfig', '.config/git/config']) add(nodePath.join(home, p))
-  if (typeof env.XDG_CONFIG_HOME === 'string') add(nodePath.join(env.XDG_CONFIG_HOME, 'git', 'config'))
+  if (typeof env.XDG_CONFIG_HOME === 'string') add(nodePath.join(canon(env.XDG_CONFIG_HOME), 'git', 'config'))
   return [...files]
 }
 

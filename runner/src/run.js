@@ -452,7 +452,7 @@ const ROOM_FILES = ['mcp_config.json', 'hooks.json', 'plugins', 'plugins.json', 
  *
  * A folder holds at most 200 looked at.
  */
-export function guardPaths(folders) {
+export function guardPaths(folders, platform = process.platform) {
   const out = []
   const within = (d) => {
     out.push(d)
@@ -472,6 +472,11 @@ export function guardPaths(folders) {
     } catch {}
     for (const m of text.matchAll(/^\s*hookspath\s*=\s*"?([^"\n]+?)"?\s*$/gim)) {
       const p = m[1].trim()
+      /* On Windows `\\server\share` is another machine: reading it signs in there
+         as the person, by a line the repository wrote. Not looked
+         at — the config that names it is watched itself. Doubled as git's
+         config writes a `\`, and in either slash. */
+      if (platform === 'win32' && /^[\\/]{2}/.test(p)) continue
       const home = process.env.HOME || homedir()
       within(isAbsolute(p) ? p : p === '~' || p.startsWith('~/') ? join(home, p.slice(1)) : join(top, p))
     }

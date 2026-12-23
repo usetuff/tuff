@@ -393,6 +393,8 @@ export const ERRORS_UK: ErrorWords = {
       'Не вдалося зв’язатися із сервером. Перевірте адресу та спробуйте знову.',
     'That token wasn’t accepted.': 'Цей токен не прийнято.',
     'Couldn’t find that repository with this token.': 'З цим токеном репозиторій не знайдено.',
+    'Couldn’t read that repository. Check its address and the token.':
+      'Не вдалося прочитати цей репозиторій. Перевірте його адресу й токен.',
     'That server didn’t accept the request. Try again.': 'Сервер не прийняв запит. Спробуйте знову.',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       'Щоб додати вебхук, токену потрібна роль Maintainer (у Gitea — права адміністратора).',

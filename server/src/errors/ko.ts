@@ -377,6 +377,7 @@ export const ERRORS_KO: ErrorWords = {
     'Couldn’t reach that server. Check the address and try again.': '서버에 연결할 수 없어요. 주소를 확인하고 다시 시도하세요.',
     'That token wasn’t accepted.': '토큰이 승인되지 않았어요.',
     'Couldn’t find that repository with this token.': '이 토큰으로 저장소를 찾을 수 없어요.',
+    'Couldn’t read that repository. Check its address and the token.': '저장소를 읽을 수 없어요. 주소와 토큰을 확인하세요.',
     'That server didn’t accept the request. Try again.': '서버가 요청을 받아들이지 않았어요. 다시 시도하세요.',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       '웹훅을 추가하려면 토큰에 Maintainer 역할(Gitea에서는 관리자 권한)이 필요해요.',

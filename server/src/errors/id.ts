@@ -391,6 +391,7 @@ export const ERRORS_ID: ErrorWords = {
     'Couldn’t reach that server. Check the address and try again.': 'Tidak dapat menjangkau server itu. Periksa alamatnya dan coba lagi.',
     'That token wasn’t accepted.': 'Token itu tidak diterima.',
     'Couldn’t find that repository with this token.': 'Repositori itu tidak ditemukan dengan token ini.',
+    'Couldn’t read that repository. Check its address and the token.': 'Repositori itu tidak bisa dibaca. Periksa alamat dan tokennya.',
     'That server didn’t accept the request. Try again.': 'Server itu tidak menerima permintaan. Coba lagi.',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       'Token memerlukan peran Maintainer (hak admin di Gitea) untuk menambahkan webhook.',

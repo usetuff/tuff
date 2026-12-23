@@ -824,8 +824,9 @@ export const READ_ONLY = {
 const ACCOUNT_ONLY =
   /^\/api\/(me\/(password|email|inbox-code|ways-in|delete|export|invitations|unconfirmed)|github\/(me|repos)|2fa|sessions|oauth\/authorize|invite|push|appsumo)(\/|$)/
 /* And, from a project, a link that sends its work out of the workspace — a
-   Slack channel, a GitHub repository — made or taken away. */
-const SENT_OUT = /^\/api\/projects\/[^/]+\/(slack|github)$/
+   Slack channel, a GitHub repository, one on GitLab or Gitea —
+   made or taken away. */
+const SENT_OUT = /^\/api\/projects\/[^/]+\/(slack|github|forge)$/
 /* And a pull request merged, which is done with the person's own GitHub. */
 const PULL_MERGE = /^\/api\/tasks\/[^/]+\/pulls\/[^/]+\/merge$/
 /* And a project or a file deleted for good, which nothing brings back —

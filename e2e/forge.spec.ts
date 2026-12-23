@@ -52,7 +52,7 @@ test('connecting GitLab says what it does, and a private address is refused befo
   const r = await answer
   expect(r.status()).toBe(400)
   expect(await r.text()).not.toContain('glpat-not-a-real-token-000')
-  await expect(page.getByTestId('forge-trouble')).toContainText('private network')
+  await expect(page.getByTestId('forge-trouble')).toContainText(/read that repository|private network/)
   await shot(page, 'project-forge', 'forge-refused')
   // Nothing was made.
   await expect(page.getByTestId('forge-repo')).toHaveCount(0)

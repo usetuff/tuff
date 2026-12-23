@@ -360,6 +360,7 @@ export const ERRORS_ZH_TW: ErrorWords = {
     'Couldn’t reach that server. Check the address and try again.': '無法連線到這個伺服器。請檢查位址後再試一次。',
     'That token wasn’t accepted.': '這個權杖未被接受。',
     'Couldn’t find that repository with this token.': '無法用這個權杖找到該存放庫。',
+    'Couldn’t read that repository. Check its address and the token.': '無法讀取該存放庫。請檢查其網址和權杖。',
     'That server didn’t accept the request. Try again.': '這個伺服器未接受請求。請再試一次。',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       '權杖需要 Maintainer 角色（在 Gitea 上需要管理員權限）才能新增 Webhook。',

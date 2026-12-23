@@ -984,16 +984,18 @@ projects.delete('/projects/:id', async (c) => {
 })
 
 /**
- * Whether this person runs this project.
+ * Whether this person says what others may do on this project.
  *
  * Staffing a project — who is on it, who is a guest on it, who else runs it
  * — is part of running it. Routed through the owner instead, they would be
  * the bottleneck for work they are not doing.
  */
-const mayRun = (ctx: AuthContext, projectId: string): boolean =>
-  /* Never through a token: who is on a project and what they may do there
-     is a person's decision, the way roles and invitations are. */
-  !ctx.viaMcp && allowIn(ctx, 'project.tools', projectId)
+const maySetRights = (ctx: AuthContext, projectId: string): boolean =>
+  /* Never through a token — who is on a project and what they may do there
+     is a person's decision, the way roles and invitations are — and never
+     from a workspace's own domain (`NEVER_ON_A_HOST`): the right would
+     outlive the session. */
+  allowIn(ctx, 'project.member.rights', projectId)
 
 /* ------------------------------------------------------- who is on it */
 
@@ -1085,7 +1087,7 @@ projects.post('/projects/:id/members', async (c) => {
   // Adding a colleague is a member's to do; deciding what they may do here
   // belongs to whoever runs the project. Left out, they arrive with the
   // ordinary two.
-  if (body.data.rights && !mayRun(ctx, id)) {
+  if (body.data.rights && !maySetRights(ctx, id)) {
     return c.json({ error: { code: 'forbidden' } }, 403)
   }
 
@@ -1168,7 +1170,7 @@ projects.post('/projects/:id/members', async (c) => {
 projects.patch('/projects/:id/members/:actorId', async (c) => {
   const ctx = c.get('ctx')
   const id = c.req.param('id')
-  if (!mayRun(ctx, id)) return c.json({ error: { code: 'forbidden' } }, 403)
+  if (!maySetRights(ctx, id)) return c.json({ error: { code: 'forbidden' } }, 403)
   const body = z.object({ rights: z.array(Right) }).safeParse(await c.req.json().catch(() => ({})))
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
 

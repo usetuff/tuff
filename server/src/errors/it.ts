@@ -393,6 +393,8 @@ export const ERRORS_IT: ErrorWords = {
     'Couldn’t reach that server. Check the address and try again.': 'Impossibile raggiungere quel server. Controlla l’indirizzo e riprova.',
     'That token wasn’t accepted.': 'Quel token non è stato accettato.',
     'Couldn’t find that repository with this token.': 'Impossibile trovare quel repository con questo token.',
+    'Couldn’t read that repository. Check its address and the token.':
+      'Impossibile leggere quel repository. Controlla l’indirizzo e il token.',
     'That server didn’t accept the request. Try again.': 'Quel server non ha accettato la richiesta. Riprova.',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       'Il token deve avere il ruolo Maintainer (diritti di amministratore su Gitea) per aggiungere un webhook.',

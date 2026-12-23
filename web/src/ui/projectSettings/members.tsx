@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MAKE, PLACES, SAYS, MORE } from '../../data/words.js'
 import { PROJECT_SETTINGS as W } from '../../words/projectSettings.js'
+import { TOP_BAR } from '../../words/topBar.js'
 import { RIGHTS } from '../../data/rights.js'
 import { Icon } from '../icons.jsx'
 import { usePhone, Popover, Hairline, Fluid, Avatar, agentLabel, findField } from '../kit.jsx'
@@ -103,6 +104,32 @@ export function AddMember({ offered, onPick }: { offered: Person[]; onPick: (who
         </div>
       )}
     </Popover>
+  )
+}
+
+/**
+ * Adding people where a workspace's own domain keeps it shut: the same
+ * words as a link to the same screen at usetuff.com, with the arrow that
+ * says it leaves.
+ */
+export function AddAway({ href, testId, children = W.addPeople }: { href: string; testId: string; children?: string }) {
+  const says = TOP_BAR.opensAt(new URL(href).host)
+  return (
+    <a
+      data-testid={testId}
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      title={says}
+      className="flex h-8 items-center gap-3 self-start text-base font-medium text-accent"
+    >
+      <Icon name="plusThin" size={14} />
+      <span className="flex items-center gap-1">
+        {children}
+        <span className="sr-only">{says}</span>
+        <Icon name="away" size={12} />
+      </span>
+    </a>
   )
 }
 

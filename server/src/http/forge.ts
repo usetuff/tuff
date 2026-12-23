@@ -2,15 +2,16 @@ import { randomBytes } from 'node:crypto'
 import { Hono, type Context } from 'hono'
 import { z } from 'zod'
 import { v7 as uuidv7 } from 'uuid'
-import { withActor, withoutActor } from '../db.js'
+import { asAuth, withActor, withoutActor } from '../db.js'
 import { allowIn, type AuthContext } from '../auth/context.js'
 import { open, seal } from '../auth/seal.js'
 import { HOSTS, type Host } from '../forge.js'
 import { PROVIDERS } from '../forges/index.js'
-import { addressOf, HostRefused, type Headers, type Repository } from '../forges/reach.js'
+import { addressOf, HostRefused, oneAnswer, portAllowed, type Headers, type Repository } from '../forges/reach.js'
 import { HostUnreachable } from '../outbound.js'
 import { record } from './activity.js'
 import { origin } from './access.js'
+import { spendOn } from './limits.js'
 import { forbidden, missing } from './objects.js'
 
 /**
@@ -57,7 +58,9 @@ async function door(c: Context, host: Host): Promise<Response> {
     return c.json({ error: { code: 'invalid' } }, 400)
   }
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return c.json({ error: { code: 'invalid' } }, 400)
-  await withoutActor((tx) => tx`select forge_event_put(${link}, ${p.delivery(h, raw)}, ${event}, ${tx.json(payload as never)})`)
+  /* As the sign-in role, which the application is no member of: SQL run as
+     the application queues no delivery that nobody signed (migration 527). */
+  await asAuth((tx) => tx`select forge_event_put(${link}, ${p.delivery(h, raw)}, ${event}, ${tx.json(payload as never)})`)
   return c.json({ ok: true }, 202)
 }
 
@@ -126,8 +129,18 @@ const Connect = z.object({
     .regex(/^[\x21-\x7e]+$/),
 })
 
+/* What the service says of an address it could not read a repository at,
+   whatever the reason: a port shut, a name that is private, something else
+   answering. Told apart, they map somebody's network. */
+const unread = (c: Context) =>
+  c.json({ error: { code: 'invalid', message: 'Couldn’t read that repository. Check its address and the token.' } }, 400)
+
 /** The host's answer, as the person is told it: what kind of refusal, never its words. */
-function sayRefusal(c: Context, e: unknown, at: 'read' | 'hook') {
+export function sayRefusal(c: Context, e: unknown, at: 'read' | 'hook') {
+  /* A token refused is still said: it is what a person most often has to
+     put right, and only a code host answers it so. */
+  const known = e instanceof HostUnreachable || (e instanceof HostRefused && e.status !== 401)
+  if (at === 'read' && known && oneAnswer()) return unread(c)
   if (e instanceof HostUnreachable) {
     if (e.why === 'private')
       return c.json({ error: { code: 'invalid', message: 'Tuff can’t reach addresses on a private network from here.' } }, 400)
@@ -195,6 +208,12 @@ forgeApi.put('/projects/:id/forge', async (c) => {
     return c.json({ error: { code: 'conflict', message: 'This project is linked to a GitHub repository. Unlink it first.' } }, 409)
   if (before === 'linked')
     return c.json({ error: { code: 'conflict', message: 'This project already has a repository. Disconnect it first.' } }, 409)
+
+  /* Ten in fifteen minutes a person: each asks somebody's server from
+     Tuff's address. */
+  if (!(await spendOn(`forge-connect:${ctx.actorId}`, 10, 900)))
+    return c.json({ error: { code: 'rate_limited', message: 'Too many attempts. Try again in a few minutes.' } }, 429)
+  if (!portAllowed(address.base)) return unread(c)
 
   const provider = PROVIDERS[host]
   let repo: Repository

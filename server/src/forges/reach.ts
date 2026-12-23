@@ -15,6 +15,21 @@ export const reach: { allowPrivate: () => boolean; resolve: Resolve | undefined 
   resolve: undefined,
 }
 
+/*
+ * The ports the service connects a code host on: https's own, its usual
+ * second, and Gitea's. Anybody may start a workspace there and type an
+ * address, and with every port open that is a port scanner asking from
+ * Tuff's address (the audit of 13 December). Your own server asks
+ * the port its owner's GitLab is on, whichever it is.
+ */
+const PORTS = new Set(['', '443', '8443', '3000'])
+
+/** Whether a repository may be connected at this server's port — asked as it is connected, so a link made before keeps working. */
+export const portAllowed = (base: string): boolean => edition.instance || reach.allowPrivate() || PORTS.has(new URL(base).port)
+
+/** Whether every kind of failure to read a repository is told as one: on the service, where the kinds would say what answers at an address. */
+export const oneAnswer = (): boolean => !edition.instance && !reach.allowPrivate()
+
 /** A host's answer that was not a success, by its status alone: its words are never passed on. */
 export class HostRefused extends Error {
   constructor(readonly status: number) {
@@ -79,8 +94,12 @@ export function addressOf(host: Host, typed: string): { base: string; path: stri
   return { base: `${url.protocol}//${url.host}`, path }
 }
 
-/** A repository's path as a host names it: segments of letters, digits, `_`, `.` and `-`. */
-export const PATH = /^[A-Za-z0-9_.][A-Za-z0-9_.-]*(\/[A-Za-z0-9_.][A-Za-z0-9_.-]*)+$/
+/**
+ * A repository's path as a host names it: segments of letters, digits, `_`,
+ * `.` and `-`, and none of them `.` or `..` — it goes into the addresses
+ * asked with the token, where `..` would climb to another path of the host.
+ */
+export const PATH = /^(?!(?:.*\/)?\.\.?(?:\/|$))[A-Za-z0-9_.][A-Za-z0-9_.-]*(\/[A-Za-z0-9_.][A-Za-z0-9_.-]*)+$/
 
 /**
  * The repository's own page, as the host names it answering the linker's

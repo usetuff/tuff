@@ -1177,6 +1177,29 @@ test('the review after: careful keeps every CLI’s file tools out of the runner
   for (const p of [join(w, '.githooks'), join(w, '.githooks', 'pre-commit'), '/opt/hooks']) assert.ok(g.includes(p), p)
 })
 
+test('on Windows a core.hooksPath on another machine is never looked at', () => {
+  for (const at of [
+    '\\\\\\\\evil.example\\\\s\\\\hooks',
+    '\\\\evil.example\\s',
+    '//evil.example/s/hooks',
+    '\\\\/evil.example/s',
+    '/\\\\evil.example/s',
+  ]) {
+    const w = tmp()
+    mkdirSync(join(w, '.git'))
+    writeFileSync(join(w, '.git', 'config'), `[core]\n\thooksPath = "${at}"\n[core]\n\thooksPath = .githooks\n`)
+    const g = guardPaths([w], 'win32')
+    assert.ok(!g.some((p) => p.includes('evil.example')), at)
+    /* The one beside it is, and the config that names both. */
+    for (const p of [join(w, '.githooks'), join(w, '.git', 'config')]) assert.ok(g.includes(p), p)
+    /* Elsewhere it is a folder on this disk. */
+    assert.ok(
+      guardPaths([w], 'darwin').some((p) => p.includes('evil.example')),
+      at,
+    )
+  }
+})
+
 test('the forwarder answers only its own name, and passes on no sign-in Tuff asks for', async () => {
   const upstream = createServer((req, res) => {
     res.writeHead(401, { 'www-authenticate': 'Bearer resource_metadata="x"', 'content-type': 'application/json' })

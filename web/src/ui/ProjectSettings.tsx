@@ -49,7 +49,7 @@ import { Switch, Said, TriageSwitch, SeveralSwitch, HomeSwitch } from './project
 import { useReorder, Grip, DropLine, LabelRow, ListRow } from './projectSettings/lists.jsx'
 import { ImportTasks } from './projectSettings/importTasks.jsx'
 import { CycleRow, NewCycle } from './projectSettings/cycles.jsx'
-import { MemberRow, AddMember } from './projectSettings/members.jsx'
+import { MemberRow, AddMember, AddAway } from './projectSettings/members.jsx'
 import { CopyProject } from './projectSettings/copyProject.jsx'
 import { EmptyChannels } from './projectSettings/emptyChannels.jsx'
 import { AiBudgetSection } from './projectSettings/aiBudget.jsx'
@@ -98,6 +98,7 @@ export function ProjectSettings({
   onChanged,
   onGone,
   inviteAway = null,
+  staffAway = null,
   onTimeLog,
   rooms = [],
 }: {
@@ -131,6 +132,8 @@ export function ProjectSettings({
   /** On a workspace's own domain that keeps inviting shut, this screen at
       usetuff.com, where Invite someone new opens — `inviteAway`. */
   inviteAway?: string | null | undefined
+  /** The same for Add people, which the host keeps shut too — `staffAway`. */
+  staffAway?: string | null | undefined
 }) {
   /*
    * `null` until everything this screen shows has arrived.
@@ -315,7 +318,10 @@ export function ProjectSettings({
   /* Never offered against yourself. Giving up running a project, like
      ticking your own guest box, takes away the permission needed to undo it.
      The server refuses both; this is so nobody reaches for them. */
-  const mayRestrict = runsIt
+  /* The server's `project.member.rights`, read rather than guessed at: on a
+     workspace's own domain whoever runs the project keeps its settings and
+     not this. */
+  const mayRestrict = can.includes('project.member.rights')
   /* A list is where tasks go, so it is the same permission the server asks
      for: somebody who may make tasks and not the lists to put them in can
      only add to an arrangement that is not theirs. */
@@ -859,11 +865,13 @@ export function ProjectSettings({
                 this screen ends with: somebody already in the workspace,
                 picked; or somebody new, invited straight onto this
                 project. */}
-            {mayStaff && (off.length > 0 || can.includes('people.invite') || inviteAway) && (
+            {(mayStaff ? off.length > 0 || can.includes('people.invite') || inviteAway : (off.length > 0 && staffAway) || inviteAway) && (
               <>
                 <Hairline inset={14} />
                 <div className="flex flex-wrap items-center gap-3 px-4 py-2">
-                  {off.length > 0 ? (
+                  {off.length > 0 && !mayStaff ? (
+                    staffAway && <AddAway href={staffAway} testId="project-add-away" />
+                  ) : off.length > 0 ? (
                     <AddMember
                       offered={off}
                       onPick={async (who) => {

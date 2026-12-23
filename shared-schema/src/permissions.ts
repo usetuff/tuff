@@ -73,6 +73,13 @@ export const Action = z.enum([
   'project.archive',
   'project.member.add',
   /*
+   * What somebody may do on a project — setting it, or choosing it as they
+   * are put there. Whoever runs the project and the owner, as its tools
+   * are; its own action because a session on a workspace's own domain keeps
+   * the tools and not this: a right given outlives the session.
+   */
+  'project.member.rights',
+  /*
    * Taking somebody off a project — the owner's, and whoever runs it.
    * Not `project.member.add` turned round: adding a colleague to help is any
    * member's to do, deciding who is there at all is running the project, and
@@ -595,6 +602,7 @@ export const rightsOfItsMaker = (role: string): Right[] => [...(role === 'owner'
 /** What `manage` carries, because those powers are about the project itself. */
 const MANAGING: readonly Action[] = [
   'project.archive',
+  'project.member.rights',
   'project.member.remove',
   'project.tools',
   'project.budget',
@@ -898,6 +906,7 @@ export const NEVER_VIA_MCP: readonly Action[] = [
      somebody nobody asked for on a private one, is a sentence anybody can
      write in a task. */
   'project.member.add',
+  'project.member.rights',
   /* The same question about yourself. A token is the person's, and "leave
      every project you are on" is as easy a sentence to plant as the other. */
   'project.leave',
@@ -960,7 +969,7 @@ const has = (input: PermissionInput, right: Right): boolean =>
  */
 const NEVER_AN_AGENT: readonly Action[] = [
   'workspace.create', 'workspace.enter', 'workspace.confirm', 'workspace.export',
-  'project.create', 'project.member.add', 'project.member.remove', 'project.leave', 'project.archive', 'project.tools', 'project.budget', 'project.share',
+  'project.create', 'project.member.add', 'project.member.rights', 'project.member.remove', 'project.leave', 'project.archive', 'project.tools', 'project.budget', 'project.share',
   'people.invite', 'people.role', 'members.read', 'reports.read', 'agent.connect', 'agent.manage', 'agent.remove', 'agent.work.read', 'token.issue.own',
   'channel.create', 'channel.create.workspace', 'channel.delete', 'task.delete', 'file.delete', 'event.delete', 'file.share', 'file.editors', 'post.publish', 'time.any', 'feedback.manage',
   'instance', 'task.remind', 'message.remind', 'post.remind', 'post.seen', 'file.seen', 'message.schedule', 'task.schedule', 'hook.manage', 'question.answer', 'workspace.leave', 'channel.leave', 'list.agent',
@@ -1109,6 +1118,11 @@ export const NEVER_ON_A_HOST: readonly Action[] = [
      Taking it off the web stays open (`project.unshare`): it only narrows. */
   'people.invite', 'people.role', 'audit.read', 'hook.manage', 'feedback.manage', 'project.share',
   'operator', 'instance',
+  /* And who is on a project and what they may do there, for the reason
+     people let into the workspace are here: somebody put on it, or handed
+     its running, is there after the session has ended. Taking
+     somebody off, and leaving, stay open: they only narrow. */
+  'project.member.add', 'project.member.rights',
   /* And code merged with the person's own GitHub, which is the account's,
      not the workspace's. And the same
      reached through an agent: an approval answered lets its runner push,

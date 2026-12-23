@@ -1,7 +1,7 @@
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Tx } from '../src/db.js'
-import { AUTH_DEFINERS } from './auth-definers.js'
+import { APPLICATIONS_UNTIL_530, AUTH_DEFINERS } from './auth-definers.js'
 import { asAuthEverywhere, asTableOwner, closeDb, makeOwner, uuidv7, withActor, withoutActor } from './helpers.js'
 
 /*
@@ -18,6 +18,9 @@ import { asAuthEverywhere, asTableOwner, closeDb, makeOwner, uuidv7, withActor, 
 
 after(closeDb)
 
+/* What the application may not run any more. */
+const TAKEN = AUTH_DEFINERS.filter((d) => !APPLICATIONS_UNTIL_530.includes(d))
+
 const refused = (e: unknown) => (e as { code?: string }).code === '42501'
 
 /** Each definer as a statement with every argument a typed null — refused before it runs. */
@@ -26,7 +29,7 @@ async function definers(): Promise<{ name: string; call: string }[]> {
     select p.proname::text as name, pg_get_function_identity_arguments(p.oid) as args
     from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prorettype <> 'trigger'::regtype
-      and p.proname = any (${AUTH_DEFINERS})
+      and p.proname = any (${TAKEN})
     order by 1, 2`
   return rows.map((r) => {
     /* Identity arguments read `p_actor uuid, p_hash text` — the name is the first word. */
@@ -44,7 +47,7 @@ test('the definers the sign-in role alone may run are exactly the ones named', a
     order by 1`
   assert.deepEqual(
     rows.map((r) => r.name),
-    AUTH_DEFINERS,
+    TAKEN,
   )
 })
 
@@ -57,7 +60,7 @@ test('as the application role, none of them runs — as the account, as nobody, 
     const [op] = await withActor(operator.ctx.actorId, (tx) => tx<{ yes: boolean }[]>`select is_operator() as yes`)
     assert.equal(op?.yes, true)
     const calls = await definers()
-    assert.equal(new Set(calls.map((c) => c.name)).size, AUTH_DEFINERS.length)
+    assert.equal(new Set(calls.map((c) => c.name)).size, TAKEN.length)
     for (const { name, call } of calls) {
       await assert.rejects(
         withoutActor((tx) => tx.unsafe(call)),

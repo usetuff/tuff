@@ -393,6 +393,7 @@ export const ERRORS_HY: ErrorWords = {
     'Couldn’t reach that server. Check the address and try again.': 'Չհաջողվեց կապվել այդ սերվերի հետ։ Ստուգեք հասցեն և նորից փորձեք։',
     'That token wasn’t accepted.': 'Այդ թոքենը չընդունվեց։',
     'Couldn’t find that repository with this token.': 'Այս թոքենով այդ պահոցը չգտնվեց։',
+    'Couldn’t read that repository. Check its address and the token.': 'Չհաջողվեց կարդալ այդ պահոցը։ Ստուգեք դրա հասցեն և թոքենը։',
     'That server didn’t accept the request. Try again.': 'Սերվերը չընդունեց հարցումը։ Նորից փորձեք։',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       'Webhook ավելացնելու համար թոքենին անհրաժեշտ է Maintainer դերը (Gitea-ում՝ ադմինիստրատորի իրավունքներ)։',

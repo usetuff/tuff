@@ -38,6 +38,8 @@ const MATRIX: [Action, Record<Who, boolean>][] = [
   ['project.create', { owner: true, member: true }],
   ['project.archive', { owner: true, member: false }],
   ['project.member.add', { owner: true, member: true }],
+  // What somebody may do there is whoever runs the project's to say.
+  ['project.member.rights', { owner: true, member: false }],
   // Adding is ordinary work; taking off is running the project.
   ['project.member.remove', { owner: true, member: false }],
   // Taking yourself off is anybody's on the project — "Leaving is your own".
@@ -232,6 +234,7 @@ test('a tool may make these and may not remove them', () => {
   // a person's decision, the review's first finding.
   assert.equal(can('project.member.add', base('owner', viaMcp)), false)
   assert.equal(can('project.member.add', base('owner')), true)
+  assert.equal(can('project.member.rights', base('owner', viaMcp)), false)
   assert.equal(can('project.member.remove', base('owner', viaMcp)), false)
   // Nor by an agent, whatever it was given.
   assert.equal(can('project.member.remove', base('member', { agent: true, rights: ['manage'] })), false)

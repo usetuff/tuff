@@ -12,6 +12,7 @@ import { type PersonInWorkspace } from '@tracker/shared-schema'
 import { Icon } from '../glyphs.jsx'
 import { Allowed } from '../Allowed.jsx'
 import { type Project } from './model.js'
+import { AddAway } from '../projectSettings/members.jsx'
 
 /* From the contract, not written again here — `shared-schema/src/responses.ts`.
    Twelve files each kept their own idea of a person, and three times this
@@ -44,6 +45,7 @@ export function Person({
   onProject,
   allProjects,
   openLinks,
+  staffAway = null,
 }: {
   who: Person | null
   meId: string
@@ -61,6 +63,9 @@ export function Person({
   onProject: (projectId: string) => void
   /** The workspace's projects, for each one's own mark. */
   allProjects: Project[]
+  /** On a workspace's own domain, this page at usetuff.com, where putting
+      somebody on a project is open — `staffAway` in `data/doors.ts`. */
+  staffAway?: string | null
 }) {
   /*
    * What is on them, which is the question anybody opening a colleague's
@@ -274,7 +279,10 @@ export function Person({
       */}
       {work &&
         (work.projects.length > 0 ||
-          (can.includes('project.member.add') && who.role !== 'client' && who.actor_id !== meId && allProjects.length > 0)) && (
+          ((can.includes('project.member.add') || staffAway) &&
+            who.role !== 'client' &&
+            who.actor_id !== meId &&
+            allProjects.length > 0)) && (
           <div className="mt-5">
             <GroupLabel>{HEADS.projects}</GroupLabel>
             {/* A card each, the way the numbers above are drawn: the
@@ -321,6 +329,13 @@ export function Person({
                 }}
               />
             )}
+            {staffAway && who.actor_id !== meId && allProjects.some((p) => !work.projects.some((x) => x.id === p.id)) && (
+              <div className="mt-2 px-2">
+                <AddAway href={staffAway} testId="person-add-away">
+                  {W.addToAProject}
+                </AddAway>
+              </div>
+            )}
           </div>
         )}
 
@@ -346,7 +361,7 @@ function AddToProject({ who, offered, owner, onAdded }: { who: Person; offered: 
   const [said, setSaid] = useState<string | null>(null)
   const project = offered.find((p) => p.id === onto) ?? offered[0]
   if (!offered.length) return null
-  const runs = owner || Boolean(project?.can?.includes('project.tools'))
+  const runs = owner || Boolean(project?.can?.includes('project.member.rights'))
   const ordinary = (r: string) => ON_JOINING.includes(r)
 
   async function add() {

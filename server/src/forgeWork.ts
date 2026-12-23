@@ -195,7 +195,7 @@ async function change(r: Routed, f: ChangeFact): Promise<void> {
                                 head_ref, head_sha, state, draft, review)
       values (${uuidv7()}, ${r.workspace_id}, ${r.project_id}, ${r.link_id}, ${f.number}, ${f.title.slice(0, 300)},
               ${url}, ${f.author}, ${f.headRef}, ${f.headSha}, ${f.state}, ${f.draft}, ${f.review ?? null})
-      on conflict (link_id, number) do update set
+      on conflict (workspace_id, link_id, number) do update set
         title = excluded.title, url = excluded.url,
         author_login = coalesce(forge_change.author_login, excluded.author_login),
         head_ref = coalesce(excluded.head_ref, forge_change.head_ref),
@@ -212,7 +212,7 @@ async function change(r: Routed, f: ChangeFact): Promise<void> {
       await tx`
         insert into forge_change_task (workspace_id, project_id, change_id, task_id, closes)
         values (${r.workspace_id}, ${r.project_id}, ${changeId}, ${t.id}, ${closes.includes(t.number)})
-        on conflict (change_id, task_id) do update set closes = excluded.closes`
+        on conflict (workspace_id, change_id, task_id) do update set closes = excluded.closes`
     }
     return tasks.map((t) => ({ ...t, closes: closes.includes(t.number) }))
   })

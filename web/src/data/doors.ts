@@ -69,8 +69,23 @@ export function doorsAway(me: { can: readonly string[]; can_off_host?: readonly 
  * role allows it at usetuff.com: `path` there — Members, or a project's
  * settings for its Invite someone new. Null anywhere else.
  */
-export function inviteAway(me: { can: readonly string[]; can_off_host?: readonly string[] | undefined }, path: string): string | null {
+export function inviteAway(me: Asked, path: string): string | null {
+  return away(me, 'people.invite', path)
+}
+
+/**
+ * Putting somebody on a project, the same way: shut on a workspace's own
+ * domain, so `path` at usetuff.com — a project's settings, or a person's
+ * page. Null anywhere else.
+ */
+export function staffAway(me: Asked, path: string): string | null {
+  return away(me, 'project.member.add', path)
+}
+
+type Asked = { can: readonly string[]; can_off_host?: readonly string[] | undefined }
+
+function away(me: Asked, action: string, path: string): string | null {
   const host = onHost()
-  if (!host || me.can.includes('people.invite') || !(me.can_off_host ?? []).includes('people.invite')) return null
+  if (!host || me.can.includes(action) || !(me.can_off_host ?? []).includes(action)) return null
   return `${host.home}${path}`
 }

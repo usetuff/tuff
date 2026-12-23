@@ -575,6 +575,7 @@ export const ERRORS_FR: Record<string, string> = {
   'Couldn’t reach that server. Check the address and try again.': 'Impossible de joindre ce serveur. Vérifiez l’adresse et réessayez.',
   'That token wasn’t accepted.': 'Ce jeton n’a pas été accepté.',
   'Couldn’t find that repository with this token.': 'Impossible de trouver ce dépôt avec ce jeton.',
+  'Couldn’t read that repository. Check its address and the token.': 'Impossible de lire ce dépôt. Vérifiez son adresse et le jeton.',
   'That server didn’t accept the request. Try again.': 'Ce serveur n’a pas accepté la demande. Réessayez.',
   'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
     'Le jeton doit avoir le rôle Maintainer (droits d’administration sur Gitea) pour ajouter un webhook.',
@@ -1214,6 +1215,8 @@ export const ERRORS_PT: Record<string, string> = {
     'Não foi possível acessar esse servidor. Verifique o endereço e tente de novo.',
   'That token wasn’t accepted.': 'Esse token não foi aceito.',
   'Couldn’t find that repository with this token.': 'Não foi possível encontrar esse repositório com este token.',
+  'Couldn’t read that repository. Check its address and the token.':
+    'Não foi possível ler esse repositório. Verifique o endereço e o token.',
   'That server didn’t accept the request. Try again.': 'Esse servidor não aceitou a solicitação. Tente de novo.',
   'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
     'O token precisa do papel Maintainer (direitos de administrador no Gitea) para adicionar um webhook.',

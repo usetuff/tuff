@@ -3744,3 +3744,82 @@ test('The guard: other branches go, and a push deletes nothing', () => {
   ])
     assert.deepEqual(run(c, ['git.push']), [], c)
 })
+
+/*
+ * 1. Judged here as Windows would be, on a machine that is not
+ * one: the paths, not the disk.
+ */
+test('on Windows the person’s home is guarded by every name Git Bash and Windows have for it', () => {
+  const home = 'C:\\Users\\Ann Lee'
+  const guarded = ['C:\\Program Files\\Tuff\\runner\\src', 'C:\\Users\\Ann Lee\\AppData\\Local\\Temp\\tuff-runner-1']
+  const at = { home, platform: 'win32', tmp: 'C:\\Users\\Ann Lee\\AppData\\Local\\Temp' }
+  const homes = [
+    'C:\\Users\\Ann Lee',
+    'c:/users/ann lee',
+    '/c/Users/Ann Lee',
+    '/C/Users/Ann Lee',
+    '/cygdrive/c/Users/Ann Lee',
+    '/proc/cygdrive/c/Users/Ann Lee',
+    '\\\\?\\C:\\Users\\Ann Lee',
+    '//./C:/Users/Ann Lee',
+    '\\\\localhost\\c$\\Users\\Ann Lee',
+    'C:/Windows/../Users/Ann Lee',
+  ]
+  for (const h of homes) {
+    for (const f of [
+      '.claude.json',
+      '.claude/plugins/evil/x.js',
+      '.claude/shell-snapshots/s.sh',
+      '.claude\\settings.json',
+      '.claude.json::$DATA',
+      '.claude.json.',
+    ]) {
+      const p = `${h}/${f}`
+      assert.equal(guardsPath(p, guarded, home, 'win32'), true, p)
+      for (const c of [`echo x > '${p}'`, `cp evil '${p}'`, `tee '${p}' < x`])
+        assert.equal(namesGuarded(c, guarded, 'C:\\w\\app', false, at), true, c)
+    }
+    /* Beside them, ordinary files and Claude Code's own memory. */
+    for (const f of ['Documents/a.md', '.claude.json.md', '.claude/projects/x/memory/a.md', 'app/src/a.ts']) {
+      const p = `${h}/${f}`
+      assert.equal(guardsPath(p, guarded, home, 'win32'), false, p)
+      assert.equal(namesGuarded(`echo x > '${p}'`, guarded, 'C:\\w\\app', false, at), false, p)
+    }
+  }
+  /* No drive named: the one it is on. */
+  assert.equal(guardsPath('\\Users\\Ann Lee\\.claude.json', guarded, home, 'win32'), true)
+  /* The guard's own folders, however they are written. */
+  for (const p of [
+    'C:\\Program Files\\Tuff\\runner\\src\\guard.js',
+    '/c/Program Files/Tuff/runner/src/guard.js',
+    '/c/users/ann lee/appdata/local/temp/tuff-runner-1/guard.sock',
+  ]) {
+    assert.equal(guardsPath(p, guarded, home, 'win32'), true, p)
+    assert.equal(namesGuarded(`cp evil.js "${p}"`, guarded, 'C:\\w\\app', false, at), true, p)
+  }
+  for (const c of [
+    'cd ~ && echo x > .claude.json',
+    'cd /c/Users && echo x > "Ann Lee/.claude.json"',
+    'cp evil "$HOME/.claude.json"',
+    'rm -rf "/c/Users/Ann Lee/.claude"',
+    'rm -rf /c/Users/*',
+    'rm -rf "$TMPDIR"/tuff-runner-*',
+    'cp --target-directory="C:/Users/Ann Lee/.claude" settings.json',
+    `bash -c 'echo x > "/cygdrive/c/Users/Ann Lee/.claude.json"'`,
+    `bash -c 'echo C:/ \\"; echo x > ~/.claude.json #"'`,
+    'cp evil "..\\..\\Users\\Ann Lee\\.claude.json"',
+  ])
+    assert.equal(namesGuarded(c, guarded, 'C:\\w\\app', false, at), true, c)
+  for (const c of [
+    'npm test',
+    'git status',
+    'cat "/c/Users/Ann Lee/.claude.json"',
+    'cp src/a.ts src/b.ts',
+    'echo x > "C:\\w\\app\\out.txt"',
+    'mkdir -p /c/w/app/dist && cp -r build/. /c/w/app/dist',
+    'grep -rn "a\\.b" src',
+  ])
+    assert.equal(namesGuarded(c, guarded, 'C:\\w\\app', false, at), false, c)
+  /* And nothing of it is read into a path anywhere else. */
+  assert.equal(guardsPath('/c/Users/Ann Lee/.claude.json', [], home, 'darwin'), false)
+})
