@@ -9,6 +9,7 @@ import { Picture } from '../pictureMark.jsx'
 import { type Task, type TaskPicture, given, days, short, votesOf } from './model.jsx'
 import { VotePill } from '../Votes.jsx'
 import { Waiting, waitingSaid } from './waiting.jsx'
+import { PullMark } from './pullMark.jsx'
 import { RunLine } from './runLine.jsx'
 import { type TasksProps } from '../Tasks.jsx'
 import { type TaskData } from './useTaskData.js'
@@ -256,6 +257,11 @@ export function cardRenderer({
              people put it. */
           const waits = waitingSaid(t)
           if (waits) chips.push({ node: <Waiting key="wait" said={waits} size={12} /> })
+          /* Its pull request and how it stands. The whole pill is the
+             press, so not inside another. */
+          if (t.pull) {
+            chips.push({ node: <PullMark key="pull" pull={t.pull} chip onOpen={() => setOpen(t.id)} />, bare: true })
+          }
           /* The 👍 and how many, once it has one — or on every card while
              the board is ordered by them, so the first vote is one press.
              A pill already, so not inside another. */

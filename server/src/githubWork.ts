@@ -3,6 +3,7 @@ import { asWorker, withActor, withoutActor, type Tx } from './db.js'
 import { asInstallation, GithubRefused, handlesIn } from './github.js'
 import { Later, moveForward } from './forgeWork.js'
 import { fromComment, fromIssue, fromSubIssue, Later as IssuesLater, linkerCan } from './githubIssues.js'
+import { tellMarks, type Marked } from './pullMarks.js'
 import { publish, publishTo } from './realtime.js'
 import { deployFailed, environmentOf } from './githubDeploys.js'
 
@@ -128,13 +129,18 @@ async function pull(r: Linked, p: Record<string, any>): Promise<void> {
       pr.base.ref === p.repository?.default_branch
         ? pr.merge_commit_sha
         : null
+    const url = String(pr.html_url ?? '')
+    const [was] = await tx<Marked[]>`
+      select p.state, p.draft, p.url,
+             array(select pt.task_id::text from github_pull_task pt where pt.pull_id = p.id) as tasks
+      from github_pull p where p.link_id = ${r.link_id} and p.number = ${pr.number}`
     const [row] = await tx<{ id: string }[]>`
       insert into github_pull (id, workspace_id, project_id, link_id, number, title, url, author_login, author_avatar,
                                head_ref, head_sha, state, draft, review,
                                base_ref, additions, deletions, changed_files, mergeable, merged_at, merged_login,
                                head_label, from_fork, merge_sha)
       values (${uuidv7()}, ${r.workspace_id}, ${r.project_id}, ${r.link_id}, ${pr.number}, ${String(pr.title ?? '')},
-              ${String(pr.html_url ?? '')}, ${pr.user?.login ?? null}, ${pr.user?.avatar_url ?? null},
+              ${url}, ${pr.user?.login ?? null}, ${pr.user?.avatar_url ?? null},
               ${pr.head?.ref ?? null}, ${pr.head?.sha ?? null}, ${state}, ${Boolean(pr.draft)}, ${review},
               ${typeof pr.base?.ref === 'string' ? pr.base.ref : null}, ${count(pr.additions)}, ${count(pr.deletions)},
               ${count(pr.changed_files)}, ${mergeable},
@@ -168,6 +174,7 @@ async function pull(r: Linked, p: Record<string, any>): Promise<void> {
         values (${r.workspace_id}, ${r.project_id}, ${pullId}, ${t.id}, ${closes.includes(t.number)})
         on conflict (pull_id, task_id) do update set closes = excluded.closes`
     }
+    await tellMarks(tx, was ?? null, { state, draft: Boolean(pr.draft), url, tasks: found.map((t) => t.id) })
     return { pullId, mergeSha, tasks: found.map((t) => ({ ...t, closes: closes.includes(t.number) })) }
   })
   const tasks = linked.tasks

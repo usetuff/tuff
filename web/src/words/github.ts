@@ -39,6 +39,12 @@ export const GITHUB = say('github', 'GITHUB', {
   open: 'Open',
   merged: 'Merged',
   closed: 'Closed',
+  /* On a row and a card: the glyph said in words, for one and for several.
+     A merge request is GitLab's name for it. */
+  pullIs: (mark: string, state: string) => `Pull request ${mark}: ${state}`,
+  pullsAre: (n: number, state: string) => `${n} pull requests: ${state}`,
+  mergeIs: (mark: string, state: string) => `Merge request ${mark}: ${state}`,
+  mergesAre: (n: number, state: string) => `${n} merge requests: ${state}`,
   approved: 'Approved',
   changes: 'Changes requested',
   inReview: 'In review',

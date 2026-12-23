@@ -5,6 +5,7 @@ import { type Task, short, given, votesOf } from './model.jsx'
 import { VotePill } from '../Votes.jsx'
 import { soon } from './view.jsx'
 import { Waiting, waitingSaid } from './waiting.jsx'
+import { PullMark } from './pullMark.jsx'
 import { Icon } from '../glyphs.jsx'
 import { TASKS as W } from '../../words/tasks.js'
 import { RunLine } from './runLine.jsx'
@@ -257,6 +258,10 @@ export function rowRenderer({
                 <Waiting said={waitingSaid(t)!} />
               </span>
             )}
+            {/* Its pull request and how it stands, a press of its own.
+              Short, and
+              kept whole. */}
+            {t.pull && <PullMark pull={t.pull} onOpen={() => setOpen(t.id)} />}
             {/* What an agent says it is doing on it, after the title and
               giving way before it does — one line, so the row is the same
               height with it and without it. */}

@@ -1467,7 +1467,7 @@ worked out the same way in the query that reads the rows;
 `my_tasks` and
 `read_task` carry it. `GET /api/projects/:id/tasks` answers `waiting_on` on
 each row: the handles (`RED-12`) of its blockers that are open, not deleted
-and readable. `GET /api/projects/:id/blocks` answers the project's pairs
+and readable; and `pull` (below, "The pull request on a row"). `GET /api/projects/:id/blocks` answers the project's pairs
 for the timeline's arrows, each row under the
 same policy, so a pair with a task the reader cannot see is not in it.
 A deleted task keeps its rows, holds nothing up while deleted,
@@ -4850,6 +4850,20 @@ task's project's repository as linked now, the link neither gone nor
 stopped. From migration 381: `head_label` GitHub's `owner:branch` and
 `from_fork` whether its head is another repository's — never merged from
 Tuff.
+
+**The pull request on a row.** `GET /api/projects/:id/tasks`, in every
+order and paging, and the rows a write hands back (`TaskInProject`) answer
+`pull` on each task: `PullMark` — `{ host, number, url, state, draft, count }`
+— or null for none.
+Of the pull requests (`host` `github` or `gitea`) and merge requests
+(`gitlab`) that name the task and the reader can see on it, the one that
+matters most: open, then draft, then merged, then closed, the last changed
+first among the same; `count` is how many there are, that one included.
+`state` is `open`, `closed` or `merged`. No title, branch or author. Absent
+from a server before it, so a client treats absent as null. A change of its
+state, draft or address, or of which tasks it names, is said to the task's
+project as `task.update` with no `tab`. The board shared by a link,
+webhooks, the workspace's export and `list_tasks` do not carry it.
 
 **Merged on GitHub, and the deploy after it**,
 Migration 453. A `pull_request` event `closed` with

@@ -42,6 +42,12 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   open: 'Otwarty',
   merged: 'Scalony',
   closed: 'Zamknięty',
+  pullIs: (mark: string, state: string) => `Pull request ${mark}: ${state}`,
+  pullsAre: (n: number, state: string) =>
+    `${count(n)} ${plural(n, { one: 'pull request', few: 'pull requesty', many: 'pull requestów', other: 'pull requesta' })}: ${state}`,
+  mergeIs: (mark: string, state: string) => `Merge request ${mark}: ${state}`,
+  mergesAre: (n: number, state: string) =>
+    `${count(n)} ${plural(n, { one: 'merge request', few: 'merge requesty', many: 'merge requestów', other: 'merge requesta' })}: ${state}`,
   approved: 'Zatwierdzony',
   changes: 'Wymaga zmian',
   inReview: 'W przeglądzie',

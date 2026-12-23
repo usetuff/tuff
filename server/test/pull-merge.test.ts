@@ -4,7 +4,7 @@ import { decodeJwt } from 'jose'
 import { app } from '../src/http/routes.js'
 import { MERGE } from '../src/http/pullMerge.js'
 import { asAuthActor, withActor } from '../src/db.js'
-import { closeRealtime } from '../src/realtime.js'
+import { closeRealtime, subscribe } from '../src/realtime.js'
 import { sealSecret } from '../src/github.js'
 import { issueAccessToken } from '../src/auth/tokens.js'
 import { issueApiToken, startSession } from '../src/auth/flows.js'
@@ -361,6 +361,28 @@ test('what is merged is what was drawn: a moved head, failed or running checks, 
   assert.equal(put.body?.sha, sha('a'))
   assert.equal(put.body?.merge_method, 'squash')
   assert.ok(p.merged)
+})
+
+/* The tab that merged ignores its own words, and GitHub's event finds the
+   row merged already: the mark's word has no tab, or its list keeps saying
+   Open. */
+test('merged from the task: open lists hear it, the merging tab’s own among them', async () => {
+  const { ws, a, mia, t } = await setUp()
+  const heard: { object_id: string; tab: string | null }[] = []
+  const stop = await subscribe(`project:${a}`, (e) => {
+    if (e.kind === 'task.update') heard.push(e.payload as { object_id: string; tab: string | null })
+  })
+  try {
+    const miaT = await session(mia.actorId, ws)
+    assert.equal((await press(miaT, t, 7)).status, 200)
+    await new Promise((r) => setTimeout(r, 300))
+    assert.ok(heard.some((h) => h.object_id === t && h.tab === null))
+    const listed = await send('GET', `/api/projects/${a}/tasks`, miaT)
+    const row = (listed.body.tasks as { id: string; pull: { number: number; state: string } | null }[]).find((x) => x.id === t)
+    assert.equal(row?.pull?.state, 'merged')
+  } finally {
+    stop()
+  }
 })
 
 test('GitHub is asked as the person: no linked GitHub, or no push there, merges nothing', async () => {

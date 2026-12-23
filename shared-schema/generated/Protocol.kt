@@ -636,6 +636,9 @@ data class Contract (
     @SerialName("PublicShare")
     val publicShare: PublicShare? = null,
 
+    @SerialName("PullMark")
+    val pullMark: PullMark? = null,
+
     @SerialName("PullMerged")
     val pullMerged: PullMerged? = null,
 
@@ -5933,6 +5936,16 @@ data class PublicShare (
 )
 
 @Serializable
+data class PullMark (
+    val count: Long,
+    val draft: Boolean,
+    val host: String,
+    val number: Long,
+    val state: String,
+    val url: String
+)
+
+@Serializable
 data class PullMerged (
     val folded: Long,
     val merged: Boolean,
@@ -7213,6 +7226,7 @@ data class TaskInProject (
 
     val picture: TaskPicture? = null,
     val priority: String? = null,
+    val pull: PullMark? = null,
     val repeat: Repeat? = null,
 
     @SerialName("repeat_at")

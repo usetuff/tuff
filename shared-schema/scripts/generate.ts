@@ -109,6 +109,8 @@ const RESPONSES: Record<string, z.ZodType> = {
   ListInProject: S.ListInProject,
   ListsInProject: S.ListsInProject,
   TaskPicture: S.TaskPicture,
+  // The pull request a row or a card says.
+  PullMark: S.PullMark,
   TaskInProject: S.TaskInProject,
   TaskPage: S.TaskPage,
   // The timeline's arrows.

@@ -1051,6 +1051,27 @@ export const TaskPicture = z.object({
   width: z.number().int().nullable().optional(),
   height: z.number().int().nullable().optional(),
 })
+/**
+ * The pull request a row or a card says:
+ * of those that name the task, the one that matters most
+ * (open, then draft, then merged, then closed; the last changed among the
+ * same), and how many there are. Its words are strings, so a host or a state
+ * added later decodes.
+ */
+export const PullMark = z.object({
+  /** `github`, `gitlab` or `gitea`. */
+  host: z.string(),
+  /** GitHub's and Gitea's `#41`, GitLab's `!7`: the number, without its mark. */
+  number: z.number().int(),
+  url: z.string(),
+  /** `open`, `closed` or `merged`. */
+  state: z.string(),
+  draft: z.boolean(),
+  /** How many name the task, this one included. */
+  count: z.number().int(),
+})
+export type PullMark = z.infer<typeof PullMark>
+
 /** A task as a project's list answers it — `GET /api/projects/:id/tasks`. */
 export const TaskInProject = z.object({
   id: Uuid,
@@ -1091,6 +1112,8 @@ export const TaskInProject = z.object({
   /** The handles of what it waits on that is still open and the reader can
    *  see, oldest relation first. */
   waiting_on: z.array(z.string()).optional(),
+  /** The pull or merge request that names it, or null. */
+  pull: PullMark.nullable().optional(),
   /** How it repeats, or null. */
   repeat: Repeat.nullable().optional(),
   /** Whether the next one opens on its date, and the day it does. */

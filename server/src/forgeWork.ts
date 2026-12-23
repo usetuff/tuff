@@ -7,6 +7,7 @@ import { app } from './http/routes.js'
 import { fromInside } from './http/limits.js'
 import { forwardTo, handlesIn, type ChangeFact, type ChecksFact, type Fact, type Host, type PushFact } from './forge.js'
 import { PROVIDERS } from './forges/index.js'
+import { tellMarks, type Marked } from './pullMarks.js'
 import { changePage } from './forges/reach.js'
 
 /**
@@ -190,6 +191,11 @@ async function change(r: Routed, f: ChangeFact): Promise<void> {
           select id, number from task
           where project_id = ${r.project_id} and number = any(${named}::int[]) and deleted_at is null`
       : []
+    const [was] = await tx<Marked[]>`
+      select c.state, c.draft, c.url,
+             array(select ct.task_id::text from forge_change_task ct where ct.change_id = c.id) as tasks
+      from forge_change c
+      where c.workspace_id = ${r.workspace_id} and c.link_id = ${r.link_id} and c.number = ${f.number}`
     const [row] = await tx<{ id: string }[]>`
       insert into forge_change (id, workspace_id, project_id, link_id, number, title, url, author_login,
                                 head_ref, head_sha, state, draft, review)
@@ -214,6 +220,7 @@ async function change(r: Routed, f: ChangeFact): Promise<void> {
         values (${r.workspace_id}, ${r.project_id}, ${changeId}, ${t.id}, ${closes.includes(t.number)})
         on conflict (workspace_id, change_id, task_id) do update set closes = excluded.closes`
     }
+    await tellMarks(tx, was ?? null, { state: f.state, draft: f.draft, url, tasks: tasks.map((t) => t.id) })
     return tasks.map((t) => ({ ...t, closes: closes.includes(t.number) }))
   })
   /* An edit of its words is not news about the work. */

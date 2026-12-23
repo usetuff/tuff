@@ -2,7 +2,7 @@ import { generateKeyBetween } from 'fractional-indexing'
 import { dayMonth } from '../../data/words.js'
 import { TASKS as W } from '../../words/tasks.js'
 import { type Priority, type Label, PRIORITIES } from '../kit.jsx'
-import type { Repeat, RepeatAt } from '@tracker/shared-schema'
+import type { PullMark, Repeat, RepeatAt } from '@tracker/shared-schema'
 
 /* What a task looks like given to these people, before the server says so:
    the list, and the first of it, which the server works out. */
@@ -46,6 +46,8 @@ export type Task = {
   /** The handles of what it waits on that is still open.
       Empty or absent for nothing. */
   waiting_on?: string[]
+  /** The pull or merge request that names it, or nothing. */
+  pull?: PullMark | null
   /** How it repeats, or nothing. */
   repeat?: Repeat | null
   /** Whether its next one opens on its date, and the day it does. */

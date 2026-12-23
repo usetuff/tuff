@@ -61,6 +61,7 @@ import {
 } from '../schedule.js'
 import { keptOf, oneAssignee, refusesSeveral, severalAllowed } from '../oneAssignee.js'
 import { passPlan, passesSpent } from '../pipeline.js'
+import { changesFrom, pullColumn, pullsFrom } from '../pullMarks.js'
 import { askAboutChain, connectorsOf } from '../questions.js'
 
 type Vars = { ctx: AuthContext }
@@ -357,6 +358,8 @@ const listColumns = (tx: Tx) => tx`
                        join project bp on bp.id = b.project_id
                        where tb.task_id = t.id and b.deleted_at is null and b.completed_at is null
                          and bp.deleted_at is null), '[]') as waiting_on,
+             /* The pull request that names it. */
+             ${pullColumn(tx)},
              ${voteColumns(tx)}`
 
 /*
@@ -1440,9 +1443,7 @@ tasks.get('/tasks/:id', async (c) => {
                      from github_deploy_pull dp join github_deploy x on x.id = dp.deploy_id
                      where dp.pull_id = p.id
                      order by x.environment, x.deployment_id desc) d), '[]') as deploys
-      from github_pull_task pt
-      join github_pull p on p.id = pt.pull_id
-      join github_link l on l.id = p.link_id
+      from ${pullsFrom(tx)}
       left join actor mb on mb.id = p.merged_by
       where pt.task_id = ${id}
       order by p.updated_at desc
@@ -1489,9 +1490,7 @@ tasks.get('/tasks/:id', async (c) => {
       tx`
       select l.host, c.number, c.title, c.url, c.state, c.draft, c.review, c.checks,
              c.author_login, c.head_ref, ct.closes, l.repo_name
-      from forge_change_task ct
-      join forge_change c on c.id = ct.change_id
-      join forge_link l on l.id = c.link_id
+      from ${changesFrom(tx)}
       where ct.task_id = ${id}
       order by c.updated_at desc
       limit 20`,

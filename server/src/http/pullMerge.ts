@@ -6,6 +6,7 @@ import { call, forwardTo, GithubRefused, personToken } from '../github.js'
 import { record } from './activity.js'
 import { fromInside } from './limits.js'
 import { publishTo } from '../realtime.js'
+import { tellMarks } from '../pullMarks.js'
 import { forbidden, missing } from './objects.js'
 
 /**
@@ -353,10 +354,14 @@ pullMerge.post('/tasks/:id/pulls/:number/merge', async (c) => {
      follows. Should this fail after GitHub merged, the merge stands and is
      said so; the webhook brings the row up to it. */
   const folded = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
-    await tx`
-      update github_pull set state = 'merged', merged_by = ${ctx.actorId}, merged_at = now(),
+    const [mark] = await tx<{ url: string; tasks: string[] }[]>`
+      update github_pull p set state = 'merged', merged_by = ${ctx.actorId}, merged_at = now(),
         head_sha = ${body.data.head_sha}, updated_at = now()
-      where id = ${found.pull_id}`
+      where p.id = ${found.pull_id}
+      returning p.url, array(select pt.task_id::text from github_pull_task pt where pt.pull_id = p.id) as tasks`
+    /* The rows and cards that say it, this tab's too: GitHub's own event
+       finds it merged already and tells nobody. */
+    if (mark) await tellMarks(tx, null, { state: 'merged', draft: false, ...mark })
     const rows = await tx<{ id: string; asked: string[] | null; spent: boolean }[]>`
       select * from fold_merge_approvals(${found.task_id}, ${found.number}, ${body.data.head_sha})`
     await record(tx, ctx, 'task.merge', {

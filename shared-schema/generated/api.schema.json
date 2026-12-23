@@ -5801,6 +5801,42 @@
         "thumb_url"
       ]
     },
+    "PullMark": {
+      "title": "PullMark",
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "number": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "url": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "draft": {
+          "type": "boolean"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "host",
+        "number",
+        "url",
+        "state",
+        "draft",
+        "count"
+      ]
+    },
     "TaskInProject": {
       "title": "TaskInProject",
       "type": "object",
@@ -5963,6 +5999,16 @@
           "items": {
             "type": "string"
           }
+        },
+        "pull": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PullMark"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "repeat": {
           "anyOf": [

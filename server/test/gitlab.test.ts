@@ -13,6 +13,7 @@ const { askHost, hostAddressAllowed } = await import('../src/outbound.js')
 const { gitlab } = await import('../src/forges/gitlab.js')
 const { gitea } = await import('../src/forges/gitea.js')
 const { seal } = await import('../src/auth/seal.js')
+const { closeRealtime, subscribe } = await import('../src/realtime.js')
 const { addPerson, alone, asTableOwner, closeDb, makeOwner, makeProject } = await import('./helpers.js')
 
 /*
@@ -121,6 +122,7 @@ before(async () => {
 
 after(async () => {
   fake?.close()
+  await closeRealtime()
   await closeDb()
 })
 
@@ -775,6 +777,74 @@ test('a Gitea delivery is believed only with its HMAC, and moves the task', asyn
     (tx) => tx<{ state: string; author_login: string }[]>`select state, author_login from forge_change where project_id = ${s.project}`,
   )
   assert.deepEqual(row, { state: 'merged', author_login: 'yuri' })
+})
+
+/* Closed without merging moves no card: only the mark's own word tells the
+   lists. */
+test('closed on GitLab or Gitea: the task’s row says so, and open lists hear it', async () => {
+  for (const host of ['gitlab', 'gitea'] as const) {
+    const s = await connected(host)
+    const says = async (state: 'open' | 'closed') => {
+      const r =
+        host === 'gitlab'
+          ? await fromGitlab(
+              s.path,
+              'Merge Request Hook',
+              mergeRequest(s.repo.id, {
+                title: s.handle,
+                state: state === 'open' ? 'opened' : 'closed',
+                action: state === 'open' ? 'open' : 'close',
+              }),
+              s.hook.secret,
+            )
+          : await fromGitea(
+              s.path,
+              'pull_request',
+              {
+                action: state === 'open' ? 'opened' : 'closed',
+                number: 7,
+                pull_request: {
+                  number: 7,
+                  user: { login: 'yuri' },
+                  title: s.handle,
+                  body: '',
+                  state,
+                  html_url: `${base}/${s.repo.path}/pulls/7`,
+                  merged: false,
+                  draft: false,
+                  head: { ref: 'x', sha: 'b6568db1bc1dcd7f8b4d5a946b0b91f9dacd7327', repo_id: s.repo.id, repo: { id: s.repo.id } },
+                  base: { ref: 'main', repo_id: s.repo.id, repo: { id: s.repo.id } },
+                },
+                repository: { id: s.repo.id, full_name: s.repo.path, default_branch: 'main' },
+              },
+              s.hook.secret,
+            )
+      assert.equal(r.status, 202)
+      await applied()
+    }
+    const mark = async () => {
+      const r = await api(s.token, `/projects/${s.project}/tasks`)
+      const { tasks } = (await r.json()) as { tasks: { id: string; pull: { host: string; number: number; state: string } | null }[] }
+      const p = tasks.find((t) => t.id === s.task)!.pull
+      return p && [p.host, p.number, p.state]
+    }
+    await says('open')
+    assert.deepEqual(await mark(), [host, 7, 'open'])
+    const was = await s.listOf()
+    const told: string[] = []
+    const stop = await subscribe(`project:${s.project}`, (e) => {
+      if (e.kind === 'task.update') told.push((e.payload as { object_id: string }).object_id)
+    })
+    try {
+      await says('closed')
+      await new Promise((r) => setTimeout(r, 300))
+      assert.equal(await s.listOf(), was)
+      assert.deepEqual(told, [s.task])
+      assert.deepEqual(await mark(), [host, 7, 'closed'])
+    } finally {
+      stop()
+    }
+  }
 })
 
 test('disconnecting forgets the token and the secret, takes the webhook off, and its deliveries are refused', async () => {
