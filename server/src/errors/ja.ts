@@ -397,6 +397,7 @@ export const ERRORS_JA: ErrorWords = {
     'Couldn’t read that repository. Check its address and the token.':
       'リポジトリを読み込めませんでした。アドレスとトークンを確認してください。',
     'Use a repository on port 443, 8443 or 3000.': 'ポート443、8443、3000のいずれかのリポジトリを使ってください。',
+    'This run has started or has finished.': 'この実行はすでに開始されたか、終了しています。',
     'That server didn’t accept the request. Try again.': 'サーバーがリクエストを受け付けませんでした。もう一度お試しください。',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       'Webhookを追加するには、トークンにMaintainerロール（Giteaでは管理者権限）が必要です。',

@@ -405,6 +405,7 @@ export const ERRORS_RU: ErrorWords = {
     'Couldn’t read that repository. Check its address and the token.':
       'Не удалось прочитать этот репозиторий. Проверьте его адрес и токен.',
     'Use a repository on port 443, 8443 or 3000.': 'Укажите репозиторий на порту 443, 8443 или 3000.',
+    'This run has started or has finished.': 'Этот запуск уже начался или завершился.',
     'That server didn’t accept the request. Try again.': 'Сервер не принял запрос. Попробуйте снова.',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       'Чтобы добавить вебхук, токену нужна роль Maintainer (в Gitea — права администратора).',

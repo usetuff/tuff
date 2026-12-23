@@ -396,6 +396,7 @@ export const ERRORS_IT: ErrorWords = {
     'Couldn’t read that repository. Check its address and the token.':
       'Impossibile leggere quel repository. Controlla l’indirizzo e il token.',
     'Use a repository on port 443, 8443 or 3000.': 'Usa un repository sulla porta 443, 8443 o 3000.',
+    'This run has started or has finished.': 'Questa esecuzione è già iniziata o già terminata.',
     'That server didn’t accept the request. Try again.': 'Quel server non ha accettato la richiesta. Riprova.',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       'Il token deve avere il ruolo Maintainer (diritti di amministratore su Gitea) per aggiungere un webhook.',

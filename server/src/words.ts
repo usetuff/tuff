@@ -577,6 +577,7 @@ export const ERRORS_FR: Record<string, string> = {
   'Couldn’t find that repository with this token.': 'Impossible de trouver ce dépôt avec ce jeton.',
   'Couldn’t read that repository. Check its address and the token.': 'Impossible de lire ce dépôt. Vérifiez son adresse et le jeton.',
   'Use a repository on port 443, 8443 or 3000.': 'Utilisez un dépôt sur le port 443, 8443 ou 3000.',
+  'This run has started or has finished.': 'Cette exécution a déjà commencé ou est terminée.',
   'That server didn’t accept the request. Try again.': 'Ce serveur n’a pas accepté la demande. Réessayez.',
   'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
     'Le jeton doit avoir le rôle Maintainer (droits d’administration sur Gitea) pour ajouter un webhook.',
@@ -1219,6 +1220,7 @@ export const ERRORS_PT: Record<string, string> = {
   'Couldn’t read that repository. Check its address and the token.':
     'Não foi possível ler esse repositório. Verifique o endereço e o token.',
   'Use a repository on port 443, 8443 or 3000.': 'Use um repositório na porta 443, 8443 ou 3000.',
+  'This run has started or has finished.': 'Esta execução já começou ou já terminou.',
   'That server didn’t accept the request. Try again.': 'Esse servidor não aceitou a solicitação. Tente de novo.',
   'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
     'O token precisa do papel Maintainer (direitos de administrador no Gitea) para adicionar um webhook.',

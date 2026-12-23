@@ -235,11 +235,11 @@ test('a pull request, the tasks it names and an issue’s pair are the link’s 
   /* Nor moved onto one afterwards, by itself or with its project; what it says is still written. */
   await assert.rejects(
     w.as(w.member, (tx) => tx`update github_issue set task_id = ${w.elsewhere} where task_id = ${w.task}`),
-    refused,
+    /paired only with a task of its link/,
   )
   await assert.rejects(
     w.as(w.owner, (tx) => tx`update github_issue set link_id = ${l2} where task_id = ${w.task}`),
-    refused,
+    /paired only with a task of its link/,
   )
   const said = await w.as(w.lead, (tx) => tx`update github_issue set synced_at = now() where task_id = ${w.task} returning 1`)
   assert.equal(said.length, 1)

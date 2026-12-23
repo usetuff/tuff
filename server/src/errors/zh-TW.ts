@@ -362,6 +362,7 @@ export const ERRORS_ZH_TW: ErrorWords = {
     'Couldn’t find that repository with this token.': '無法用這個權杖找到該存放庫。',
     'Couldn’t read that repository. Check its address and the token.': '無法讀取該存放庫。請檢查其網址和權杖。',
     'Use a repository on port 443, 8443 or 3000.': '請使用連接埠 443、8443 或 3000 上的存放庫。',
+    'This run has started or has finished.': '此次執行已開始或已結束。',
     'That server didn’t accept the request. Try again.': '這個伺服器未接受請求。請再試一次。',
     'The token needs the Maintainer role (admin rights on Gitea) to add a webhook.':
       '權杖需要 Maintainer 角色（在 Gitea 上需要管理員權限）才能新增 Webhook。',
