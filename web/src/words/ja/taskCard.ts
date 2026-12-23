@@ -6,4 +6,8 @@ export const TASK_CARD: Words<typeof en.TASK_CARD> = {
   age: (n: number) => `${n}日`,
   created: (date: string) => `${date}に作成`,
   updated: (date: string) => `${date}に更新`,
+  completed: (title: string) => `「${title}」を完了しました`,
+  completeAsk: (title: string) => `「${title}」を完了にしますか？`,
+  completeParts: (n: number) => `未完了のサブタスク${n}件も完了になります。`,
+  complete: '完了にする',
 }

@@ -1234,6 +1234,14 @@ tasks.get('/tasks/:id/card', async (c) => {
       tx`
       select t.id, t.number, t.title, t.project_id, t.due_on, t.priority, t.completed_at,
              t.created_at, t.decided_at, t.repeat,
+             /* The open subtasks finishing it now would finish too: they go
+                with it into a finishing list, when there is one to go to. */
+             case when t.completed_at is null and t.parent_id is null and l.finishes is false
+                   and exists (select 1 from task_list f
+                               where f.project_id = t.project_id and f.finishes and f.deleted_at is null)
+                  then (select count(*)::int from task s
+                        where s.parent_id = t.id and s.deleted_at is null and s.completed_at is null)
+                  else 0 end as finishes_parts,
              p.key as project_key, p.slug as project_slug, p.name as project_name,
              l.name as list_name, l.icon as list_icon, l.color as list_color,
              t.assignee_id, a.name as assignee_name, a.avatar_key as assignee_avatar,
@@ -1706,6 +1714,16 @@ const Patch = Body.partial()
      */
     parent_id: z.uuid().nullable().optional(),
     completed: z.boolean().optional(),
+    /*
+     * A finish taken back: what the finish answered as `undo`, sent as it
+     * was beside `completed: false`.
+     * The list it was in and the task above it there,
+     * and the subtasks that finish took along, which alone reopen.
+     */
+    undo: z
+      .object({ list_id: z.uuid().nullable(), after: z.uuid().nullable(), parts: z.array(z.uuid()).max(10_000) })
+      .strict()
+      .optional(),
     /**
      * Where it lands when dragged, as the task it should sit behind.
      *
@@ -1745,6 +1763,11 @@ tasks.patch('/tasks/:id', async (c) => {
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
   if (body.data.edits && body.data.body !== undefined)
     return c.json({ error: { code: 'invalid', message: 'Send a body or edits, not both.' } }, 400)
+  if (
+    body.data.undo &&
+    (body.data.completed !== false || body.data.list_id !== undefined || body.data.after !== undefined || body.data.parent_id !== undefined)
+  )
+    return c.json({ error: { code: 'invalid', message: 'Send undo with completed: false, and no other place.' } }, 400)
   /* A set, or a change of it — never both in one request. */
   const setsLabels = body.data.labels !== undefined
   const changesLabels = body.data.labels_add !== undefined || body.data.labels_remove !== undefined
@@ -1968,6 +1991,11 @@ tasks.patch('/tasks/:id', async (c) => {
        * has no list of its own and keeps the tick; a project with no
        * finishing list keeps the old stamp, since nothing there finishes.
        */
+      /* A finish taken back goes where it came from rather than to the first
+         open list; reopened by somebody meanwhile, there is nothing to take
+         back and it stays where they put it. Asked here, past the list's
+         agent above: putting a task back is not handing it on. */
+      const undoing = d.undo && row.completed_at !== null ? d.undo : null
       if (d.completed !== undefined && d.list_id === undefined && row.list_id && !row.parent_id) {
         const lists = await tx<{ id: string; finishes: boolean; icon: string; intake: boolean }[]>`
         select id, finishes, icon, intake from task_list
@@ -1979,8 +2007,17 @@ tasks.patch('/tasks/:id', async (c) => {
             : (lists.find((l) => l.finishes && l.icon === 'done') ?? lists.find((l) => l.finishes))
           : here && !here.finishes
             ? null
-            : (lists.find((l) => !l.finishes && !l.intake && l.icon === 'open') ?? lists.find((l) => !l.finishes && !l.intake))
+            : ((undoing ? lists.find((l) => l.id === undoing.list_id && !l.finishes) : undefined) ??
+              lists.find((l) => !l.finishes && !l.intake && l.icon === 'open') ??
+              lists.find((l) => !l.finishes && !l.intake))
         if (to) d.list_id = to.id
+        /* Under the task it was under, while that one is still there; else
+           at the top, where any reopened task goes. */
+        if (to && undoing?.after && to.id === undoing.list_id) {
+          const [above] = await tx`
+          select 1 from task where id = ${undoing.after} and list_id = ${to.id} and parent_id is null and deleted_at is null`
+          if (above) d.after = undoing.after
+        }
       }
       /*
        * The start never after the due date: the one not changed moves to
@@ -2109,6 +2146,21 @@ tasks.patch('/tasks/:id', async (c) => {
         sortKey = generateKeyBetween(anchor?.sort_key ?? null, next?.sort_key ?? null)
       }
 
+      /* Before a finish or its undo moves anything: the task above this one,
+         and which of its subtasks were finished and when. */
+      const [above] =
+        d.completed === true && row.completed_at === null && row.list_id && !row.parent_id
+          ? await tx<{ id: string }[]>`
+            select id from task
+            where project_id = ${row.project_id} and deleted_at is null and parent_id is null
+              and list_id = ${row.list_id} and sort_key < ${row.sort_key} and id <> ${id}
+            order by sort_key desc limit 1`
+          : []
+      const partsWere =
+        d.completed !== undefined && !row.parent_id
+          ? await tx<{ id: string; done_at: string | null }[]>`
+            select id, completed_at::text as done_at from task where parent_id = ${id} and deleted_at is null`
+          : []
       if (d.body) d.body = await veilDocrefs(tx, d.body)
       await tx`
       update task set
@@ -2180,6 +2232,17 @@ tasks.patch('/tasks/:id', async (c) => {
         await tx`
         update task set list_id = ${d.list_id}
         where parent_id = ${id} and deleted_at is null`
+        /* A list that does not finish reopens every subtask that comes into
+           it, those finished long before too. An undo reopens only the ones
+           its finish took along; the rest are finished as they were, at the
+           time they were. */
+        const kept = undoing ? partsWere.filter((p) => p.done_at !== null && !undoing.parts.includes(p.id)) : []
+        if (kept.length) {
+          await tx`
+          update task t set completed_at = k.done_at::timestamptz
+          from unnest(${kept.map((p) => p.id)}::uuid[], ${kept.map((p) => p.done_at!)}::text[]) as k(id, done_at)
+          where t.id = k.id and t.parent_id = ${id}`
+        }
       }
       if (d.body) await linkMentionedObjects(tx, ctx, { type: 'task', id }, d.body)
       /*
@@ -2296,6 +2359,17 @@ tasks.patch('/tasks/:id', async (c) => {
          opener gone — makes it now, as its finish would have: a finished
          task never holds a rule nobody will act on. */
       const finishedNow = row.completed_at === null && now?.completed_at != null
+      /* What takes this finish back, handed to whoever finished it: where the
+         task was, and the subtasks that were open and are finished now. */
+      const wereOpen = finishedNow && d.completed === true ? partsWere.filter((p) => p.done_at === null).map((p) => p.id) : []
+      const took = wereOpen.length
+        ? await tx<{ id: string }[]>`
+          select id from task where id = any(${wereOpen}::uuid[]) and completed_at is not null order by sort_key, id`
+        : []
+      const undo =
+        finishedNow && d.completed === true
+          ? { list_id: row.parent_id ? null : row.list_id, after: above?.id ?? null, parts: took.map((p) => p.id) }
+          : null
       const waited = row.completed_at !== null && now?.completed_at != null && Boolean(row.repeat) && row.repeat_on_date
       if (
         now &&
@@ -2531,6 +2605,7 @@ tasks.patch('/tasks/:id', async (c) => {
         next: next ?? null,
         next_parts: nextParts,
         withdrawn,
+        ...(undo ? { undo } : {}),
         ...(carries ? { repeat: carries.repeat ?? null } : {}),
         rewaits,
         ...(changed ? { task: changed } : {}),

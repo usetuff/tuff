@@ -894,6 +894,9 @@ data class Contract (
     @SerialName("TaskDuplicated")
     val taskDuplicated: TaskDuplicated? = null,
 
+    @SerialName("TaskFinishUndo")
+    val taskFinishUndo: TaskFinishUndo? = null,
+
     @SerialName("TaskFromHook")
     val taskFromHook: TaskFromHook? = null,
 
@@ -7418,6 +7421,9 @@ data class TaskCardFace (
     @SerialName("due_on")
     val dueOn: String? = null,
 
+    @SerialName("finishes_parts")
+    val finishesParts: Long? = null,
+
     val id: String,
     val labels: List<TaskCardFaceLabel>,
 
@@ -7481,8 +7487,19 @@ data class TaskChanged (
     val sortKey: String? = null,
 
     val task: TaskInProject? = null,
+    val undo: TaskFinishUndo? = null,
     val waking: List<TaskChangedWaking>? = null,
     val withdrawn: String? = null
+)
+
+@Serializable
+data class TaskFinishUndo (
+    val after: String? = null,
+
+    @SerialName("list_id")
+    val listID: String? = null,
+
+    val parts: List<String>
 )
 
 @Serializable

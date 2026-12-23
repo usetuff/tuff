@@ -1502,6 +1502,18 @@ list. A part has no list of its own and keeps its
 tick, and a project with no finishing list keeps the stamp alone. It wrote
 only the stamp before, which left a task finished in Backlog.
 
+Its parts go with it: a finishing list finishes the open ones, and an open
+list reopens every one. A `PATCH` with `completed: true` that finishes the
+task answers `undo` (`TaskFinishUndo`): `{ list_id, after, parts }` — the
+list it was in, the task above it there (`null` at the top) and the ids of
+the parts that were open and were finished with it; `list_id` is `null` for
+a part or a task in no list. Sent back as it is in `{ completed: false,
+undo }`, the task returns to that list under that task and only those parts
+reopen, the others done since they were. A list deleted since is the first
+open one, and a task above that has left is the top. A task already open is
+not touched. `undo` without `completed: false`, or beside `list_id`,
+`after` or `parent_id`, is `400 invalid`.
+
 A `PATCH /api/tasks/:id` that finishes or reopens the task also answers
 `rewaits` (`TaskChanged`): the tasks it blocks that the caller can read, at
 most 200, each `{ id, waiting_on }` as it stands after the change, so the
@@ -1520,7 +1532,8 @@ of its own.
 `GET /api/tasks/:id/card` is a task as a card: `{ card: { id, number, title,
 project_id, project_key, project_slug, project_name, list_name, list_icon,
 list_color, completed_at, created_at, decided_at, due_on, priority,
-assignee_id, assignee_name, assignee_avatar_url, assignees, cycle_name, labels } }` (`TaskCard` in the generated types) — what a message naming the task draws under itself.
+assignee_id, assignee_name, assignee_avatar_url, assignees, cycle_name, labels, finishes_parts } }` (`TaskCard` in the generated types) — what a message naming the task draws under itself.
+`finishes_parts` is how many open parts `completed: true` would finish with it now, `0` when it would finish none.
 404 for a task the reader may not see, as everywhere.
 
 `GET /api/tasks/:id` also answers with `sizes`: `{ [fileId]: bytes }` for the

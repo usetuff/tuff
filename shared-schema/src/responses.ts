@@ -3687,6 +3687,8 @@ export const TaskCardFace = z.object({
   assignees: z.array(z.object({ id: Uuid, name: z.string(), avatar_url: z.string().nullable() })),
   cycle_name: z.string().nullable().optional(),
   labels: z.array(z.object({ id: Uuid, name: z.string(), color: z.string().nullable() })),
+  /** The open parts finishing it now would finish too; 0 when it takes none. */
+  finishes_parts: z.number().int().optional(),
 })
 export const TaskCard = z.object({ card: TaskCardFace })
 
@@ -3879,6 +3881,12 @@ export const CyclesInProject = z.object({ cycles: z.array(CycleInProject) })
 /** A task waiting on others, and the handles it waits on now. */
 export const Rewait = z.object({ id: Uuid, waiting_on: z.array(z.string()) })
 
+export const TaskFinishUndo = z.object({
+  list_id: Uuid.nullable(),
+  after: Uuid.nullable(),
+  parts: z.array(Uuid),
+})
+
 /**
  * What changing a task answers: the key a move gave it, and what finishing
  * or reopening did to its series — the next one
@@ -3905,6 +3913,10 @@ export const TaskChanged = z.object({
   waking: z.array(AgentWaking).optional(),
   /** Its parts, when it moved to another list and took them along. */
   parts: z.array(TaskInProject).optional(),
+  /** What takes a finish back: sent as it is beside `completed: false`, the
+   *  task goes back to the list it was in, under the task it was under, and
+   *  only the parts this finish took along reopen. */
+  undo: TaskFinishUndo.optional(),
 })
 
 /** `PUT` and `DELETE /api/tasks/:id/vote`: the task's 👍 after yours went on

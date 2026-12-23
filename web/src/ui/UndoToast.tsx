@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ACTS } from '../data/words.js'
 import { isKey } from '../data/keys.js'
 import { dropUndo, useUndoOffer } from '../data/undo.js'
@@ -115,25 +116,43 @@ export function UndoToast() {
 
   useEffect(() => {
     if (!offer) return
+    /* The tick of a task named in words being written: the press was the
+       last thing done there, so the key is its until another one is. */
+    let last = offer.justPressed === true
+    const onPress = () => {
+      last = false
+    }
     const onKey = (e: KeyboardEvent) => {
-      if (!isKey(e, 'z') || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return
-      const el = e.target as HTMLElement | null
-      if (el?.isContentEditable) return
-      if (el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return
-      if (document.querySelector('[role="dialog"]')) return
+      if (!isKey(e, 'z') || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) {
+        if (!['Meta', 'Control', 'Shift', 'Alt'].includes(e.key)) last = false
+        return
+      }
+      if (!last) {
+        const el = e.target as HTMLElement | null
+        if (el?.isContentEditable) return
+        if (el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return
+        if (document.querySelector('[role="dialog"]')) return
+      }
       e.preventDefault()
       e.stopImmediatePropagation()
       void offer.back()
     }
     window.addEventListener('keydown', onKey, { capture: true })
-    return () => window.removeEventListener('keydown', onKey, { capture: true })
+    window.addEventListener('pointerdown', onPress, { capture: true })
+    return () => {
+      window.removeEventListener('keydown', onKey, { capture: true })
+      window.removeEventListener('pointerdown', onPress, { capture: true })
+    }
   }, [offer])
 
-  return (
+  /* On the page's body, after any window already open there: a task ticked in
+     the words of a new task's window is offered back over that window. */
+  return createPortal(
     <UndoBar
       offer={offer && { key: String(offer.key), said: offer.said }}
       onUndo={() => void offer?.back()}
       onGone={() => offer && dropUndo(offer.key)}
-    />
+    />,
+    document.body,
   )
 }

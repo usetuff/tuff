@@ -40,6 +40,8 @@ type Card = {
   decided_at: string | null
   cycle_name: string | null
   labels: Label[]
+  /** The open sub-tasks finishing it now would finish too. */
+  finishes_parts?: number
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -131,6 +133,11 @@ const listening = new Map<string, Set<() => void>>()
 export function taskChanged(id: string): void {
   cards.delete(id)
   for (const again of listening.get(id) ?? []) again()
+}
+/** Read again now, and answered once whoever draws it has the answer too. */
+export function cardNow(id: string): Promise<Card | null | undefined> {
+  taskChanged(id)
+  return cardOf(id)
 }
 let lastAll = 0
 function freshenAll(): void {

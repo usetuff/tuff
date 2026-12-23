@@ -2,9 +2,9 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps, type Editor as Tip } from '@tiptap/react'
 import { Fragment } from '@tiptap/pm/model'
 import { cleanLine, lineSays, lineThreads, type LineNode } from '@tracker/shared-schema'
-import { api } from '../../data/api.js'
 import { TaskRef } from '../refs.js'
 import { taskChanged, useTaskCard } from '../TaskCard.jsx'
+import { finishNamed, reopenNamed } from '../TaskTick.jsx'
 import { PersonDoorsContext } from '../PersonCard.jsx'
 import { Avatar } from '../kit.jsx'
 import { Icon } from '../glyphs.jsx'
@@ -159,18 +159,12 @@ function Chip({ node, editor }: NodeViewProps) {
     open()
   }
 
-  async function tick() {
+  /* Finished with the way back offered, and asked about first when open
+     sub-tasks go with it. */
+  function tick() {
     if (!a.id) return
-    const to = !done
-    setTicking(to)
-    try {
-      await api(`/tasks/${a.id}`, { method: 'PATCH', body: JSON.stringify({ completed: to }) })
-      taskChanged(a.id)
-    } catch {
-      // Refused: put back as it is.
-    } finally {
-      setTicking(null)
-    }
+    if (done) void reopenNamed(a.id, setTicking)
+    else void finishNamed(a.id, title, card, setTicking)
   }
 
   const words = says ? drawLine(line) : title
@@ -214,10 +208,13 @@ function Chip({ node, editor }: NodeViewProps) {
             aria-label={done ? W.reopenTask : W.completeTask}
             data-task-tick
             disabled={!a.id || a.making !== null || !editor.isEditable}
+            /* Read again as the hand arrives: a sub-task added since says
+               nothing about its parent, and the press asks by the count. */
+            onPointerEnter={() => a.id && !done && taskChanged(a.id)}
             onMouseDown={(e) => e.preventDefault()}
             onClick={(e) => {
               e.stopPropagation()
-              void tick()
+              tick()
             }}
             className="task-chip-tick"
           >

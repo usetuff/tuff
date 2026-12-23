@@ -183,6 +183,7 @@ const RESPONSES: Record<string, z.ZodType> = {
   CycleInProject: S.CycleInProject,
   CyclesInProject: S.CyclesInProject,
   Rewait: S.Rewait,
+  TaskFinishUndo: S.TaskFinishUndo,
   TaskChanged: S.TaskChanged,
   // A 👍 on a task.
   TaskVoted: S.TaskVoted,

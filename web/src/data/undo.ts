@@ -16,6 +16,12 @@ export type UndoOffer = {
   said: string
   /** Puts it back: waits for the delete, asks the server, then `after`. */
   back: () => Promise<void>
+  /**
+   * Made by a press inside words being written — a task's tick in a
+   * document — so ⌘Z means it although the caret is in them, until the next
+   * key or press says the person has gone on to something else.
+   */
+  justPressed?: boolean
 }
 
 let now: UndoOffer | null = null
@@ -30,13 +36,21 @@ const tell = () => {
  *
  * `deleting` is the delete itself: a restore waits for it, because a quick
  * press sent ahead of it found nothing deleted, and then the delete landed.
- * `after` reads again whatever the screen shows, once it is back.
+ * `after` reads again whatever the screen shows, once it is back. Answers
+ * the offer's key, for `dropUndo`.
  */
-export function offerUndo(said: string, deleting: Promise<unknown>, restore: () => Promise<unknown>, after?: () => unknown): void {
+export function offerUndo(
+  said: string,
+  deleting: Promise<unknown>,
+  restore: () => Promise<unknown>,
+  after?: () => unknown,
+  how: { justPressed?: boolean } = {},
+): number {
   const key = ++next
   now = {
     key,
     said,
+    ...how,
     back: async () => {
       if (now?.key === key) {
         now = null
@@ -48,6 +62,7 @@ export function offerUndo(said: string, deleting: Promise<unknown>, restore: () 
     },
   }
   tell()
+  return key
 }
 
 /** The offer goes — its time is up, or a list's own toast now holds the newest delete. */

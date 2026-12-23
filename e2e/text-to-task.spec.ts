@@ -455,3 +455,113 @@ test('a chip wrapped over two lines keeps its tints apart, in a heading and in t
     }
   }
 })
+
+/** A document of the project Website naming one task of its own list, with the sub-tasks given: `true` for one already done. */
+async function writeNamed(page: Page, title: string, steps: Record<string, boolean>): Promise<{ id: string; parts: string[] }> {
+  const { projects } = (await asMe(page, 'GET', '/api/projects')) as { projects: { id: string; name: string }[] }
+  const p = projects.find((x) => x.name === 'Website')!
+  const { lists } = (await asMe(page, 'GET', `/api/projects/${p.id}/lists`)) as { lists: { id: string; name: string; finishes: boolean }[] }
+  /* Not the list a reopened task goes to by itself, so Undo is seen to know better. */
+  const from = lists.filter((l) => !l.finishes).at(-1)!
+  const { id } = (await asMe(page, 'POST', `/api/projects/${p.id}/tasks`, { title, list_id: from.id })) as { id: string }
+  const parts: string[] = []
+  for (const [name, done] of Object.entries(steps)) {
+    const made = (await asMe(page, 'POST', `/api/tasks/${id}/steps`, { title: name })) as { id: string }
+    if (done) await asMe(page, 'PATCH', `/api/steps/${made.id}`, { done: true })
+    parts.push(made.id)
+  }
+  const { task } = (await asMe(page, 'GET', `/api/tasks/${id}`)) as { task: { number: number } }
+  await writeDocBody(page, `Review ${title}`, [
+    { type: 'paragraph', content: [{ type: 'text', text: 'This week' }] },
+    { type: 'paragraph', content: [{ type: 'taskref', attrs: { id, projectId: p.id, number: task.number, title } }] },
+  ])
+  return { id, parts }
+}
+
+type Stands = { completed_at: string | null; list_id: string | null }
+const stands = async (page: Page, id: string) => ((await asMe(page, 'GET', `/api/tasks/${id}`)) as { task: Stands }).task
+const isDone = async (page: Page, id: string) => (await stands(page, id)).completed_at !== null
+
+test('a tick on a named task is offered back at once, by the toast and by the key', async ({ page }) => {
+  await login(page)
+  const title = `Look at this ${Date.now()}`
+  const { id } = await writeNamed(page, title, {})
+  const was = (await stands(page, id)).list_id
+  const chip = page.getByTestId('file-body').locator('[data-task-chip]')
+  const tick = chip.locator('[data-task-tick]')
+  const toast = page.locator('[data-undo-toast]')
+  await expect(chip).toHaveCount(1)
+
+  /* No sub-tasks: nothing is asked. */
+  await tick.click()
+  await expect(chip).toHaveAttribute('data-done', 'true')
+  await expect(toast).toContainText(title)
+  await expect(page.getByTestId('finish-ask')).toHaveCount(0)
+  await expect.poll(() => isDone(page, id)).toBe(true)
+  await page.getByTestId('undo-delete').click()
+  await expect(toast).toHaveCount(0)
+  await expect(chip).not.toHaveAttribute('data-done', 'true')
+  await expect.poll(() => isDone(page, id)).toBe(false)
+  expect((await stands(page, id)).list_id).toBe(was)
+
+  /* With the caret in the words the chip stands in, the key means the tick just made. */
+  const body = page.getByTestId('file-body')
+  await body.locator('p').first().click()
+  await tick.click()
+  await expect(toast).toBeVisible()
+  await expect.poll(() => isDone(page, id)).toBe(true)
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(toast).toHaveCount(0)
+  await expect.poll(() => isDone(page, id)).toBe(false)
+  await expect(chip).toHaveCount(1)
+
+  /* Typed after the tick, the key is the words' own again. */
+  await body.locator('p').first().click()
+  await tick.click()
+  await expect.poll(() => isDone(page, id)).toBe(true)
+  await page.keyboard.type('x')
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(toast).toBeVisible()
+  expect(await isDone(page, id)).toBe(true)
+
+  /* A second tick opens it again, asks nothing and takes the offer away. */
+  await tick.click()
+  await expect(toast).toHaveCount(0)
+  await expect(page.getByTestId('finish-ask')).toHaveCount(0)
+  await expect.poll(() => isDone(page, id)).toBe(false)
+})
+
+test('a named task with open sub-tasks is asked about first, and Undo reopens only those', async ({ page }) => {
+  await login(page)
+  const title = `Ship the site ${Date.now()}`
+  const { id, parts } = await writeNamed(page, title, { Before: true, 'Open one': false, 'Open two': false })
+  const [before, one, two] = parts as [string, string, string]
+  const chip = page.getByTestId('file-body').locator('[data-task-chip]')
+  const tick = chip.locator('[data-task-tick]')
+  const ask = page.getByTestId('finish-ask')
+  await expect(chip.locator('.task-chip-handle')).toHaveText(/^[A-Z0-9]+-\d+$/)
+
+  const heights = await drawnWhole(page, '[data-testid="finish-ask"]', () => tick.click())
+  expect(heights).toHaveLength(1)
+  await expect(ask).toContainText(title)
+  await expect(ask).toContainText('2 open sub-tasks')
+  await expect(chip).not.toHaveAttribute('data-done', 'true')
+
+  /* Cancelled, nothing happened. */
+  await ask.getByRole('button', { name: 'Cancel' }).click()
+  await expect(ask).toHaveCount(0)
+  await expect(page.locator('[data-undo-toast]')).toHaveCount(0)
+  expect(await isDone(page, id)).toBe(false)
+
+  await tick.click()
+  await page.getByTestId('finish-ask-go').click()
+  await expect(chip).toHaveAttribute('data-done', 'true')
+  await expect(page.locator('[data-undo-toast]')).toContainText(title)
+  await expect.poll(async () => [await isDone(page, id), await isDone(page, one), await isDone(page, two)]).toEqual([true, true, true])
+
+  await page.getByTestId('undo-delete').click()
+  await expect(chip).not.toHaveAttribute('data-done', 'true')
+  await expect
+    .poll(async () => [await isDone(page, id), await isDone(page, one), await isDone(page, two), await isDone(page, before)])
+    .toEqual([false, false, false, true])
+})
