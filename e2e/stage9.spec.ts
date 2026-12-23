@@ -4458,6 +4458,9 @@ test('how a list is looked at rides in the address; how it is drawn does not', a
   await expect(page.locator('[data-labels]')).toContainText(tag, { timeout: 15_000 })
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
+  /* The task is left by a step back, which lands a moment later: an address
+     opened before it does is let go by it (`net::ERR_ABORTED`). */
+  await expect(page).toHaveURL(/\/tasks(\?.*)?$/)
 
   const tasksUrl = `${page
     .url()
