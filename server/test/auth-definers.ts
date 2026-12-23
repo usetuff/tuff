@@ -108,6 +108,3 @@ export const AUTH_DEFINERS = [
   'operator_delete_account',
   'register_owner',
 ]
-
-/** Granted to the sign-in role in 527 and still the application's until 530, a deploy later. */
-export const APPLICATIONS_UNTIL_530: readonly string[] = ['forge_event_put', 'github_event_put']

@@ -246,11 +246,14 @@ test('a pull request, the tasks it names and an issue’s pair are the link’s 
 })
 
 test('every unique key of the code hosts’ tables has the workspace first', async () => {
-  const keys = await asTableOwner()<{ name: string }[]>`
-    select i.indexrelid::regclass::text as name
+  const keys = await asTableOwner()<{ name: string; first: string }[]>`
+    select i.indexrelid::regclass::text as name, a.attname::text as first
     from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = i.indkey[0]
     where i.indrelid in ('forge_link'::regclass, 'forge_change'::regclass, 'forge_change_task'::regclass)
-      and i.indisunique and a.attname = 'workspace_id' order by 1`
-  const has = keys.map((k) => k.name)
-  assert.ok(has.includes('forge_link_one_a_project') && has.includes('forge_change_one_a_number'), has.join())
+      and i.indisunique order by 1`
+  /* Two rows' own ids lead their primary keys, as everywhere. */
+  assert.deepEqual(
+    keys.filter((k) => k.first !== 'workspace_id').map((k) => `${k.name} ${k.first}`),
+    ['forge_change_pkey id', 'forge_link_pkey id'],
+  )
 })
