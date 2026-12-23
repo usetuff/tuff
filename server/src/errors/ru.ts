@@ -570,6 +570,7 @@ export const ERRORS_RU: ErrorWords = {
       'Документ слишком большой, добавить больше нельзя. Сначала уберите что-нибудь.',
     /* Some words changed in place. */
     'Send a body or edits, not both.': 'Отправьте либо текст целиком, либо правки, но не то и другое.',
+    'Send undo with completed: false, and no other place.': 'Отправьте undo вместе с completed: false и не указывайте другое место.',
     'Only a written document’s words can be edited.': 'Править текст можно только у текстового документа.',
     'This edit_id was used for different edits in the last ten minutes. Give these edits a new edit_id.':
       'Этот edit_id уже использовался для других правок за последние десять минут. Укажите для этих правок новый edit_id.',

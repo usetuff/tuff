@@ -540,6 +540,7 @@ export const ERRORS_KO: ErrorWords = {
     'This document is too large to add more. Remove something first.': '문서가 너무 커서 더 추가할 수 없어요. 먼저 일부를 삭제하세요.',
     /* Some words changed in place. */
     'Send a body or edits, not both.': '본문과 편집 중 하나만 보내세요.',
+    'Send undo with completed: false, and no other place.': 'undo는 completed: false와 함께 보내고, 다른 위치는 지정하지 마세요.',
     'Only a written document’s words can be edited.': '작성한 문서의 텍스트만 편집할 수 있어요.',
     'This edit_id was used for different edits in the last ten minutes. Give these edits a new edit_id.':
       '이 edit_id는 지난 10분 동안 다른 편집에 사용되었어요. 이 편집에는 새 edit_id를 지정하세요.',

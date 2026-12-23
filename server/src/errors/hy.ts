@@ -558,6 +558,7 @@ export const ERRORS_HY: ErrorWords = {
       'Այս փաստաթուղթը չափազանց մեծ է՝ ավելին ավելացնելու համար։ Նախ ինչ-որ բան հեռացրեք։',
     /* Some words changed in place. */
     'Send a body or edits, not both.': 'Ուղարկեք body կամ edits, ոչ երկուսը միասին։',
+    'Send undo with completed: false, and no other place.': 'Ուղարկեք undo-ն completed: false-ի հետ՝ առանց այլ տեղ նշելու։',
     'Only a written document’s words can be edited.': 'Կարելի է խմբագրել միայն գրավոր փաստաթղթի բառերը։',
     'This edit_id was used for different edits in the last ten minutes. Give these edits a new edit_id.':
       'Այս edit_id-ն վերջին տասը րոպեում օգտագործվել է այլ խմբագրումների համար։ Տվեք այս խմբագրումներին նոր edit_id։',

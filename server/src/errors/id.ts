@@ -560,6 +560,7 @@ export const ERRORS_ID: ErrorWords = {
       'Dokumen ini terlalu besar untuk ditambah. Hapus sesuatu terlebih dahulu.',
     /* Some words changed in place. */
     'Send a body or edits, not both.': 'Kirim isi atau edit, jangan keduanya.',
+    'Send undo with completed: false, and no other place.': 'Kirim undo bersama completed: false, tanpa tempat lain.',
     'Only a written document’s words can be edited.': 'Hanya teks dokumen tertulis yang dapat diedit.',
     'This edit_id was used for different edits in the last ten minutes. Give these edits a new edit_id.':
       'edit_id ini sudah dipakai untuk edit lain dalam sepuluh menit terakhir. Berikan edit_id baru untuk edit ini.',

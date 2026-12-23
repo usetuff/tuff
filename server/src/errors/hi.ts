@@ -529,6 +529,7 @@ export const ERRORS_HI: ErrorWords = {
     'This document is too large to add more. Remove something first.': 'यह दस्तावेज़ इतना बड़ा है कि इसमें और कुछ नहीं जोड़ा जा सकता। पहले कुछ हटाएं।',
     /* Some words changed in place. */
     'Send a body or edits, not both.': 'body या edits भेजें, दोनों नहीं।',
+    'Send undo with completed: false, and no other place.': 'undo को completed: false के साथ भेजें, और कोई दूसरी जगह न दें।',
     'Only a written document’s words can be edited.': 'सिर्फ़ लिखे हुए दस्तावेज़ के शब्दों में बदलाव किया जा सकता है।',
     'This edit_id was used for different edits in the last ten minutes. Give these edits a new edit_id.':
       'पिछले दस मिनट में यह edit_id दूसरे बदलावों के लिए इस्तेमाल हुआ था। इन बदलावों को नया edit_id दें।',

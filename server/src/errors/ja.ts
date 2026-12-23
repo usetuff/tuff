@@ -563,6 +563,7 @@ export const ERRORS_JA: ErrorWords = {
       'ドキュメントが大きすぎて、これ以上追加できません。先に一部を削除してください。',
     /* Some words changed in place. */
     'Send a body or edits, not both.': '本文か編集のどちらか一方を送ってください。',
+    'Send undo with completed: false, and no other place.': 'undo は completed: false と一緒に送り、ほかの場所は指定しないでください。',
     'Only a written document’s words can be edited.': '文言を編集できるのは、作成したドキュメントだけです。',
     'This edit_id was used for different edits in the last ten minutes. Give these edits a new edit_id.':
       'このedit_idは過去10分間に別の編集で使われています。これらの編集には新しいedit_idを指定してください。',

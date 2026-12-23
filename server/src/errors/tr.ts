@@ -508,6 +508,7 @@ export const ERRORS_TR: ErrorWords = {
       'Bu belge okunduğundan beri değişti. Yeniden okuyup değişikliği yapın.',
     'This document is too large to add more. Remove something first.': 'Bu belge daha fazla ekleme için çok büyük. Önce bir şey kaldırın.',
     'Send a body or edits, not both.': 'İkisini birden değil, ya gövde ya da düzenlemeler gönderin.',
+    'Send undo with completed: false, and no other place.': 'undo değerini completed: false ile gönderin, başka bir yer belirtmeyin.',
     'Only a written document’s words can be edited.': 'Yalnızca yazılı bir belgenin sözcükleri düzenlenebilir.',
     'This edit_id was used for different edits in the last ten minutes. Give these edits a new edit_id.':
       'Bu edit_id son on dakikada farklı düzenlemeler için kullanıldı. Bu düzenlemelere yeni bir edit_id verin.',

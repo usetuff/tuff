@@ -516,6 +516,7 @@ export const ERRORS_ZH_TW: ErrorWords = {
     'This document is too large to add more. Remove something first.': '這份文件太大，無法再新增內容。請先移除一些內容。',
     /* Some words changed in place. */
     'Send a body or edits, not both.': '請傳送內文或編輯，不要同時傳送。',
+    'Send undo with completed: false, and no other place.': '請將 undo 與 completed: false 一起傳送，不要指定其他位置。',
     'Only a written document’s words can be edited.': '只能編輯撰寫的文件中的文字。',
     'This edit_id was used for different edits in the last ten minutes. Give these edits a new edit_id.':
       '這個 edit_id 在過去十分鐘內已用於其他編輯。請為這些編輯使用新的 edit_id。',

@@ -741,6 +741,7 @@ export const ERRORS_FR: Record<string, string> = {
     'Ce document est trop volumineux pour en ajouter davantage. Supprimez d’abord du contenu.',
   /* Some words changed in place. */
   'Send a body or edits, not both.': 'Envoyez un contenu ou des modifications, pas les deux.',
+  'Send undo with completed: false, and no other place.': 'Envoyez undo avec completed: false, sans autre emplacement.',
   'Only a written document’s words can be edited.': 'Seuls les mots d’un document rédigé peuvent être modifiés.',
   'This edit_id was used for different edits in the last ten minutes. Give these edits a new edit_id.':
     'Cet edit_id a servi pour d’autres modifications ces dix dernières minutes. Donnez un nouvel edit_id à ces modifications.',
@@ -1382,6 +1383,7 @@ export const ERRORS_PT: Record<string, string> = {
     'Este documento é grande demais para receber mais conteúdo. Remova algo primeiro.',
   /* Some words changed in place. */
   'Send a body or edits, not both.': 'Envie um body ou edits, não os dois.',
+  'Send undo with completed: false, and no other place.': 'Envie undo com completed: false, sem outro lugar.',
   'Only a written document’s words can be edited.': 'Só as palavras de um documento escrito podem ser editadas.',
   'This edit_id was used for different edits in the last ten minutes. Give these edits a new edit_id.':
     'Este edit_id foi usado para outras edições nos últimos dez minutos. Dê um novo edit_id a estas edições.',

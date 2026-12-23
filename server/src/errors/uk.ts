@@ -559,6 +559,7 @@ export const ERRORS_UK: ErrorWords = {
     'This document is too large to add more. Remove something first.': 'Цей документ завеликий, щоб додати ще. Спершу приберіть щось.',
     /* Some words changed in place. */
     'Send a body or edits, not both.': 'Надішліть або вміст, або правки, але не те й інше.',
+    'Send undo with completed: false, and no other place.': 'Надішліть undo разом із completed: false і не вказуйте іншого місця.',
     'Only a written document’s words can be edited.': 'Редагувати текст можна лише в написаному документі.',
     'This edit_id was used for different edits in the last ten minutes. Give these edits a new edit_id.':
       'Цей edit_id використано для інших правок за останні десять хвилин. Дайте цим правкам новий edit_id.',

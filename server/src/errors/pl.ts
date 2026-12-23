@@ -570,6 +570,7 @@ export const ERRORS_PL: ErrorWords = {
     'This document is too large to add more. Remove something first.': 'Dokument jest za duży, aby coś do niego dodać. Najpierw coś usuń.',
     /* Some words changed in place. */
     'Send a body or edits, not both.': 'Wyślij całą treść albo edycje, ale nie jedno i drugie.',
+    'Send undo with completed: false, and no other place.': 'Wyślij undo z completed: false i bez innego miejsca.',
     'Only a written document’s words can be edited.': 'Tekst można edytować tylko w dokumencie tekstowym.',
     'This edit_id was used for different edits in the last ten minutes. Give these edits a new edit_id.':
       'Ten edit_id został użyty dla innych edycji w ciągu ostatnich dziesięciu minut. Podaj dla tych edycji nowy edit_id.',
