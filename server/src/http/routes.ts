@@ -810,7 +810,7 @@ app.use('/api/*', async (c, next) => {
 
 /* What a read-only connection may still send — each about the caller
    itself, each asking `can()` in its handler. */
-const ABOUT_ITSELF = /^\/api\/(runner\/(hello|bye|claim|runs\/[^/]+\/(steps|finish))|hooks\/steps|me\/status|tasks\/[^/]+\/spend)$/
+const ABOUT_ITSELF = /^\/api\/(runner\/(hello|bye|claim|runs\/[^/]+\/(steps|finish|back))|hooks\/steps|me\/status|tasks\/[^/]+\/spend)$/
 /* And an agent's own notes marked read: an agent's inbox is its own work
    list, and nobody else reads it. */
 const AN_AGENTS_OWN = /^\/api\/inbox\/read$/

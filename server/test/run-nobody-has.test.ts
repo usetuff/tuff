@@ -255,6 +255,9 @@ test('a run put back is the same run: its approval is still its own, and a wake 
   await owner`delete from agent_run_message where comment_id = ${c.body.id as string}`
   await owner`insert into agent_run_message (id, workspace_id, run_id, comment_id, by_id, chain, mode)
     select gen_random_uuid(), workspace_id, id, ${c.body.id as string}, by_id, 0, 'next' from agent_run where id = ${u.run}`
+  /* And the same comment waits on the one behind already: it is there once. */
+  await owner`insert into agent_run_message (id, workspace_id, run_id, comment_id, by_id, chain, mode)
+    select gen_random_uuid(), workspace_id, id, ${c.body.id as string}, by_id, 0, 'next' from agent_run where object_id = ${u.id} and state = 'queued'`
   assert.deepEqual((await send('POST', `/api/runner/runs/${u.run}/back`, agent.token, {})).body, { became: 'failed' })
   assert.equal((await row(u.run)).error_code, 'runner_lost')
   const behind = await claim(agent.token)
@@ -300,6 +303,16 @@ test('back is for a run that never started: refused once a hello named it or a s
 })
 
 /* ------------------------------------------------------ a run nobody names */
+
+test('a read-only agent’s runner gives a run back too', async () => {
+  const { agent, task } = await setUp()
+  await owner`update agent set read_only = true where actor_id = ${agent.id}`
+  const t = await task('Read only')
+  assert.equal((await claim(agent.token))?.id, t.run)
+  const back = await send('POST', `/api/runner/runs/${t.run}/back`, agent.token, {})
+  assert.deepEqual([back.status, back.body.became], [200, 'queued'], JSON.stringify(back.body))
+  assert.equal((await row(t.run)).state, 'queued')
+})
 
 test('a run no hello names for five minutes is closed, and the agent takes its next one', async () => {
   const { agent, task } = await setUp()

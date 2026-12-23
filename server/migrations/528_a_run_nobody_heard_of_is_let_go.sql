@@ -99,9 +99,17 @@ begin
   where r.agent_id = x.agent_id and r.object_id = x.object_id and r.state = 'queued';
   if behind is not null or (x.trial and exists (select 1 from api_token k where k.run_id = p_run)) then
     if behind is not null then
-      update agent_run_message set run_id = behind
-      where run_id = p_run and mode in ('next', 'restart')
-        and taken_at is null and fell_back_at is null and removed_at is null;
+      update agent_run_message h set run_id = behind
+      where h.id in (
+        select y.id from agent_run_message y
+        where y.run_id = p_run and y.mode in ('next', 'restart')
+          and y.taken_at is null and y.fell_back_at is null and y.removed_at is null
+          and not exists (
+            select 1 from agent_run_message z
+            where z.run_id = behind and (z.message_id = y.message_id or z.comment_id = y.comment_id))
+        order by y.handed_at, y.id
+        /* No more than ten wait on one run, as a pause carries them. */
+        limit greatest(0, 10 - agent_run_waiting(behind)));
     end if;
     update agent_run set state = 'failed', finished_at = now(), error_code = 'runner_lost' where id = p_run;
     return 'failed';

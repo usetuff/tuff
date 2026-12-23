@@ -529,11 +529,10 @@ async function putBack(ctx: AuthContext, run: Pick<Taken, 'id' | 'project_id' | 
 }
 
 /**
- * Calls `fn` when the connection closes with the answer not all handed to
- * it. An answer cut short is no answer: the runner reads a run out of the
- * whole JSON or not at all. One handed over whole and lost further on, in
- * a proxy or on the wire, is not told apart from one that arrived, so it
- * is left to `letGo`.
+ * Calls `fn` when the connection closes before the answer was written to
+ * it: the runner cannot have had it. Once it is written — even one cut off
+ * partway after that, or lost in a proxy or on the wire — it is not told
+ * apart from one that arrived, so it is left to `letGo`.
  */
 function whenCutOff(c: { env: unknown }, fn: () => void) {
   const out = (c.env as { outgoing?: { writableFinished: boolean; once(e: 'close', f: () => void): unknown } } | undefined)?.outgoing
