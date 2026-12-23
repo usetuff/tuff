@@ -403,6 +403,7 @@ export const ERRORS_TR: ErrorWords = {
     'A copied comment keeps the words it was copied with.': 'Kopyalanan bir yorum, kopyalandığı sözcükleri korur.',
     'A task with more than 1,000 comments can’t be copied with them.':
       '1.000’den fazla yorumu olan bir görev yorumlarıyla birlikte kopyalanamaz.',
+    'That list was deleted. Choose another.': 'Bu liste silindi. Başka bir liste seçin.',
     'Choose another list to move the tasks to.': 'Görevlerin taşınacağı başka bir liste seçin.',
     'Choose where to move this list’s tasks.': 'Bu listenin görevlerinin nereye taşınacağını seçin.',
     'Import isn’t available yet.': 'İçe aktarma henüz kullanılamıyor.',

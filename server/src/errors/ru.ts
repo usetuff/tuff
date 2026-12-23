@@ -441,6 +441,7 @@ export const ERRORS_RU: ErrorWords = {
     'A copied comment keeps the words it was copied with.': 'Скопированный комментарий сохраняет слова, с которыми его скопировали.',
     'A task with more than 1,000 comments can’t be copied with them.':
       'Задачу с более чем 1000 комментариев нельзя скопировать вместе с ними.',
+    'That list was deleted. Choose another.': 'Этот список удалён. Выберите другой.',
     'Choose another list to move the tasks to.': 'Выберите другой список, куда переместить задачи.',
     'Choose where to move this list’s tasks.': 'Выберите, куда переместить задачи из этого списка.',
     'Import isn’t available yet.': 'Импорт пока недоступен.',

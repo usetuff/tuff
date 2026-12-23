@@ -405,6 +405,7 @@ export const ERRORS_HI: ErrorWords = {
     'A copied comment keeps the words it was copied with.': 'कॉपी की गई टिप्पणी में वही शब्द रहते हैं जिनके साथ वह कॉपी हुई थी।',
     'A task with more than 1,000 comments can’t be copied with them.':
       '1,000 से ज़्यादा टिप्पणियों वाले टास्क को टिप्पणियों के साथ कॉपी नहीं किया जा सकता।',
+    'That list was deleted. Choose another.': 'वह सूची हटा दी गई है। कोई दूसरी चुनें।',
     'Choose another list to move the tasks to.': 'टास्क ले जाने के लिए कोई दूसरी सूची चुनें।',
     'Choose where to move this list’s tasks.': 'चुनें कि इस सूची के टास्क कहां ले जाने हैं।',
     'Import isn’t available yet.': 'इंपोर्ट अभी उपलब्ध नहीं है।',

@@ -433,6 +433,7 @@ export const ERRORS_UK: ErrorWords = {
     'A copied comment keeps the words it was copied with.': 'Скопійований коментар зберігає слова, з якими його скопіювали.',
     'A task with more than 1,000 comments can’t be copied with them.':
       'Завдання з понад 1000 коментарів не можна скопіювати разом із ними.',
+    'That list was deleted. Choose another.': 'Цей список видалено. Виберіть інший.',
     'Choose another list to move the tasks to.': 'Виберіть інший список, куди перемістити завдання.',
     'Choose where to move this list’s tasks.': 'Виберіть, куди перемістити завдання цього списку.',
     'Import isn’t available yet.': 'Імпорт поки недоступний.',

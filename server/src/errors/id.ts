@@ -432,6 +432,7 @@ export const ERRORS_ID: ErrorWords = {
     'A copied comment keeps the words it was copied with.': 'Komentar yang disalin mempertahankan kata-kata saat disalin.',
     'A task with more than 1,000 comments can’t be copied with them.':
       'Tugas dengan lebih dari 1.000 komentar tidak dapat disalin bersama komentarnya.',
+    'That list was deleted. Choose another.': 'Daftar itu sudah dihapus. Pilih daftar lain.',
     'Choose another list to move the tasks to.': 'Pilih daftar lain untuk tujuan pemindahan tugas.',
     'Choose where to move this list’s tasks.': 'Pilih ke mana tugas di daftar ini dipindahkan.',
     'Import isn’t available yet.': 'Impor belum tersedia.',

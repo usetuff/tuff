@@ -434,6 +434,7 @@ export const ERRORS_JA: ErrorWords = {
     'The end date can’t be before the start date.': '終了日を開始日より前にはできません。',
     'A copied comment keeps the words it was copied with.': 'コピーしたコメントは、コピーしたときの文言のままです。',
     'A task with more than 1,000 comments can’t be copied with them.': 'コメントが1,000件を超えるタスクは、コメントごとコピーできません。',
+    'That list was deleted. Choose another.': 'そのリストは削除されました。別のリストを選んでください。',
     'Choose another list to move the tasks to.': 'タスクの移動先として別のリストを選んでください。',
     'Choose where to move this list’s tasks.': 'このリストのタスクの移動先を選んでください。',
     'Import isn’t available yet.': 'インポートはまだ使えません。',

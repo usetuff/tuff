@@ -433,6 +433,7 @@ export const ERRORS_IT: ErrorWords = {
     'A copied comment keeps the words it was copied with.': 'Un commento copiato mantiene le parole con cui è stato copiato.',
     'A task with more than 1,000 comments can’t be copied with them.':
       'Un’attività con più di 1.000 commenti non può essere copiata con essi.',
+    'That list was deleted. Choose another.': 'Questa lista è stata eliminata. Scegline un’altra.',
     'Choose another list to move the tasks to.': 'Scegli un’altra lista in cui spostare le attività.',
     'Choose where to move this list’s tasks.': 'Scegli dove spostare le attività di questa lista.',
     'Import isn’t available yet.': 'L’importazione non è ancora disponibile.',

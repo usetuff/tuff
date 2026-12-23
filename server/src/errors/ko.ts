@@ -416,6 +416,7 @@ export const ERRORS_KO: ErrorWords = {
     'The end date can’t be before the start date.': '종료일은 시작일보다 앞설 수 없어요.',
     'A copied comment keeps the words it was copied with.': '복사된 댓글은 복사될 때의 내용을 그대로 유지합니다.',
     'A task with more than 1,000 comments can’t be copied with them.': '댓글이 1,000개를 넘는 작업은 댓글과 함께 복사할 수 없습니다.',
+    'That list was deleted. Choose another.': '삭제된 목록입니다. 다른 목록을 선택하세요.',
     'Choose another list to move the tasks to.': '작업을 옮길 다른 목록을 선택하세요.',
     'Choose where to move this list’s tasks.': '이 목록의 작업을 옮길 곳을 선택하세요.',
     'Import isn’t available yet.': '가져오기는 아직 사용할 수 없어요.',

@@ -612,6 +612,7 @@ export const ERRORS_FR: Record<string, string> = {
   'A copied comment keeps the words it was copied with.': 'Un commentaire copié garde les mots avec lesquels il a été copié.',
   'A task with more than 1,000 comments can’t be copied with them.':
     'Une tâche de plus de 1 000 commentaires ne peut pas être copiée avec eux.',
+  'That list was deleted. Choose another.': 'Cette liste a été supprimée. Choisissez-en une autre.',
   'Choose another list to move the tasks to.': 'Choisissez une autre liste où déplacer les tâches.',
   'Choose where to move this list’s tasks.': 'Choisissez où déplacer les tâches de cette liste.',
   'Import isn’t available yet.': 'L’importation n’est pas encore disponible.',
@@ -1250,6 +1251,7 @@ export const ERRORS_PT: Record<string, string> = {
   'A copied comment keeps the words it was copied with.': 'Um comentário copiado mantém as palavras com que foi copiado.',
   'A task with more than 1,000 comments can’t be copied with them.':
     'Uma tarefa com mais de 1.000 comentários não pode ser copiada com eles.',
+  'That list was deleted. Choose another.': 'Essa lista foi excluída. Escolha outra.',
   'Choose another list to move the tasks to.': 'Escolha outra lista para onde mover as tarefas.',
   'Choose where to move this list’s tasks.': 'Escolha para onde mover as tarefas desta lista.',
   'Import isn’t available yet.': 'A importação ainda não está disponível.',

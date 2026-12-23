@@ -1495,7 +1495,10 @@ agent that finished it.
 `true` takes it to the project's first finishing list marked done (Canceled
 only when there is no other), `false` back to the first open one — the one
 marked `open`, else the first that does not finish and is not the intake.
-A `list_id` sent beside it wins. A part has no list of its own and keeps its
+A `list_id` sent beside it wins. A `list_id` of this project's that was
+deleted is `400 invalid` in a `PATCH` (migration 529); in `POST
+/api/projects/:id/tasks` it is read as none, and the task goes to the first
+list. A part has no list of its own and keeps its
 tick, and a project with no finishing list keeps the stamp alone. It wrote
 only the stamp before, which left a task finished in Backlog.
 

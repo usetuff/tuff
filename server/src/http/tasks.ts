@@ -963,10 +963,15 @@ tasks.post('/projects/:projectId/tasks', async (c) => {
       /* And what a feedback page files. */
       const fromOutside = ctx.viaMcp || Boolean(ctx.viaGithub) || ctx.feedbackPage === true
       const firstList = (fromOutside && intake) || lists.find((l) => !l.intake) || lists[0]
-      /* Made from a template whose list has gone since it was saved: where
-         a task goes, rather than refused — the window only sent what the
-         template said. */
-      const sent = body.data.template_id && body.data.list_id && !lists.some((l) => l.id === body.data.list_id) ? null : body.data.list_id
+      /* Into a list deleted since the window opened, or since the template
+         was saved: where a task goes, rather than refused or lost in a list
+         nobody can see. Another project's list is refused, except
+         from a template, whose window only sent what the template said. */
+      let sent = body.data.list_id
+      if (!parent && sent && !lists.some((l) => l.id === sent)) {
+        const [ours] = await tx`select 1 from task_list where id = ${sent} and project_id = ${projectId}`
+        if (ours || body.data.template_id) sent = null
+      }
       const into_list = into ? into.list_id : (sent ?? firstList?.id ?? null)
       /* Made with nobody on it in a list an agent takes: given to that
          agent, as the person's own assignment.
@@ -1934,8 +1939,9 @@ tasks.patch('/tasks/:id', async (c) => {
           where project_id = ${row.project_id} and deleted_at is null order by sort_key, id`
           const here = lists.find((l) => l.id === row.list_id)
           const done = row.completed_at !== null
+          /* A list deleted while the subtask was in it is no place to stand. */
           const move =
-            here && done !== here.finishes
+            here?.finishes !== done && row.list_id !== null
               ? done
                 ? (lists.find((l) => l.finishes && l.icon === 'done') ?? lists.find((l) => l.finishes))
                 : (lists.find((l) => !l.finishes && !l.intake && l.icon === 'open') ?? lists.find((l) => !l.finishes && !l.intake))
@@ -4251,6 +4257,8 @@ tasks.put('/projects/:projectId/triage', async (c) => {
     if (body.data.on) return triageOn(tx, ctx, projectId)
     if (!intake) return null
     const next = lists.find((l) => !l.intake)
+    /* Held as a list being deleted is, below. */
+    await tx`select 1 from task_list where id = ${intake.id} for update`
     /* Every task in it, deleted ones too, as taking a list away moves them:
        one restored later would come back into a list that is gone. */
     /* Templates too, which only a transaction that asks can see. */
@@ -4430,6 +4438,10 @@ tasks.delete('/lists/:id', async (c) => {
       select project_id from task_list where id = ${id} and deleted_at is null`
     if (!row) return 'missing' as const
     if (!allowIn(ctx, 'task.delete', row.project_id)) return 'forbidden' as const
+    /* Held against a task arriving meanwhile: one on its way in is waited
+       for and moved with the rest, and one after it finds the list gone. */
+    const [held] = await tx`select 1 from task_list where id = ${id} and deleted_at is null for update`
+    if (!held) return 'missing' as const
 
     const [count] = await tx<{ n: number }[]>`
       select count(*)::int as n from task
