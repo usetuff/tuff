@@ -15,14 +15,21 @@ import { authUrlFrom } from './authUrl.js'
 
 const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'migrations')
 
-/** The newest migration this build carries, for a process that must not run ahead of it. */
-export function newestMigration(): string | null {
+/**
+ * The first migration this build carries that a database has not had, given
+ * the names it has, or null when it has them all — for a process that must
+ * not run ahead of the schema. Every file, not the newest: a number that was
+ * held back ships after a higher one, and a worker that looked at the newest
+ * alone started on a schema still missing it.
+ */
+export function missingMigration(done: Iterable<string>, dir = MIGRATIONS): string | null {
+  const has = new Set(done)
   try {
     return (
-      readdirSync(MIGRATIONS)
+      readdirSync(dir)
         .filter((f) => f.endsWith('.sql'))
         .sort()
-        .at(-1) ?? null
+        .find((f) => !has.has(f)) ?? null
     )
   } catch {
     return null

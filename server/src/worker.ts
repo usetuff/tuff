@@ -8,7 +8,7 @@ import { compareWithApp, freshPushKey, pushKeyLine, vapidPair } from './pushKey.
 import { apnsConfigured } from './apns.js'
 import { edition } from './edition.js'
 import { mailFrom } from './mail.js'
-import { newestMigration } from './db/migrate.js'
+import { missingMigration } from './db/migrate.js'
 import { remindChosenDue, remindDue, sendDigests } from './digest.js'
 import { EVENT_REMIND_EVERY_MS, remindEventsDue } from './eventReminders.js'
 import { githubWork } from './githubWork.js'
@@ -541,14 +541,14 @@ await guardRls(sql, 'worker', process.env.NODE_ENV === 'production' && edition.r
  * went on after five minutes would run this build against the schema
  * before it. Said once a minute while it waits.
  */
-const wanted = newestMigration()
 const cap = edition.backups ? Number.POSITIVE_INFINITY : 300_000
-for (let waited = 0; wanted && waited < cap && !stopping; waited += 5_000) {
-  const [row] = await withoutActor((tx) => tx<{ name: string | null }[]>`select max(name) as name from schema_migration`).catch(() => [
-    { name: null },
-  ])
-  if (row?.name && row.name >= wanted) break
-  if (waited > 0 && waited % 60_000 === 0) console.log(`[worker] Waiting for the database to be migrated to ${wanted}…`)
+for (let waited = 0; waited < cap && !stopping; waited += 5_000) {
+  const missing = await withoutActor((tx) => tx<{ name: string }[]>`select name from schema_migration`).then(
+    (rows) => missingMigration(rows.map((r) => r.name)),
+    () => 'its list of migrations',
+  )
+  if (!missing) break
+  if (waited > 0 && waited % 60_000 === 0) console.log(`[worker] Waiting for the database to be migrated to ${missing}…`)
   await new Promise((r) => setTimeout(r, 5_000))
 }
 

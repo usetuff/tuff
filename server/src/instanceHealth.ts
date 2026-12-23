@@ -1,5 +1,5 @@
 import { asWorker, sql, withActor } from './db.js'
-import { newestMigration } from './db/migrate.js'
+import { missingMigration } from './db/migrate.js'
 import { edition } from './edition.js'
 import { env } from './env.js'
 import { probe, storageKind, type ProbeFailed } from './storage.js'
@@ -54,12 +54,10 @@ export function sameAddress(appUrl: string, opened: string | undefined): Health[
   }
 }
 
-/** Whether the newest migration this build carries has run — the rule the worker waits on. */
+/** Whether every migration this build carries has run — the rule the worker waits on. */
 async function databaseCurrent(): Promise<boolean> {
-  const wanted = newestMigration()
-  if (!wanted) return true
-  const [r] = await sql<{ name: string | null }[]>`select max(name) as name from schema_migration`
-  return Boolean(r?.name && r.name >= wanted)
+  const rows = await sql<{ name: string }[]>`select name from schema_migration`
+  return missingMigration(rows.map((r) => r.name)) === null
 }
 
 type WorkerRow = Health['worker']
