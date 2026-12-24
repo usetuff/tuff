@@ -11,6 +11,9 @@ import { noteOf } from '../data/note.js'
 import { anyAgent, wakesOf } from '../data/wakes.js'
 import { WakeLine, wakeSaid } from './WakeLine.jsx'
 import { Doc } from './Doc.jsx'
+import { Fold } from './Fold.jsx'
+import { openRun } from '../data/route.js'
+import { readAhead } from '../data/runWindow.js'
 import { Origin } from './Origin.jsx'
 import { Avatar, Composer, GroupLabel, Hairline, Panel, Popover, useNaming, notALogin } from './kit.jsx'
 import { Icon } from './glyphs.jsx'
@@ -328,6 +331,8 @@ export function Comments({
    * vanishing with it.
    */
   const ids = new Set(comments.map((c) => c.id))
+  /* The last thing said is what is being read: it is never folded. */
+  const newest = comments.reduce<Comment | null>((n, c) => (!n || Date.parse(c.created_at) >= Date.parse(n.created_at) ? c : n), null)?.id
   const tops = comments.filter((c) => !c.parent_id || !ids.has(c.parent_id))
   const answers = new Map<string, Comment[]>()
   for (const c of comments) {
@@ -376,6 +381,7 @@ export function Comments({
               top={top}
               {...(words ? { words } : {})}
               open={Boolean(only)}
+              {...(newest ? { newest } : {})}
               answers={answers.get(top.id) ?? []}
               meId={meId}
               canWrite={canWrite}
@@ -404,6 +410,7 @@ function Thread({
   people,
   words,
   open = false,
+  newest,
   pill,
 }: {
   /** How a reply reaches an agent at work on the task. */
@@ -414,6 +421,8 @@ function Thread({
   words?: OnWordsThreads
   /** Drawn open whatever it is — the card beside its words. */
   open?: boolean
+  /** The last comment said here, which is not folded. */
+  newest?: string
   answers: Comment[]
   meId: string
   canWrite: boolean
@@ -482,6 +491,7 @@ function Thread({
         )}
         <Said
           comment={top}
+          whole={open || top.id === newest}
           mine={top.author_id === meId}
           meId={meId}
           canEditAny={canEditAny}
@@ -493,7 +503,15 @@ function Thread({
         {answers.map((a) => (
           <div key={a.id} className="contents">
             <Hairline inset={14} />
-            <Said comment={a} mine={a.author_id === meId} meId={meId} canEditAny={canEditAny} acts={acts} people={people} />
+            <Said
+              comment={a}
+              whole={open || a.id === newest}
+              mine={a.author_id === meId}
+              meId={meId}
+              canEditAny={canEditAny}
+              acts={acts}
+              people={people}
+            />
           </div>
         ))}
         {/* Not under a comment still on its way: an answer needs the id the
@@ -549,6 +567,7 @@ function editComment(id: string): void {
 
 function Said({
   comment,
+  whole,
   mine,
   meId,
   canEditAny,
@@ -558,6 +577,8 @@ function Said({
   people,
 }: {
   comment: Comment
+  /** Drawn whole however long it is. */
+  whole: boolean
   mine: boolean
   meId: string
   canEditAny: boolean
@@ -569,6 +590,9 @@ function Said({
   people?: readonly Callable[] | undefined
 }) {
   const [editing, setEditing] = useState<string | null>(null)
+  /* Drawn whole, it stays so while it is on the screen: the next comment
+     arriving must not shut the one being read. */
+  const [stays] = useState(whole)
   /* Who @ named while editing, beside who the comment already named —
      `docs/specs/task-mentions.md`. */
   const [picked, setPicked] = useState<Named[]>([])
@@ -641,6 +665,20 @@ function Said({
               colleague's face is not taken for their saying it here. */}
           {comment.origin === 'import' && <span className="text-ink-3">{SAID.imported}</span>}
           <span className="text-ink-3">{dayAndClock(comment.created_at)}</span>
+          {/* What it rests on: the run it was written in, in its window. */}
+          {comment.run_id && (
+            <button
+              type="button"
+              data-testid="comment-run"
+              aria-haspopup="dialog"
+              onPointerEnter={() => readAhead(comment.run_id!)}
+              onPointerDown={() => readAhead(comment.run_id!)}
+              onClick={() => openRun(comment.run_id!)}
+              className="shrink-0 text-ink-2 mouse:hover:text-ink"
+            >
+              {W.viewRun}
+            </button>
+          )}
           {comment.edited_at && (
             <span data-edited className="text-ink-3">
               {W.edited}
@@ -730,7 +768,9 @@ function Said({
              one written by a tool or pasted from somewhere can carry
              structure, and `plain()` threw it away silently. */
           <>
-            <Doc body={comment.body} />
+            <Fold id={comment.id} whole={whole || stays}>
+              <Doc body={comment.body} />
+            </Fold>
             {/* Each emoji once, the chat's pills. */}
             <ReactionPills
               reactions={reactions}

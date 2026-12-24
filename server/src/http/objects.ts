@@ -333,6 +333,13 @@ export async function commentsIn(tx: Tx, objectType: ObjectKind, objectId: strin
               c.quote, c.resolved_at, c.resolved_by, rb.name as resolved_by_name,
               /* A note, which woke no agent. */
               c.note,
+              /* The run it was written in, while the reader may see that run
+                 and its steps are kept. Asked
+                 through both policies, and only of a comment that has one. */
+              case when c.run_id is not null then (
+                select r.id from agent_run r
+                where r.id = c.run_id
+                  and exists (select 1 from agent_run_step s where s.run_id = r.id)) end as run_id,
               /* Copied with its task from another, and from which: its
                  handle only to a reader who can read the original, as the
                  copy's feed line. */

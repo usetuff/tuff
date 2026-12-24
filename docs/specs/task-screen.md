@@ -50,6 +50,11 @@ row does. The assignee is the same menu as everywhere else, Nobody first.
 begin" for a timeline the product does not draw; the column stays in the
 data and the contract, and nothing here asks it.
 
+**A description an agent wrote folds** when it is long, as a comment does
+(`comments.md`, "A long one folds"): its first twelve lines and **Show
+all**. A caret put in it opens it. One in a task a person made is never
+folded: they wrote it to be read, and it is where they go on writing.
+
 ## Behind round buttons
 
 On the bar, beside the menu, the way the list's view is opened:

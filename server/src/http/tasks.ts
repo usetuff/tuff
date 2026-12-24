@@ -1325,7 +1325,7 @@ tasks.get('/tasks/:id', async (c) => {
       changes,
     ] = await Promise.all([
       tx`
-      select t.*, a.name as author_name,
+      select t.*, a.name as author_name, exists (select 1 from agent g where g.actor_id = t.author_id) as author_agent,
              /* The words on it, with the task rather than behind a second
                 request -- the same join the list makes, for the same reason.
                 Its absence here is why a task that showed two labels on the

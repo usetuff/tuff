@@ -2704,6 +2704,7 @@ public enum API {
         public let parentID, quote: String?
         public let reactions: [CommentOnObjectReaction]?
         public let resolvedAt, resolvedBy, resolvedByName: String?
+        public let runID: String?
         public let updatedAt: String?
         public let workspaceID: String?
 
@@ -2741,11 +2742,12 @@ public enum API {
             case resolvedAt = "resolved_at"
             case resolvedBy = "resolved_by"
             case resolvedByName = "resolved_by_name"
+            case runID = "run_id"
             case updatedAt = "updated_at"
             case workspaceID = "workspace_id"
         }
 
-        public init(answer: Int?, answerText: String?, answeredAt: String?, answeredBy: String?, answeredByName: String?, approval: QuestionApproval?, asked: [String]?, authorAvatarURL: String?, authorID: String, authorName: String, body: [String: JSONAny], canAnswerText: Bool?, choices: [QuestionChoice]?, closedAt: String?, closedByName: String?, closedMerged: Bool?, closedWhy: ClosedWhy?, copied: Bool?, copiedFrom: String?, createdAt: String, deletedAt: String?, editedAt: String?, id: String, mergedPull: Int?, note: Bool?, objectID: String?, objectType: ObjectTypeEnum?, onDeletedText: Bool?, origin: Origin, parentID: String?, quote: String?, reactions: [CommentOnObjectReaction]?, resolvedAt: String?, resolvedBy: String?, resolvedByName: String?, updatedAt: String?, workspaceID: String?) {
+        public init(answer: Int?, answerText: String?, answeredAt: String?, answeredBy: String?, answeredByName: String?, approval: QuestionApproval?, asked: [String]?, authorAvatarURL: String?, authorID: String, authorName: String, body: [String: JSONAny], canAnswerText: Bool?, choices: [QuestionChoice]?, closedAt: String?, closedByName: String?, closedMerged: Bool?, closedWhy: ClosedWhy?, copied: Bool?, copiedFrom: String?, createdAt: String, deletedAt: String?, editedAt: String?, id: String, mergedPull: Int?, note: Bool?, objectID: String?, objectType: ObjectTypeEnum?, onDeletedText: Bool?, origin: Origin, parentID: String?, quote: String?, reactions: [CommentOnObjectReaction]?, resolvedAt: String?, resolvedBy: String?, resolvedByName: String?, runID: String?, updatedAt: String?, workspaceID: String?) {
             self.answer = answer
             self.answerText = answerText
             self.answeredAt = answeredAt
@@ -2781,6 +2783,7 @@ public enum API {
             self.resolvedAt = resolvedAt
             self.resolvedBy = resolvedBy
             self.resolvedByName = resolvedByName
+            self.runID = runID
             self.updatedAt = updatedAt
             self.workspaceID = workspaceID
         }
@@ -10724,6 +10727,7 @@ public enum API {
         public let ancestors: [Ancestor]?
         public let assigneeID: String?
         public let assigneeIDS: [String]
+        public let authorAgent: Bool?
         public let authorID: String
         public let authorName: String?
         public let blocked: Bool?
@@ -10767,6 +10771,7 @@ public enum API {
             case ancestors
             case assigneeID = "assignee_id"
             case assigneeIDS = "assignee_ids"
+            case authorAgent = "author_agent"
             case authorID = "author_id"
             case authorName = "author_name"
             case blocked
@@ -10806,10 +10811,11 @@ public enum API {
             case workspaceID = "workspace_id"
         }
 
-        public init(ancestors: [Ancestor]?, assigneeID: String?, assigneeIDS: [String], authorID: String, authorName: String?, blocked: Bool?, blockedBy: [TaskRelated]?, blocks: [TaskRelated]?, body: [String: JSONAny]?, completedAt: String?, createdAt: String?, cycleID: String?, decidedAt: String?, deletedAt: String?, dueOn: String?, endsAt: String?, id: String, labels: [LabelOnTask]?, listID: String?, myReminder: TaskReminder?, number: Int, parentID: String?, priority: String?, projectID: String, reactions: [TaskInDetailReaction]?, taskInDetailRepeat: Repeat?, repeatAt: RepeatAt?, repeatBy: String?, repeatNextID: String?, repeatOnDate: Bool?, repeatOpensBy: String?, repeatOpensOn: String?, repeatRunAt: String?, sortKey: String, startsAt: String?, startsOn: String?, subscribed: Bool?, title: String, updatedAt: String?, voterIDS: [String]?, voterNames: [String]?, votes: Int?, workspaceID: String?) {
+        public init(ancestors: [Ancestor]?, assigneeID: String?, assigneeIDS: [String], authorAgent: Bool?, authorID: String, authorName: String?, blocked: Bool?, blockedBy: [TaskRelated]?, blocks: [TaskRelated]?, body: [String: JSONAny]?, completedAt: String?, createdAt: String?, cycleID: String?, decidedAt: String?, deletedAt: String?, dueOn: String?, endsAt: String?, id: String, labels: [LabelOnTask]?, listID: String?, myReminder: TaskReminder?, number: Int, parentID: String?, priority: String?, projectID: String, reactions: [TaskInDetailReaction]?, taskInDetailRepeat: Repeat?, repeatAt: RepeatAt?, repeatBy: String?, repeatNextID: String?, repeatOnDate: Bool?, repeatOpensBy: String?, repeatOpensOn: String?, repeatRunAt: String?, sortKey: String, startsAt: String?, startsOn: String?, subscribed: Bool?, title: String, updatedAt: String?, voterIDS: [String]?, voterNames: [String]?, votes: Int?, workspaceID: String?) {
             self.ancestors = ancestors
             self.assigneeID = assigneeID
             self.assigneeIDS = assigneeIDS
+            self.authorAgent = authorAgent
             self.authorID = authorID
             self.authorName = authorName
             self.blocked = blocked

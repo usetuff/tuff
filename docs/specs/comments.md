@@ -84,3 +84,28 @@ threads run newest first under it. At the foot, under every thread and each
 thread's own reply line, it read as one more reply, and what was just said
 landed below everything else, out of sight. A thread's replies still run in
 the order they were said, under it.
+
+## A long one folds
+
+An agent's report runs to two screens: what it did, its logs, a table of
+checks. It is read once and scrolled past after that, and a task an agent
+works on turned into a page to scroll through for the last word.
+
+So a comment longer than about twelve lines shows its first lines, fading at
+the foot, with **Show all** under them; opened, **Show less** folds it
+again. Which ones were opened is kept on the device (`data/opened.ts`), as a
+view. It is by length and not by who wrote it: a person's two screens are
+scrolled past the same way. There is no setting.
+
+**The newest comment is never folded.** It is what somebody opened the task
+to read. When another arrives, the one that was the newest stays open while
+the task is on the screen, since it may be being read, and folds the next
+time. Nor is a thread opened in a card beside its words.
+
+**Nothing moves when it is measured.** The lines and the button's row have
+one height together, held from the first frame, before anybody knows how
+long the comment is (`Fold.tsx`). Opening one pushes down what is under it
+and nothing above. A link reached by Tab below the fold opens it.
+
+The same goes for a task's description when an agent made the task
+(`task-screen.md`). The apps copy the rule: twelve lines, the newest whole.

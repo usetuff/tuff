@@ -7,6 +7,11 @@ export const COMMENTS = say('comments', 'COMMENTS', {
   leaveAReply: 'Leave a reply…',
   /* A comment is masculine. */
   edited: 'edited',
+  /* The run an agent wrote it in. */
+  viewRun: 'View run',
+  /* A long one, folded to its first lines — docs/specs/comments.md. */
+  showWhole: 'Show all',
+  showLess: 'Show less',
   /* On a comment sent as a note, which woke no agent. */
   note: 'Note · doesn’t wake agents',
   /* Copied with its task from another. */

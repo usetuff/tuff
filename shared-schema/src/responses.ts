@@ -409,6 +409,11 @@ export const CommentOnObject = Comment.partial({
   /** A note: written for people, or for an agent to read later, it woke no
       agent. Absent from a server from before it. */
   note: z.boolean().optional(),
+  /** The run an agent wrote it in, to open in its window.
+      Null on a person's, on
+      one written with no run going, for a reader who cannot see the run, and
+      once the run's steps are cleared. Absent before migration 533. */
+  run_id: Uuid.nullable().optional(),
   /** Copied with its task from another task:
       its author's words, said there, fixed. Absent before migration 503. */
   copied: z.boolean().optional(),
@@ -1426,6 +1431,9 @@ export const TaskInDetail = Task.partial({
   author_name: z.string().optional(),
   labels: z.array(LabelOnTask).optional(),
   /** The tasks it is a part of, outermost first. */
+  /** Whether an agent made it: a long description of its is drawn folded
+      (`docs/specs/task-screen.md`). Absent from a server from before it. */
+  author_agent: z.boolean().optional(),
   ancestors: z.array(z.object({ id: Uuid, title: z.string(), number: z.number().int().optional() })).optional(),
   /** Whether the reader follows it. */
   subscribed: z.boolean().optional(),

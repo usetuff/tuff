@@ -1529,7 +1529,8 @@ repeating task, not instead of them.
 agent — facts, description, sub-tasks, comments, and its files as links that
 open without signing in for an hour.
 
-`GET /api/tasks/:id` answers its task with `ancestors`: the tasks it is inside,
+`GET /api/tasks/:id` answers its task with `author_agent`, whether an agent
+made it (`docs/specs/task-screen.md`), and with `ancestors`: the tasks it is inside,
 outermost first, as `{ id, number, title }` — one for a part, none for a task
 of its own.
 
@@ -5568,7 +5569,11 @@ the function, and `current_user` the function's owner and never
 `copied_by` let go to null), and any change to a copy's `body`;
 `comment_copied_is_words` keeps `choices`, `approval_kind` and `quote` off
 a copy. Every comment read (`GET /api/tasks/:id` and the other lists)
-carries `copied` and `copied_from` — the original task's handle, like
+carries `run_id` — the run an agent wrote it in, for
+`GET /api/runs/:id` (`comment.run_id`, migration 533, written by a trigger
+from the agent's running run on that task and never from a request; null on a
+person's, on a copy, for a reader who cannot see the run, and once its steps
+are cleared) — and `copied` and `copied_from` — the original task's handle, like
 `ACM-41`, only to a reader who can read that task, else null. MCP
 `read_task` says, outside the task's data, that comments marked `copied`
 are another task's history and ask nothing now; `GET /api/tasks/:id/prompt`

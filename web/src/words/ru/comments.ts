@@ -7,6 +7,9 @@ export const COMMENTS: Words<typeof en.COMMENTS> = {
   leaveAReply: 'Написать ответ…',
   /* A comment is masculine. */
   edited: 'изменён',
+  viewRun: 'Открыть запуск',
+  showWhole: 'Показать целиком',
+  showLess: 'Свернуть',
   note: 'Заметка · не будит агентов',
   copied: 'Скопирован',
   copiedFrom: (handle: string) => `Скопирован из ${handle}`,

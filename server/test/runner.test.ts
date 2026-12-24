@@ -1576,3 +1576,53 @@ test('a step says its tool, what it did and its file — a path kept only when r
   assert.equal(runs[0]!.why, 'unblocked')
   assert.equal(runs[1]!.why, null)
 })
+
+test('a comment an agent writes during its run says which run; nobody else’s does, and not once the steps are cleared (migration 533)', async () => {
+  const { project, yuriT, bobT, agent } = await setUp()
+  await send('POST', '/api/runner/hello', agent.token, HELLO)
+  const t = await task(yuriT, project, 'Fix the build', [agent.id])
+  const other = await task(yuriT, project, 'Another')
+  const say = async (token: string, on: string, more: Record<string, unknown> = {}) => {
+    const r = await send('POST', `/api/tasks/${on}/comments`, token, { body: { type: 'doc', content: [] }, ...more })
+    assert.equal(r.status, 201, JSON.stringify(r.body))
+    return r.body.id as string
+  }
+  const runsSaid = async (token: string, on = t) =>
+    new Map(
+      ((await send('GET', `/api/tasks/${on}`, token)).body.comments as { id: string; run_id: string | null }[]).map((c) => [
+        c.id,
+        c.run_id,
+      ]),
+    )
+
+  const before = await say(agent.token, t)
+  const claimed = await send('POST', '/api/runner/claim', agent.token, CLAIM)
+  const run = (claimed.body.run as { id: string }).id
+  await send('POST', `/api/runner/runs/${run}/steps`, agent.token, { steps: [{ seq: 1, kind: 'text', title: 'Looking' }] })
+  /* What the request says of a run is nothing. */
+  const during = await say(agent.token, t, { run_id: before })
+  const asked = await say(agent.token, t, { choices: [{ label: 'Yes' }, { label: 'No' }] })
+  const person = await say(bobT, t, { run_id: run })
+  const elsewhere = await say(agent.token, other)
+  assert.equal((await send('POST', `/api/runner/runs/${run}/finish`, agent.token, { outcome: 'done' })).status, 200)
+  const after = await say(agent.token, t)
+
+  const said = await runsSaid(bobT)
+  assert.equal(said.get(before), null, 'no run was going')
+  assert.equal(said.get(during), run)
+  assert.equal(said.get(asked), run, 'a question too')
+  assert.equal(said.get(person), null)
+  assert.equal(said.get(after), null, 'the run had ended')
+  assert.equal((await runsSaid(bobT, other)).get(elsewhere), null, 'the run is another task’s')
+  /* And a task says whether an agent made it. */
+  const theirs = await task(agent.token, project, 'Planned')
+  const byAgent = async (id: string) => ((await send('GET', `/api/tasks/${id}`, bobT)).body.task as { author_agent: boolean }).author_agent
+  assert.deepEqual([await byAgent(theirs), await byAgent(t)], [true, false])
+
+  /* Written once: not even the owner of the row moves it. */
+  await owner`update comment set run_id = null where id = ${during}`
+  assert.equal((await runsSaid(bobT)).get(during), run)
+
+  await owner`delete from agent_run_step where run_id = ${run}`
+  assert.equal((await runsSaid(bobT)).get(during), null, 'nothing left to open')
+})

@@ -2205,6 +2205,9 @@ data class CommentOnObject (
     @SerialName("resolved_by_name")
     val resolvedByName: String? = null,
 
+    @SerialName("run_id")
+    val runID: String? = null,
+
     @SerialName("updated_at")
     val updatedAt: String? = null,
 
@@ -7620,6 +7623,9 @@ data class TaskInDetail (
 
     @SerialName("assignee_ids")
     val assigneeIDS: List<String>,
+
+    @SerialName("author_agent")
+    val authorAgent: Boolean? = null,
 
     @SerialName("author_id")
     val authorID: String,
