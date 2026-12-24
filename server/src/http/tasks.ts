@@ -2231,10 +2231,9 @@ tasks.patch('/tasks/:id', async (c) => {
         await tx`
         update task set list_id = ${d.list_id}
         where parent_id = ${id} and deleted_at is null`
-        /* A list that does not finish reopens every subtask that comes into
-           it, those finished long before too. An undo reopens only the ones
-           its finish took along; the rest are finished as they were, at the
-           time they were. */
+        /* Reopened, the task has opened the subtasks finished with it
+           (`task_reopening_reaches_parts`). An undo names the ones it opens;
+           any other is finished as it was, at the time it was. */
         const kept = undoing ? partsWere.filter((p) => p.done_at !== null && !undoing.parts.includes(p.id)) : []
         if (kept.length) {
           await tx`
@@ -3259,7 +3258,14 @@ async function copyTask(
     const partId = uuidv7()
     madeParts.push(partId)
     await write(partId, part, madeId, at)
-    if (!o.duplicate) {
+    /* Finished with its task: copied into a list that finishes, it is
+       finished with the copy, and reopens with it. */
+    const together =
+      into?.finishes === true &&
+      part.completed_at !== null &&
+      from.completed_at !== null &&
+      new Date(part.completed_at).getTime() === new Date(from.completed_at).getTime()
+    if (!o.duplicate && !together) {
       await tx`update task set completed_at = ${part.completed_at} where id = ${partId}
                and completed_at is distinct from ${part.completed_at}`
     }
@@ -4463,12 +4469,13 @@ tasks.patch('/lists/:id', async (c) => {
       }
     }
     /* The tasks already in it follow: a list that starts finishing work does
-       so for what is in it, not only for what arrives next. */
+       so for what is in it, not only for what arrives next. One that stops
+       reopens the tasks, and each opens the subtasks finished with it. */
     if (body.data.finishes !== undefined) {
       await tx`
         update task set completed_at = ${body.data.finishes ? tx`now()` : null}
         where list_id = ${id} and deleted_at is null
-          and completed_at is ${body.data.finishes ? tx`null` : tx`not null`}`
+          and ${body.data.finishes ? tx`completed_at is null` : tx`completed_at is not null and parent_id is null`}`
     }
     if (naming !== undefined && naming !== list.agent_id) {
       await record(tx, ctx, 'list.agent', { projectId: rows[0]!.project_id, meta: { list_id: id, agent_id: naming } })
@@ -4545,7 +4552,8 @@ tasks.delete('/lists/:id', async (c) => {
      * it. Moving all of them means nothing is left pointing here.
      *
      * `completed_at` follows by itself: the trigger on `list_id` stamps a
-     * task moving into a finishing list and clears one moving out.
+     * task moving into a finishing list and clears one moving out, with
+     * the subtasks finished with it.
      */
     /* The project's templates too, out of sight of everything else: a
        template's list goes where its tasks went, and nothing is left

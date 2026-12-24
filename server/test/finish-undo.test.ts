@@ -169,3 +169,52 @@ test('undo is only a finish taken back, and only by whoever may change the task'
   assert.equal((await send('PATCH', `/tasks/${id}`, stranger.token, { completed: false, undo })).status, 404)
   assert.ok((await s.read(id)).completed_at)
 })
+
+/*
+ * A subtask's tick is its own.
+ */
+test('moving a task between open lists leaves its subtasks as they were, and since when', async () => {
+  const s = await setUp()
+  const id = await s.task('Parent')
+  const early = await s.part(id, 'Done')
+  const open = await s.part(id, 'Open')
+  await send('PATCH', `/steps/${early}`, s.token, { done: true })
+  const at = (await s.read(early)).completed_at
+  assert.ok(at)
+
+  assert.equal((await s.patch(id, { list_id: s.todo })).status, 200)
+  assert.equal((await s.read(early)).list_id, s.todo, 'it went along')
+  assert.equal((await s.read(early)).completed_at, at)
+  assert.equal((await s.read(open)).completed_at, null)
+})
+
+test('reopening a task reopens the subtasks finished with it, and no others', async () => {
+  for (const reopen of ['tick', 'move', 'list deleted', 'list no longer finishes'] as const) {
+    const s = await setUp()
+    const id = await s.task('Parent')
+    const early = await s.part(id, 'Done before')
+    const along = await s.part(id, 'Open until then')
+    await send('PATCH', `/steps/${early}`, s.token, { done: true })
+    const at = (await s.read(early)).completed_at
+    assert.equal((await s.patch(id, { list_id: s.done })).status, 200)
+    assert.ok((await s.read(along)).completed_at, 'finished with it')
+    assert.equal((await s.read(early)).completed_at, at)
+    /* Written under a finished task it is drawn done, though nobody ticked it. */
+    const late = await s.part(id, 'Written after')
+    assert.ok((await s.read(late)).completed_at)
+
+    const r =
+      reopen === 'tick'
+        ? await s.patch(id, { completed: false })
+        : reopen === 'move'
+          ? await s.patch(id, { list_id: s.doing })
+          : reopen === 'list deleted'
+            ? await send('DELETE', `/lists/${s.done}?into=${s.doing}`, s.token)
+            : await send('PATCH', `/lists/${s.done}`, s.token, { finishes: false })
+    assert.equal(r.status, 200, reopen)
+    assert.equal((await s.read(id)).completed_at, null, reopen)
+    assert.equal((await s.read(along)).completed_at, null, `${reopen}: finished with it, open with it`)
+    assert.equal((await s.read(late)).completed_at, null, `${reopen}: never ticked`)
+    assert.equal((await s.read(early)).completed_at, at, `${reopen}: done before, still done`)
+  }
+})

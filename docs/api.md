@@ -1502,8 +1502,12 @@ list. A part has no list of its own and keeps its
 tick, and a project with no finishing list keeps the stamp alone. It wrote
 only the stamp before, which left a task finished in Backlog.
 
-Its parts go with it: a finishing list finishes the open ones, and an open
-list reopens every one. A `PATCH` with `completed: true` that finishes the
+Its parts go with it: a finishing list finishes the open ones. A move
+between lists that do not finish changes no part's `completed_at`.
+Reopening the task, whichever way it is reopened, reopens the parts finished
+with it — `completed_at` the same as the task's — and those written under it
+while it was finished; a part done before stays done, since when it was
+(migration 532). A `PATCH` with `completed: true` that finishes the
 task answers `undo` (`TaskFinishUndo`): `{ list_id, after, parts }` — the
 list it was in, the task above it there (`null` at the top) and the ids of
 the parts that were open and were finished with it; `list_id` is `null` for
@@ -2595,7 +2599,8 @@ open count, the partial index behind both — goes on working untouched.
 
 `PATCH /api/lists/:id { finishes }` moves the tasks already in that list to
 match: a list that starts finishing work does so for what is in it, not only
-for what arrives next.
+for what arrives next. One that stops reopens its tasks, each with the parts
+finished with it.
 
 **`DELETE /api/lists/:id` says where the work goes.** `?into=<list id>` moves
 the tasks there, `?into=nowhere` leaves them with none — the tasks screen
