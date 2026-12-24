@@ -220,17 +220,28 @@ test('what a sign-up leaves behind says nothing about whether the email had an a
     assert.equal(r.status, 200)
     return (await r.json()) as { slug: string; free: boolean }
   }
-  const fresh = `fresh${stamp()}@example.com`
-  for (const email of [known, fresh]) {
-    const name = `Pry${stamp()}`
-    const own = `${name}-s-workspace`.toLowerCase()
-    const [asked, called] = [`pry-${stamp()}`, `Pry Two ${stamp()}`]
-    for (const more of [{}, { workspace_slug: asked }, { workspace_name: called }, { workspace_slug: 'settings' }, { workspace_slug: '!' }])
-      assert.equal((await post('/auth/register', { name, email, ...more })).status, 202, `${email} ${JSON.stringify(more)}`)
-    assert.equal((await address({ name: `${name}’s workspace` })).slug, own, email)
-    for (const want of [own, asked, called.toLowerCase().replaceAll(' ', '-')])
-      assert.equal((await address({ want, name })).free, true, `${email} ${want}`)
-  }
+  /* A new email for every way of asking: the second time, it is a known one. */
+  const asks = (n: string) => [
+    {},
+    { workspace_slug: `pry-${n}` },
+    { workspace_name: `Pry Two ${n}` },
+    { workspace_slug: 'settings' },
+    { workspace_slug: '!' },
+  ]
+  let fresh = ''
+  for (const isNew of [false, true])
+    for (const i of asks('').keys()) {
+      const n = stamp()
+      const more = asks(n)[i]!
+      const name = `Pry${n}`
+      const own = `${name}-s-workspace`.toLowerCase()
+      const email = isNew ? `fresh${n}@example.com` : known
+      const what = `${email} ${JSON.stringify(more)}`
+      assert.equal((await post('/auth/register', { name, email, ...more })).status, 202, what)
+      assert.equal((await made([email])).length, 1, what)
+      for (const want of [own, `pry-${n}`, `pry-two-${n}`]) assert.equal((await address({ want, name })).free, true, `${what} ${want}`)
+      if (isNew && i === 0) fresh = email
+    }
   assert.match((await made([fresh]))[0]!.slug, /^w-[0-9a-f]{20}$/)
   // The proof takes it, once: a later change of the email's proof moves nothing.
   const [row] = await asTableOwner()<{ name: string }[]>`
@@ -242,6 +253,24 @@ test('what a sign-up leaves behind says nothing about whether the email had an a
   await asTableOwner()`update app_user set email_verified_at = null where email = ${fresh}`
   await prove(fresh)
   assert.equal((await made([fresh]))[0]!.slug, own)
+})
+
+test('a provider and a password chosen from the letter each give a waiting workspace its address', async () => {
+  const roads: Record<string, (email: string) => Promise<unknown>> = {
+    provider: (email) => whoIs('google', `g-${email}`, email, true, 'Somebody'),
+    letter: async (email) => {
+      const token = /\/reset\/(chs_[^\s"<]+)/.exec(outbox.findLast((m) => m.to === email)!.text)![1]
+      assert.equal((await post('/auth/password/reset', { token, password: 'correct-horse-battery-staple' })).status, 200)
+    },
+  }
+  for (const [road, go] of Object.entries(roads)) {
+    const name = `Uma${stamp()}`
+    const email = `${name}@example.com`.toLowerCase()
+    assert.equal((await post('/auth/register', { name, email })).status, 202)
+    assert.match((await made([email]))[0]!.slug, /^w-/, road)
+    await go(email)
+    assert.equal((await made([email]))[0]!.slug, `${name}-s-workspace`.toLowerCase(), road)
+  }
 })
 
 test('people new through a provider at once under one name each get an account', async () => {
