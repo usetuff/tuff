@@ -237,10 +237,6 @@ const constraintOf = (e: unknown) => (e as { constraint_name?: string } | null)?
 const addressTaken = (e: unknown) =>
   constraintOf(e) === 'workspace_slug_key' || (e as { message?: string } | null)?.message === 'slug_taken'
 
-/** The address asked for cannot be had: taken, or the shape or one of the
-    site's words no address may be (`workspace_slug_shape`, migration 093). */
-export const addressRefused = (e: unknown) => addressTaken(e) || constraintOf(e) === 'workspace_slug_shape'
-
 /** The email has an account by now, made after it was looked up. */
 export const emailTaken = (e: unknown) => constraintOf(e) === 'app_user_email_key'
 
@@ -314,7 +310,10 @@ async function makeAccount(
       ${actorId}, ${input.name}, ${input.email}, ${passwordHash},
       ${workspaceId}, ${input.workspace_name}, ${slug}, ${confirmed}, ${asked})`
   }
-  await orClosed(wanted ? asAuth((tx) => make(tx, wanted)) : atFreeAddress(input.workspace_name, make))
+  /* Not confirmed, the address is the database's to give: random now, and
+     made from the name with the proof (migration 534). */
+  const given = wanted ?? (asked && !confirmed ? 'waits' : undefined)
+  await orClosed(given ? asAuth((tx) => make(tx, given)) : atFreeAddress(input.workspace_name, make))
   await planNewWorkspace(actorId, workspaceId)
   return { actorId, workspaceId }
 }
@@ -327,7 +326,7 @@ async function makeAccount(
  * one nobody has claimed, the first of these to confirm their address owns
  * it.
  */
-export async function signUp(input: Omit<Registration, 'password'>): Promise<{ actorId: string; workspaceId: string }> {
+export async function signUp(input: Omit<Registration, 'password' | 'workspace_slug'>): Promise<{ actorId: string; workspaceId: string }> {
   return makeAccount(input, false, true)
 }
 

@@ -1,5 +1,6 @@
 import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { asAuth } from '../src/db.js'
 import { ADDRESS, newWorkspace, registerUser } from '../src/auth/flows.js'
 import { whoIs } from '../src/http/access.js'
 import { edition } from '../src/edition.js'
@@ -39,6 +40,8 @@ const made = (emails: string[]) =>
       join membership m on m.actor_id = u.actor_id and m.role = 'owner'
       join workspace w on w.id = m.workspace_id
      where u.email::text = any(${emails})`
+/** Confirms this email, which is when a sign-up's workspace takes its address (migration 534). */
+const prove = (email: string) => asAuth((tx) => tx`select auth_confirm_email(l.actor_id) from auth_lookup_user(${email.toLowerCase()}) l`)
 /** Rows of a person or a workspace by a name only this test uses. */
 const named = async (name: string) =>
   (
@@ -50,14 +53,17 @@ test('many sign-ups at once under one name are that many accounts and that many 
   const name = `Ann${stamp()}`
   const emails = Array.from({ length: 12 }, (_, i) => `${name}-${i}@example.com`.toLowerCase())
   await using address = await heldAddress(`${name}-s-workspace`)
-  const asked = emails.map((email) => post('/auth/register', { name, email }))
+  for (const r of await Promise.all(emails.map((email) => post('/auth/register', { name, email }))))
+    assert.equal(r.status, 202, JSON.stringify(r.body))
+  const proved = emails.map(prove)
   await address.waitedOnBy(2)
   await address.commit()
-  for (const r of await Promise.all(asked)) assert.equal(r.status, 202, JSON.stringify(r.body))
+  await Promise.all(proved)
   const rows = await made(emails)
   assert.deepEqual(rows.map((r) => r.email).sort(), [...emails].sort())
   assert.equal(new Set(rows.map((r) => r.slug)).size, emails.length)
   for (const e of emails) assert.equal(letters(e), 1, e)
+  assert.ok(rows.every((r) => r.slug.startsWith(`${name}-s-workspace`.toLowerCase())))
   // Nothing of the tries that failed: a person and a workspace each, and the one that held the address.
   assert.equal(await named(name), emails.length * 2 + 1)
 })
@@ -72,7 +78,9 @@ test('however many come at once, by any road, none runs out of tries', async () 
   try {
     const asked: Promise<unknown>[] = emails.map((email, i) =>
       i % 2
-        ? post('/auth/register', { name, email }).then((r) => assert.equal(r.status, 202, JSON.stringify(r.body)))
+        ? post('/auth/register', { name, email })
+            .then((r) => assert.equal(r.status, 202, JSON.stringify(r.body)))
+            .then(() => prove(email))
         : whoIs('google', `g-${email}`, email, true, name),
     )
     await Promise.all(asked)
@@ -90,7 +98,7 @@ test('however many come at once, by any road, none runs out of tries', async () 
 test('the plain address lost twice is the name with a short ending, on every road', async () => {
   const boss = await makeOwner()
   const roads: Record<string, (name: string) => Promise<unknown>> = {
-    form: (name) => post('/auth/register', { name, email: `${name}@example.com` }),
+    form: (name) => post('/auth/register', { name, email: `${name}@example.com` }).then(() => prove(`${name}@example.com`)),
     provider: (name) => whoIs('apple', `a-${name}`, `${name}@example.com`, true, name),
     second: (name) => newWorkspace(boss.ctx.actorId, `${name}’s workspace`),
   }
@@ -170,7 +178,7 @@ test('an address held is let go when a test fails before it commits', async () =
   let asked: Promise<{ status: number }> | undefined
   await assert.rejects(async () => {
     await using address = await heldAddress(`${name}-s-workspace`)
-    asked = post('/auth/register', { name, email: `${name}@example.com` })
+    asked = post('/auth/register', { name, email: `${name}@example.com` }).then(async (r) => (await prove(`${name}@example.com`), r))
     await address.waitedOnBy(1)
     assert.fail('on purpose')
   }, /on purpose/)
@@ -185,10 +193,13 @@ test('an address held is let go when a test fails before it commits', async () =
 test('two sign-ups at once with one email are one account and one letter', async () => {
   const name = `Bea${stamp()}`
   const email = `${name}@example.com`.toLowerCase()
-  await using address = await heldAddress(`${name}-s-workspace`)
-  const asked = [post('/auth/register', { name, email }), post('/auth/register', { name, email })]
-  await address.waitedOnBy(2)
-  await address.commit()
+  const { by } = await heldAccount(email, false)
+  let asked: ReturnType<typeof post>[]
+  {
+    await using holding = by
+    asked = [post('/auth/register', { name, email }), post('/auth/register', { name, email })]
+    await holding.waitedOnBy(2)
+  }
   const [a, b] = await Promise.all(asked)
   assert.equal(a!.status, 202)
   assert.deepEqual(b!.body, a!.body)
@@ -196,46 +207,41 @@ test('two sign-ups at once with one email are one account and one letter', async
   assert.ok(a!.headers.get('set-cookie')?.startsWith('tuff_bind=') && b!.headers.get('set-cookie')?.startsWith('tuff_bind='))
   assert.equal((await made([email])).length, 1)
   assert.equal(letters(email), 1)
-  assert.equal(await named(name), 3)
+  assert.equal(await named(name), 2)
 })
 
-test('an address asked for that is taken, taken that instant or one of the site’s words is answered with the next free one', async () => {
-  const name = `Cal${stamp()}`
-  const taken = `cal-${stamp()}`
-  await using address = await heldAddress(taken)
-  const racing = post('/auth/register', { name, email: `${name}-1@example.com`, workspace_slug: taken })
-  await address.waitedOnBy(1)
-  await address.commit()
-  assert.equal((await racing).status, 202)
-  assert.equal((await post('/auth/register', { name, email: `${name}-2@example.com`, workspace_slug: taken })).status, 202)
-  // `workspace_slug_shape`, a check violation: what 23514 was in that list for.
-  assert.equal((await post('/auth/register', { name, email: `${name}-3@example.com`, workspace_slug: 'settings' })).status, 202)
-  const emails = [1, 2, 3].map((i) => `${name}-${i}@example.com`.toLowerCase())
-  const own = `${name}-s-workspace`.toLowerCase()
-  assert.deepEqual((await made(emails)).map((r) => r.slug).sort(), [own, `${own}-2`, `${own}-3`])
-  for (const e of emails) assert.equal(letters(e), 1, e)
-})
-
-test('when the tries run out the answer is an error, never a letter that will not come', async () => {
-  const name = `Dov${stamp()}`
-  const email = `${name}@example.com`.toLowerCase()
-  ADDRESS.tries = 1
-  try {
-    await using address = await heldAddress(`${name}-s-workspace`)
-    const asked = post('/auth/register', { name, email })
-    await address.waitedOnBy(1)
-    await address.commit()
-    const r = await asked
-    assert.equal(r.status, 503)
-    assert.deepEqual(r.body, { error: { code: 'busy', message: 'Couldn’t create your account. Try again.' } })
-  } finally {
-    ADDRESS.tries = TRIES
+test('what a sign-up leaves behind says nothing about whether the email had an account: its address waits for the proof', async () => {
+  /* Whoever chooses the name asks afterwards whether its address went. */
+  const boss = await makeOwner()
+  const known = `known${stamp()}@example.com`
+  await registerUser({ email: known, password: 'correct-horse-battery-staple', name: 'Known', workspace_name: `Known ${stamp()}` })
+  const address = async (q: Record<string, string>) => {
+    const r = await app.request(`/api/workspaces/address?${new URLSearchParams(q)}`, { headers: { authorization: `Bearer ${boss.token}` } })
+    assert.equal(r.status, 200)
+    return (await r.json()) as { slug: string; free: boolean }
   }
-  assert.equal(letters(email), 0)
-  assert.equal(await named(name), 1)
-  // And pressing again is all it takes.
-  assert.equal((await post('/auth/register', { name, email })).status, 202)
-  assert.equal(letters(email), 1)
+  const fresh = `fresh${stamp()}@example.com`
+  for (const email of [known, fresh]) {
+    const name = `Pry${stamp()}`
+    const own = `${name}-s-workspace`.toLowerCase()
+    const [asked, called] = [`pry-${stamp()}`, `Pry Two ${stamp()}`]
+    for (const more of [{}, { workspace_slug: asked }, { workspace_name: called }, { workspace_slug: 'settings' }, { workspace_slug: '!' }])
+      assert.equal((await post('/auth/register', { name, email, ...more })).status, 202, `${email} ${JSON.stringify(more)}`)
+    assert.equal((await address({ name: `${name}’s workspace` })).slug, own, email)
+    for (const want of [own, asked, called.toLowerCase().replaceAll(' ', '-')])
+      assert.equal((await address({ want, name })).free, true, `${email} ${want}`)
+  }
+  assert.match((await made([fresh]))[0]!.slug, /^w-[0-9a-f]{20}$/)
+  // The proof takes it, once: a later change of the email's proof moves nothing.
+  const [row] = await asTableOwner()<{ name: string }[]>`
+    select a.name from actor a join app_user u on u.actor_id = a.id where u.email = ${fresh}`
+  await prove(fresh)
+  const own = `${row!.name}-s-workspace`.toLowerCase()
+  assert.equal((await made([fresh]))[0]!.slug, own)
+  await asTableOwner()`update workspace set name = 'Renamed since' where slug = ${own}`
+  await asTableOwner()`update app_user set email_verified_at = null where email = ${fresh}`
+  await prove(fresh)
+  assert.equal((await made([fresh]))[0]!.slug, own)
 })
 
 test('people new through a provider at once under one name each get an account', async () => {
@@ -386,11 +392,16 @@ test('the form and a provider at once with one new email are one account and one
   for (const p of ['google', 'github'] as const) {
     const name = `Kai${stamp()}`
     const email = `${name}@example.com`.toLowerCase()
-    await using holding = await heldAddress(`${name}-s-workspace`)
-    const form = post('/auth/register', { name, email })
-    const way = whoIs(p, `${p}-${name}`, email, true, name, p !== 'github')
-    await holding.waitedOnBy(2)
-    await holding.commit()
+    /* Both wait on the email, held by an account that is never made. */
+    const { by } = await heldAccount(email, false)
+    let form: ReturnType<typeof post>
+    let way: ReturnType<typeof whoIs>
+    {
+      await using holding = by
+      form = post('/auth/register', { name, email })
+      way = whoIs(p, `${p}-${name}`, email, true, name, p !== 'github')
+      await holding.waitedOnBy(2)
+    }
     assert.equal((await form).status, 202)
     const who = await way
     assert.equal((await made([email])).length, 1, p)

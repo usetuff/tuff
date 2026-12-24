@@ -174,13 +174,6 @@ test('a provider sign-in on an unproved account is no way in unless the provider
   assert.ok(u?.at)
 })
 
-test('a workspace address asked for and taken says nothing about whether the email has an account', async () => {
-  const boss = await makeOwner()
-  const [ws] = await owner<{ slug: string }[]>`select slug::text from workspace where id = ${boss.workspaceId}`
-  const fresh = await send('/auth/register', null, { name: 'Sly', email: `slug-${stamp()}@example.com`, workspace_slug: ws!.slug })
-  assert.equal(fresh.status, 202, JSON.stringify(fresh.body))
-})
-
 test('changing the address while unproved sends the new address the letter that chooses a password', async () => {
   const boss = await makeOwner()
   const typed = `typed-${stamp()}@example.com`

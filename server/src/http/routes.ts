@@ -27,9 +27,7 @@ import { brandHere } from '../brand.js'
 import { UNPROVED, authenticate, allow, allowedActions, offHostActions, planSaid, type AuthContext } from '../auth/context.js'
 import { agentsHeld } from '../ceilings.js'
 import {
-  addressRefused,
   emailTaken,
-  NoAddressLeft,
   signUp,
   login,
   startNowhereSession,
@@ -514,14 +512,6 @@ const Register = z.object({
   name: z.string().max(200).transform(oneLine).pipe(z.string().min(1)),
   /* Left out, called after the name, as a sign-up through Google is. */
   workspace_name: z.string().max(200).transform(oneLine).pipe(z.string().min(1)).optional(),
-  /* The shape every address has — `workspace_slug_allowed` in the database
-     says the same and has the last word. */
-  workspace_slug: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .regex(/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/)
-    .optional(),
 })
 
 /* `email` and `approve` for the app builds that decode this answer as
@@ -573,19 +563,15 @@ app.post('/auth/register', async (c) => {
     name: body.data.name,
     workspace_name: body.data.workspace_name ?? ownWorkspaceName(body.data.name),
   }
-  /* A workspace address asked for and taken is not said: a known address
-     answers 202 whatever it asked, so a new one does too, with the next
-     free address made from the name — and so does one that is a word of the
-     site's own. And the same email made a moment ago by another request is
-     a known address: by this form, which has sent the letter, or by a
-     provider or an invitation, which send none — so the address is told
-     here, as a known one is. */
+  /* The workspace's address is not taken here: it waits for the proof,
+     random until then, so that what stands afterwards says no more than the
+     answer does (migration 534). The same email made a moment ago by
+     another request is a known address: by this form, which has sent the
+     letter, or by a provider or an invitation, which send none — so the
+     address is told here, as a known one is. */
   let made: { actorId: string; workspaceId: string }
   try {
-    made = await signUp({ ...asked, workspace_slug: body.data.workspace_slug }).catch((e: unknown) => {
-      if (body.data.workspace_slug && addressRefused(e)) return signUp(asked)
-      throw e
-    })
+    made = await signUp(asked)
   } catch (e) {
     /* Closed between the question above and the account: the database's
        answer is the one that counts. */
@@ -599,7 +585,7 @@ app.post('/auth/register', async (c) => {
       }
     }
     /* No account and no letter coming: said, never "check your email". */
-    if (emailTaken(e) || e instanceof NoAddressLeft) return c.json(NO_ACCOUNT_MADE, 503, { 'retry-after': '1' })
+    if (emailTaken(e)) return c.json(NO_ACCOUNT_MADE, 503, { 'retry-after': '1' })
     throw e
   }
   /* With the workspace, before the letter: it may be opened anywhere. */
