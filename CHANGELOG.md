@@ -16,6 +16,8 @@ before the update: the app takes one before it migrates, and
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-24
+
 ### Added
 
 - **Pull requests in the list and on the board.** A task with a pull
@@ -846,7 +848,8 @@ The first public release of Tuff for your own server.
 - A release with a `### Security` section in this changelog is a security
   release.
 
-[Unreleased]: https://github.com/usetuff/tuff/compare/v1.11.0...HEAD
+[Unreleased]: https://github.com/usetuff/tuff/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/usetuff/tuff/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/usetuff/tuff/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/usetuff/tuff/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/usetuff/tuff/compare/v1.8.0...v1.9.0
