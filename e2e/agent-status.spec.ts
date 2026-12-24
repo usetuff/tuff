@@ -128,10 +128,14 @@ test('an agent at work on a task can be stopped from the assignees’ line', asy
   const before = await who.boundingBox()
   if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/stop-agent-on-task-light.png` })
 
+  /* The line goes before the server has answered; what the agent hears is
+     asked below, once it has. */
+  const stopped = page.waitForResponse((r) => r.request().method() === 'POST' && /\/stop$/.test(new URL(r.url()).pathname))
   await stop.click()
   await expect(who.locator('[data-agent-doing]')).toHaveCount(0, { timeout: 15_000 })
   await expect(who).toContainText(s.name)
   expect((await who.boundingBox())!.height).toBe(before!.height)
+  expect((await stopped).ok()).toBe(true)
 
   const answer = await page.evaluate(
     async ({ token, taskId }) =>

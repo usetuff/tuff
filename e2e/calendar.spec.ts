@@ -125,6 +125,13 @@ async function cellAt(page: Page, iso: string): Promise<{ x: number; y: number }
   return { x: b.x + b.width / 2, y: b.y + b.height - 12 }
 }
 
+/** A day's week in the middle of the grid: on some dates it is the bottom row,
+ * and a drag let go low in it lands in the band where a drag scrolls. */
+async function inTheMiddle(page: Page, iso: string) {
+  await page.locator(`[data-cal-day="${iso}"]`).evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await rested(page, '[data-calendar-grid]')
+}
+
 /** Carry from one point to another by the pointer, in steps. */
 async function carry(page: Page, from: { x: number; y: number }, to: { x: number; y: number }, hold?: () => Promise<void>) {
   await page.mouse.move(from.x, from.y)
@@ -380,9 +387,6 @@ test('on a phone the calendar is a list by day, opened on today', async ({ page 
   /* No grid and no tray: days, each with its tasks. */
   await expect(page.locator('[data-calendar-grid]')).toHaveCount(0)
   await expect(page.locator('[data-cal-tray]')).toHaveCount(0)
-  const day = page.locator(`[data-cal-phone-day="${s.busy}"]`)
-  await expect(day).toBeVisible()
-  for (const t of s.crowd) await expect(day.locator(`[data-cal-phone-task="${t.id}"]`)).toBeVisible()
   /* A span is listed once, on its first day, with its last beside it. */
   await expect(page.locator(`[data-cal-phone-task="${s.tasks.brief.id}"]`)).toHaveCount(1)
   await expect(page.locator(`[data-cal-phone-day="${plus(s.today, 1)}"] [data-cal-phone-task="${s.tasks.brief.id}"]`)).toContainText('→')
@@ -392,9 +396,20 @@ test('on a phone the calendar is a list by day, opened on today', async ({ page 
     await page.waitForTimeout(600)
     await page.screenshot({ path: `${SHOTS}/calendar-phone.png` })
   }
-  /* A row opens its task. The phone's list is one month, and eleven days on
-     is the next one in the last eleven days of a month: step to it then. */
-  if (plus(s.today, 11).slice(0, 7) !== s.today.slice(0, 7)) await page.getByRole('button', { name: 'Next month' }).click()
+  /* The phone's list is one month, and a day this many on is in the next one
+     near the month's end: step to it once, when it is. */
+  let month = s.today.slice(0, 7)
+  const inItsMonth = async (iso: string) => {
+    if (iso.slice(0, 7) === month) return
+    await page.getByRole('button', { name: 'Next month' }).click()
+    month = iso.slice(0, 7)
+  }
+  await inItsMonth(s.busy)
+  const day = page.locator(`[data-cal-phone-day="${s.busy}"]`)
+  await expect(day).toBeVisible()
+  for (const t of s.crowd) await expect(day.locator(`[data-cal-phone-task="${t.id}"]`)).toBeVisible()
+  /* A row opens its task. */
+  await inItsMonth(plus(s.today, 11))
   await page.locator(`[data-cal-phone-task="${s.tasks.solo.id}"]`).click()
   await expect(page).toHaveURL(new RegExp(`/calendar/${s.tasks.solo.number}$`))
   await page.goto(`/${s.ws}/${s.slug}/calendar`)
@@ -560,6 +575,7 @@ test('My Tasks has the same calendar, across every project', async ({ page }) =>
   expect(seen, 'Assigned drawn otherwise than it was').toEqual([assignedWas])
   await expect(mine).toBeVisible()
   /* Carried a day on and back with ⌘Z, as in a project. */
+  await inTheMiddle(page, plus(s.today, 11))
   const m = (await mine.boundingBox())!
   await carry(page, { x: m.x + 12, y: m.y + m.height / 2 }, await cellAt(page, plus(s.today, 11)))
   await expect.poll(() => datesOf(page, s.tasks.mine.id)).toEqual({ starts_on: null, due_on: plus(s.today, 11) })
@@ -707,6 +723,7 @@ test('⌘Z takes back a resize with another request, and Escape lets go of one w
   await page.goto(`/${s.ws}/${s.slug}/calendar`)
   await expect(page.locator(`[data-cal-task="${homepage.id}"]`).first()).toBeVisible()
   const sent = patchesOf(page, homepage.id)
+  await inTheMiddle(page, plus(s.today, 11))
   await carry(page, await gripOf(page, homepage.id, 'end'), await cellAt(page, plus(s.today, 11)))
   await expect.poll(() => datesOf(page, homepage.id)).toEqual({ starts_on: plus(s.today, 4), due_on: plus(s.today, 11) })
   await page.keyboard.press('ControlOrMeta+z')
