@@ -157,8 +157,10 @@ account as the server's owner. No commands after that.
   What they do shows in Activity.
 - **Search** across tasks, messages and files with ⌘K.
 - **Notifications** in the app, by email, and as push in the browser.
-- **Sign-in** by email with a second factor, or with Google, Apple or
-  GitHub using your own keys.
+- **Sign-in** by email with a second factor, with Google, Apple or GitHub
+  using your own keys, or through your own OpenID Connect (OIDC) provider:
+  Keycloak, Authentik, Pocket-ID, Okta and others.
+  [How to set it up](docs/self-hosting.md#signing-in-with-your-own-provider).
 - **GitHub**: pull requests on their tasks, and issues kept in sync with
   tasks both ways.
 - **Import** from Asana, Jira, Linear, Plane, ClickUp, Trello, Slack and
