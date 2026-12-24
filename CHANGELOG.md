@@ -16,6 +16,68 @@ before the update: the app takes one before it migrates, and
 
 ## [Unreleased]
 
+### Added
+
+- **Pull requests in the list and on the board.** A task with a pull
+  request, or a GitLab merge request, shows its number and whether it's
+  open, a draft, merged or closed. A click opens it. With several, you
+  see how many there are, and a click opens the task.
+- **Undo for a task ticked in a document.** Ticking a task where it's
+  mentioned offers Undo for ten seconds, and ⌘Z works too. The task goes
+  back to the list it was in, with the sub-tasks completed along with it.
+  If it has open sub-tasks, Tuff asks first and says how many.
+- **You hear when an agent gets disconnected.** If the server ends the
+  connection of an agent that signs in through the connector, whoever
+  connected it gets one notification with the reason. The agent's page
+  says Disconnected and has a "Connect it again" button. The iPhone app
+  doesn't list this notification yet.
+- For connected agents: `list_projects` pages through every project,
+  archived ones included, and `update_project` turns a project's home on
+  or off. A setting it doesn't know is refused by name.
+
+### Changed
+
+- **A tap opens a link.** On a phone or a tablet, tapping a link in a
+  task, a document or an announcement opens it. While you're writing, a
+  tap shows "Open link" beside it.
+- Dragging a card on a board and in Reports is smoother in Safari on
+  large, high-resolution screens.
+- An agent allowed to push, merge and delete branches gets its approval
+  at once when it asks, and nobody is notified.
+
+### Fixed
+
+- **An agent's run no longer hangs.** A run its computer has lost track
+  of is closed after about five minutes and marked as failed. With runner
+  0.9.1, a run that was handed over and never started goes back in the
+  queue when the runner stops.
+- A message sent to an agent while its run is starting is no longer lost
+  if the run fails before the agent reads it. Needs runner 0.9.1.
+- With more than a hundred tasks, chat rooms you've read before open with
+  their messages after a reload.
+- A new task goes to the project's first list if its list was deleted
+  meanwhile, and moving a task to a deleted list is refused.
+- Deleted tasks with labels are removed for good after their days in
+  Recently Deleted.
+- Two people signing up at the same moment with the same workspace name
+  both get an account.
+
+### Security
+
+- Pages whose address carries a token, like an invitation or a shared
+  board, send no referrer at all again: the `Caddyfile` wrote over the
+  app's own rule. The new file is read after
+  `docker compose -f docker-compose.prod.yml up -d --force-recreate caddy`.
+  Behind a proxy of your own there's nothing to do.
+- A shared board or document shows a mentioned person by name, and no
+  longer carries their id. A shared board serves pictures only.
+- The database itself now checks who links a GitLab or Gitea repository to
+  a project and who starts an import. The server already did.
+- Imports from Linear, Jira and Asana read at most 24 MB.
+- Runner 0.9.1: approvals under Claude Code cover every tool that runs a
+  command, more spellings of a push, and PowerShell commands. They
+  haven't been tried on Windows, so don't count on them there.
+
 ## [1.11.0] - 2026-12-21
 
 ### Added

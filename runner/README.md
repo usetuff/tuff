@@ -660,6 +660,16 @@ agent is not set to be reached by a runner on its page.
 
 ## Changes
 
+- **0.9.1** — A runner that is stopping or draining starts nothing: a run
+  it was handed and had not started goes back in the queue. A message
+  handed to a run whose CLI has not answered yet is not said to be read,
+  so it is not lost if the run fails as it starts. Under Claude Code the
+  approvals hear every tool: a command is judged whichever tool carries
+  it, a skill's own commands do not run unseen, and MCP tools that push,
+  merge or delete a branch ask. More spellings of a push and of the
+  default branch are known. PowerShell commands are read when they are
+  plain and refused when they are not; none of this has been tried on
+  Windows.
 - **0.9.0** — An agent whose page has **Push, merge and delete branches
   without asking** on runs as if those three were approved: no lock on
   pushing, no question for merging a pull request or deleting a branch.
