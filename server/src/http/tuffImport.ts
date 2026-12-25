@@ -35,6 +35,7 @@ import { sealSecret } from '../github.js'
 import { putFile, remove } from '../storage.js'
 import { wholeFromEnv } from '../env.js'
 import {
+  ALONE,
   ENTRY_NAMES,
   FORMAT,
   Manifest,
@@ -207,13 +208,13 @@ export async function previewOf(
       await withActor(
         ctx.actorId,
         ctx.workspaceId,
-        (tx) => tx<{ name: string; email: string | null }[]>`
-        select a.name, card.email::text as email
+        (tx) => tx<{ name: string; email: string | null; me: boolean }[]>`
+        select a.name, card.email::text as email, m.actor_id = ${ctx.actorId} as me
         from membership m join actor a on a.id = m.actor_id
         left join lateral colleague_card(m.actor_id) card on true
         where m.workspace_id = ${ctx.workspaceId} and m.deleted_at is null and m.joined_at is not null`,
       )
-    ).flatMap((r) => (r.email ? [[r.email.toLowerCase(), r] as const] : [])),
+    ).flatMap((r) => (r.email ? [[r.email.toLowerCase(), r] as const, ...(r.me ? [[ALONE, r] as const] : [])] : [])),
   )
   const people = People.safeParse((await whole('people.json')) ?? [])
   let matched = 0
@@ -627,6 +628,8 @@ async function peopleHere(tx: Tx, ctx: AuthContext): Promise<Map<string, string>
     where m.workspace_id = ${ctx.workspaceId} and m.deleted_at is null and m.joined_at is not null`) {
     if (r.email) people.set(r.email.toLowerCase(), r.actor_id)
   }
+  /* What somebody did alone in Tuff Local is theirs who brings it. */
+  people.set(ALONE, ctx.actorId)
   return people
 }
 
@@ -799,7 +802,8 @@ const day = (s: string | null | undefined) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s
 /** "Written by …", unless it was the person importing. */
 function byLine(author: z.infer<typeof Comment>['author'], me: string | null): string | null {
   if (!author?.name && !author?.email) return null
-  if (author.email && me && author.email.toLowerCase() === me) return null
+  const email = author.email?.toLowerCase()
+  if (email && (email === me || email === ALONE)) return null
   return `Written by ${(author.name ?? author.email ?? '').slice(0, 200)}.`
 }
 const saidAs = (author: z.infer<typeof Comment>['author']) => (author?.name ?? author?.email ?? 'Someone').slice(0, 200)

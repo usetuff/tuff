@@ -4,6 +4,7 @@ import { v7 as uuidv7 } from 'uuid'
 import { withActor, withoutActor } from '../db.js'
 import { allow, authenticate, type AuthContext } from '../auth/context.js'
 import { asksOf, byInbox, codeFromInbox, emailOf, itIsThem } from '../auth/address.js'
+import { env } from '../env.js'
 import { FILE_COOKIE, open, readFileCookie } from '../storage.js'
 import { keyFor, mac, same } from '../auth/keys.js'
 import { forbidden } from './objects.js'
@@ -88,7 +89,8 @@ workspaceExport.post('/workspace/export', async (c) => {
   )
   if (running) return c.json({ error: { code: 'conflict', message: 'An export is already being made.' } }, 409)
   /* Three a day: each is the whole workspace read and written again. */
-  if (!(await spendOn(`export:workspace:${ctx.workspaceId}`, 3, 86_400))) {
+  /* Alone on one's own computer there is nobody to keep that work from. */
+  if (!env.solo && !(await spendOn(`export:workspace:${ctx.workspaceId}`, 3, 86_400))) {
     return c.json({ error: { code: 'rate_limited', message: 'You can export three times a day. Try again tomorrow.' } }, 429)
   }
   const id = uuidv7()

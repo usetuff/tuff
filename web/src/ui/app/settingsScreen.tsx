@@ -75,7 +75,8 @@ const ICON: Record<SettingsSection, IconName> = {
 /** What a section is called, in the column and over its page. */
 /* Backups are Tuff Local's, named by its edition. */
 export const sectionName = (s: SettingsSection): string => (s === 'backups' ? (edition.solo?.backups ?? '') : S[s])
-const about = (s: SettingsSection): string => (s === 'backups' ? (edition.solo?.backupsAbout ?? '') : S[`${s}About`])
+const about = (s: SettingsSection): string =>
+  s === 'backups' ? (edition.solo?.backupsAbout ?? '') : s === 'export' && edition.solo ? edition.solo.moveAbout : S[`${s}About`]
 
 /* What the column's search also finds a section by: the lines on it, in
    the words the page itself uses. */
@@ -548,7 +549,7 @@ function Body({
       return <ImportFrom onChanged={load} />
     case 'export':
       /* The whole workspace as one file, for another server. */
-      return <WorkspaceExport />
+      return edition.solo ? <edition.solo.Move /> : <WorkspaceExport />
     case 'backups':
       return edition.solo ? <edition.solo.Backups /> : null
     case 'audit':

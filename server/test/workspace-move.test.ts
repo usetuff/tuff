@@ -1109,6 +1109,25 @@ const lines = (text: string, each: (line: Record<string, unknown>) => Record<str
     .flatMap((l) => each(JSON.parse(l) as Record<string, unknown>).map((x) => JSON.stringify(x)))
     .join('\n') + '\n'
 
+test('what one person made in Tuff Local is theirs who brings it, and nobody is left to invite', async () => {
+  const mover = await makeOwner()
+  const [{ email } = { email: '' }] = await db<{ email: string }[]>`select email::text from app_user where actor_id = ${a.ctx.actorId}`
+  assert.ok(email)
+  const local = await forged('local.zip', (_n, t) => t.replaceAll(email, 'me@tuff.local'))
+  const { id, preview } = await bring(mover.token, local)
+  assert.ok(!preview.absent.some((x) => x.email === 'me@tuff.local'), 'not somebody to invite')
+  assert.equal(preview.matched, 1)
+  const job = await runImport(id)
+  assert.equal(job?.state, 'done', JSON.stringify(job))
+  const tasks = await db<{ body: unknown; assignee_ids: string[]; created_by: string }[]>`
+    select t.body, t.created_by, array(select actor_id from task_assignee where task_id = t.id) as assignee_ids
+    from task t where t.workspace_id = ${mover.workspaceId}`
+  assert.ok(tasks.length > 0)
+  assert.ok(!JSON.stringify(tasks).includes('me@tuff.local'))
+  const [{ n } = { n: 0 }] = await db<{ n: number }[]>`select count(*)::int as n from membership where workspace_id = ${mover.workspaceId}`
+  assert.equal(n, 1, 'nobody was added')
+})
+
 test('a name outside the format, a path up and out, or a bomb is refused before a row is written', async () => {
   const manifest = await (await ZipReader.open(archivePath, { names: ENTRY_NAMES })).read('tuff-export.json')
   for (const name of ['../evil.json', 'projects/../../etc/passwd', '/etc/passwd', 'files/..\\x', 'C:\\x', 'people.json\u0000.png']) {

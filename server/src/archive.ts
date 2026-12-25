@@ -13,6 +13,13 @@ import { z } from 'zod'
  * under it.
  */
 
+/**
+ * The address of the one person in Tuff Local, an app nobody signs in to.
+ * Not an address anybody has: in an archive it is
+ * whoever brings it, who made it alone.
+ */
+export const ALONE = 'me@tuff.local'
+
 export const FORMAT = 'tuff-export'
 export const VERSION = 1
 
