@@ -32,7 +32,7 @@
  */
 import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { basename, dirname, join, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { MCP_NAME } from './fields.js'
 
 /** The working folder and every folder above it. */
@@ -545,14 +545,26 @@ const MOST = { entries: 200, files: 4000, manifests: 32, depth: 4 }
  * Where Tuff's own apps keep their data: the desktop app's sessions and
  * agents' tokens, and Tuff Local's, with the keys to its database and which
  * agents run without asking. Not an agent's to
- * change, nor to read in careful, whichever folder it was given.
+ * change, nor to read in careful, whichever folder it was given. Nor Tuff
+ * Local's backups, each with every key in it: in iCloud Drive, and in every
+ * folder its own `backup.json` says they ever went to.
  */
-export const appFolders = (home) =>
-  [
-    ['Library', 'Application Support', 'Tuff'],
-    ['Library', 'Application Support', 'Tuff Local'],
-    ['.config', 'Tuff'],
-  ].map((at) => join(home, ...at))
+export const appFolders = (home) => {
+  const local = join(home, 'Library', 'Application Support', 'Tuff Local')
+  let places = []
+  try {
+    const c = JSON.parse(readFileSync(join(local, 'backup.json'), 'utf8'))
+    places = [c.folder, ...(Array.isArray(c.places) ? c.places : [])].filter((p) => typeof p === 'string' && isAbsolute(p)).slice(0, 20)
+  } catch {
+    // No Tuff Local here, or it never made a backup.
+  }
+  return [
+    join(home, 'Library', 'Application Support', 'Tuff'),
+    local,
+    join(home, '.config', 'Tuff'),
+    ...new Set([join(home, 'Library', 'Mobile Documents', 'com~apple~CloudDocs'), ...places].map((p) => join(p, 'Tuff Local'))),
+  ]
+}
 
 /** The folders of a run as Antigravity may see them: each as given and as its real path, links followed. */
 export function realAndGiven(dirs) {

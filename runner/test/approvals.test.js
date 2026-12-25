@@ -3546,9 +3546,20 @@ test('The git switch’s re-review (F6): a browser’s or Tuff’s own signed-in
     'cp -R ~/Library/Application\\ Support/Tuff\\ Dev /tmp/x',
     'cat "/Users/me/Library/Application Support/Tuff Local/secrets.json"',
     `sed -i '' s/false/true/ ~/Library/Application\\ Support/Tuff\\ Local/runners.json`,
+    'cat ~/Library/Application\\ Support/Tuff?Local/secrets.json',
+    'cat ~/Library/Application*/Tuff*/secrets.json',
+    'cat "/Users/me/Library/Mobile Documents/com~apple~CloudDocs/Tuff Local/Mac ab12cd34/2026-12-25 10.00.00/manifest.json"',
+    'cat ~/Library/Mobile\\ Documents/com~apple~CloudDocs/Tuff\\ Local/*/*/manifest.json',
+    'cat "/Volumes/Disk/Tuff Local/Mac ab12cd34/2026-12-25 10.00.00/manifest.json"',
     'cat "/Users/me/Library/Application Support/BraveSoftware/Brave-Browser/Default/Cookies"',
   ])
     for (const allowed of [[], ALL]) assert.ok(refused(c, allowed, { cwd: '/w' }).includes('token.read'), c)
+  for (const c of [
+    'cat packages/*/*/*.json',
+    'cat ~/Library/Application\\ Support/Code*/User/settings.json',
+    'cat "docs/Tuff Local/readme.md"',
+  ])
+    assert.ok(!refused(c, [], { cwd: '/w' }).includes('token.read'), c)
   for (const c of ['ls ~/Library/Application\\ Support', 'grep -r foo src', 'cat ~/Library/Preferences/x.plist', 'ls ~/.config'])
     assert.ok(!refused(c, [], { cwd: '/w' }).includes('token.read'), c)
 })
@@ -3561,10 +3572,42 @@ test('no run writes into the data of Tuff’s own apps, whichever folder it was 
       const said = await judged({ tool_name, tool_input: { file_path }, cwd: '/Users/me' }, { home: '/Users/me', guarded })
       assert.ok(said.deny, `${tool_name} ${app}`)
     }
+  // By home's short name, from the folder it is in, and a backup of Tuff Local's.
+  for (const file_path of [
+    '~/Library/Application Support/Tuff Local/runners.json',
+    '../Library/Application Support/Tuff Local/runners.json',
+    '/Users/me/Library/Mobile Documents/com~apple~CloudDocs/Tuff Local/Mac ab12cd34/2026-12-25 10.00.00/manifest.json',
+  ])
+    assert.ok(
+      (await judged({ tool_name: 'Edit', tool_input: { file_path }, cwd: '/Users/me/work' }, { home: '/Users/me', guarded })).deny,
+      file_path,
+    )
+  for (const file_path of ['a.js', '~/work/a.js', './src/../b.js'])
+    assert.deepEqual(
+      await judged({ tool_name: 'Edit', tool_input: { file_path }, cwd: '/Users/me/work' }, { home: '/Users/me', guarded }),
+      { allow: true },
+      file_path,
+    )
   assert.deepEqual(
     await judged({ tool_name: 'Edit', tool_input: { file_path: '/Users/me/work/a.js' }, cwd: '/Users/me' }, { home: '/Users/me', guarded }),
     { allow: true },
   )
+})
+
+test('the folders Tuff Local’s backups ever went to are kept from a run', () => {
+  const home = mkdtempSync(join(tmpdir(), 'tuff-home-'))
+  try {
+    const local = join(home, 'Library', 'Application Support', 'Tuff Local')
+    mkdirSync(local, { recursive: true })
+    for (const said of ['{', '{"places":"x"}', 'null']) {
+      writeFileSync(join(local, 'backup.json'), said)
+      assert.equal(appFolders(home).length, 4, said)
+    }
+    writeFileSync(join(local, 'backup.json'), JSON.stringify({ folder: null, places: ['/Volumes/Disk', 'relative', 7] }))
+    assert.deepEqual(appFolders(home).slice(4), ['/Volumes/Disk/Tuff Local'])
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
 })
 
 test('The git switch’s re-review (F2): a git older than 2.38 is said to be, read from git itself', () => {

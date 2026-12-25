@@ -1276,10 +1276,29 @@ function globsToken(v) {
  * folder, and their Local Storage, IndexedDB and cookies wherever they
  * are. A session there is the person's, refresh token and all — read by
  * an agent, it is a way to change its own switch (the re-review of
- *). Compared after `fold`, so in lower case.
+ *). Compared after `fold`, so in lower case. Tuff Local's backups
+ * hold its keys too: in iCloud Drive, or by the name of an install's folder
+ * (`Tuff Local/<computer> <id>/`) wherever they were put.
  */
 const APP_STORE =
-  /(^|\/)(library\/application support\/(tuff( dev| local)?|google\/chrome[^/]*|chromium|bravesoftware|microsoft edge[^/]*|arc|vivaldi|firefox|com\.operasoftware\.opera[^/]*|orion|zen)|library\/(safari|cookies|webkit|containers\/com\.apple\.safari)|\.config\/(tuff( dev| local)?|google-chrome[^/]*|chromium|bravesoftware|microsoft-edge[^/]*|vivaldi|opera[^/]*)|\.mozilla|snap\/(firefox|chromium))(\/|$)|(^|\/)(local storage|session storage|indexeddb|cookies(-journal)?|cookies\.sqlite|webappsstore\.sqlite)(\/|$)/
+  /(^|\/)(library\/application support\/(tuff( dev| local)?|google\/chrome[^/]*|chromium|bravesoftware|microsoft edge[^/]*|arc|vivaldi|firefox|com\.operasoftware\.opera[^/]*|orion|zen)|library\/(safari|cookies|webkit|containers\/com\.apple\.safari)|\.config\/(tuff( dev| local)?|google-chrome[^/]*|chromium|bravesoftware|microsoft-edge[^/]*|vivaldi|opera[^/]*)|\.mozilla|snap\/(firefox|chromium)|library\/mobile documents\/com~apple~clouddocs\/tuff local|tuff local\/[^/]* [0-9a-f]{8})(\/|$)|(^|\/)(local storage|session storage|indexeddb|cookies(-journal)?|cookies\.sqlite|webappsstore\.sqlite)(\/|$)/
+/*
+ * Tuff's own folders by a pattern, as in `~/Library/App?ication Support/Tuff?Local`.
+ * Its first part has a letter of its own, or any three stars in a row would be one.
+ */
+const globsApp = (d) => {
+  if (!/[*?[]/.test(d)) return false
+  const c = parts(d)
+  return c.some(
+    (x, i) =>
+      /[a-z]/i.test(x) &&
+      c[i + 2] !== undefined &&
+      globPart(x, 'library') &&
+      globPart(c[i + 1], 'application support') &&
+      ['tuff', 'tuff local', 'tuff dev'].some((n) => globPart(c[i + 2], n)),
+  )
+}
+const inAppStore = (d) => APP_STORE.test(fold(d)) || globsApp(d)
 /* And a folder that holds them, read whole: `grep -ra … ~/Library`. */
 const STORES_WHOLE = /^(~|\$home|\$\{home\}|\/users\/[^/]+|\/home\/[^/]+|\/root)\/(library(\/application support)?|\.config|snap)\/?$/
 /* gh's own folder, and a home folder or `~/.config` read whole by a program that goes into folders. */
@@ -1298,7 +1317,7 @@ function readsToken(words, found) {
     for (const one of braces(v)) {
       const d = dollars(one)
       if (TOKEN_FILE.test(fold(d)) || TOKEN_VAR.test(x) || (!lists && GH_FOLDER.test(fold(d))) || globsToken(d)) found.add('token.read')
-      if (!lists && APP_STORE.test(fold(d))) found.add('token.read')
+      if (!lists && inAppStore(d)) found.add('token.read')
     }
   }
   if (GOES_IN.test(prog)) {
@@ -4378,7 +4397,7 @@ export function namesGuarded(
           for (const q of [normal(raw), realGlob(raw)].filter(Boolean)) {
             if (TOKEN_FILE.test(fold(q)) || globsToken(q) || (!lists && GH_FOLDER.test(fold(q)))) return true
             /* A browser's or Tuff's own signed-in session (`APP_STORE`), or a folder holding them read whole. */
-            if (!lists && APP_STORE.test(fold(q))) return true
+            if (!lists && inAppStore(q)) return true
             if (deep && STORES_WHOLE.test(fold(q).replace(/\/+$/, ''))) return true
           }
           if (deep && ghReal.length) {

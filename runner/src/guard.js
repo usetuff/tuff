@@ -28,6 +28,7 @@
  * time, so a call built to be slow or large to read must fail closed
  * before that, and the runner's own thread is never the one held.
  */
+import { homedir } from 'node:os'
 import { dirname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
@@ -248,7 +249,10 @@ export function judge(
     /* A path longer than any file needs is refused before it is read. */
     if (path.length > 4096) return Promise.resolve({ deny: GUARDED })
     /* Anything but the thread's own word that the path is not guarded — out of time, out of memory, broken — is a refusal. */
-    return thread({ path, guarded: dirs, home: mine }, clock).then((said) => {
+    /* From home, or from the folder the call is made in: read whole, as the file it is. */
+    const at = typeof call.cwd === 'string' && isAbsolute(call.cwd) ? call.cwd : null
+    const whole = /^~[\\/]/.test(path) ? (mine ?? homedir()) + path.slice(1) : at && !isAbsolute(path) ? `${at}/${path}` : path
+    return thread({ path: whole.length > 4096 ? path : whole, guarded: dirs, home: mine }, clock).then((said) => {
       if (said.guarded === true) return { deny: GUARDED }
       if (said.guarded === false) return { allow: true }
       return { deny: refusal(Array.isArray(said.kinds) && said.kinds.length ? said.kinds : ['command.unread']) }
