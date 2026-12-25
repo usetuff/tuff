@@ -3551,6 +3551,8 @@ test('The git switch’s re-review (F6): a browser’s or Tuff’s own signed-in
     'cat "/Users/me/Library/Mobile Documents/com~apple~CloudDocs/Tuff Local/Mac ab12cd34/2026-12-25 10.00.00/manifest.json"',
     'cat ~/Library/Mobile\\ Documents/com~apple~CloudDocs/Tuff\\ Local/*/*/manifest.json',
     'cat "/Volumes/Disk/Tuff Local/Mac ab12cd34/2026-12-25 10.00.00/manifest.json"',
+    'cat "/Volumes/Disk/Tuff Solo/Mac ab12cd34/2026-12-25 10.00.00/manifest.json"',
+    'cat ~/Library/Mobile\\ Documents/com~apple~CloudDocs/Tuff\\ Solo/*/*/manifest.json',
     'cat "/Users/me/Library/Application Support/BraveSoftware/Brave-Browser/Default/Cookies"',
   ])
     for (const allowed of [[], ALL]) assert.ok(refused(c, allowed, { cwd: '/w' }).includes('token.read'), c)
@@ -3558,6 +3560,7 @@ test('The git switch’s re-review (F6): a browser’s or Tuff’s own signed-in
     'cat packages/*/*/*.json',
     'cat ~/Library/Application\\ Support/Code*/User/settings.json',
     'cat "docs/Tuff Local/readme.md"',
+    'cat "docs/Tuff Solo/readme.md"',
   ])
     assert.ok(!refused(c, [], { cwd: '/w' }).includes('token.read'), c)
   for (const c of ['ls ~/Library/Application\\ Support', 'grep -r foo src', 'cat ~/Library/Preferences/x.plist', 'ls ~/.config'])
@@ -3577,6 +3580,7 @@ test('no run writes into the data of Tuff’s own apps, whichever folder it was 
     '~/Library/Application Support/Tuff Local/runners.json',
     '../Library/Application Support/Tuff Local/runners.json',
     '/Users/me/Library/Mobile Documents/com~apple~CloudDocs/Tuff Local/Mac ab12cd34/2026-12-25 10.00.00/manifest.json',
+    '/Users/me/Library/Mobile Documents/com~apple~CloudDocs/Tuff Solo/Mac ab12cd34/2026-12-25 10.00.00/manifest.json',
   ])
     assert.ok(
       (await judged({ tool_name: 'Edit', tool_input: { file_path }, cwd: '/Users/me/work' }, { home: '/Users/me', guarded })).deny,
@@ -3601,10 +3605,10 @@ test('the folders Tuff Local’s backups ever went to are kept from a run', () =
     mkdirSync(local, { recursive: true })
     for (const said of ['{', '{"places":"x"}', 'null']) {
       writeFileSync(join(local, 'backup.json'), said)
-      assert.equal(appFolders(home).length, 4, said)
+      assert.equal(appFolders(home).length, 5, said)
     }
     writeFileSync(join(local, 'backup.json'), JSON.stringify({ folder: null, places: ['/Volumes/Disk', 'relative', 7] }))
-    assert.deepEqual(appFolders(home).slice(4), ['/Volumes/Disk/Tuff Local'])
+    assert.deepEqual(appFolders(home).slice(5), ['/Volumes/Disk/Tuff Solo', '/Volumes/Disk/Tuff Local'])
   } finally {
     rmSync(home, { recursive: true, force: true })
   }

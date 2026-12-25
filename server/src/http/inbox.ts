@@ -60,7 +60,7 @@ const standing = (tx: Tx) => tx`(
  * `auth_own_sign_ins` says which are this session's — its sign-in, its
  * line, the key it proved. Every other note passes.
  *
- * In Tuff Local every sign-in is the app's own, at each start, so none of
+ * In Tuff Solo every sign-in is the app's own, at each start, so none of
  * these notes is shown there:
  */
 const notOwn = (tx: Tx, actorId: string, sessionId: string | null) =>

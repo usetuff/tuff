@@ -1271,17 +1271,17 @@ function globsToken(v) {
 }
 /*
  * Where a browser or Tuff's own app keeps a signed-in session: the
- * desktop app's data and Tuff Local's, which has
+ * desktop app's data and Tuff Solo's, which has
  * the keys to its database too, every browser's profile
  * folder, and their Local Storage, IndexedDB and cookies wherever they
  * are. A session there is the person's, refresh token and all — read by
  * an agent, it is a way to change its own switch (the re-review of
- *). Compared after `fold`, so in lower case. Tuff Local's backups
+ *). Compared after `fold`, so in lower case. Tuff Solo's backups
  * hold its keys too: in iCloud Drive, or by the name of an install's folder
- * (`Tuff Local/<computer> <id>/`) wherever they were put.
+ * (`Tuff Solo/<computer> <id>/`, `Tuff Local` at first) wherever they were put.
  */
 const APP_STORE =
-  /(^|\/)(library\/application support\/(tuff( dev| local)?|google\/chrome[^/]*|chromium|bravesoftware|microsoft edge[^/]*|arc|vivaldi|firefox|com\.operasoftware\.opera[^/]*|orion|zen)|library\/(safari|cookies|webkit|containers\/com\.apple\.safari)|\.config\/(tuff( dev| local)?|google-chrome[^/]*|chromium|bravesoftware|microsoft-edge[^/]*|vivaldi|opera[^/]*)|\.mozilla|snap\/(firefox|chromium)|library\/mobile documents\/com~apple~clouddocs\/tuff local|tuff local\/[^/]* [0-9a-f]{8})(\/|$)|(^|\/)(local storage|session storage|indexeddb|cookies(-journal)?|cookies\.sqlite|webappsstore\.sqlite)(\/|$)/
+  /(^|\/)(library\/application support\/(tuff( dev| local| solo)?|google\/chrome[^/]*|chromium|bravesoftware|microsoft edge[^/]*|arc|vivaldi|firefox|com\.operasoftware\.opera[^/]*|orion|zen)|library\/(safari|cookies|webkit|containers\/com\.apple\.safari)|\.config\/(tuff( dev| local)?|google-chrome[^/]*|chromium|bravesoftware|microsoft-edge[^/]*|vivaldi|opera[^/]*)|\.mozilla|snap\/(firefox|chromium)|library\/mobile documents\/com~apple~clouddocs\/tuff (local|solo)|tuff (local|solo)\/[^/]* [0-9a-f]{8})(\/|$)|(^|\/)(local storage|session storage|indexeddb|cookies(-journal)?|cookies\.sqlite|webappsstore\.sqlite)(\/|$)/
 /*
  * Tuff's own folders by a pattern, as in `~/Library/App?ication Support/Tuff?Local`.
  * Its first part has a letter of its own, or any three stars in a row would be one.

@@ -73,7 +73,7 @@ const ICON: Record<SettingsSection, IconName> = {
 }
 
 /** What a section is called, in the column and over its page. */
-/* Backups are Tuff Local's, named by its edition. */
+/* Backups are Tuff Solo's, named by its edition. */
 export const sectionName = (s: SettingsSection): string => (s === 'backups' ? (edition.solo?.backups ?? '') : S[s])
 const about = (s: SettingsSection): string =>
   s === 'backups' ? (edition.solo?.backupsAbout ?? '') : s === 'export' && edition.solo ? edition.solo.moveAbout : S[`${s}About`]

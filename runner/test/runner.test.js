@@ -117,7 +117,7 @@ test('a run: claimed, started in the folder, its steps sent, finished with the s
   /* Careful: its file tools kept out of the runner's own settings folder, the token in it; and git push, gh pr merge. */
   assert.match(
     r.argv[12],
-    /^--disallowedTools=mcp__plugin_tuff_tuff__\*,Read\(\/\/.+\/\.config\/tuff\/\*\*\),Edit\(\/\/.+\/\.config\/tuff\/\*\*\),(?:(?:Read|Edit)\([^),\s]+\/Tuff(?:\?Local)?\/\*\*\),)+Bash\(git push:\*\),Bash\(git send-pack:\*\),Bash\(gh pr merge:\*\)$/,
+    /^--disallowedTools=mcp__plugin_tuff_tuff__\*,Read\(\/\/.+\/\.config\/tuff\/\*\*\),Edit\(\/\/.+\/\.config\/tuff\/\*\*\),(?:(?:Read|Edit)\([^),\s]+\/Tuff(?:\?(?:Local|Solo))?\/\*\*\),)+Bash\(git push:\*\),Bash\(git send-pack:\*\),Bash\(gh pr merge:\*\)$/,
   )
   assert.equal(r.argv.length, 13)
   assert.ok(!r.argv.join(' ').includes(TOKEN), 'the token is never on the command line')

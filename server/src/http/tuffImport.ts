@@ -628,7 +628,7 @@ async function peopleHere(tx: Tx, ctx: AuthContext): Promise<Map<string, string>
     where m.workspace_id = ${ctx.workspaceId} and m.deleted_at is null and m.joined_at is not null`) {
     if (r.email) people.set(r.email.toLowerCase(), r.actor_id)
   }
-  /* What somebody did alone in Tuff Local is theirs who brings it. */
+  /* What somebody did alone in Tuff Solo is theirs who brings it. */
   people.set(ALONE, ctx.actorId)
   return people
 }

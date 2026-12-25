@@ -172,7 +172,7 @@ export async function startSession(actorId: string, workspaceId: string, meta: M
  * taken on a session already held (`fromSession`).
  */
 async function decideSignIn(tx: Tx, actorId: string, sid: string, meta: Meta, signIn: string | null): Promise<Decided | null> {
-  /* Tuff Local signs its one person in itself, at every start. */
+  /* Tuff Solo signs its one person in itself, at every start. */
   if (env.solo) return null
   if (!signIn || signIn === 'switch' || meta.fromSession || meta.parent) return null
   return decideNewSignIn(tx, actorId, sid, meta)

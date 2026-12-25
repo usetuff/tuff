@@ -31,7 +31,7 @@ export const SETTINGS_SECTIONS = [
   'integrations',
   'import',
   'export',
-  /* Tuff Local's alone. */
+  /* Tuff Solo's alone. */
   'backups',
   'audit',
 ] as const

@@ -14,7 +14,7 @@ import { z } from 'zod'
  */
 
 /**
- * The address of the one person in Tuff Local, an app nobody signs in to.
+ * The address of the one person in Tuff Solo, an app nobody signs in to.
  * Not an address anybody has: in an archive it is
  * whoever brings it, who made it alone.
  */

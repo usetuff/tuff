@@ -1109,7 +1109,7 @@ const lines = (text: string, each: (line: Record<string, unknown>) => Record<str
     .flatMap((l) => each(JSON.parse(l) as Record<string, unknown>).map((x) => JSON.stringify(x)))
     .join('\n') + '\n'
 
-test('what one person made in Tuff Local is theirs who brings it, and nobody is left to invite', async () => {
+test('what one person made in Tuff Solo is theirs who brings it, and nobody is left to invite', async () => {
   const mover = await makeOwner()
   const [{ email } = { email: '' }] = await db<{ email: string }[]>`select email::text from app_user where actor_id = ${a.ctx.actorId}`
   assert.ok(email)
