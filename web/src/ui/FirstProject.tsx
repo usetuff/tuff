@@ -1,3 +1,4 @@
+import { solo } from '../data/solo.js'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../data/api.js'
 import { known } from '../data/route.js'
@@ -102,7 +103,7 @@ export function FirstProject({
           <h1 className="text-hero leading-[1.05] font-semibold max-sm:text-display text-ink" style={{ letterSpacing: '-0.03em' }}>
             {W.startYourFirst}
           </h1>
-          <p className="text-lg leading-[1.5] text-ink-2">{W.inOnePlace}</p>
+          {!solo && <p className="text-lg leading-[1.5] text-ink-2">{W.inOnePlace}</p>}
         </div>
 
         {/* The mark it will have, beside the name it will have. */}

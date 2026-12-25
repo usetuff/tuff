@@ -1,5 +1,6 @@
 import { onHost } from './host.js'
 import { edition } from '../edition.jsx'
+import { solo } from './solo.js'
 
 export { SETTINGS_SECTIONS, isSettingsSection, type SettingsSection } from './route.js'
 import { SETTINGS_SECTIONS, type SettingsSection } from './route.js'
@@ -12,6 +13,8 @@ export const groupOf = (s: SettingsSection): SettingsGroup =>
     ? 'account'
     : 'workspace'
 
+const NOT_ALONE: readonly SettingsSection[] = ['notifications', 'security', 'leave', 'permissions', 'integrations', 'audit']
+
 /**
  * Whether a section is here at all: this edition has it, and this address
  * does — a workspace's own domain keeps what belongs to the account at
@@ -20,6 +23,10 @@ export const groupOf = (s: SettingsSection): SettingsGroup =>
  */
 export function sectionHere(s: SettingsSection): boolean {
   if (s === 'plan') return edition.Plan !== null
+  if (s === 'backups') return edition.solo !== null
+  /* One person on one computer: no sign-in to secure, nobody to be told
+     by email, no address GitHub or Slack could reach. */
+  if (solo && NOT_ALONE.includes(s)) return false
   /* Push and the tokens are the account's, changed at usetuff.com; and a
      calendar link, which outlives a session made on a host as a token does. */
   if (s === 'notifications' || s === 'tokens' || s === 'calendar') return !onHost()

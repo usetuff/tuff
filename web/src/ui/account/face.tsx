@@ -1,3 +1,4 @@
+import { solo } from '../../data/solo.js'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { pictureFor } from '../../data/picture.js'
 import { now, MORE } from '../../data/words.js'
@@ -197,97 +198,104 @@ export function Face({
             style={fieldStyle}
           />
         </Line>
-        <Hairline inset={16} />
-        <Line
-          label={W.email}
-          hint={
-            waiting ? (
-              <span data-testid="email-pending">
-                {waiting.approve ? W.approveFirst(address?.email ?? W.yourCurrentAddress, waiting.email) : W.openLinkSentTo(waiting.email)}{' '}
-                {/* The two go together, so a narrow line breaks before them
-                    rather than between them. */}
-                <span className="whitespace-nowrap">
-                  <button
-                    data-testid="email-again"
-                    disabled={resent}
-                    onClick={async () => {
-                      setResent(true)
-                      await api('/me/email/again', { method: 'POST' }).catch(() => setResent(false))
-                    }}
-                    className="font-medium disabled:opacity-60 text-accent"
-                  >
-                    {resent ? W.sent : W.sendAgain}
-                  </button>
-                  {' · '}
-                  <button
-                    data-testid="email-cancel"
-                    onClick={async () => {
-                      setAddress((was) => (was ? { ...was, pending: null } : was))
-                      await api('/me/email', { method: 'DELETE' }).catch(() => undefined)
-                      await loadAddress()
-                    }}
-                    className="font-medium text-accent"
-                  >
-                    {W.cancel}
-                  </button>
-                </span>
+        {/* How one signs in, where there is no signing in. */}
+        {!solo && (
+          <>
+            <Hairline inset={16} />
+            <Line
+              label={W.email}
+              hint={
+                waiting ? (
+                  <span data-testid="email-pending">
+                    {waiting.approve
+                      ? W.approveFirst(address?.email ?? W.yourCurrentAddress, waiting.email)
+                      : W.openLinkSentTo(waiting.email)}{' '}
+                    {/* The two go together, so a narrow line breaks before them
+                        rather than between them. */}
+                    <span className="whitespace-nowrap">
+                      <button
+                        data-testid="email-again"
+                        disabled={resent}
+                        onClick={async () => {
+                          setResent(true)
+                          await api('/me/email/again', { method: 'POST' }).catch(() => setResent(false))
+                        }}
+                        className="font-medium disabled:opacity-60 text-accent"
+                      >
+                        {resent ? W.sent : W.sendAgain}
+                      </button>
+                      {' · '}
+                      <button
+                        data-testid="email-cancel"
+                        onClick={async () => {
+                          setAddress((was) => (was ? { ...was, pending: null } : was))
+                          await api('/me/email', { method: 'DELETE' }).catch(() => undefined)
+                          await loadAddress()
+                        }}
+                        className="font-medium text-accent"
+                      >
+                        {W.cancel}
+                      </button>
+                    </span>
+                  </span>
+                ) : (
+                  W.emailHint
+                )
+              }
+              wrap
+            >
+              <span data-testid="my-email" className="max-w-[280px] truncate text-base text-ink-2">
+                {address?.email ?? ''}
               </span>
-            ) : (
-              W.emailHint
-            )
-          }
-          wrap
-        >
-          <span data-testid="my-email" className="max-w-[280px] truncate text-base text-ink-2">
-            {address?.email ?? ''}
-          </span>
-          <button
-            data-testid="email-change"
-            data-control
-            disabled={!address}
-            onClick={() => setChanging(true)}
-            className="inline-flex h-8 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97] disabled:opacity-40"
-            style={quietLook}
-          >
-            {W.change}
-          </button>
-        </Line>
-        <Hairline inset={16} />
-        {/* Changed here with the one there is now; an account with none —
-            made through Google or Apple — gets its first by the link a
-            forgotten one sends, because a session alone is not proof enough
-            to add a way in. */}
-        <Line label={W.password} hint={passwordSaid ?? (address && !address.asks.password ? W.noPasswordYet : W.changingSignsOut)} wrap>
-          {address && !address.asks.password ? (
-            <button
-              data-testid="password-set"
-              data-control
-              onClick={async () => {
-                const r = await fetch('/auth/password/forgot', {
-                  method: 'POST',
-                  headers: authHeaders(),
-                  body: JSON.stringify({ email: address.email }),
-                }).catch(() => null)
-                setPasswordSaid(r?.ok ? W.linkToSet(address.email) : W.couldntSendLink)
-              }}
-              className="inline-flex h-8 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97]"
-              style={quietLook}
-            >
-              {W.setPassword}
-            </button>
-          ) : (
-            <button
-              data-testid="password-change"
-              data-control
-              disabled={!address}
-              onClick={() => setChangingPassword(true)}
-              className="inline-flex h-8 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97] disabled:opacity-40"
-              style={quietLook}
-            >
-              {W.change}
-            </button>
-          )}
-        </Line>
+              <button
+                data-testid="email-change"
+                data-control
+                disabled={!address}
+                onClick={() => setChanging(true)}
+                className="inline-flex h-8 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97] disabled:opacity-40"
+                style={quietLook}
+              >
+                {W.change}
+              </button>
+            </Line>
+            <Hairline inset={16} />
+            {/* Changed here with the one there is now; an account with none —
+                made through Google or Apple — gets its first by the link a
+                forgotten one sends, because a session alone is not proof enough
+                to add a way in. */}
+            <Line label={W.password} hint={passwordSaid ?? (address && !address.asks.password ? W.noPasswordYet : W.changingSignsOut)} wrap>
+              {address && !address.asks.password ? (
+                <button
+                  data-testid="password-set"
+                  data-control
+                  onClick={async () => {
+                    const r = await fetch('/auth/password/forgot', {
+                      method: 'POST',
+                      headers: authHeaders(),
+                      body: JSON.stringify({ email: address.email }),
+                    }).catch(() => null)
+                    setPasswordSaid(r?.ok ? W.linkToSet(address.email) : W.couldntSendLink)
+                  }}
+                  className="inline-flex h-8 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97]"
+                  style={quietLook}
+                >
+                  {W.setPassword}
+                </button>
+              ) : (
+                <button
+                  data-testid="password-change"
+                  data-control
+                  disabled={!address}
+                  onClick={() => setChangingPassword(true)}
+                  className="inline-flex h-8 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97] disabled:opacity-40"
+                  style={quietLook}
+                >
+                  {W.change}
+                </button>
+              )}
+            </Line>
+          </>
+        )}
       </Panel>
       {changingPassword && address && (
         <ChangePassword

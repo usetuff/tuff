@@ -5,6 +5,7 @@ import { Action, can, DEFAULT_SETTINGS, WorkspaceSettings, type Role, type Permi
 import { verifyAccessToken } from './tokens.js'
 import { hashToken } from './crypto.js'
 import { PER_PERSON, spend, workspaceAllowance } from '../http/limits.js'
+import { env } from '../env.js'
 import { edition } from '../edition.js'
 
 /**
@@ -509,6 +510,8 @@ export function allow(ctx: AuthContext, action: z.infer<typeof Action>, about: P
     /* And nothing a handler says makes an unproved address a proved one. */
     unproved: ctx.unproved === true,
     byHand: ctx.byHand === true,
+    /* Nor finds one person's own computer somebody else. */
+    solo: env.solo,
     /* And nothing a handler says lifts what a host's session may not do. */
     onAHost: Boolean(ctx.host),
     heldByAHost: ctx.heldByAHost === true,

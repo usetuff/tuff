@@ -1,5 +1,6 @@
+import { membersSaid } from '../../data/membersSaid.js'
 import { useState, useEffect } from 'react'
-import { SAYS, PLACES, MAKE, MORE, HEADS } from '../../data/words.js'
+import { SAYS, MAKE, MORE, HEADS } from '../../data/words.js'
 import { APP as W } from '../../words/app.js'
 import { api } from '../../data/api.js'
 import { ProjectMark, markOf } from '../icons.jsx'
@@ -126,7 +127,7 @@ export function Person({
         className="mb-3 flex items-center gap-1 text-base font-medium sm:hidden text-accent"
       >
         <Icon name="chevL" size={16} />
-        {PLACES.members}
+        {membersSaid()}
       </button>
       <div className="flex items-center gap-3">
         <Avatar

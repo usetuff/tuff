@@ -11,7 +11,7 @@ import { api, everyPage } from '../data/api.js'
 import { recall, remember } from '../data/memory.js'
 import { knowSeveral } from '../data/several.js'
 import { knowWeeks } from '../data/week.js'
-import { LABEL, TOOL_ORDER, savedTools } from '../data/tools.js'
+import { LABEL, TOOL_ORDER, offeredTool, savedTools } from '../data/tools.js'
 import { goTo, known, numbered, parse, type Route } from '../data/route.js'
 import { bodyDoc, oneNamed, type Asked } from '../data/newTaskLink.js'
 import { openOnBoard } from '../data/boardApi.js'
@@ -201,7 +201,7 @@ const EMPTY: Draft = {
   priority: null,
   labels: [],
   cycle: '',
-  tools: [...TOOL_ORDER],
+  tools: TOOL_ORDER.filter(offeredTool),
   template: null,
 }
 
@@ -606,7 +606,7 @@ function Maker({ what, d, setD, onClose, onMade }: MakerProps) {
 
         <div className="flex flex-wrap items-center gap-2 pt-3">
           {what.kind === 'project' &&
-            TOOL_ORDER.map((t) => (
+            TOOL_ORDER.filter(offeredTool).map((t) => (
               <Toggle
                 key={t}
                 testId={`new-tool-${t}`}

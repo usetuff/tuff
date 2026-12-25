@@ -20,10 +20,11 @@ import type {
   PersonInWorkspace,
   RoomHooks,
 } from '@tracker/shared-schema'
+import { solo } from '../data/solo.js'
 import { api, stored } from '../data/api.js'
 import { ahead, known } from '../data/ahead.js'
 import { ON_JOINING, rightsFor } from '../data/rights.js'
-import { carried, savedTools, toolsOf, useToolOrder } from '../data/tools.js'
+import { carried, savedTools, offeredTool, toolsOf, useToolOrder } from '../data/tools.js'
 import { useLift } from './useLift.js'
 import { saveOrder, useOrderUndo } from './project/toolOrder.js'
 import { TOOLS } from '../words/tools.js'
@@ -184,10 +185,12 @@ export function ProjectSettings({
      channels, so read from each one whose hooks this person may manage,
      the oldest first — the one the project started with, where a new one
      is made. Read with the rest, so the section never arrives after them. */
-  const hookRooms = rooms
-    .filter((r) => r.project_id === project.id && r.channel && r.can?.includes('hooks'))
-    .sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? ''))
-    .map((r) => r.id)
+  const hookRooms = solo
+    ? []
+    : rooms
+        .filter((r) => r.project_id === project.id && r.channel && r.can?.includes('hooks'))
+        .sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? ''))
+        .map((r) => r.id)
   const hookRoomsSaid = hookRooms.join(',')
   const [taskHooks, setTaskHooks] = useState<RoomHooks | null>(() => keptTaskHooks(project.id))
   useEffect(() => {
@@ -576,7 +579,7 @@ export function ProjectSettings({
               A tool is on or off and there are four of them: a row of
               switches reads as one question, four checkboxes as four. */}
           <div data-lift-list data-tool-chips className="flex flex-wrap gap-2 px-1">
-            {order.map((id) => (
+            {order.filter(offeredTool).map((id) => (
               /* Carried into another order by a press that moves — a press
                  that does not is the switch's. A tool turned off keeps its
                  place among the five. */
@@ -834,97 +837,100 @@ export function ProjectSettings({
           </section>
         )}
 
-        <section className="flex flex-col gap-3">
-          <SectionHead>{HEADS.whoIsOnIt}</SectionHead>
-          <Said>{W.peopleHint}</Said>
-          <Panel>
-            {members.map((m, i) => (
-              <div key={m.actor_id} data-member>
-                {i > 0 && <Hairline inset={14} />}
-                <MemberRow
-                  m={m}
-                  projectId={project.id}
-                  open={opened === m.actor_id}
-                  onToggle={() => setOpened((was) => (was === m.actor_id ? null : m.actor_id))}
-                  mayRestrict={Boolean(mayRestrict && m.role && m.role !== 'owner' && m.actor_id !== meId)}
-                  mayRemove={mayUnstaff}
-                  onRemove={async () => {
-                    // Off the list now; the read behind it confirms.
-                    setMembers((had) => (had ?? []).filter((x) => x.actor_id !== m.actor_id))
-                    await api(`/projects/${project.id}/members/${m.actor_id}`, {
-                      method: 'DELETE',
-                    }).catch(() => null)
-                    await load()
-                  }}
-                  onDone={load}
-                />
-              </div>
-            ))}
-
-            {/* The way in for more people, the same "Add …" every list on
-                this screen ends with: somebody already in the workspace,
-                picked; or somebody new, invited straight onto this
-                project. */}
-            {(mayStaff ? off.length > 0 || can.includes('people.invite') || inviteAway : (off.length > 0 && staffAway) || inviteAway) && (
-              <>
-                <Hairline inset={14} />
-                <div className="flex flex-wrap items-center gap-3 px-4 py-2">
-                  {off.length > 0 && !mayStaff ? (
-                    staffAway && <AddAway href={staffAway} testId="project-add-away" />
-                  ) : off.length > 0 ? (
-                    <AddMember
-                      offered={off}
-                      onPick={async (who) => {
-                        // On the list now, with the rights a joiner gets —
-                        // an agent's two cut to its one, as the server cuts
-                        // them; the read behind it says what they really hold.
-                        const rights = ON_JOINING.filter((r) => rightsFor(who.agent).some(([x]) => x === r))
-                        setMembers((had) => [...(had ?? []), { ...who, rights }])
-                        await api(`/projects/${project.id}/members`, {
-                          method: 'POST',
-                          body: JSON.stringify({ actor_id: who.actor_id }),
-                        }).catch(() => null)
-                        await load()
-                      }}
-                    />
-                  ) : (
-                    <span className="flex h-8 items-center gap-3 text-base text-ink-3">
-                      <Icon name="plusThin" size={14} />
-                      {W.everyoneIsHere}
-                    </span>
-                  )}
-                  {can.includes('people.invite') && (
-                    <button
-                      type="button"
-                      data-testid="project-invite"
-                      onClick={() => setInviting(true)}
-                      className="ml-auto text-base text-accent"
-                    >
-                      {W.inviteSomeoneNew}
-                    </button>
-                  )}
-                  {/* On a workspace's own domain, which keeps inviting shut:
-                      the same words as a link to this screen at usetuff.com,
-                      with the arrow that says it leaves. */}
-                  {!can.includes('people.invite') && inviteAway && (
-                    <a
-                      data-testid="project-invite-away"
-                      href={inviteAway}
-                      target="_blank"
-                      rel="noreferrer"
-                      title={TOP_BAR.opensAt(new URL(inviteAway).host)}
-                      className="ml-auto flex items-center gap-1 text-base text-accent"
-                    >
-                      {W.inviteSomeoneNew}
-                      <span className="sr-only">{TOP_BAR.opensAt(new URL(inviteAway).host)}</span>
-                      <Icon name="away" size={12} />
-                    </a>
-                  )}
+        {/* Alone, only once there is an agent to put on it. */}
+        {(!solo || members.length > 1 || off.length > 0) && (
+          <section className="flex flex-col gap-3">
+            <SectionHead>{HEADS.whoIsOnIt}</SectionHead>
+            <Said>{W.peopleHint}</Said>
+            <Panel>
+              {members.map((m, i) => (
+                <div key={m.actor_id} data-member>
+                  {i > 0 && <Hairline inset={14} />}
+                  <MemberRow
+                    m={m}
+                    projectId={project.id}
+                    open={opened === m.actor_id}
+                    onToggle={() => setOpened((was) => (was === m.actor_id ? null : m.actor_id))}
+                    mayRestrict={Boolean(mayRestrict && m.role && m.role !== 'owner' && m.actor_id !== meId)}
+                    mayRemove={mayUnstaff}
+                    onRemove={async () => {
+                      // Off the list now; the read behind it confirms.
+                      setMembers((had) => (had ?? []).filter((x) => x.actor_id !== m.actor_id))
+                      await api(`/projects/${project.id}/members/${m.actor_id}`, {
+                        method: 'DELETE',
+                      }).catch(() => null)
+                      await load()
+                    }}
+                    onDone={load}
+                  />
                 </div>
-              </>
-            )}
-          </Panel>
-        </section>
+              ))}
+
+              {/* The way in for more people, the same "Add …" every list on
+                  this screen ends with: somebody already in the workspace,
+                  picked; or somebody new, invited straight onto this
+                  project. */}
+              {(mayStaff ? off.length > 0 || can.includes('people.invite') || inviteAway : (off.length > 0 && staffAway) || inviteAway) && (
+                <>
+                  <Hairline inset={14} />
+                  <div className="flex flex-wrap items-center gap-3 px-4 py-2">
+                    {off.length > 0 && !mayStaff ? (
+                      staffAway && <AddAway href={staffAway} testId="project-add-away" />
+                    ) : off.length > 0 ? (
+                      <AddMember
+                        offered={off}
+                        onPick={async (who) => {
+                          // On the list now, with the rights a joiner gets —
+                          // an agent's two cut to its one, as the server cuts
+                          // them; the read behind it says what they really hold.
+                          const rights = ON_JOINING.filter((r) => rightsFor(who.agent).some(([x]) => x === r))
+                          setMembers((had) => [...(had ?? []), { ...who, rights }])
+                          await api(`/projects/${project.id}/members`, {
+                            method: 'POST',
+                            body: JSON.stringify({ actor_id: who.actor_id }),
+                          }).catch(() => null)
+                          await load()
+                        }}
+                      />
+                    ) : (
+                      <span className="flex h-8 items-center gap-3 text-base text-ink-3">
+                        <Icon name="plusThin" size={14} />
+                        {W.everyoneIsHere}
+                      </span>
+                    )}
+                    {can.includes('people.invite') && (
+                      <button
+                        type="button"
+                        data-testid="project-invite"
+                        onClick={() => setInviting(true)}
+                        className="ml-auto text-base text-accent"
+                      >
+                        {W.inviteSomeoneNew}
+                      </button>
+                    )}
+                    {/* On a workspace's own domain, which keeps inviting shut:
+                        the same words as a link to this screen at usetuff.com,
+                        with the arrow that says it leaves. */}
+                    {!can.includes('people.invite') && inviteAway && (
+                      <a
+                        data-testid="project-invite-away"
+                        href={inviteAway}
+                        target="_blank"
+                        rel="noreferrer"
+                        title={TOP_BAR.opensAt(new URL(inviteAway).host)}
+                        className="ml-auto flex items-center gap-1 text-base text-accent"
+                      >
+                        {W.inviteSomeoneNew}
+                        <span className="sr-only">{TOP_BAR.opensAt(new URL(inviteAway).host)}</span>
+                        <Icon name="away" size={12} />
+                      </a>
+                    )}
+                  </div>
+                </>
+              )}
+            </Panel>
+          </section>
+        )}
 
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">

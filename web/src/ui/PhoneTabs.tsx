@@ -1,3 +1,4 @@
+import { membersSaid } from '../data/membersSaid.js'
 import { HEADS, MAKE, PLACES } from '../data/words.js'
 import { PHONE_TABS as W } from '../words/phoneTabs.js'
 import { INSTANCE } from '../words/instance.js'
@@ -5,6 +6,7 @@ import { Icon, type IconName } from './glyphs.jsx'
 import { Panel, Hairline } from './kit.jsx'
 import { Glass } from './Glass.jsx'
 import { WorkspaceMenu } from './TopBar.jsx'
+import { solo } from '../data/solo.js'
 import type { WorkspaceLook } from './WorkspaceMark.jsx'
 import { useWorkspaces, waitingElsewhere } from '../data/workspaces.js'
 import { TOP_BAR } from '../words/topBar.js'
@@ -25,7 +27,8 @@ import { edition } from '../edition.jsx'
  * on beneath the glass; `--foot` is how far up the work's last row stands
  * so it can still be reached.
  */
-const PLACES_AT = ['my', 'projects-all', 'chat', 'more'] as const
+/* No Chat for one person alone. */
+const PLACES_AT: readonly string[] = solo ? ['my', 'projects-all', 'more'] : ['my', 'projects-all', 'chat', 'more']
 
 export function PhoneTabs({
   view,
@@ -50,8 +53,8 @@ export function PhoneTabs({
     view === 'projects'
       ? 1
       : view === 'reports' || view === 'members' || view === 'settings' || view === 'admin' || view === 'instance'
-        ? 3
-        : PLACES_AT.indexOf(view as never)
+        ? PLACES_AT.length - 1
+        : PLACES_AT.indexOf(view)
   const tab = (at: number, icon: IconName, label: string, count = 0, dot = false) => {
     const key = PLACES_AT[at]!
     const on = lit === at
@@ -112,7 +115,7 @@ export function PhoneTabs({
           data-tab-lens
           className="absolute top-1 bottom-1 left-1 rounded-full motion-safe:transition-[transform,opacity] motion-safe:duration-200 bg-track"
           style={{
-            width: 'calc((100% - 8px) / 4)',
+            width: `calc((100% - 8px) / ${PLACES_AT.length})`,
             transform: `translateX(${Math.max(lit, 0) * 100}%)`,
             opacity: lit < 0 ? 0 : 1,
             transitionTimingFunction: 'var(--ease-out)',
@@ -122,8 +125,8 @@ export function PhoneTabs({
             glyph already says — they are the ones on you. */}
         {tab(0, 'tasks', W.tasks)}
         {tab(1, 'folder', HEADS.projects)}
-        {tab(2, 'bubble', W.chat, waiting)}
-        {tab(3, 'ellipsis', W.more, 0, elsewhere)}
+        {!solo && tab(2, 'bubble', W.chat, waiting)}
+        {tab(PLACES_AT.length - 1, 'ellipsis', W.more, 0, elsewhere)}
       </Glass>
       <Glass radius={32} className="pointer-events-auto flex size-16 shrink-0">
         <button
@@ -185,7 +188,7 @@ export function MorePage({
       ? [{ icon: 'chart' as IconName, label: PLACES.reports, testId: 'more-reports', go: () => onGo('reports'), away: true }]
       : []),
     ...(canPeople
-      ? [{ icon: 'people' as IconName, label: PLACES.members, testId: 'more-members', go: () => onGo('members'), away: true }]
+      ? [{ icon: 'people' as IconName, label: membersSaid(), testId: 'more-members', go: () => onGo('members'), away: true }]
       : []),
     /* One Settings, the list of its sections a screen of its own — your
        account's for everybody, the workspace's for whoever may change

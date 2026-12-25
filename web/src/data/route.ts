@@ -31,6 +31,8 @@ export const SETTINGS_SECTIONS = [
   'integrations',
   'import',
   'export',
+  /* Tuff Local's alone. */
+  'backups',
   'audit',
 ] as const
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]

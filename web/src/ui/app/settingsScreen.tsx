@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { edition } from '../../edition.jsx'
 import { onHost } from '../../data/host.js'
+import { solo } from '../../data/solo.js'
 import { doorsAway } from '../../data/doors.js'
 import { format, parse, type Route } from '../../data/route.js'
 import { known, sectionReads, warm, whenRead } from '../../data/ahead.js'
@@ -67,12 +68,14 @@ const ICON: Record<SettingsSection, IconName> = {
   integrations: 'link',
   import: 'download',
   export: 'upload',
+  backups: 'history',
   audit: 'history',
 }
 
 /** What a section is called, in the column and over its page. */
-export const sectionName = (s: SettingsSection): string => S[s]
-const about = (s: SettingsSection): string => S[`${s}About`]
+/* Backups are Tuff Local's, named by its edition. */
+export const sectionName = (s: SettingsSection): string => (s === 'backups' ? (edition.solo?.backups ?? '') : S[s])
+const about = (s: SettingsSection): string => (s === 'backups' ? (edition.solo?.backupsAbout ?? '') : S[`${s}About`])
 
 /* What the column's search also finds a section by: the lines on it, in
    the words the page itself uses. */
@@ -121,6 +124,7 @@ const ONE_PART: ReadonlySet<SettingsSection> = new Set([
   'permissions',
   'import',
   'export',
+  'backups',
   'audit',
 ])
 
@@ -448,7 +452,7 @@ function Body({
           <Face me={me} onChanged={load} />
           {/* Who you are on GitHub. The account's,
               changed at usetuff.com from a workspace's own domain. */}
-          {!host && <GithubAccount />}
+          {!host && !solo && <GithubAccount />}
         </>
       )
     case 'preferences':
@@ -546,6 +550,8 @@ function Body({
     case 'export':
       /* The whole workspace as one file, for another server. */
       return <WorkspaceExport />
+    case 'backups':
+      return edition.solo ? <edition.solo.Backups /> : null
     case 'audit':
       /* Who did what. Its filters are in the
          address and replace it: back leaves the log rather than undoing a

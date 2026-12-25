@@ -1,3 +1,4 @@
+import { solo } from '../data/solo.js'
 import { useEffect, useRef, useState } from 'react'
 import { BAR, HEADS, MAKE, MORE } from '../data/words.js'
 import { TOP_BAR as W } from '../words/topBar.js'
@@ -398,146 +399,150 @@ export function TopBar({
         You, and what used to be the sidebar's foot: your name, your role,
         how you are showing, and the way out — `docs/specs/presence.md`.
       */}
-      <Popover
-        shape="bare"
-        width={220}
-        align="right"
-        testId="my-presence"
-        said={W.yourAccount}
-        label={
-          <span className="relative flex size-8 items-center justify-center">
-            {/* Yours from what you chose, and "work it out" is here: the
-                person this dot is drawn for is looking at it. It read the
-                server's answer, which `/me` gives before this window's
-                socket has said "still here" — so a first sign-in, or a
-                return after five minutes away, showed you away to
-                yourself until something read `/me` again. */}
-            <Avatar name={me.actor.name} id={me.actor.id} url={me.actor.avatar_url} size={24} presence={me.actor.chosen ?? 'here'} />
-            {/* A security release this server does not run yet, for its
-                owner — gone once it does. */}
-            {security && (
-              <Dot
-                label={INSTANCE.updateAvailable}
-                style={{ position: 'absolute', top: 4, right: 4, boxShadow: '0 0 0 2px var(--canvas)' }}
-              />
-            )}
-          </span>
-        }
-      >
-        {(close) => (
-          <div data-menu className="py-1">
-            <div className="flex items-center gap-3 px-3 pt-1 pb-2">
-              <Avatar name={me.actor.name} id={me.actor.id} url={me.actor.avatar_url} size={28} />
-              <span className="flex min-w-px flex-col">
-                <span className="truncate text-base text-ink">{me.actor.name}</span>
-                <span className="truncate text-sm text-ink-3">
-                  {me.workspace.name}
-                  {me.role !== 'member' && ` · ${W.role(me.role)}`}
+      {/* How you are showing, and the way out: nobody to show, and no way
+          back in. */}
+      {!solo && (
+        <Popover
+          shape="bare"
+          width={220}
+          align="right"
+          testId="my-presence"
+          said={W.yourAccount}
+          label={
+            <span className="relative flex size-8 items-center justify-center">
+              {/* Yours from what you chose, and "work it out" is here: the
+                  person this dot is drawn for is looking at it. It read the
+                  server's answer, which `/me` gives before this window's
+                  socket has said "still here" — so a first sign-in, or a
+                  return after five minutes away, showed you away to
+                  yourself until something read `/me` again. */}
+              <Avatar name={me.actor.name} id={me.actor.id} url={me.actor.avatar_url} size={24} presence={me.actor.chosen ?? 'here'} />
+              {/* A security release this server does not run yet, for its
+                  owner — gone once it does. */}
+              {security && (
+                <Dot
+                  label={INSTANCE.updateAvailable}
+                  style={{ position: 'absolute', top: 4, right: 4, boxShadow: '0 0 0 2px var(--canvas)' }}
+                />
+              )}
+            </span>
+          }
+        >
+          {(close) => (
+            <div data-menu className="py-1">
+              <div className="flex items-center gap-3 px-3 pt-1 pb-2">
+                <Avatar name={me.actor.name} id={me.actor.id} url={me.actor.avatar_url} size={28} />
+                <span className="flex min-w-px flex-col">
+                  <span className="truncate text-base text-ink">{me.actor.name}</span>
+                  <span className="truncate text-sm text-ink-3">
+                    {me.workspace.name}
+                    {me.role !== 'member' && ` · ${W.role(me.role)}`}
+                  </span>
                 </span>
-              </span>
+              </div>
+              <div className="my-1 h-px bg-line" />
+              {(
+                [
+                  [null, W.active, 'here'],
+                  ['away', W.away, 'away'],
+                  ['busy', W.busy, 'busy'],
+                ] as const
+              ).map(([what, said, shows]) => (
+                <button
+                  key={said}
+                  data-row
+                  data-presence-pick={what ?? 'auto'}
+                  onClick={() => {
+                    close()
+                    void api('/me/presence', {
+                      method: 'POST',
+                      body: JSON.stringify({ presence: what }),
+                    })
+                      .then(() => onChanged())
+                      .catch(() => {})
+                  }}
+                  className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                  style={{ height: 'var(--row-h)' }}
+                >
+                  <Avatar name={me.actor.name} id={me.actor.id} url={me.actor.avatar_url} size={16} presence={shows} />
+                  <span className="min-w-px flex-1 truncate">{said}</span>
+                  {(me.actor.chosen ?? null) === what && <Icon name="tasks" size={14} className="text-ink-2" />}
+                </button>
+              ))}
+              <div className="my-1 h-px bg-line" />
+              {/* The screen of whoever runs the product, where the edition has
+                  one — about the product rather than this workspace, so here
+                  with the rest of what is about you, not in the column. */}
+              {edition.admin && edition.admin.may(me.can ?? []) && (
+                <button
+                  data-row
+                  data-testid="nav-admin"
+                  onClick={() => {
+                    close()
+                    onView('admin')
+                  }}
+                  className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                  style={{ height: 'var(--row-h)' }}
+                >
+                  <Icon name="globe" size={14} className="text-ink-3" />
+                  <span className="min-w-px flex-1 truncate">{edition.admin.label}</span>
+                </button>
+              )}
+              {/* Your own server's settings, for whoever owns it — about the
+                  machine rather than this workspace, so here, behind your own
+                  face. */}
+              {me.can?.includes('instance') && (
+                <button
+                  data-row
+                  data-testid="nav-instance"
+                  onPointerEnter={() => warm(instanceReads)}
+                  onClick={() => {
+                    close()
+                    onView('instance')
+                  }}
+                  className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                  style={{ height: 'var(--row-h)' }}
+                >
+                  <Icon name="sliders" size={14} className="text-ink-3" />
+                  <span className="min-w-px flex-1 truncate">{INSTANCE.title}</span>
+                  {security && <Dot label={INSTANCE.updateAvailable} />}
+                </button>
+              )}
+              {/* Help opens beside the app, so whatever was in hand stays.
+                  Where the edition has it. */}
+              {edition.help && (
+                <a
+                  data-row
+                  data-testid="nav-help"
+                  href="/help"
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => close()}
+                  className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                  style={{ height: 'var(--row-h)' }}
+                >
+                  <Icon name="doc" size={14} className="text-ink-3" />
+                  <span className="min-w-px flex-1 truncate">{W.help}</span>
+                </a>
+              )}
+              <button
+                data-row
+                data-testid="sign-out"
+                onClick={() => {
+                  close()
+                  onSignOut()
+                }}
+                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                style={{ height: 'var(--row-h)' }}
+              >
+                <Icon name="chevR" size={14} className="text-ink-3" />
+                <span className="min-w-px flex-1 truncate">{HEADS.signOut}</span>
+              </button>
+              <Fluid />
             </div>
-            <div className="my-1 h-px bg-line" />
-            {(
-              [
-                [null, W.active, 'here'],
-                ['away', W.away, 'away'],
-                ['busy', W.busy, 'busy'],
-              ] as const
-            ).map(([what, said, shows]) => (
-              <button
-                key={said}
-                data-row
-                data-presence-pick={what ?? 'auto'}
-                onClick={() => {
-                  close()
-                  void api('/me/presence', {
-                    method: 'POST',
-                    body: JSON.stringify({ presence: what }),
-                  })
-                    .then(() => onChanged())
-                    .catch(() => {})
-                }}
-                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-                style={{ height: 'var(--row-h)' }}
-              >
-                <Avatar name={me.actor.name} id={me.actor.id} url={me.actor.avatar_url} size={16} presence={shows} />
-                <span className="min-w-px flex-1 truncate">{said}</span>
-                {(me.actor.chosen ?? null) === what && <Icon name="tasks" size={14} className="text-ink-2" />}
-              </button>
-            ))}
-            <div className="my-1 h-px bg-line" />
-            {/* The screen of whoever runs the product, where the edition has
-                one — about the product rather than this workspace, so here
-                with the rest of what is about you, not in the column. */}
-            {edition.admin && edition.admin.may(me.can ?? []) && (
-              <button
-                data-row
-                data-testid="nav-admin"
-                onClick={() => {
-                  close()
-                  onView('admin')
-                }}
-                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-                style={{ height: 'var(--row-h)' }}
-              >
-                <Icon name="globe" size={14} className="text-ink-3" />
-                <span className="min-w-px flex-1 truncate">{edition.admin.label}</span>
-              </button>
-            )}
-            {/* Your own server's settings, for whoever owns it — about the
-                machine rather than this workspace, so here, behind your own
-                face. */}
-            {me.can?.includes('instance') && (
-              <button
-                data-row
-                data-testid="nav-instance"
-                onPointerEnter={() => warm(instanceReads)}
-                onClick={() => {
-                  close()
-                  onView('instance')
-                }}
-                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-                style={{ height: 'var(--row-h)' }}
-              >
-                <Icon name="sliders" size={14} className="text-ink-3" />
-                <span className="min-w-px flex-1 truncate">{INSTANCE.title}</span>
-                {security && <Dot label={INSTANCE.updateAvailable} />}
-              </button>
-            )}
-            {/* Help opens beside the app, so whatever was in hand stays.
-                Where the edition has it. */}
-            {edition.help && (
-              <a
-                data-row
-                data-testid="nav-help"
-                href="/help"
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => close()}
-                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-                style={{ height: 'var(--row-h)' }}
-              >
-                <Icon name="doc" size={14} className="text-ink-3" />
-                <span className="min-w-px flex-1 truncate">{W.help}</span>
-              </a>
-            )}
-            <button
-              data-row
-              data-testid="sign-out"
-              onClick={() => {
-                close()
-                onSignOut()
-              }}
-              className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-              style={{ height: 'var(--row-h)' }}
-            >
-              <Icon name="chevR" size={14} className="text-ink-3" />
-              <span className="min-w-px flex-1 truncate">{HEADS.signOut}</span>
-            </button>
-            <Fluid />
-          </div>
-        )}
-      </Popover>
+          )}
+        </Popover>
+      )}
     </div>
   )
 }
@@ -653,6 +658,17 @@ export function WorkspaceMenu({
      */
     location.assign(`/${w.slug}`)
   }
+
+  /* The one there is: its name, and nothing to choose. */
+  if (solo)
+    return (
+      <div data-testid="workspace-name" className={`flex h-8 max-w-full min-w-px items-center gap-3 px-2 ${shut ? 'ml-3' : ''}`}>
+        <MarkWithDot look={{ id, name, ...look }} size={18} waiting={false} ground={ground} />
+        <span className="min-w-px truncate text-base font-medium text-ink" style={{ letterSpacing: 'var(--track-body)' }}>
+          {name}
+        </span>
+      </div>
+    )
 
   return (
     <div ref={box} className="relative min-w-px">

@@ -1,3 +1,5 @@
+import { membersSaid } from '../data/membersSaid.js'
+import { solo } from '../data/solo.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Art } from './illustrations/Art.jsx'
 import { BAR, HEADS, MORE, PLACES, SAYS } from '../data/words.js'
@@ -67,7 +69,7 @@ function screenName(v: string): string {
     reports: PLACES.reports,
     'projects-all': HEADS.projects,
     notifications: HEADS.notifications,
-    members: PLACES.members,
+    members: membersSaid(),
     settings: SETTINGS.title,
     ...(edition.admin ? { admin: edition.admin.label } : {}),
     instance: INSTANCE.title,
@@ -796,7 +798,7 @@ export function Palette({
   )
   const filters = (
     <>
-      {KINDS.map((k) => {
+      {KINDS.filter((k) => !solo || k === 'task' || k === 'file').map((k) => {
         const on = kinds.includes(k)
         return (
           <button

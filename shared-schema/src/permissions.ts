@@ -773,6 +773,8 @@ export type PermissionInput = {
    * new accounts (its owner invites).
    */
   signUpClosed?: boolean
+  /** Whether this is Tuff on one computer, for one person. */
+  solo?: boolean
   /**
    * Whether the one asking has an address nobody has proved — a session
    * from an invitation link with no address on it, followed with whatever
@@ -1094,6 +1096,22 @@ export const NEVER_UNPROVED: readonly Action[] = [
 ]
 
 /*
+ * What there is nobody to do it with, or no address to do it at, where Tuff
+ * runs on one computer for one person:
+ * other people, rooms to talk to them in, links for the web to
+ * open, another workspace, and settings of the server itself. The one
+ * workspace is not deleted either: it is the whole app. Agents are not
+ * here, nor putting one on a project.
+ */
+export const NEVER_ALONE: readonly Action[] = [
+  'workspace.create', 'workspace.transfer', 'workspace.delete', 'workspace.leave',
+  'people.invite', 'people.role',
+  'channel.create', 'channel.create.workspace',
+  'project.share', 'project.leave', 'file.share', 'feedback.manage', 'hook.manage', 'calendar.feed',
+  'instance', 'operator',
+]
+
+/*
  * What a session made on a workspace's own domain never does, at
  * usetuff.com or on the host. Whoever
  * controls that domain's DNS can read what the browser keeps there, so
@@ -1211,6 +1229,7 @@ export function can(action: Action, input: PermissionInput): boolean {
     if (role === 'owner') role = 'member'
   }
   if (input.byHand && action === 'workspace.transfer') return false
+  if (input.solo && NEVER_ALONE.includes(action)) return false
   if (input.onAHost && NEVER_ON_A_HOST.includes(action)) return false
   const told = input.forAgents === true || input.agentMemory === true
   if ((input.onAHost || input.heldByAHost) && told && TOLD_TO_AGENTS.includes(action)) return false

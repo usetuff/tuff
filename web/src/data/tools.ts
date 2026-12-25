@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { IconName } from '../ui/glyphs.js'
 import { TOOLS } from '../words/tools.js'
+import { solo } from './solo.js'
 
 /**
  * The four tools a project can have.
@@ -45,6 +46,9 @@ export const ORDER = ['tasks', 'messages', 'files', 'posts'] as const
  * the four are never handed a fifth.
  */
 export const TOOL_ORDER = ['tasks', 'messages', 'calendar', 'files', 'posts'] as const
+
+/** The ones offered: talking and announcing need somebody else. */
+export const offeredTool = (t: string): boolean => !solo || (t !== 'messages' && t !== 'posts')
 
 type Tooled = {
   id: string
@@ -95,7 +99,7 @@ export function useToolOrder(p: Tooled): string[] {
 
 /** A project's tools that are on, in its order, the Calendar among them where it is on. */
 export function toolsOf(p: Tooled): string[] {
-  return orderOf(p).filter((t) => (t === 'calendar' ? p.calendar !== false : p.tools.includes(t)))
+  return orderOf(p).filter((t) => offeredTool(t) && (t === 'calendar' ? p.calendar !== false : p.tools.includes(t)))
 }
 
 /**

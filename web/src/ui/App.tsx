@@ -1,3 +1,4 @@
+import { membersSaid } from '../data/membersSaid.js'
 import { edition } from '../edition.jsx'
 import { onHost } from '../data/host.js'
 import { HostSignIn } from './app/hostSignIn.jsx'
@@ -7,7 +8,6 @@ import { MorePage, PhoneTabs } from './PhoneTabs.jsx'
 import { Chats } from './chat/Chats.jsx'
 import { membersDoor, reportsDoor } from '../data/doors.js'
 import { mayReadLoad } from '../data/load.js'
-import { PLACES } from '../data/words.js'
 import { APP as W } from '../words/app.js'
 import { api, AFTER_SIGN_IN, signOut, stored } from '../data/api.js'
 import { Nowhere } from './Nowhere.jsx'
@@ -956,7 +956,7 @@ export function App() {
              says it: the screen is the owner's in this workspace. */
                   <div className="flex h-full flex-col px-[var(--gutter)] pt-7 max-sm:pt-3">
                     <div className="mx-auto w-full max-w-[800px]">
-                      <PageTitle>{PLACES.members}</PageTitle>
+                      <PageTitle>{membersSaid()}</PageTitle>
                       <div data-members-closed className="pt-5">
                         <Empty>{W.ownerOnlyMembers}</Empty>
                       </div>

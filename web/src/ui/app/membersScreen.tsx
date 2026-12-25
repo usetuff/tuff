@@ -1,3 +1,5 @@
+import { membersSaid } from '../../data/membersSaid.js'
+import { solo } from '../../data/solo.js'
 import { doorsAway, membersDoor, staffAway } from '../../data/doors.js'
 import { TOP_BAR } from '../../words/topBar.js'
 import { PLACES, HEADS, shortDay } from '../../data/words.js'
@@ -89,7 +91,7 @@ export function membersScreen({
           style={wide ? { background: 'var(--chrome)', borderRadius: 'var(--r-lift)' } : undefined}
         >
           <div className="flex shrink-0 items-center gap-2 px-4 pt-5 pb-3">
-            <PageTitle>{PLACES.members}</PageTitle>
+            <PageTitle>{membersSaid()}</PageTitle>
             <span className="flex-1" />
             {/* Bringing anybody in: one window, with a tab for each
                     way the reader may — a person invited, an agent
@@ -225,7 +227,7 @@ export function membersScreen({
               /* Invited and not in yet: nearly a member, so with the
                    people rather than under whoever happens to be open. */
               const out = canMembers ? open_.filter((i) => !q || (i.email ?? W.anyoneWithTheLinkFound).toLowerCase().includes(q)) : []
-              const humans = canMembers ? people.filter((p) => !p.agent && (!q || p.name.toLowerCase().includes(q))) : []
+              const humans = canMembers && !solo ? people.filter((p) => !p.agent && (!q || p.name.toLowerCase().includes(q))) : []
               /* Agents beside the people, not among them: in that list
                    an agent would have empty fields and the wrong buttons. */
               const bots = (agents ?? []).filter((a) => !q || a.name.toLowerCase().includes(q))
@@ -239,7 +241,7 @@ export function membersScreen({
                     </div>
                   )
                 /* Somebody here only to connect agents, before there is one. */
-                if (!canMembers && agents)
+                if ((!canMembers || solo) && agents)
                   return (
                     <div className="px-2 pt-2">
                       <NoAgents canConnect={mayConnect} onConnect={() => setAdding('agents')} />

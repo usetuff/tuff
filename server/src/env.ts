@@ -262,6 +262,9 @@ export const env = {
   /** Tried on this computer over plain http — `readTryLocalhost`. Read once,
       at start, so a server it would not be safe on never listens. */
   tryLocalhost: readTryLocalhost(process.env.TRY_LOCALHOST, process.env.APP_URL),
+  /** `SOLO=1`, by Tuff Local alone: one person, on this computer.
+      Nothing on a server others reach. */
+  solo: process.env.SOLO === '1' && readTryLocalhost(process.env.TRY_LOCALHOST, process.env.APP_URL),
   resendApiKey: process.env.RESEND_API_KEY ?? '',
   /** GIFs from KLIPY — `docs/specs/gifs.md`. Empty: no GIF button. */
   klipyApiKey: process.env.KLIPY_API_KEY ?? '',

@@ -1,3 +1,5 @@
+import { membersSaid } from '../../data/membersSaid.js'
+import { solo } from '../../data/solo.js'
 import { edition } from '../../edition.jsx'
 import { doorsAway, membersDoor, reportsDoor } from '../../data/doors.js'
 import { PLACES, HEADS } from '../../data/words.js'
@@ -213,7 +215,7 @@ export function shellParts({
         : view === 'reports'
           ? PLACES.reports
           : view === 'members'
-            ? PLACES.members
+            ? membersSaid()
             : view === 'projects-all'
               ? HEADS.projects
               : view === 'chat'
@@ -251,7 +253,7 @@ export function shellParts({
       : view === 'reports'
         ? PLACES.reports
         : view === 'members'
-          ? [PLACES.members, theirName].filter(Boolean).join(' › ')
+          ? [membersSaid(), theirName].filter(Boolean).join(' › ')
           : view === 'projects-all'
             ? HEADS.projects
             : view === 'settings'
@@ -297,7 +299,7 @@ export function shellParts({
 
   /* The rooms as the palette finds them: by the names the column gives
      them, a direct conversation with the other person's face. */
-  const findable = listed.map((r) => {
+  const findable = (solo ? [] : listed).map((r) => {
     const direct = !(r.channel ?? Boolean(r.project_id))
     return {
       id: r.id,

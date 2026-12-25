@@ -1,3 +1,5 @@
+import { membersSaid } from '../data/membersSaid.js'
+import { solo } from '../data/solo.js'
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { membersDoor, reportsDoor } from '../data/doors.js'
 import { warm, membersReads, reportsReads } from '../data/ahead.js'
@@ -570,7 +572,7 @@ export function Sidebar({
                   <Icon name="people" />
                 )
               }
-              label={PLACES.members}
+              label={membersSaid()}
               on={view === 'members'}
               /* What the screen waits for, asked while the pointer is on
                  the way to it — `data/ahead.ts`. */
@@ -674,174 +676,182 @@ export function Sidebar({
           the heading was a third door to the same room. */}
         {loaded && projects.length === 0 && !can.includes('project.create') && !(wide && shut) && <Empty>{SAYS.noneYet}</Empty>}
 
-        {/*
-        Every room this person is in, flat.
-        A channel lives in its project and is reached from it too, but nobody
-        opens four projects to find out who said something — the reason to
-        come back to a conversation is the conversation.
-      */}
-        <Heading
-          action={
-            (people.length > 0 || canChannel) && (
-              /* One plus for both things a chat starts: it opens a window with
-               a channel first and a direct message second.
-               "Start a conversation" and not
-               "Message somebody": the composer is labelled Message, and two
-               things whose names share a word are two things a test and a
-               screen reader cannot tell apart. */
-              /* The same control as the projects' plus above it — its
-                 ground under the pointer included (`data-control`). */
-              <button
-                data-control
-                data-testid="start-dm"
-                aria-label={PLACES.startAConversation}
-                title={PLACES.startAConversation}
-                onClick={() => onNewChat()}
-                className="flex size-6 shrink-0 items-center justify-center text-ink-3"
-                style={{ borderRadius: 'var(--r-field)' }}
-              >
-                <Icon name="plusThin" size={16} />
-              </button>
-            )
-          }
-        >
-          {/* The way to every room, the way Projects' heading is the way to
-            every project — `docs/specs/sidebar.md`, "The Chats page". The
-            same button, lit under the pointer the same way. */}
-          <button
-            data-testid="nav-chats"
-            onClick={() => leaving(onView)('chat')}
-            className="-mx-2 -my-1 rounded-[var(--r-row)] px-2 py-1 text-left transition-colors group-data-[shut]/sidebar:hidden mouse:hover:bg-[var(--hover)] mouse:hover:text-[var(--ink-2)]"
-          >
-            {W.chat}
-          </button>
-        </Heading>
-        <Capped
-          items={rooms.filter((r) => !r.hidden)}
-          cap={caps.rooms}
-          /* The open room too, among the ones shown. One somebody put away
-             stays under Hidden while it is read: putting it away was the
-             choice, and reading it again does not take that back. */
-          pinned={room}
-          tail={rooms.filter((r) => r.hidden)}
-          more={W.moreChats}
-          onPlace={onPlaceRoom}
-          onMove={onMoveRoom}
-          render={(r, drag) => (
-            /* A right press puts a room away or brings it back —
-             `docs/specs/sidebar-hide.md`. */
-            <div
-              key={r.id}
-              className="contents"
-              onContextMenu={(e) => {
-                e.preventDefault()
-                setMenu({ id: r.id, hidden: Boolean(r.hidden), beside: Boolean(besideRoom?.(r.id)), x: e.clientX, y: e.clientY })
-              }}
-              /* ⌥ and a press: the room beside the work rather than in
-                 place of it. */
-              onClickCapture={(e) => {
-                if (!e.altKey || !onRoomBeside || !besideRoom?.(r.id)) return
-                e.preventDefault()
-                e.stopPropagation()
-                leaving(onRoomBeside)(r.id)
-              }}
+        {/* Rooms are for talking to somebody. */}
+        {!solo && (
+          <>
+            {/*
+            Every room this person is in, flat.
+            A channel lives in its project and is reached from it too, but nobody
+            opens four projects to find out who said something — the reason to
+            come back to a conversation is the conversation.
+          */}
+            <Heading
+              action={
+                (people.length > 0 || canChannel) && (
+                  /* One plus for both things a chat starts: it opens a window with
+                   a channel first and a direct message second.
+                   "Start a conversation" and not
+                   "Message somebody": the composer is labelled Message, and two
+                   things whose names share a word are two things a test and a
+                   screen reader cannot tell apart. */
+                  /* The same control as the projects' plus above it — its
+                     ground under the pointer included (`data-control`). */
+                  <button
+                    data-control
+                    data-testid="start-dm"
+                    aria-label={PLACES.startAConversation}
+                    title={PLACES.startAConversation}
+                    onClick={() => onNewChat()}
+                    className="flex size-6 shrink-0 items-center justify-center text-ink-3"
+                    style={{ borderRadius: 'var(--r-field)' }}
+                  >
+                    <Icon name="plusThin" size={16} />
+                  </button>
+                )
+              }
             >
-              <Item
-                key={r.id}
-                id={r.id}
-                kind="room"
-                drag={drag}
-                /* The same face the row is about: the project's mark for its
-               channel, the person's avatar for a conversation with them. */
-                glyph={
-                  (r.channel ?? Boolean(r.project_id)) ? (
-                    /* A channel is a hash, as in Slack, whichever project it is
-                   in: its name already says which. */
-                    <span className="flex shrink-0 items-center justify-center text-ink-2" style={{ width: glyphSize, height: glyphSize }}>
-                      <Icon name="hash" size={16} />
-                    </span>
-                  ) : (
-                    <Avatar
-                      name={r.others ?? W.direct}
-                      size={glyphSize}
-                      {...(r.other_id ? { id: r.other_id } : {})}
-                      url={r.other_avatar_url ?? null}
-                      {...(r.other_presence ? { presence: r.other_presence } : {})}
-                    />
-                  )
-                }
-                /* One line, the way Slack lists them: `acme-rebrand-main`. */
-                label={roomName(r)}
-                badge={roomCount(r).count || roomCount(r).quiet}
-                urgent={roomCount(r).urgent}
-                quiet={roomCount(r).count === 0 && roomCount(r).quiet > 0}
-                fresh={roomCount(r).fresh}
-                muted={levelOf(r) === 'none'}
-                /* Until when, in the row's tooltip: the column has no room
-                   for a second line on every muted channel. */
-                tip={mutedUntil(r) ? `${roomName(r)} · ${mutedWords(mutedUntil(r)!)}` : undefined}
-                /* The room being read, from the column or from its project's
-               Chat tab: the caller says which from the address. */
-                on={room === r.id}
-                onClick={() => leaving(onRoom)(r.id)}
-                onNear={() => onRoomNear(r.id)}
-              />
-            </div>
-          )}
-        />
-        {menu && <Over onClose={() => setMenu(null)} />}
-        {menu && (
-          <div
-            data-over
-            ref={menuBox}
-            data-room-menu
-            role="menu"
-            className="fixed z-40"
-            style={{ left: Math.min(menu.x, window.innerWidth - 196), top: menu.y, width: 180 }}
-          >
-            <Glass data-fluid data-menu radius={16} className="overflow-hidden py-1">
-              {/* Its own light: the menu is drawn inside the column, whose
-                  rows travel one light of their own and leave a row of this
-                  menu unlit under the hand. */}
-              <Fluid />
-              {menu.beside && onRoomBeside && (
-                <button
-                  role="menuitem"
-                  data-row
-                  data-testid="room-beside"
-                  onClick={() => {
-                    setMenu(null)
-                    leaving(onRoomBeside)(menu.id)
-                  }}
-                  className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-                  style={{ height: 'var(--row-h)' }}
-                >
-                  <Icon name="panel" size={16} className="text-ink-2" style={{ transform: 'scaleX(-1)' }} />
-                  {CHAT.openBeside}
-                </button>
-              )}
+              {/* The way to every room, the way Projects' heading is the way to
+                every project — `docs/specs/sidebar.md`, "The Chats page". The
+                same button, lit under the pointer the same way. */}
               <button
-                role="menuitem"
-                data-row
-                data-testid={menu.hidden ? 'room-show' : 'room-hide'}
-                onClick={() => {
-                  onHideRoom(menu.id, !menu.hidden)
-                  setMenu(null)
-                }}
-                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-                style={{ height: 'var(--row-h)' }}
+                data-testid="nav-chats"
+                onClick={() => leaving(onView)('chat')}
+                className="-mx-2 -my-1 rounded-[var(--r-row)] px-2 py-1 text-left transition-colors group-data-[shut]/sidebar:hidden mouse:hover:bg-[var(--hover)] mouse:hover:text-[var(--ink-2)]"
               >
-                <Icon name={menu.hidden ? 'eye' : 'eyeOff'} size={16} className="text-ink-2" />
-                {menu.hidden ? W.showInList : W.hide}
+                {W.chat}
               </button>
-            </Glass>
-          </div>
+            </Heading>
+            <Capped
+              items={rooms.filter((r) => !r.hidden)}
+              cap={caps.rooms}
+              /* The open room too, among the ones shown. One somebody put away
+                 stays under Hidden while it is read: putting it away was the
+                 choice, and reading it again does not take that back. */
+              pinned={room}
+              tail={rooms.filter((r) => r.hidden)}
+              more={W.moreChats}
+              onPlace={onPlaceRoom}
+              onMove={onMoveRoom}
+              render={(r, drag) => (
+                /* A right press puts a room away or brings it back —
+                 `docs/specs/sidebar-hide.md`. */
+                <div
+                  key={r.id}
+                  className="contents"
+                  onContextMenu={(e) => {
+                    e.preventDefault()
+                    setMenu({ id: r.id, hidden: Boolean(r.hidden), beside: Boolean(besideRoom?.(r.id)), x: e.clientX, y: e.clientY })
+                  }}
+                  /* ⌥ and a press: the room beside the work rather than in
+                     place of it. */
+                  onClickCapture={(e) => {
+                    if (!e.altKey || !onRoomBeside || !besideRoom?.(r.id)) return
+                    e.preventDefault()
+                    e.stopPropagation()
+                    leaving(onRoomBeside)(r.id)
+                  }}
+                >
+                  <Item
+                    key={r.id}
+                    id={r.id}
+                    kind="room"
+                    drag={drag}
+                    /* The same face the row is about: the project's mark for its
+                   channel, the person's avatar for a conversation with them. */
+                    glyph={
+                      (r.channel ?? Boolean(r.project_id)) ? (
+                        /* A channel is a hash, as in Slack, whichever project it is
+                       in: its name already says which. */
+                        <span
+                          className="flex shrink-0 items-center justify-center text-ink-2"
+                          style={{ width: glyphSize, height: glyphSize }}
+                        >
+                          <Icon name="hash" size={16} />
+                        </span>
+                      ) : (
+                        <Avatar
+                          name={r.others ?? W.direct}
+                          size={glyphSize}
+                          {...(r.other_id ? { id: r.other_id } : {})}
+                          url={r.other_avatar_url ?? null}
+                          {...(r.other_presence ? { presence: r.other_presence } : {})}
+                        />
+                      )
+                    }
+                    /* One line, the way Slack lists them: `acme-rebrand-main`. */
+                    label={roomName(r)}
+                    badge={roomCount(r).count || roomCount(r).quiet}
+                    urgent={roomCount(r).urgent}
+                    quiet={roomCount(r).count === 0 && roomCount(r).quiet > 0}
+                    fresh={roomCount(r).fresh}
+                    muted={levelOf(r) === 'none'}
+                    /* Until when, in the row's tooltip: the column has no room
+                       for a second line on every muted channel. */
+                    tip={mutedUntil(r) ? `${roomName(r)} · ${mutedWords(mutedUntil(r)!)}` : undefined}
+                    /* The room being read, from the column or from its project's
+                   Chat tab: the caller says which from the address. */
+                    on={room === r.id}
+                    onClick={() => leaving(onRoom)(r.id)}
+                    onNear={() => onRoomNear(r.id)}
+                  />
+                </div>
+              )}
+            />
+            {menu && <Over onClose={() => setMenu(null)} />}
+            {menu && (
+              <div
+                data-over
+                ref={menuBox}
+                data-room-menu
+                role="menu"
+                className="fixed z-40"
+                style={{ left: Math.min(menu.x, window.innerWidth - 196), top: menu.y, width: 180 }}
+              >
+                <Glass data-fluid data-menu radius={16} className="overflow-hidden py-1">
+                  {/* Its own light: the menu is drawn inside the column, whose
+                      rows travel one light of their own and leave a row of this
+                      menu unlit under the hand. */}
+                  <Fluid />
+                  {menu.beside && onRoomBeside && (
+                    <button
+                      role="menuitem"
+                      data-row
+                      data-testid="room-beside"
+                      onClick={() => {
+                        setMenu(null)
+                        leaving(onRoomBeside)(menu.id)
+                      }}
+                      className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                      style={{ height: 'var(--row-h)' }}
+                    >
+                      <Icon name="panel" size={16} className="text-ink-2" style={{ transform: 'scaleX(-1)' }} />
+                      {CHAT.openBeside}
+                    </button>
+                  )}
+                  <button
+                    role="menuitem"
+                    data-row
+                    data-testid={menu.hidden ? 'room-show' : 'room-hide'}
+                    onClick={() => {
+                      onHideRoom(menu.id, !menu.hidden)
+                      setMenu(null)
+                    }}
+                    className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                    style={{ height: 'var(--row-h)' }}
+                  >
+                    <Icon name={menu.hidden ? 'eye' : 'eyeOff'} size={16} className="text-ink-2" />
+                    {menu.hidden ? W.showInList : W.hide}
+                  </button>
+                </Glass>
+              </div>
+            )}
+            {/* Said only once it is known. "No conversations" while they are still
+              arriving is a claim the interface is not in a position to make. A
+              column narrowed to its glyphs has no room for a sentence and says
+              nothing; the empty group says it. */}
+            {loaded && rooms.length === 0 && !(wide && shut) && <Empty>{SAYS.noConversations}</Empty>}
+          </>
         )}
-        {/* Said only once it is known. "No conversations" while they are still
-          arriving is a claim the interface is not in a position to make. A
-          column narrowed to its glyphs has no room for a sentence and says
-          nothing; the empty group says it. */}
-        {loaded && rooms.length === 0 && !(wide && shut) && <Empty>{SAYS.noConversations}</Empty>}
 
         {/* Nothing under the work. Settings was the last row of the
           column and is the one row in it that is not a place in this

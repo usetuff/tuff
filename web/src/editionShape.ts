@@ -181,4 +181,9 @@ export type WebEdition = {
    * edition only, never the service:
    */
   star: boolean
+  /**
+   * Tuff on one computer, for one person: its Backups section, by its name,
+   * the line under it, and what is on it. Null everywhere else.
+   */
+  solo: { backups: string; backupsAbout: string; Backups: ComponentType } | null
 }

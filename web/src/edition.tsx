@@ -35,4 +35,5 @@ export const edition: WebEdition = {
   legal: false,
   /* Once, in the sidebar, a week after this browser first opened the server. */
   star: true,
+  solo: null,
 }
