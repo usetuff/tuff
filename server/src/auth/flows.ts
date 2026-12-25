@@ -7,6 +7,7 @@ import { hashPassword, verifyPassword, hashToken, generateToken } from './crypto
 import { keyFor, mac, same } from './keys.js'
 import { tellInviter } from '../notify.js'
 import { type Decided, decideNewSignIn, tellNewSignIn } from '../newSignIn.js'
+import { env } from '../env.js'
 import { issueAccessToken, issueNowhereToken, ACCESS_TTL_SECONDS, REFRESH_TTL_DAYS } from './tokens.js'
 import { generateRecoveryCodes, generateSecret, open, otpauthUrl, seal, totpStep } from './totp.js'
 
@@ -171,6 +172,8 @@ export async function startSession(actorId: string, workspaceId: string, meta: M
  * taken on a session already held (`fromSession`).
  */
 async function decideSignIn(tx: Tx, actorId: string, sid: string, meta: Meta, signIn: string | null): Promise<Decided | null> {
+  /* Tuff Local signs its one person in itself, at every start. */
+  if (env.solo) return null
   if (!signIn || signIn === 'switch' || meta.fromSession || meta.parent) return null
   return decideNewSignIn(tx, actorId, sid, meta)
 }

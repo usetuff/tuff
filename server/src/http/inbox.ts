@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { withActor, withActorEverywhere, type Tx } from '../db.js'
+import { env } from '../env.js'
 import { facedAs } from '../storage.js'
 import { allow, type AuthContext } from '../auth/context.js'
 import { pageSize, timeCursor } from './limits.js'
@@ -58,9 +59,16 @@ const standing = (tx: Tx) => tx`(
  * note is about one sign-in (`notification.sign_in`), and
  * `auth_own_sign_ins` says which are this session's — its sign-in, its
  * line, the key it proved. Every other note passes.
+ *
+ * In Tuff Local every sign-in is the app's own, at each start, so none of
+ * these notes is shown there:
  */
 const notOwn = (tx: Tx, actorId: string, sessionId: string | null) =>
-  sessionId ? tx`(n.sign_in is null or n.sign_in <> all(auth_own_sign_ins(${actorId}, ${sessionId})))` : tx`true`
+  env.solo
+    ? tx`n.sign_in is null`
+    : sessionId
+      ? tx`(n.sign_in is null or n.sign_in <> all(auth_own_sign_ins(${actorId}, ${sessionId})))`
+      : tx`true`
 
 /*
  * And a note this session may mark read: a `signed_in` one not from that
