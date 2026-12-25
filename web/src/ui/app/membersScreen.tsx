@@ -134,18 +134,20 @@ export function membersScreen({
                 )
               })()}
           </div>
-          {/* Found by name — a workspace is not a short list. */}
-          <div className="shrink-0 px-3 pb-2">
-            <input
-              {...findField}
-              data-testid="find-members"
-              value={findPeople}
-              onChange={(e) => setFindPeople(e.target.value)}
-              placeholder={PLACES.findSomebody}
-              className="h-8 w-full rounded-full px-3 text-base outline-none placeholder:text-[var(--ink-3)] bg-track"
-              style={{ color: 'var(--ink)' }}
-            />
-          </div>
+          {/* Found by name — a workspace is not a short list; alone with no agents there is nobody to find. */}
+          {(!solo || Boolean(agents?.length)) && (
+            <div className="shrink-0 px-3 pb-2">
+              <input
+                {...findField}
+                data-testid="find-members"
+                value={findPeople}
+                onChange={(e) => setFindPeople(e.target.value)}
+                placeholder={PLACES.findSomebody}
+                className="h-8 w-full rounded-full px-3 text-base outline-none placeholder:text-[var(--ink-3)] bg-track"
+                style={{ color: 'var(--ink)' }}
+              />
+            </div>
+          )}
           {/* The left column's spacing, row for row: 32 tall, four
                   between, fourteen-point names — the two columns are lists
                   of places side by side and read as one. */}

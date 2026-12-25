@@ -1,3 +1,4 @@
+import { solo } from '../../data/solo.js'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { membersDoor, reportsDoor } from '../../data/doors.js'
 import { knowSeveral } from '../../data/several.js'
@@ -132,7 +133,7 @@ export function useAppState() {
     if (!matchMedia('(min-width: 640px)').matches) return
     // The agents' tab opens on its first agent, as the people's on its
     // first person; somebody who has only that tab is always on it.
-    if (route.agents || !me.can.includes('members.read')) {
+    if (solo || route.agents || !me.can.includes('members.read')) {
       if (membersDoor(me.can) && agents?.[0]) replace({ view: 'members', actorId: agents[0].actor_id })
       return
     }

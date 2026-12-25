@@ -124,7 +124,6 @@ const ONE_PART: ReadonlySet<SettingsSection> = new Set([
   'permissions',
   'import',
   'export',
-  'backups',
   'audit',
 ])
 

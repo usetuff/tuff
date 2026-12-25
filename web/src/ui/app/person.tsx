@@ -1,3 +1,4 @@
+import { solo } from '../../data/solo.js'
 import { membersSaid } from '../../data/membersSaid.js'
 import { useState, useEffect } from 'react'
 import { SAYS, MAKE, MORE, HEADS } from '../../data/words.js'
@@ -110,7 +111,7 @@ export function Person({
   }, [actorId])
 
   if (!who) {
-    return <div className="min-w-px flex-1 text-sm max-sm:hidden text-ink-3">{SAYS.pickSomebody}</div>
+    return <div className="min-w-px flex-1 text-sm max-sm:hidden text-ink-3">{!solo && SAYS.pickSomebody}</div>
   }
   /* Drawn whole: until their numbers are in, nothing — rather than the
      name, then the numbers pushing everything under them down. */
