@@ -669,7 +669,10 @@ if (!webPushConfigured()) {
    changed while the live site is still the deployment before this one. */
 edition.starting({ client, appUrl: env.appUrl })
 
-const server = serve({ fetch: app.fetch, port: env.port }, (info) => {
+/* `LISTEN_HOST` keeps it off the network, for a server whose one browser is
+   on this computer; unset, every address, as before. */
+const listenOn = process.env.LISTEN_HOST ? { hostname: process.env.LISTEN_HOST } : {}
+const server = serve({ fetch: app.fetch, port: env.port, ...listenOn }, (info) => {
   console.log(`server: http://localhost:${info.port}`)
   if (env.tryLocalhost) console.log(`try mode: for this computer only, at ${env.appUrl}, not for a server`)
   /* The Markdown workers started now rather than on the first body an
