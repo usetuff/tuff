@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { inlineScripts, pageHeaders } from '@tracker/shared-schema'
 import { join, relative, resolve } from 'node:path'
-import { serve } from '@hono/node-server'
+import { createAdaptorServer } from '@hono/node-server'
 import { serveFiles } from './http/statics.js'
 import { createNodeWebSocket } from '@hono/node-ws'
 import type { WSContext } from 'hono/ws'
@@ -669,10 +669,11 @@ if (!webPushConfigured()) {
    changed while the live site is still the deployment before this one. */
 edition.starting({ client, appUrl: env.appUrl })
 
-/* `LISTEN_HOST` keeps it off the network, for a server whose one browser is
-   on this computer; unset, every address, as before. */
-const listenOn = process.env.LISTEN_HOST ? { hostname: process.env.LISTEN_HOST } : {}
-const server = serve({ fetch: app.fetch, port: env.port, ...listenOn }, (info) => {
+/* `LISTEN_FD` is a socket already listening, handed over by the program that
+   started this one and holds the port for it; unset,
+   the port on every address, as always. */
+const handed = process.env.LISTEN_FD ? Number(process.env.LISTEN_FD) : null
+const listening = (info: { port: number }) => {
   console.log(`server: http://localhost:${info.port}`)
   if (env.tryLocalhost) console.log(`try mode: for this computer only, at ${env.appUrl}, not for a server`)
   /* The Markdown workers started now rather than on the first body an
@@ -698,7 +699,10 @@ const server = serve({ fetch: app.fetch, port: env.port, ...listenOn }, (info) =
       ? `storage: bucket ${whereBytesGo()}`
       : `storage: the disk, ${process.env.STORAGE_DIR ?? '.storage'} — uploads are lost with it unless it is a volume`,
   )
-})
+}
+const server = createAdaptorServer({ fetch: app.fetch })
+if (handed !== null) server.listen({ fd: handed }, () => listening({ port: env.port }))
+else server.listen(env.port, () => listening(server.address() as { port: number }))
 injectWebSocket(server)
 
 /*

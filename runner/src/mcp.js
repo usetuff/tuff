@@ -541,6 +541,19 @@ export const DOT_DIRS = ['.agents', '_agents']
 /* As many as are looked at: entries in one folder, files in all, plugins.json files followed and how deep. Past any of them the run does not start: what was not read could be this Tuff. */
 const MOST = { entries: 200, files: 4000, manifests: 32, depth: 4 }
 
+/**
+ * Where Tuff's own apps keep their data: the desktop app's sessions and
+ * agents' tokens, and Tuff Local's, with the keys to its database and which
+ * agents run without asking. Not an agent's to
+ * change, nor to read in careful, whichever folder it was given.
+ */
+export const appFolders = (home) =>
+  [
+    ['Library', 'Application Support', 'Tuff'],
+    ['Library', 'Application Support', 'Tuff Local'],
+    ['.config', 'Tuff'],
+  ].map((at) => join(home, ...at))
+
 /** The folders of a run as Antigravity may see them: each as given and as its real path, links followed. */
 export function realAndGiven(dirs) {
   const out = []

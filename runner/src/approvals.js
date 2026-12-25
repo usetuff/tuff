@@ -1271,14 +1271,15 @@ function globsToken(v) {
 }
 /*
  * Where a browser or Tuff's own app keeps a signed-in session: the
- * desktop app's data, every browser's profile
+ * desktop app's data and Tuff Local's, which has
+ * the keys to its database too, every browser's profile
  * folder, and their Local Storage, IndexedDB and cookies wherever they
  * are. A session there is the person's, refresh token and all — read by
  * an agent, it is a way to change its own switch (the re-review of
  *). Compared after `fold`, so in lower case.
  */
 const APP_STORE =
-  /(^|\/)(library\/application support\/(tuff( dev)?|google\/chrome[^/]*|chromium|bravesoftware|microsoft edge[^/]*|arc|vivaldi|firefox|com\.operasoftware\.opera[^/]*|orion|zen)|library\/(safari|cookies|webkit|containers\/com\.apple\.safari)|\.config\/(tuff( dev)?|google-chrome[^/]*|chromium|bravesoftware|microsoft-edge[^/]*|vivaldi|opera[^/]*)|\.mozilla|snap\/(firefox|chromium))(\/|$)|(^|\/)(local storage|session storage|indexeddb|cookies(-journal)?|cookies\.sqlite|webappsstore\.sqlite)(\/|$)/
+  /(^|\/)(library\/application support\/(tuff( dev| local)?|google\/chrome[^/]*|chromium|bravesoftware|microsoft edge[^/]*|arc|vivaldi|firefox|com\.operasoftware\.opera[^/]*|orion|zen)|library\/(safari|cookies|webkit|containers\/com\.apple\.safari)|\.config\/(tuff( dev| local)?|google-chrome[^/]*|chromium|bravesoftware|microsoft-edge[^/]*|vivaldi|opera[^/]*)|\.mozilla|snap\/(firefox|chromium))(\/|$)|(^|\/)(local storage|session storage|indexeddb|cookies(-journal)?|cookies\.sqlite|webappsstore\.sqlite)(\/|$)/
 /* And a folder that holds them, read whole: `grep -ra … ~/Library`. */
 const STORES_WHOLE = /^(~|\$home|\$\{home\}|\/users\/[^/]+|\/home\/[^/]+|\/root)\/(library(\/application support)?|\.config|snap)\/?$/
 /* gh's own folder, and a home folder or `~/.config` read whole by a program that goes into folders. */

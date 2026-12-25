@@ -614,11 +614,14 @@ export function argv(
        person's that reaches this Tuff as them. */
     /* A trial loads no server of the person's: one of theirs could post or push for it. */
     const isolate = mcpConfig && (strict || trial)
-    /* Folders its file tools may not read or edit in careful — the runner's own settings, its token in them (`run.js`) — as Claude Code writes an absolute path in a rule, `//path`. One with a comma, a bracket or a space is left out: it would not stay one rule. */
+    /* Folders its file tools may not read or edit in careful — the runner's own settings, its token in them (`run.js`) — as Claude Code writes an absolute path in a rule, `//path`. One with a comma or a bracket is left out: it would not stay one rule. A space is written `?`, any one character in these rules, for the same reason: a Mac's `Application Support` has one. */
     const paths =
       preset === 'trusted' && !trial
         ? []
-        : denyPaths.filter((p) => typeof p === 'string' && /^\/[^,()\s]*$/.test(p)).flatMap((p) => [`Read(/${p}/**)`, `Edit(/${p}/**)`])
+        : denyPaths
+            .filter((p) => typeof p === 'string' && /^\/(?:[^,()\s]| )*$/.test(p))
+            .map((p) => p.replaceAll(' ', '?'))
+            .flatMap((p) => [`Read(/${p}/**)`, `Edit(/${p}/**)`])
     /* What a person has not approved for this run — `approvals.js`: Claude
        Code's own rules for the plain spellings, under every preset. */
     /* Tuff's plugin's server is denied in every run, strict or not: its

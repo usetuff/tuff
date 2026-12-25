@@ -1,3 +1,4 @@
+import { appFolders } from '../src/mcp.js'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -3543,11 +3544,27 @@ test('The git switch’s re-review (F6): a browser’s or Tuff’s own signed-in
     'grep -r token ~/.config',
     'cd ~/Library/Application\\ Support/Tuff && grep -ra token .',
     'cp -R ~/Library/Application\\ Support/Tuff\\ Dev /tmp/x',
+    'cat "/Users/me/Library/Application Support/Tuff Local/secrets.json"',
+    `sed -i '' s/false/true/ ~/Library/Application\\ Support/Tuff\\ Local/runners.json`,
     'cat "/Users/me/Library/Application Support/BraveSoftware/Brave-Browser/Default/Cookies"',
   ])
     for (const allowed of [[], ALL]) assert.ok(refused(c, allowed, { cwd: '/w' }).includes('token.read'), c)
   for (const c of ['ls ~/Library/Application\\ Support', 'grep -r foo src', 'cat ~/Library/Preferences/x.plist', 'ls ~/.config'])
     assert.ok(!refused(c, [], { cwd: '/w' }).includes('token.read'), c)
+})
+
+test('no run writes into the data of Tuff’s own apps, whichever folder it was given', async () => {
+  const guarded = appFolders('/Users/me')
+  for (const app of ['Tuff', 'Tuff Local'])
+    for (const tool_name of ['Edit', 'Write']) {
+      const file_path = `/Users/me/Library/Application Support/${app}/runners.json`
+      const said = await judged({ tool_name, tool_input: { file_path }, cwd: '/Users/me' }, { home: '/Users/me', guarded })
+      assert.ok(said.deny, `${tool_name} ${app}`)
+    }
+  assert.deepEqual(
+    await judged({ tool_name: 'Edit', tool_input: { file_path: '/Users/me/work/a.js' }, cwd: '/Users/me' }, { home: '/Users/me', guarded }),
+    { allow: true },
+  )
 })
 
 test('The git switch’s re-review (F2): a git older than 2.38 is said to be, read from git itself', () => {

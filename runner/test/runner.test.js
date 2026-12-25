@@ -10,6 +10,7 @@ import { argv } from '../src/fields.js'
 import { CASED, caseless, eachLine, everyCase, GUARD_TAMPERED, guardPaths, runRoot, sweepStale } from '../src/run.js'
 import { contentKey, hold, stillHeld } from '../src/held.js'
 import { main } from '../src/main.js'
+import { appFolders } from '../src/mcp.js'
 import { tuffProxy } from '../src/proxy.js'
 import { aRun, alive, FAST, fakeTuff, RUN_ID, records, runnerFor, SESSION, stub, TOKEN, tmp, until } from './helpers.js'
 
@@ -116,7 +117,7 @@ test('a run: claimed, started in the folder, its steps sent, finished with the s
   /* Careful: its file tools kept out of the runner's own settings folder, the token in it; and git push, gh pr merge. */
   assert.match(
     r.argv[12],
-    /^--disallowedTools=mcp__plugin_tuff_tuff__\*,Read\(\/\/.+\/\.config\/tuff\/\*\*\),Edit\(\/\/.+\/\.config\/tuff\/\*\*\),Bash\(git push:\*\),Bash\(git send-pack:\*\),Bash\(gh pr merge:\*\)$/,
+    /^--disallowedTools=mcp__plugin_tuff_tuff__\*,Read\(\/\/.+\/\.config\/tuff\/\*\*\),Edit\(\/\/.+\/\.config\/tuff\/\*\*\),(?:(?:Read|Edit)\([^),\s]+\/Tuff(?:\?Local)?\/\*\*\),)+Bash\(git push:\*\),Bash\(git send-pack:\*\),Bash\(gh pr merge:\*\)$/,
   )
   assert.equal(r.argv.length, 13)
   assert.ok(!r.argv.join(' ').includes(TOKEN), 'the token is never on the command line')
@@ -1161,6 +1162,13 @@ test('the review after: careful keeps every CLI’s file tools out of the runner
   assert.ok(
     claude.includes(
       '--disallowedTools=mcp__plugin_tuff_tuff__*,Read(//Users/me/.config/tuff/**),Edit(//Users/me/.config/tuff/**),Bash(git push:*),Bash(git send-pack:*),Bash(gh pr merge:*)',
+    ),
+  )
+  /* A Mac's own folder for apps has a space: one rule still, the space as any one character. */
+  const spaced = argv('claude', { prompt: 'P', preset: 'careful', mcpConfig: '/x/mcp.json', denyPaths: appFolders('/Users/me') })
+  assert.ok(
+    spaced.some((a) =>
+      a.includes('Read(//Users/me/Library/Application?Support/Tuff?Local/**),Edit(//Users/me/Library/Application?Support/Tuff?Local/**)'),
     ),
   )
   const trusted = argv('claude', { prompt: 'P', preset: 'trusted', mcpConfig: '/x/mcp.json', denyPaths: ['/Users/me/.config/tuff'] })

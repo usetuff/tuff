@@ -71,7 +71,7 @@ import {
   trialToken,
   userLine,
 } from './fields.js'
-import { agyFingerprint, agyIsolation, agySettings, bothSpellings, DOT_DIRS, isolation, realAndGiven } from './mcp.js'
+import { agyFingerprint, agyIsolation, agySettings, appFolders, bothSpellings, DOT_DIRS, isolation, realAndGiven } from './mcp.js'
 import { contentKey, hold, stillHeld } from './held.js'
 import { runRoom, tuffProxy } from './proxy.js'
 import { PROGRAM_ENV, SOCKET_ENV } from './upload.js'
@@ -952,6 +952,7 @@ export function startRun({
         join(home, '.claude.json'),
         env.CLAUDE_CONFIG_DIR,
         ...configFilesOf(settings.dir, env),
+        ...appFolders(home),
       ].filter((d) => typeof d === 'string' && isAbsolute(d)),
     }
     room.guard(rules)
@@ -995,7 +996,7 @@ export function startRun({
       effort: agent?.thinking,
       dirs: dirs.ok,
       /* The runner's own settings folder, its token in it and what it holds (`held.js`): not the agent's to read or change. */
-      denyPaths: realAndGiven([join(home, '.config', 'tuff')]),
+      denyPaths: realAndGiven([join(home, '.config', 'tuff'), ...appFolders(home)]),
       /* Claude Code's hook and rules for what a person has not approved. */
       allowed,
       guard: settings.cli === 'claude' ? guardOf(upload) : null,
@@ -1087,7 +1088,7 @@ export function startRun({
           )
     /* The runner's own settings folder — its token, what it holds (`held.js`) — closed to the file tools in careful. */
     if (careful)
-      for (const d of realAndGiven([join(home, '.config', 'tuff')]).flatMap(bothSpellings))
+      for (const d of realAndGiven([join(home, '.config', 'tuff'), ...appFolders(home)]).flatMap(bothSpellings))
         rules.permissions.deny.push(`read_file(${d}/)`, `write_file(${d}/)`)
     /* What an agent or git starts from next time, as it was before the run — careful's guard (`guardPaths`). */
     const guard = careful ? guardPaths(folders) : []
