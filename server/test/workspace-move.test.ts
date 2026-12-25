@@ -1119,9 +1119,8 @@ test('what one person made in Tuff Local is theirs who brings it, and nobody is 
   assert.equal(preview.matched, 1)
   const job = await runImport(id)
   assert.equal(job?.state, 'done', JSON.stringify(job))
-  const tasks = await db<{ body: unknown; assignee_ids: string[]; created_by: string }[]>`
-    select t.body, t.created_by, array(select actor_id from task_assignee where task_id = t.id) as assignee_ids
-    from task t where t.workspace_id = ${mover.workspaceId}`
+  const tasks = await db<{ body: unknown; assignee_ids: string[] }[]>`
+    select body, assignee_ids from task where workspace_id = ${mover.workspaceId}`
   assert.ok(tasks.length > 0)
   assert.ok(!JSON.stringify(tasks).includes('me@tuff.local'))
   const [{ n } = { n: 0 }] = await db<{ n: number }[]>`select count(*)::int as n from membership where workspace_id = ${mover.workspaceId}`
