@@ -161,7 +161,14 @@ export function useAppState() {
     [phone, wide, toggleColumn],
   )
   /** The global create, opened by the sidebar's button and by `c`. */
-  const [making, setMaking] = useState(false)
+  const [making, make] = useState(false)
+  /* Tuff Solo with its trial ended writes nothing: every way to a new task
+     leads to the licence, not to a form that could not be kept. */
+  const readsOnly = solo && me !== null && !me.can.includes('content.create')
+  const setMaking = useCallback(
+    (on: boolean) => (on && readsOnly ? navigate({ view: 'settings', section: 'licence' }) : make(on)),
+    [readsOnly, navigate],
+  )
   /* `null` until the inbox answers — see `Empty` in the kit. */
   const [notes, setNotes] = useState<Note[] | null>(null)
   /*

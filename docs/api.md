@@ -138,6 +138,7 @@ Errors are `{ "error": { "code": "...", "message": "..." } }`.
 | `removed` | `/auth/refresh` only, `401`: the person is no longer in the workspace the session was in; `error.workspace` is `RemovedFrom`, `{ id, name }` |
 | `forbidden` | authenticated, not allowed |
 | `read_only` | `403`: the request came through a connection that only reads — a token made read-only, or any token of a read-only agent — and it would change something. Every non-`GET` request through one is refused so before any handler runs, but the runner's own endpoints, `POST /api/hooks/steps`, `PUT /api/me/status`, `POST /api/tasks/:id/spend` and, through an agent's token only, `POST /api/inbox/read` (a person's read-only token is refused it); any `403 forbidden` answered to one is worded so. `can()` refuses it every action but `READ_ONLY_MAY` — reading, `agent.use`, `agent.status`, `agent.run`, `agent.hook`, `spend.record`. The read only agents spec |
+| `trial_over` | `403`: Tuff Solo with its trial ended and no licence, never the service or a server of one's own — a change was asked for. It is read by everybody and `workspace.export` still works |
 | `not_found` | absent **or** not yours — see below |
 | `invalid` | the body failed the schema |
 | `conflict` | a unique constraint, told without saying which |

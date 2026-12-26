@@ -49,8 +49,10 @@ export function sectionOpen(s: SettingsSection, can: readonly string[]): boolean
     case 'plan':
     case 'permissions':
       return can.includes('workspace.billing')
-    case 'integrations':
+    /* Not in Tuff Solo once its trial has ended: it writes. */
     case 'import':
+      return can.includes('audit.read') && (!solo || can.includes('content.create'))
+    case 'integrations':
     case 'audit':
       return can.includes('audit.read')
     /* The whole workspace leaving: its owner's alone. */
