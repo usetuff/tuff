@@ -71,5 +71,4 @@ export const ADMIN: Words<typeof en.ADMIN> = {
     string,
     string
   >,
-  logOn: (browser: string, system: string) => `${browser} sur ${system}`,
 }

@@ -48,6 +48,13 @@ export function useWide(): boolean {
  */
 export const PHONE = '(max-width: 639px)'
 
+/** Where what can be seen ends, down the window: a phone's keys lie over a
+    page in Safari without making its window shorter. */
+export function seenFoot(): number {
+  const vv = window.visualViewport
+  return vv ? Math.min(window.innerHeight, vv.offsetTop + vv.height) : window.innerHeight
+}
+
 export function usePhone(): boolean {
   const [phone, setPhone] = useState(() => {
     try {

@@ -60,15 +60,21 @@ export function deviceName(ua: string | null | undefined, language: Tongue = 'en
       ? 'iPad'
       : /Android|okhttp\//.test(said)
         ? 'Android'
-        : /Mac OS X|Macintosh|Darwin\//.test(said)
-          ? 'Mac'
-          : /Windows/.test(said)
-            ? 'Windows'
-            : /CrOS/.test(said)
-              ? 'ChromeOS'
-              : /Linux/.test(said)
-                ? 'Linux'
-                : null
+        : /* The iPhone and iPad app up to 1.5 let the system name it —
+             `Tuff/12 CFNetwork/… Darwin/…` — which says neither which of the
+             two it is nor that it is not a Mac. It was called a Mac, and a
+             person's own phone read as a stranger at their desk. */
+          /CFNetwork\//.test(said) && !/Mac OS X|Macintosh/.test(said)
+          ? 'iPhone/iPad'
+          : /Mac OS X|Macintosh|Darwin\//.test(said)
+            ? 'Mac'
+            : /Windows/.test(said)
+              ? 'Windows'
+              : /CrOS/.test(said)
+                ? 'ChromeOS'
+                : /Linux/.test(said)
+                  ? 'Linux'
+                  : null
   if (browser && system) return w.on(browser, system)
   return browser ?? system ?? w.unknownDevice
 }

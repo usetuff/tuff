@@ -4,7 +4,7 @@ import { CHAT as W } from '../../words/chat.js'
 import { type AgentInRoom, type PersonInWorkspace } from '@tracker/shared-schema'
 import { api, newId } from '../../data/api.js'
 import { Icon } from '../glyphs.jsx'
-import { useAttach } from '../kit.jsx'
+import { useAttach, usePhone } from '../kit.jsx'
 /* One pair of these for the whole product. Chat had its own copy of both,
    which is exactly the drift `data/doc.ts` was written to stop — and the copy
    here could not have carried a file if one had arrived. */
@@ -203,6 +203,13 @@ export function ThreadPane({
     },
   })
 
+  const phone = usePhone()
+  /* Who is writing, in a slot that is always there.
+     Under the line; on a phone over it, where it is the air between the
+     history and the line, so the line itself stands on the keys. */
+  const typing = (wakes: string) => (
+    <TypingLine typists={typists} thread={head.id} people={people} meId={meId} working={working} runs={runs} mine={wakes} />
+  )
   return (
     <div
       data-thread
@@ -331,6 +338,7 @@ export function ThreadPane({
         <WakesOfLine people={people} meId={meId} two={otherId !== null} place={head.id}>
           {(onNamed, wakes) => (
             <>
+              {phone && typing(wakes)}
               <AgentField
                 roomId={roomId}
                 onNamed={onNamed}
@@ -364,7 +372,7 @@ export function ThreadPane({
                   />
                 )}
               </AgentField>
-              <TypingLine typists={typists} thread={head.id} people={people} meId={meId} working={working} runs={runs} mine={wakes} />
+              {!phone && typing(wakes)}
             </>
           )}
         </WakesOfLine>

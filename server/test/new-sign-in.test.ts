@@ -646,3 +646,54 @@ test('only the database writes what a session proved', async () => {
     (e: { code?: string }) => e.code === '42501',
   )
 })
+
+/* The iPhone app named only the system's networking, and its
+   sign-ins were told as a Mac's. */
+test('an iPhone app that does not name its device is not called a Mac', () => {
+  assert.equal(deviceName('Tuff/202612041 CFNetwork/3860.300.31 Darwin/25.2.0'), 'Tuff app on iPhone/iPad')
+  assert.equal(deviceName('Tuff/1.6 (iPhone)'), 'Tuff app on iPhone')
+  assert.equal(deviceName('Tuff/1.6 (iPad)'), 'Tuff app on iPad')
+  assert.equal(deviceName('Tuff/1.6 (Macintosh)'), 'Tuff app on Mac')
+  assert.equal(
+    deviceName(
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Tuff/0.1.19 Chrome/142.0.0.0 Electron/39.2.0 Safari/537.36',
+    ),
+    'Tuff app on Mac',
+  )
+  assert.equal(deviceName('okhttp/4.12.0'), 'Tuff app on Android')
+})
+
+/* A phone signed in before its app said a key, updated. The app's
+   session and its widget's each say the device's one key at their next
+   refresh, and are one line again. */
+test('a phone whose app and widget begin to say one key signs out whole', async () => {
+  const { email } = await account('widgetkey')
+  const device = `dev-${stamp()}`
+  const keyless = { device, ua: IPHONE_APP }
+  const keyed = { ...keyless, ua: 'Tuff/1.6 (iPhone)', key: randomBytes(32).toString('base64url') }
+  const post = (path: string, b: Partial<Browser>, body: unknown, token?: string) =>
+    app.request(path, {
+      method: 'POST',
+      headers: { ...headersOf(b), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
+    })
+  const pair = async (r: Response) => {
+    assert.equal(r.status, 200, await r.clone().text())
+    return (await r.json()) as Pair
+  }
+  const alive = async (p: Pair) => (await asked(p.access_token, '/api/me')).status
+
+  const first = await signIn(email, keyless)
+  const enter = `/api/workspaces/${first.workspace_id}/enter`
+  const oldWidget = await pair(await post(enter, keyless, {}, first.access_token))
+  const phone = await pair(await post('/auth/refresh', keyed, { refresh_token: first.refresh_token }))
+  const widget = await pair(await post('/auth/refresh', keyed, { refresh_token: oldWidget.refresh_token }))
+  assert.equal(await alive(phone), 200)
+  assert.equal(await alive(widget), 200)
+  const said = await asked(phone.access_token, '/api/sessions')
+  assert.equal(((await said.json()) as { sessions: unknown[] }).sessions.length, 2, 'the phone, one line, beside the sign-up')
+
+  await post('/auth/logout', { device, ua: keyed.ua }, { refresh_token: phone.refresh_token })
+  assert.equal(await alive(phone), 401)
+  assert.equal(await alive(widget), 401, 'signing out ends the widget with it')
+})

@@ -72,5 +72,4 @@ export const ADMIN: Words<typeof en.ADMIN> = {
     guest: 'ゲスト',
     client: 'クライアント',
   } as Record<string, string>,
-  logOn: (browser: string, system: string) => `${system}の${browser}`,
 }

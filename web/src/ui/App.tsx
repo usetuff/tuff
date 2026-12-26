@@ -364,7 +364,7 @@ export function App() {
          or on anything wider than a phone. */
             /* No tabs inside a room, but still the home indicator: the line to
          write on stands clear of it. */
-            style={tabs ? undefined : ({ '--foot': 'env(safe-area-inset-bottom, 0px)' } as React.CSSProperties)}
+            data-no-tabs={tabs ? undefined : ''}
           >
             {/*
         One horizon across the window.

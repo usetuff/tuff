@@ -84,6 +84,29 @@ rather than cut it to a letter: what does not fit beside *is working…*
 wraps to a second line the slot's height hides, the dot with it, and the
 step stays in the line's tooltip.
 
+## On a phone
+
+With the keyboard up a phone has about half a screen left, and the
+line took two rows of it, the tools under the words always open. On a phone
+(`usePhone`) it is one row, as every phone's own messenger draws it: **+**,
+the words, the arrow. The words grow upwards, the plus and the arrow stay at
+the foot.
+
+- **The plus** opens the tools as rows with their words: a file, formatting,
+  emoji, GIF, @, a task, a doc, and Schedule for later. A row pressed does
+  what its button does, with the keys still up. Emoji and GIF open their
+  picker in the menu's place, never inside it.
+- **The arrow held** for half a second is Schedule for later, as in Slack's
+  app: the chevron has no room, and the plus says it in words for whoever
+  does not know the hold. The press that ends the hold sends nothing.
+- **The choice of how an agent hears it** is its mark alone.
+- The formatting row, held files and a held GIF stand over the row, as they
+  stand over the words on a laptop.
+- A thread's line is the same. **A message being changed keeps its two
+  rows**: Cancel and Save need words.
+- **Who is typing** is said over the line, in the air between it and the
+  history, so nothing stands between the line and the keys.
+
 ## Keys
 
 - **Enter sends.** Shift+Enter is a new line — a new paragraph, or a new

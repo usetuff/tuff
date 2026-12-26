@@ -676,6 +676,7 @@ export function Chat({
             working,
             runs,
             sayTyping,
+            phone,
           })}
         </div>
         {sharedShown && !paneHead && room && roomId && (

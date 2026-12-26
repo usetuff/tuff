@@ -8,6 +8,7 @@ import { edition } from '../edition.jsx'
 import { ahead, known } from '../data/ahead.js'
 import { NAME as IMPORT_NAME, type Source } from '../data/imports.js'
 import { Avatar, Empty, Hairline, Panel, Select, quietLook } from './kit.jsx'
+import { deviceOf } from './account/sessions.jsx'
 import { SWITCHED } from './WorkspaceSettings.jsx'
 
 /**
@@ -198,35 +199,9 @@ export function sentence(e: AuditEvent): string {
   }
 }
 
-/** Which browser on which machine, from what it said it was — a hint, not proof. */
-function device(ua: string | null): string | null {
-  if (!ua) return null
-  const system = /iPhone/.test(ua)
-    ? 'iPhone'
-    : /iPad/.test(ua)
-      ? 'iPad'
-      : /Android/.test(ua)
-        ? 'Android'
-        : /Mac OS X|Macintosh/.test(ua)
-          ? 'Mac'
-          : /Windows/.test(ua)
-            ? 'Windows'
-            : /Linux/.test(ua)
-              ? 'Linux'
-              : null
-  const browser = /Edg\//.test(ua)
-    ? 'Edge'
-    : /Firefox\//.test(ua)
-      ? 'Firefox'
-      : /Chrome\//.test(ua)
-        ? 'Chrome'
-        : /Safari\//.test(ua)
-          ? 'Safari'
-          : /Tuff/i.test(ua)
-            ? 'Tuff'
-            : null
-  return browser && system ? A.logOn(browser, system) : (browser ?? system)
-}
+/** Which browser on which machine, from what it said it was — a hint, not
+    proof — in the words of Account's list. */
+const device = (ua: string | null): string | null => (ua ? deviceOf(ua) : null)
 
 /** The day a run of lines happened on, said as people say it. */
 function dayOf(at: string): string {

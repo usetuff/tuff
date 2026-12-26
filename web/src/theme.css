@@ -1441,6 +1441,25 @@ html:lang(ja) :is(h1, h2, h3) {
     --foot: 8px;
   }
 }
+/* Where there are no tabs — inside a room, or wider than a phone — only the
+   home indicator's height. In the style sheet and not on the shell itself:
+   written there it won over the rule above, and on an installed iPhone the
+   indicator's room stayed under the line with the keyboard up. */
+[data-no-tabs] {
+  --foot: env(safe-area-inset-bottom, 0px);
+}
+@media (max-width: 639px) {
+  :root[data-keyboard] [data-no-tabs] {
+    --foot: 8px;
+  }
+  /* A room, from the column or in a project's Chat.
+     The sheet's own edge is the eight between the line and the keys: the
+     air under the room and the screen's own foot came on top of it. */
+  :root[data-keyboard] [data-room-screen] {
+    --foot: 0px;
+    padding-bottom: 0;
+  }
+}
 
 /*
  * The writing dock on a phone's keys — `PhoneDock` in `ui/Editor.tsx` —

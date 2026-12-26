@@ -6,10 +6,10 @@ import StarterKit from '@tiptap/starter-kit'
 import { Selection } from '@tiptap/pm/state'
 import type { PersonInWorkspace } from '@tracker/shared-schema'
 import { Icon, type IconName } from './glyphs.jsx'
-import { Avatar, NotTold, Popover, agentLabel, linkField, findField } from './kit.jsx'
+import { Avatar, NotTold, Popover, agentLabel, linkField, findField, usePhone } from './kit.jsx'
 import { api } from '../data/api.js'
 import { findGifs, gifKey, type Gif } from '../data/gifs.js'
-import { BAR, MORE } from '../data/words.js'
+import { BAR, MAKE, MORE } from '../data/words.js'
 import { COMPOSER as W } from '../words/chatComposer.js'
 import { Autolink } from './autolink.js'
 import { EmojiPicker, soonPicker } from './LazyEmojiPicker.jsx'
@@ -294,6 +294,13 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
   const sendRef = useRef<() => void>(() => {})
 
   const editing = Boolean(onCancel)
+  /* On a phone the line is one row: the tools behind a plus, the words, the
+     arrow — `docs/specs/chat-composer.md`, "On a phone". A message being
+     changed keeps its tools and its Cancel and Save under it. */
+  const phone = usePhone()
+  const oneRow = phone && !editing
+  /* The picker the plus opened, in the menu's place. */
+  const [picking, setPicking] = useState<'emoji' | 'gif' | null>(null)
   const cancelRef = useRef(onCancel)
   cancelRef.current = onCancel
   const editLastRef = useRef(onEditLast)
@@ -599,6 +606,17 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
   /* The schedule menu, where the chevron is. */
   const [later, setLater] = useState<{ x: number; y: number; r: number } | null>(null)
   const chevron = useRef<HTMLButtonElement>(null)
+  const arrow = useRef<HTMLButtonElement>(null)
+  const askWhen = (from: HTMLElement | null) => {
+    const b = from?.getBoundingClientRect()
+    if (b) setLater({ x: b.left, y: b.bottom - 4, r: b.right })
+  }
+  /* The arrow held on a phone is Schedule, as in Slack's own app; the press
+     that ends the hold sends nothing. */
+  const hold = useRef(0)
+  const longHeld = useRef(false)
+  const letGo = () => window.clearTimeout(hold.current)
+  useEffect(() => () => window.clearTimeout(hold.current), [])
 
   /*
    * A bottom row with no room for all of it — the conversation beside the
@@ -691,6 +709,121 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
   }
   const folded = foldable.slice(0, tight.folded)
   const onRow = (t: Fold) => (t !== 'at' || atButton) && !folded.includes(t)
+  const pickEmoji = (close: () => void) => (
+    <EmojiPicker
+      onPick={(e) => {
+        close()
+        used(e)
+        // Now, not on the next frame as `.focus()` does: the
+        // trigger holds the focus until then and would take the
+        // next Enter and open the menu again.
+        editor.view.focus()
+        editor.chain().insertContent(e).run()
+      }}
+    />
+  )
+  const pickGif = (close: () => void) => (
+    <GifGrid
+      onPick={(g, q) => {
+        close()
+        editor.view.focus()
+        setHeld({ gif: g, q })
+      }}
+    />
+  )
+  /* The clip stays in the page, unseen: the menu goes as it is pressed, and
+     the file field it opens has to be there when the file comes. */
+  const clipButton = () => bar.current?.querySelector<HTMLButtonElement>('[data-testid="attach"]')
+  const nothing = empty && !holding && !held
+  type Row = { key: string; icon: IconName | null; label: string; press: () => void; off?: boolean }
+  const rows = (): Row[] => [
+    ...(clip
+      ? [
+          {
+            key: 'attach',
+            icon: 'clip' as const,
+            label: MAKE.attachAFile,
+            press: () => clipButton()?.click(),
+            off: clipButton()?.disabled ?? false,
+          },
+        ]
+      : []),
+    { key: 'type', ...tool.type },
+    { key: 'emoji', icon: 'smile', label: W.emoji, press: () => setPicking('emoji') },
+    ...(gifs && onGif ? [{ key: 'gif', icon: null, label: W.gif, press: () => setPicking('gif') }] : []),
+    ...DRAWN.filter((t) => t !== 'type' && onRow(t)).map((t) => ({ key: t, ...tool[t] })),
+    ...(onSchedule ? [{ key: 'later', icon: 'clock' as const, label: WS.later, press: () => askWhen(arrow.current), off: nothing }] : []),
+  ]
+  const picker = (which: 'emoji' | 'gif', width: number, inside: (close: () => void) => React.ReactNode) => (
+    <Popover
+      shape="bare"
+      width={width}
+      sheet={false}
+      label={null}
+      panelLabel={which === 'emoji' ? W.emoji : W.gif}
+      open={picking === which}
+      onOpenChange={(on) => {
+        setPicking(on ? which : null)
+        /* Left without a pick, the hand is back in the line and the keys stay up. */
+        if (!on) editor.view.focus()
+      }}
+    >
+      {inside}
+    </Popover>
+  )
+  const plus = (
+    <span
+      className="order-1 flex h-12 shrink-0 items-start"
+      /* The keys stay up as the plus is pressed. Only for what is here: the
+         menu is drawn elsewhere, and its presses are its own. */
+      onMouseDown={(e) => e.currentTarget.contains(e.target as Node) && e.preventDefault()}
+      /* Read ahead, so the picker behind it opens with its emoji in it. */
+      onPointerDown={() => void loadEmoji().catch(() => {})}
+    >
+      <span className="hidden">{clip}</span>
+      <Popover
+        shape="bare"
+        width={256}
+        sheet={false}
+        testId="chat-plus"
+        said={W.more}
+        label={
+          <span data-control className="flex h-12 w-12 items-center justify-center text-ink-2">
+            <Icon name="plus" size={18} />
+          </span>
+        }
+      >
+        {(close) => (
+          <div data-menu role="menu" className="max-h-[inherit] overflow-y-auto py-1">
+            {rows().map((r) => (
+              <button
+                key={r.key}
+                type="button"
+                role="menuitem"
+                data-row
+                data-testid={`chat-plus-${r.key}`}
+                disabled={r.off}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  close()
+                  editor.view.focus()
+                  r.press()
+                }}
+                className="flex h-10 w-full items-center gap-3 px-4 text-left text-base text-ink disabled:opacity-40"
+              >
+                <span className="flex w-5 shrink-0 justify-center text-ink-2">
+                  {r.icon ? <Icon name={r.icon} size={16} /> : <span className="text-xs font-semibold tracking-[0.02em]">{W.gif}</span>}
+                </span>
+                <span className="min-w-0 truncate">{r.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </Popover>
+      {picker('emoji', 344, pickEmoji)}
+      {picker('gif', 336, pickGif)}
+    </span>
+  )
 
   return (
     <div
@@ -703,7 +836,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
       /* Files carried over it wash it in the accent, with the accent's
          stroke in place of the grey one — colour only, so nothing in the
          room moves while the hand is deciding where to let go. */
-      className={`relative mt-3 flex shrink-0 flex-col transition-[background-color,box-shadow] duration-150 ease-out motion-reduce:transition-none ${
+      className={`relative ${oneRow ? '' : 'mt-3'} flex shrink-0 flex-col transition-[background-color,box-shadow] duration-150 ease-out motion-reduce:transition-none ${
         dropping
           ? 'bg-[var(--accent-soft)] shadow-[inset_0_0_0_1px_var(--accent)]'
           : 'bg-[var(--track)] focus-within:shadow-[inset_0_0_0_1px_var(--line-strong)]'
@@ -813,200 +946,215 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
         </div>
       )}
 
-      <div className="relative">
-        <EditorContent editor={editor} className="prose-body chat-field px-4 pt-3 pb-1 text-base" />
-        {empty && (
-          <span
-            data-placeholder
-            aria-hidden
-            className="pointer-events-none absolute top-3 left-4 truncate text-base text-ink-3"
-            style={{ lineHeight: 1.43, right: 16 }}
-          >
-            {placeholder}
-          </span>
-        )}
-      </div>
-
-      <div ref={bar} data-chat-tools className={`flex items-center gap-1 px-2 pb-2 ${tight.wrap ? 'flex-wrap' : ''}`}>
-        {clip}
-        {onRow('type') && mark(tool.type.icon, tool.type.label, tool.type.on, tool.type.press)}
-        <Popover
-          shape="bare"
-          width={344}
-          sheet={false}
-          testId="chat-emoji"
-          said={W.emoji}
-          label={
+      {/* One row on a phone: the words between the plus and the arrow, by
+          order, so the field is the same element whichever way it is laid. */}
+      <div className={oneRow ? 'flex items-end' : 'contents'}>
+        <div className={oneRow ? 'relative order-2 flex min-h-12 min-w-px flex-1 flex-col justify-center' : 'relative'}>
+          <EditorContent editor={editor} className={`prose-body chat-field text-base ${oneRow ? 'py-3 pr-2' : 'px-4 pt-3 pb-1'}`} />
+          {empty && (
             <span
-              data-control
-              className="flex size-8 items-center justify-center rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] text-ink-2"
+              data-placeholder
+              aria-hidden
+              className={`pointer-events-none absolute truncate text-base text-ink-3 ${oneRow ? 'inset-y-0 left-0 flex items-center' : 'top-3 left-4'}`}
+              style={{ lineHeight: 1.43, right: oneRow ? 8 : 16 }}
             >
-              <Icon name="smile" size={16} />
+              {placeholder}
             </span>
-          }
-        >
-          {(close) => (
-            <EmojiPicker
-              onPick={(e) => {
-                close()
-                used(e)
-                // Now, not on the next frame as `.focus()` does: the
-                // trigger holds the focus until then and would take the
-                // next Enter and open the menu again.
-                editor.view.focus()
-                editor.chain().insertContent(e).run()
-              }}
-            />
           )}
-        </Popover>
-        {gifs && onGif && !editing && (
-          <Popover
-            shape="bare"
-            width={336}
-            sheet={false}
-            testId="chat-gif"
-            said={W.gif}
-            label={
-              <span
-                data-control
-                className="flex size-8 items-center justify-center rounded-[var(--r-row)] text-xs font-semibold tracking-[0.02em] transition-colors mouse:hover:bg-[var(--hover)] text-ink-2"
-              >
-                {W.gif}
-              </span>
-            }
-          >
-            {(close) => (
-              <GifGrid
-                onPick={(g, q) => {
-                  close()
-                  editor.view.focus()
-                  setHeld({ gif: g, q })
-                }}
-              />
-            )}
-          </Popover>
-        )}
-        {DRAWN.filter((t) => t !== 'type' && onRow(t)).map((t) => (
-          <Fragment key={t}>{mark(tool[t].icon, tool[t].label, tool[t].on, tool[t].press)}</Fragment>
-        ))}
-        {folded.length > 0 && (
-          <Popover
-            shape="bare"
-            width={240}
-            sheet={false}
-            testId="chat-more-tools"
-            said={W.more}
-            label={
-              <span
-                data-control
-                className="flex size-8 items-center justify-center rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] text-ink-2"
-              >
-                <Icon name="ellipsis" size={16} />
-              </span>
-            }
-          >
-            {(close) => (
-              <div data-menu role="menu" className="py-1">
-                {DRAWN.filter((t) => folded.includes(t)).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    role="menuitem"
-                    data-row
-                    data-testid={`chat-more-${t}`}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      close()
-                      /* Back into the line, as the row's own buttons never leave it. */
-                      editor.view.focus()
-                      tool[t].press()
-                    }}
-                    className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
-                    style={{ height: 'var(--row-h)' }}
+        </div>
+
+        <div
+          ref={bar}
+          data-chat-tools
+          className={oneRow ? 'contents' : `flex items-center gap-1 px-2 pb-2 ${tight.wrap ? 'flex-wrap' : ''}`}
+        >
+          {oneRow ? (
+            plus
+          ) : (
+            <>
+              {clip}
+              {onRow('type') && mark(tool.type.icon, tool.type.label, tool.type.on, tool.type.press)}
+              <Popover
+                shape="bare"
+                width={344}
+                sheet={false}
+                testId="chat-emoji"
+                said={W.emoji}
+                label={
+                  <span
+                    data-control
+                    className="flex size-8 items-center justify-center rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] text-ink-2"
                   >
-                    <Icon name={tool[t].icon} size={16} className="shrink-0 text-ink-2" />
-                    <span className="min-w-0 truncate">{tool[t].label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </Popover>
-        )}
-        {editing ? (
-          <span data-chat-end className="ml-auto flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              data-testid="cancel-edit-message"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => onCancel?.()}
-              className="flex h-8 items-center rounded-full px-3 text-base font-medium transition-colors mouse:hover:bg-[var(--hover)] text-ink-2"
-            >
-              {MORE.cancel}
-            </button>
-            <button
-              type="button"
-              data-testid="save-message"
-              disabled={empty && !holding}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => send()}
-              className="flex h-8 items-center rounded-full px-4 text-base font-medium disabled:opacity-50 bg-accent text-on-accent"
-            >
-              {MORE.save}
-            </button>
-          </span>
-        ) : (
-          <span data-chat-end className="ml-auto flex shrink-0 items-center gap-1">
-            <ShortPick.Provider value={tight.short}>{beside}</ShortPick.Provider>
-            {/* Sent later — before the arrow, so the arrow keeps the corner
+                    <Icon name="smile" size={16} />
+                  </span>
+                }
+              >
+                {pickEmoji}
+              </Popover>
+              {gifs && onGif && !editing && (
+                <Popover
+                  shape="bare"
+                  width={336}
+                  sheet={false}
+                  testId="chat-gif"
+                  said={W.gif}
+                  label={
+                    <span
+                      data-control
+                      className="flex size-8 items-center justify-center rounded-[var(--r-row)] text-xs font-semibold tracking-[0.02em] transition-colors mouse:hover:bg-[var(--hover)] text-ink-2"
+                    >
+                      {W.gif}
+                    </span>
+                  }
+                >
+                  {pickGif}
+                </Popover>
+              )}
+              {DRAWN.filter((t) => t !== 'type' && onRow(t)).map((t) => (
+                <Fragment key={t}>{mark(tool[t].icon, tool[t].label, tool[t].on, tool[t].press)}</Fragment>
+              ))}
+              {folded.length > 0 && (
+                <Popover
+                  shape="bare"
+                  width={240}
+                  sheet={false}
+                  testId="chat-more-tools"
+                  said={W.more}
+                  label={
+                    <span
+                      data-control
+                      className="flex size-8 items-center justify-center rounded-[var(--r-row)] transition-colors mouse:hover:bg-[var(--hover)] text-ink-2"
+                    >
+                      <Icon name="ellipsis" size={16} />
+                    </span>
+                  }
+                >
+                  {(close) => (
+                    <div data-menu role="menu" className="py-1">
+                      {DRAWN.filter((t) => folded.includes(t)).map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          role="menuitem"
+                          data-row
+                          data-testid={`chat-more-${t}`}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            close()
+                            /* Back into the line, as the row's own buttons never leave it. */
+                            editor.view.focus()
+                            tool[t].press()
+                          }}
+                          className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                          style={{ height: 'var(--row-h)' }}
+                        >
+                          <Icon name={tool[t].icon} size={16} className="shrink-0 text-ink-2" />
+                          <span className="min-w-0 truncate">{tool[t].label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </Popover>
+              )}
+            </>
+          )}
+          {editing ? (
+            <span data-chat-end className="ml-auto flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                data-testid="cancel-edit-message"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => onCancel?.()}
+                className="flex h-8 items-center rounded-full px-3 text-base font-medium transition-colors mouse:hover:bg-[var(--hover)] text-ink-2"
+              >
+                {MORE.cancel}
+              </button>
+              <button
+                type="button"
+                data-testid="save-message"
+                disabled={empty && !holding}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => send()}
+                className="flex h-8 items-center rounded-full px-4 text-base font-medium disabled:opacity-50 bg-accent text-on-accent"
+              >
+                {MORE.save}
+              </button>
+            </span>
+          ) : (
+            <span data-chat-end className={`ml-auto flex shrink-0 items-center gap-1 ${oneRow ? 'order-3 h-12 pr-2' : ''}`}>
+              <ShortPick.Provider value={oneRow || tight.short}>{beside}</ShortPick.Provider>
+              {/* Sent later — before the arrow, so the arrow keeps the corner
                 the thumb and the eye go to. Always in its place, lit as the
                 arrow is, so nothing moves when words arrive. */}
-            {onSchedule && (
+              {onSchedule && !oneRow && (
+                <button
+                  ref={chevron}
+                  type="button"
+                  aria-label={WS.later}
+                  title={WS.later}
+                  aria-haspopup="menu"
+                  aria-expanded={later !== null}
+                  data-testid="schedule-message"
+                  disabled={empty && !holding && !held}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    if (later) return setLater(null)
+                    askWhen(chevron.current)
+                  }}
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full transition-colors mouse:hover:bg-[var(--hover)] disabled:pointer-events-none"
+                  style={{ color: !empty || holding || held ? 'var(--ink-2)' : 'var(--n-5)' }}
+                >
+                  <Icon name="chevron" size={12} />
+                </button>
+              )}
               <button
-                ref={chevron}
                 type="button"
-                aria-label={WS.later}
-                title={WS.later}
-                aria-haspopup="menu"
-                aria-expanded={later !== null}
-                data-testid="schedule-message"
-                disabled={empty && !holding && !held}
+                aria-label={BAR.send}
+                data-testid="send-message"
                 onMouseDown={(e) => e.preventDefault()}
+                ref={arrow}
+                {...(oneRow && onSchedule
+                  ? {
+                      onPointerDown: () => {
+                        longHeld.current = false
+                        letGo()
+                        if (empty && !holding && !held) return
+                        hold.current = window.setTimeout(() => {
+                          longHeld.current = true
+                          askWhen(arrow.current)
+                        }, 500)
+                      },
+                      onPointerUp: letGo,
+                      onPointerCancel: letGo,
+                      onPointerLeave: letGo,
+                      /* The system's own menu for a hold stays away. */
+                      onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+                    }
+                  : null)}
                 onClick={() => {
-                  if (later) return setLater(null)
-                  const b = chevron.current?.getBoundingClientRect()
-                  if (b) setLater({ x: b.left, y: b.bottom - 4, r: b.right })
+                  if (longHeld.current) return void (longHeld.current = false)
+                  send()
                 }}
-                className="flex size-6 shrink-0 items-center justify-center rounded-full transition-colors mouse:hover:bg-[var(--hover)] disabled:pointer-events-none"
-                style={{ color: !empty || holding || held ? 'var(--ink-2)' : 'var(--n-5)' }}
+                className={`flex shrink-0 items-center ${oneRow ? 'select-none [-webkit-touch-callout:none]' : ''}`}
+                style={{ color: !empty || holding || held ? 'var(--accent)' : 'var(--n-5)' }}
               >
-                <Icon name="chevron" size={12} />
+                <Icon name="send" size={30} />
               </button>
-            )}
-            <button
-              type="button"
-              aria-label={BAR.send}
-              data-testid="send-message"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => send()}
-              className="flex shrink-0 items-center"
-              style={{ color: !empty || holding || held ? 'var(--accent)' : 'var(--n-5)' }}
-            >
-              <Icon name="send" size={30} />
-            </button>
-          </span>
-        )}
-        {later && (
-          <RemindMenu
-            schedule
-            at={later}
-            value={null}
-            onClose={() => {
-              setLater(null)
-              editor.view.focus()
-            }}
-            onTake={(to) => to && send(to)}
-          />
-        )}
+            </span>
+          )}
+          {later && (
+            <RemindMenu
+              schedule
+              at={later}
+              value={null}
+              onClose={() => {
+                setLater(null)
+                editor.view.focus()
+              }}
+              onTake={(to) => to && send(to)}
+            />
+          )}
+        </div>
       </div>
 
       {/* Which task, over the line, as somebody types after #. */}

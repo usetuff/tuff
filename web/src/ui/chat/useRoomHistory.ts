@@ -566,6 +566,10 @@ export function useRoomHistory({
       pin()
     })
     watch.observe(box)
+    /* And while what it is seen through shrinks: a phone's keys coming up,
+       a line grown to four, a scheduled message over it. The last message
+       went under the edge, with nothing in the room having grown. */
+    if (sheet.current) watch.observe(sheet.current)
     return () => watch.disconnect()
   }, [roomId])
 

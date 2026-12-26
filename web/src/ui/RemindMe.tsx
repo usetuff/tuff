@@ -3,7 +3,7 @@ import { dayMonth, time, weekday } from '../data/words.js'
 import { REMIND as W } from '../words/remind.js'
 import { SCHEDULED as WS } from '../words/scheduled.js'
 import { atClock, clockIn, dayOf, daysFromToday, myZone, presets } from '../data/zone.js'
-import { DateButton, Fluid, Hairline, Over, inWindow } from './kit.jsx'
+import { DateButton, Fluid, Hairline, Over, inWindow, seenFoot } from './kit.jsx'
 import { Icon } from './glyphs.jsx'
 
 /**
@@ -216,7 +216,7 @@ function Menu({
         { key: 'tomorrow', said: W.tomorrow, when: offer.tomorrow, beside: true },
         { key: 'next-week', said: W.nextWeek, when: offer.nextWeek, beside: true },
       ]
-  const below = at.y + 8 + (schedule ? SCHEDULE_H : MENU_H) <= window.innerHeight
+  const below = at.y + 8 + (schedule ? SCHEDULE_H : MENU_H) <= seenFoot()
 
   return (
     <div

@@ -67,7 +67,8 @@ export function roomView({
   working,
   runs,
   sayTyping,
-}: { meId: ChatProps['meId'] } & Pick<
+  phone,
+}: { meId: ChatProps['meId']; phone: boolean } & Pick<
   RoomHistory,
   | 'messages'
   | 'ready'
@@ -115,6 +116,12 @@ export function roomView({
     | 'remove'
     | 'mayDeleteSaid'
   >): React.ReactNode {
+  /* Who is writing, in a slot that is always there.
+     Under the line; on a phone over it, where it is the air between the
+     history and the line, so the line itself stands on the keys. */
+  const typing = (wakes: string) => (
+    <TypingLine typists={typists} thread={null} people={members} meId={meId} working={working} runs={runs} mine={wakes} />
+  )
   return (
     room && (
       <>
@@ -397,6 +404,7 @@ export function roomView({
                   <>
                     {/* What you scheduled here, over the line. */}
                     <ScheduledOverLine roomId={roomId} parentId={null} projectId={room.project_id ?? null} people={members} meId={meId} />
+                    {phone && typing(wakes)}
                     <AgentField
                       roomId={roomId}
                       runs={runs.runs}
@@ -436,8 +444,7 @@ export function roomView({
                     </AgentField>
                   </>
                 )}
-                {/* Who is writing, in a slot that is always there. */}
-                <TypingLine typists={typists} thread={null} people={members} meId={meId} working={working} runs={runs} mine={wakes} />
+                {(!phone || room.others_gone) && typing(wakes)}
               </>
             )}
           </WakesOfLine>

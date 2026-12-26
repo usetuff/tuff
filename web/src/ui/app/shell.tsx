@@ -19,7 +19,7 @@ export function RoomBar({ children }: { children: React.ReactNode }) {
           edges, because a sentence is the thing being read and every pixel
           of frame comes out of its line. Little under the line to write on:
           the typing slot below it is already twenty of air. */}
-      <div className="min-h-0 flex-1 px-6 pb-1 max-md:px-2 max-md:pb-2">
+      <div data-room-screen className="min-h-0 flex-1 px-6 pb-1 max-md:px-2 max-md:pb-2">
         <ToolbarSlot value={bar}>{children}</ToolbarSlot>
       </div>
     </div>

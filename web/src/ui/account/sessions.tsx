@@ -86,30 +86,36 @@ export function lookAtNewSignIns(): void {
 export function deviceOf(ua: string | null): string {
   if (!ua) return W.unknownDevice
   if (/^curl\//i.test(ua)) return 'curl'
-  const browser = /Edg\//.test(ua)
-    ? 'Edge'
-    : /OPR\//.test(ua)
-      ? 'Opera'
-      : /Firefox\/|FxiOS/.test(ua)
-        ? 'Firefox'
-        : /Chrome\/|CriOS/.test(ua)
-          ? 'Chrome'
-          : /Safari\//.test(ua)
-            ? 'Safari'
-            : null
+  /* The app before the browser it is made of: the Mac's names Chrome too. */
+  const browser = /^Tuff\b|\bTuff\/|CFNetwork\/|okhttp\/|\bElectron\//i.test(ua)
+    ? 'Tuff'
+    : /Edg\//.test(ua)
+      ? 'Edge'
+      : /OPR\//.test(ua)
+        ? 'Opera'
+        : /Firefox\/|FxiOS/.test(ua)
+          ? 'Firefox'
+          : /Chrome\/|CriOS/.test(ua)
+            ? 'Chrome'
+            : /Safari\//.test(ua)
+              ? 'Safari'
+              : null
   const system = /iPhone/.test(ua)
     ? 'iPhone'
     : /iPad/.test(ua)
       ? 'iPad'
-      : /Android/.test(ua)
+      : /Android|okhttp\//.test(ua)
         ? 'Android'
-        : /Mac OS X|Macintosh/.test(ua)
-          ? 'Mac'
-          : /Windows/.test(ua)
-            ? 'Windows'
-            : /Linux/.test(ua)
-              ? 'Linux'
-              : null
+        : /* The app up to 1.5, which said neither — `server/src/newSignIn.ts`. */
+          /CFNetwork\//.test(ua) && !/Mac OS X|Macintosh/.test(ua)
+          ? 'iPhone/iPad'
+          : /Mac OS X|Macintosh/.test(ua)
+            ? 'Mac'
+            : /Windows/.test(ua)
+              ? 'Windows'
+              : /Linux/.test(ua)
+                ? 'Linux'
+                : null
   if (browser && system) return W.browserOn(browser, system)
   /* Whatever the browser wrote, at most its first word, and short. */
   const first = ua.split(/[\s/]/)[0] ?? ''

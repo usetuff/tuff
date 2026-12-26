@@ -72,5 +72,4 @@ export const ADMIN = say('admin', 'ADMIN', {
   logPurged: (who: string, what: string) => `${who} deleted ${what} for good`,
   logAProject: 'a project',
   logRole: { owner: 'owner', admin: 'admin', member: 'member', guest: 'guest', client: 'client' } as Record<string, string>,
-  logOn: (browser: string, system: string) => `${browser} on ${system}`,
 })

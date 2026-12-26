@@ -29,7 +29,11 @@ from the same browser id:
   never with an ordinary request, a sign-out, a reset or the Mac app's
   code. The server keeps only its SHA-256: in `known_device` with the id it
   came with and when it was last seen, and on the session that showed it.
-  The Mac app sends the page's own key with its sign-in, the same way.
+  The Mac app sends the page's own key with its sign-in, the same way. The
+  iPhone and iPad app makes its own after 1.5 and keeps it in the Keychain,
+  on that device only (`Data/DeviceKey.swift` in the apple repository). Its
+  widgets say the same one at their refresh, so their session is the app's
+  line and ends with it.
 
 Known is a row for this person with this key's hash and this browser id,
 seen in the last year. Anything else is new: no key, a key that is not
@@ -180,8 +184,8 @@ Best effort:
   than the sign-in or from a browser known before it: the person's own,
   or an earlier one of whoever has the password. Never by the sign-in
   itself, anything made from it, or a stranger's browser after it.
-- **The apps, until they send a key.** An app signing in again is a new
-  keyless sign-in, so it cannot clear the note about its own earlier
+- **An app that sends no key** — the iPhone's up to 1.5, and Android's.
+  Signing in again there is a new keyless sign-in, so it cannot clear the note about its own earlier
   sign-in; a browser of the person's, or a session older than it, can.
   The push and the mail are not touched by reading.
 - **Web push for the browser that signed in.** A browser's subscription
@@ -193,7 +197,12 @@ Best effort:
 The device is said in fixed words only: a browser out of a short list
 (Chrome, Safari, Firefox, Edge, Opera, Samsung Internet, the Tuff app) on a
 system out of a short list (Mac, Windows, Linux, iPhone, iPad, Android,
-ChromeOS), or *Unknown device*. Nothing the browser wrote reaches a note,
+ChromeOS), or *Unknown device*. The iPhone and iPad app up to 1.5 did not
+name its device, only the system's networking, so it is said as *Tuff app on
+iPhone/iPad*: it was said as a Mac until 26 December 2026, and a person's own
+phone read as somebody at their desk. Later ones say which they are
+(`Tuff/1.6 (iPhone)`), and so does the desktop app at a sign-in through the
+browser, which said nothing and was an *Unknown device*. Nothing the browser wrote reaches a note,
 a push or a mail, so a user agent cannot put words, links or a length on
 somebody's lock screen.
 

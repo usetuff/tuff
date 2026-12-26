@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { BAR, MORE } from '../../data/words.js'
 import { Icon } from '../glyphs.jsx'
 import { asHours } from '../../data/hours.js'
-import { usePhone } from './layout.jsx'
+import { seenFoot, usePhone } from './layout.jsx'
 import { Over, Fluid } from './rows.jsx'
 import { Segments } from './lists.jsx'
 
@@ -254,7 +254,7 @@ export function Popover({
       if (!b) return
       const gap = 6
       const edge = 12
-      const under = window.innerHeight - b.bottom - gap - edge
+      const under = seenFoot() - b.bottom - gap - edge
       const over = b.top - gap - edge
       const above = under < 200 && over > under
       setAt({
@@ -268,9 +268,11 @@ export function Popover({
     const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
     window.addEventListener('keydown', key)
     window.addEventListener('resize', place)
+    window.visualViewport?.addEventListener('resize', place)
     return () => {
       window.removeEventListener('keydown', key)
       window.removeEventListener('resize', place)
+      window.visualViewport?.removeEventListener('resize', place)
     }
   }, [open, align, width, ref, setOpen])
 
