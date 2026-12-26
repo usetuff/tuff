@@ -19,7 +19,12 @@ after(async () => {
 const send = async (method: string, path: string, token: string, body?: unknown) => {
   const r = await app.request(`http://127.0.0.1:4567${path}`, {
     method,
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, origin: 'http://127.0.0.1:4567', host: '127.0.0.1:4567' },
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${token}`,
+      origin: 'http://127.0.0.1:4567',
+      host: '127.0.0.1:4567',
+    },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   })
   return { status: r.status, body: (await r.json().catch(() => ({}))) as { id?: string; can?: string[]; error?: { code?: string } } }
