@@ -617,6 +617,7 @@ export const ERRORS_KO: ErrorWords = {
     'Not allowed.': '허용되지 않아요.',
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.': '이 에이전트를 연결한 사람만 전체 권한을 줄 수 있어요.',
+    'Your trial has ended. You can still read and export everything.': '체험 기간이 끝났습니다. 모든 내용을 계속 읽고 내보낼 수 있습니다.',
     'This connection can only read. Whoever connected it can give it full access.':
       '이 연결은 읽기만 할 수 있어요. 연결한 사람이 전체 권한을 줄 수 있어요.',
     'A session can’t start with “run:”. Those lines are written by the runner.':

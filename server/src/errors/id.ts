@@ -640,6 +640,8 @@ export const ERRORS_ID: ErrorWords = {
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.':
       'Hanya orang yang menghubungkan agen ini yang dapat memberinya akses penuh.',
+    'Your trial has ended. You can still read and export everything.':
+      'Masa uji coba Anda telah berakhir. Anda masih bisa membaca dan mengekspor semuanya.',
     'This connection can only read. Whoever connected it can give it full access.':
       'Koneksi ini hanya dapat membaca. Orang yang menghubungkannya dapat memberinya akses penuh.',
     'A session can’t start with “run:”. Those lines are written by the runner.':

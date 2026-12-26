@@ -827,6 +827,8 @@ export const ERRORS_FR: Record<string, string> = {
   /* Read only, and a project's AI budget. */
   'Only whoever connected this agent can give it full access.':
     'Seule la personne qui a connecté cet agent peut lui donner un accès complet.',
+  'Your trial has ended. You can still read and export everything.':
+    'Votre essai est terminé. Vous pouvez toujours tout lire et tout exporter.',
   'This connection can only read. Whoever connected it can give it full access.':
     'Cette connexion peut seulement lire. La personne qui l’a connectée peut lui donner un accès complet.',
   'A session can’t start with “run:”. Those lines are written by the runner.':
@@ -1464,6 +1466,7 @@ export const ERRORS_PT: Record<string, string> = {
   'Not allowed.': 'Não permitido.',
   /* Read only, and a project's AI budget. */
   'Only whoever connected this agent can give it full access.': 'Só quem conectou este agente pode dar acesso total a ele.',
+  'Your trial has ended. You can still read and export everything.': 'Seu período de teste terminou. Você ainda pode ler e exportar tudo.',
   'This connection can only read. Whoever connected it can give it full access.':
     'Esta conexão só pode ler. Quem a conectou pode dar acesso total a ela.',
   'A session can’t start with “run:”. Those lines are written by the runner.':

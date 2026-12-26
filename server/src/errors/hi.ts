@@ -605,6 +605,8 @@ export const ERRORS_HI: ErrorWords = {
     'Not allowed.': 'इसकी अनुमति नहीं है।',
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.': 'इस एजेंट को पूरा ऐक्सेस सिर्फ़ इसे कनेक्ट करने वाले ही दे सकते हैं।',
+    'Your trial has ended. You can still read and export everything.':
+      'आपकी ट्रायल अवधि समाप्त हो गई है। आप अब भी सब कुछ पढ़ और एक्सपोर्ट कर सकते हैं।',
     'This connection can only read. Whoever connected it can give it full access.':
       'यह कनेक्शन सिर्फ़ पढ़ सकता है। इसे कनेक्ट करने वाले इसे पूरा ऐक्सेस दे सकते हैं।',
     'A session can’t start with “run:”. Those lines are written by the runner.': 'सेशन “run:” से शुरू नहीं हो सकता। ये पंक्तियां runner लिखता है।',

@@ -33,6 +33,8 @@ export const SETTINGS_SECTIONS = [
   'export',
   /* Tuff Solo's alone. */
   'backups',
+  /* And its licence, where it is sold. */
+  'licence',
   'audit',
 ] as const
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]

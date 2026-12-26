@@ -24,6 +24,7 @@ const NOT_ALONE: readonly SettingsSection[] = ['notifications', 'security', 'lea
 export function sectionHere(s: SettingsSection): boolean {
   if (s === 'plan') return edition.Plan !== null
   if (s === 'backups') return edition.solo !== null
+  if (s === 'licence') return edition.solo?.licence != null
   /* One person on one computer: no sign-in to secure, nobody to be told
      by email, no address GitHub or Slack could reach. */
   if (solo && NOT_ALONE.includes(s)) return false

@@ -69,14 +69,22 @@ const ICON: Record<SettingsSection, IconName> = {
   import: 'download',
   export: 'upload',
   backups: 'history',
+  licence: 'check',
   audit: 'history',
 }
 
 /** What a section is called, in the column and over its page. */
 /* Backups are Tuff Solo's, named by its edition. */
-export const sectionName = (s: SettingsSection): string => (s === 'backups' ? (edition.solo?.backups ?? '') : S[s])
+export const sectionName = (s: SettingsSection): string =>
+  s === 'backups' ? (edition.solo?.backups ?? '') : s === 'licence' ? (edition.solo?.licence?.name ?? '') : S[s]
 const about = (s: SettingsSection): string =>
-  s === 'backups' ? (edition.solo?.backupsAbout ?? '') : s === 'export' && edition.solo ? edition.solo.moveAbout : S[`${s}About`]
+  s === 'backups'
+    ? (edition.solo?.backupsAbout ?? '')
+    : s === 'licence'
+      ? (edition.solo?.licence?.about ?? '')
+      : s === 'export' && edition.solo
+        ? edition.solo.moveAbout
+        : S[`${s}About`]
 
 /* What the column's search also finds a section by: the lines on it, in
    the words the page itself uses. */
@@ -552,6 +560,8 @@ function Body({
       return edition.solo ? <edition.solo.Move /> : <WorkspaceExport />
     case 'backups':
       return edition.solo ? <edition.solo.Backups /> : null
+    case 'licence':
+      return edition.solo?.licence ? <edition.solo.licence.Section /> : null
     case 'audit':
       /* Who did what. Its filters are in the
          address and replace it: back leaves the log rather than undoing a

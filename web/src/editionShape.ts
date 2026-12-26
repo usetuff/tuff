@@ -185,5 +185,21 @@ export type WebEdition = {
    * Tuff on one computer, for one person: its Backups section, by its name,
    * the line under it, and what is on it. Null everywhere else.
    */
-  solo: { backups: string; backupsAbout: string; Backups: ComponentType; Move: ComponentType; moveAbout: string } | null
+  solo: {
+    backups: string
+    backupsAbout: string
+    Backups: ComponentType
+    Move: ComponentType
+    moveAbout: string
+    licence: SoloLicence | null
+  } | null
+}
+
+/** Tuff Solo's licence, where it is sold: its section in Settings, and the
+    card under the sidebar near the trial's end and after it. */
+export type SoloLicence = {
+  name: string
+  about: string
+  Section: ComponentType
+  Card: ComponentType<{ shut: boolean; onOpen: () => void }>
 }

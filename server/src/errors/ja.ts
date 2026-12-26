@@ -644,6 +644,8 @@ export const ERRORS_JA: ErrorWords = {
     'Not allowed.': '許可されていません。',
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.': 'フルアクセスを与えられるのは、このエージェントを接続した人だけです。',
+    'Your trial has ended. You can still read and export everything.':
+      '試用期間が終了しました。すべての内容を引き続き閲覧、エクスポートできます。',
     'This connection can only read. Whoever connected it can give it full access.':
       'この接続は読み取り専用です。接続した人がフルアクセスを与えられます。',
     'A session can’t start with “run:”. Those lines are written by the runner.':

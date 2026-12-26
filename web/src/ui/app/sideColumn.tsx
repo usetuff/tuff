@@ -95,6 +95,7 @@ export function sideColumn({
         onReset={column.reset}
         onDone={column.done}
         onGrab={column.grab}
+        onLicence={() => navigate({ view: 'settings', section: 'licence' })}
         moving={column.moving}
         /*
          * The order is one person's and lives on the server, so the sidebar

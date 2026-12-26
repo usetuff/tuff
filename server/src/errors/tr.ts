@@ -577,6 +577,8 @@ export const ERRORS_TR: ErrorWords = {
       'Bu sunucu özel bir ağda. Sunucuda SMTP_ALLOW_PRIVATE=1 ayarlı değilse Tuff yalnızca herkese açık e-posta sunucularına gönderir.',
     'Not allowed.': 'İzin verilmiyor.',
     'Only whoever connected this agent can give it full access.': 'Tam erişimi yalnızca bu ajanı bağlayan kişi verebilir.',
+    'Your trial has ended. You can still read and export everything.':
+      'Deneme süreniz sona erdi. Her şeyi okumaya ve dışa aktarmaya devam edebilirsiniz.',
     'This connection can only read. Whoever connected it can give it full access.':
       'Bu bağlantı yalnızca okuyabilir. Tam erişimi onu bağlayan kişi verebilir.',
     'A session can’t start with “run:”. Those lines are written by the runner.':

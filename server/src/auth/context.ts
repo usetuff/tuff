@@ -41,6 +41,9 @@ export type AuthContext = {
    * header; `can()` answers it from `READ_ONLY_MAY`.
    */
   readOnly?: boolean
+  /** Tuff Solo's trial has ended: `readOnly` for everybody here, and the
+      export still works. */
+  soloOver?: boolean
   /**
    * The run a trial's token was made for. From
    * the token's row, never a header; `can()` answers it from
@@ -231,6 +234,8 @@ async function load(
     viaMcp,
     tokenProjectIds,
     checkedAt: row.checked_at,
+    /* Here, where every context is made, so none is without it. */
+    ...(env.soloOver ? { readOnly: true, soloOver: true } : {}),
   }
 }
 
@@ -517,6 +522,7 @@ export function allow(ctx: AuthContext, action: z.infer<typeof Action>, about: P
     heldByAHost: ctx.heldByAHost === true,
     /* Nor makes a connection that only reads one that writes. */
     readOnly: ctx.readOnly === true,
+    soloOver: ctx.soloOver === true,
     /* Nor a trial's token one that writes anything at all. */
     trialRun: Boolean(ctx.trialRun),
   })

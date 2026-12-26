@@ -637,6 +637,8 @@ export const ERRORS_HY: ErrorWords = {
     'Not allowed.': 'Թույլատրված չէ։',
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.': 'Միայն նա, ով միացրել է այս գործակալին, կարող է նրան լիարժեք մուտք տալ։',
+    'Your trial has ended. You can still read and export everything.':
+      'Փորձաշրջանն ավարտվել է։ Դուք դեռ կարող եք կարդալ և արտահանել ամեն ինչ։',
     'This connection can only read. Whoever connected it can give it full access.':
       'Այս կապը կարող է միայն կարդալ։ Այն միացրածը կարող է տալ լիարժեք մուտք։',
     'A session can’t start with “run:”. Those lines are written by the runner.':

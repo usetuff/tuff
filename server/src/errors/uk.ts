@@ -637,6 +637,8 @@ export const ERRORS_UK: ErrorWords = {
     'Not allowed.': 'Не дозволено.',
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.': 'Дати цьому агентові повний доступ може лише той, хто його підключив.',
+    'Your trial has ended. You can still read and export everything.':
+      'Пробний період закінчився. Усе й далі можна читати та експортувати.',
     'This connection can only read. Whoever connected it can give it full access.':
       'Це підключення може лише читати. Повний доступ може дати той, хто його підключив.',
     'A session can’t start with “run:”. Those lines are written by the runner.':

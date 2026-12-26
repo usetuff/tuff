@@ -775,6 +775,10 @@ export type PermissionInput = {
   signUpClosed?: boolean
   /** Whether this is Tuff on one computer, for one person. */
   solo?: boolean
+  /** Whether its trial has ended with no licence: it reads, and its owner
+      still takes everything out. Said
+      together with `readOnly`. */
+  soloOver?: boolean
   /**
    * Whether the one asking has an address nobody has proved — a session
    * from an invitation link with no address on it, followed with whatever
@@ -1201,7 +1205,7 @@ export function can(action: Action, input: PermissionInput): boolean {
   /* A connection that only reads: the closed list, then the rest of the
      matrix as for anybody — before whom an agent takes work from, since
      giving work is a write. */
-  if (input.readOnly === true && !READ_ONLY_MAY.includes(action)) return false
+  if (input.readOnly === true && !READ_ONLY_MAY.includes(action) && !(input.soloOver === true && action === 'workspace.export')) return false
   /* A trial run's token: narrower still — it reads, and that is all. */
   if (input.trialRun === true && !ON_A_TRIAL_MAY.includes(action)) return false
 

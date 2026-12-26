@@ -591,6 +591,7 @@ export const ERRORS_ZH_TW: ErrorWords = {
     'Not allowed.': '不允許這項操作。',
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.': '只有連結這個代理程式的人才能授予它完整存取權。',
+    'Your trial has ended. You can still read and export everything.': '試用期已結束。你仍然可以檢視和匯出所有內容。',
     'This connection can only read. Whoever connected it can give it full access.': '這個連結為唯讀。連結它的人可以授予完整存取權。',
     'A session can’t start with “run:”. Those lines are written by the runner.': '工作階段不能以「run:」開頭。這類內容由 runner 寫入。',
     'One report can say at most 1,000,000,000 tokens and $10,000.': '一次回報最多可記錄 1,000,000,000 個 Token 和 $10,000。',

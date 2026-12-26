@@ -265,6 +265,11 @@ export const env = {
   /** `SOLO=1`, by Tuff Solo alone: one person, on this computer.
       Nothing on a server others reach. */
   solo: process.env.SOLO === '1' && readTryLocalhost(process.env.TRY_LOCALHOST, process.env.APP_URL),
+  /** Whether Tuff Solo's trial has ended with no licence. Asked each time:
+      the app says so while the server runs (`local/src/begin.js`). */
+  get soloOver(): boolean {
+    return this.solo && process.env.SOLO_OVER === '1'
+  },
   resendApiKey: process.env.RESEND_API_KEY ?? '',
   /** GIFs from KLIPY — `docs/specs/gifs.md`. Empty: no GIF button. */
   klipyApiKey: process.env.KLIPY_API_KEY ?? '',

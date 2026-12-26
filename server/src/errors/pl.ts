@@ -650,6 +650,8 @@ export const ERRORS_PL: ErrorWords = {
     'Not allowed.': 'Niedozwolone.',
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.': 'Pełny dostęp może nadać temu agentowi tylko osoba, która go podłączyła.',
+    'Your trial has ended. You can still read and export everything.':
+      'Okres próbny się skończył. Nadal możesz wszystko czytać i eksportować.',
     'This connection can only read. Whoever connected it can give it full access.':
       'To połączenie ma dostęp tylko do odczytu. Pełny dostęp może nadać osoba, która je utworzyła.',
     'A session can’t start with “run:”. Those lines are written by the runner.':

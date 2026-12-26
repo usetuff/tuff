@@ -782,10 +782,13 @@ app.use('/api/*', async (c, next) => {
     c.req.method !== 'GET' &&
     c.req.method !== 'HEAD' &&
     /* A trial run's token sends none of them: a trial changes nothing. */
-    (ctx.trialRun || (!ABOUT_ITSELF.test(c.req.path) && !(ctx.agent && AN_AGENTS_OWN.test(c.req.path)))) &&
+    (ctx.trialRun ||
+      (!ABOUT_ITSELF.test(c.req.path) &&
+        !((ctx.agent || ctx.soloOver) && AN_AGENTS_OWN.test(c.req.path)) &&
+        !(ctx.soloOver && TAKES_IT_OUT.test(c.req.path)))) &&
     !allow(ctx, 'write')
   )
-    return c.json(READ_ONLY, 403)
+    return c.json(ctx.soloOver ? TRIAL_OVER : READ_ONLY, 403)
   /* Kept short: it travels inside an 8 kB NOTIFY payload with the event. */
   const tab = c.req.header('x-tab')
   c.set('ctx', tab ? { ...ctx, tab: tab.slice(0, 32) } : ctx)
@@ -800,6 +803,12 @@ const ABOUT_ITSELF = /^\/api\/(runner\/(hello|bye|claim|runs\/[^/]+\/(steps|fini
 /* And an agent's own notes marked read: an agent's inbox is its own work
    list, and nobody else reads it. */
 const AN_AGENTS_OWN = /^\/api\/inbox\/read$/
+/* And in Tuff Solo with its trial ended, everything as one file: what a
+   person wrote is theirs, bought or not. */
+const TAKES_IT_OUT = /^\/api\/workspace\/(export|exports\/[^/]+\/link)$/
+export const TRIAL_OVER = {
+  error: { code: 'trial_over', message: 'Your trial has ended. You can still read and export everything.' },
+} as const
 export const READ_ONLY = {
   error: { code: 'read_only', message: 'This connection can only read. Whoever connected it can give it full access.' },
 } as const
@@ -876,7 +885,7 @@ app.use('/api/*', async (c, next) => {
   if (said?.error?.code !== 'forbidden') return
   /* And to a connection that only reads, as that — so the agent can say
      why to its person. */
-  const why = ctx.unproved ? UNPROVED : READ_ONLY
+  const why = ctx.unproved ? UNPROVED : ctx.soloOver ? TRIAL_OVER : READ_ONLY
   c.res = new Response(JSON.stringify(why), { status: 403, headers: { 'content-type': 'application/json' } })
 })
 

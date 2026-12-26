@@ -20,6 +20,7 @@ import { useReorder } from './useReorder.js'
 import { cappedRows, landing } from './capped.js'
 import { Icon, ProjectMark, markOf, markRadius } from './icons.jsx'
 import { StarCard } from './StarCard.jsx'
+import { edition } from '../edition.jsx'
 
 export type View =
   | 'my'
@@ -225,7 +226,10 @@ export function Sidebar({
   moving,
   workspace,
   onMake,
+  onLicence,
 }: {
+  /** Tuff Solo's licence pressed under the column. */
+  onLicence: () => void
   view: View
   project: string | null
   /** The open project's home is on the screen. */
@@ -861,6 +865,7 @@ export function Sidebar({
       {/* Under the list, not in it: on a server of one's own, once, the ask
           for a star. */}
       <StarCard shut={wide && shut} />
+      {edition.solo?.licence && <edition.solo.licence.Card shut={wide && shut} onOpen={onLicence} />}
     </aside>
   )
 }
