@@ -1113,7 +1113,12 @@ test('what one person made in Tuff Solo is theirs who brings it, and nobody is l
   const mover = await makeOwner()
   const [{ email } = { email: '' }] = await db<{ email: string }[]>`select email::text from app_user where actor_id = ${a.ctx.actorId}`
   assert.ok(email)
-  const local = await forged('local.zip', (_n, t) => t.replaceAll(email, 'me@tuff.local'))
+  const solo = (_n: string, t: string) => t.replaceAll(email, 'me@tuff.local')
+  const local = await forged('local.zip', (n, t) =>
+    n === 'people.json'
+      ? JSON.stringify((JSON.parse(solo(n, t)) as { email: string | null }[]).filter((p) => p.email === 'me@tuff.local'))
+      : solo(n, t),
+  )
   const { id, preview } = await bring(mover.token, local)
   assert.ok(!preview.absent.some((x) => x.email === 'me@tuff.local'), 'not somebody to invite')
   assert.equal(preview.matched, 1)
@@ -1125,6 +1130,25 @@ test('what one person made in Tuff Solo is theirs who brings it, and nobody is l
   assert.ok(!JSON.stringify(tasks).includes('me@tuff.local'))
   const [{ n } = { n: 0 }] = await db<{ n: number }[]>`select count(*)::int as n from membership where workspace_id = ${mover.workspaceId}`
   assert.equal(n, 1, 'nobody was added')
+})
+
+test('Tuff Solo’s address among other people is nobody’s here, and its words say whose they are', async () => {
+  const mover = await makeOwner()
+  const [{ email } = { email: '' }] = await db<{ email: string }[]>`select email::text from app_user where actor_id = ${a.ctx.actorId}`
+  const other = { ref: 'p-other', name: 'Somebody Else', email: 'else@example.com', role: 'member' }
+  const mixed = await forged('mixed.zip', (n, t) => {
+    const said = t.replaceAll(email, 'me@tuff.local')
+    return n === 'people.json' ? JSON.stringify([...(JSON.parse(said) as unknown[]), other]) : said
+  })
+  const { id, preview } = await bring(mover.token, mixed)
+  assert.equal(preview.matched, 0)
+  assert.ok(!('alone' in preview))
+  assert.equal((await runImport(id))?.state, 'done')
+  const tasks = await db<{ body: unknown; assignee_ids: string[] }[]>`
+    select body, assignee_ids from task where workspace_id = ${mover.workspaceId}`
+  assert.ok(tasks.length > 0)
+  assert.ok(JSON.stringify(tasks).includes('Written by '))
+  assert.ok(tasks.every((x) => !x.assignee_ids.includes(mover.ctx.actorId)))
 })
 
 test('a name outside the format, a path up and out, or a bomb is refused before a row is written', async () => {

@@ -159,6 +159,8 @@ export type Preview = {
   /** Its tasks were too many to read through: whom they assign is at least these. */
   partial: boolean
   channels: number
+  /** Everything in it is one person's, from Tuff Solo — the server's own, never sent to the screen. */
+  alone?: boolean
   matched: number
   /** `on` is the server's own, for the invitation press: never sent to the screen. */
   absent: { name: string; email: string; projects: string[]; on?: { ref: string; rights: string[] }[] }[]
@@ -203,6 +205,12 @@ export async function previewOf(
     budget.left -= e.usize
     return reader.json(name, WHOLE_MOST.entry).catch(() => null)
   }
+  const people = People.safeParse((await whole('people.json')) ?? [])
+  /* Tuff Solo's address is its person's only in an archive with nobody else
+     in it: in any other it is an address like the rest, or a stranger's
+     archive could pass its words off as those of whoever brings it. */
+  const addressed = people.success ? people.data.filter((p) => p.email) : []
+  const alone = addressed.length === 1 && addressed[0]?.email?.toLowerCase() === ALONE
   const here = new Map(
     (
       await withActor(
@@ -214,9 +222,8 @@ export async function previewOf(
         left join lateral colleague_card(m.actor_id) card on true
         where m.workspace_id = ${ctx.workspaceId} and m.deleted_at is null and m.joined_at is not null`,
       )
-    ).flatMap((r) => (r.email ? [[r.email.toLowerCase(), r] as const, ...(r.me ? [[ALONE, r] as const] : [])] : [])),
+    ).flatMap((r) => (r.email ? [[r.email.toLowerCase(), r] as const, ...(alone && r.me ? [[ALONE, r] as const] : [])] : [])),
   )
-  const people = People.safeParse((await whole('people.json')) ?? [])
   let matched = 0
   let unmatched = 0
   /* Those who are not here, by email, with the projects they were on. */
@@ -294,6 +301,7 @@ export async function previewOf(
     projects,
     channels: rooms.success ? rooms.data.length : 0,
     partial,
+    ...(alone ? { alone } : {}),
     matched,
     absent: [...absent.values()],
     unmatched,
@@ -438,7 +446,13 @@ tuffImport.post('/import/tuff/:id/start', async (c) => {
 /** What the screen is shown of a preview: everything but the server's own notes. */
 export function previewShown(p: Preview | null | undefined): Preview | null {
   if (!p) return null
-  return { ...p, absent: (p.absent ?? []).map(({ on: _on, ...a }) => a), left_behind: p.left_behind ?? {}, from_slug: p.from_slug ?? '' }
+  const { alone: _alone, ...shown } = p
+  return {
+    ...shown,
+    absent: (p.absent ?? []).map(({ on: _on, ...a }) => a),
+    left_behind: p.left_behind ?? {},
+    from_slug: p.from_slug ?? '',
+  }
 }
 
 /**
@@ -514,7 +528,7 @@ tuffImport.post('/import/tuff/:id/invite', async (c) => {
         select id, imported_from from project where import_id = ${id} and deleted_at is null and archived_at is null`
       ).map((p) => [p.imported_from.split(':').at(-1)!, p.id]),
     )
-    return { absent: row.progress.preview.absent ?? [], projects, here: await peopleHere(tx, ctx) }
+    return { absent: row.progress.preview.absent ?? [], projects, here: await peopleHere(tx, ctx, row.progress.preview.alone === true) }
   })
   if (!facts) return c.json({ error: { code: 'not_found' } }, 404)
   if (facts === 'again') return c.json({ error: { code: 'conflict', message: 'These people were already invited.' } }, 409)
@@ -572,7 +586,7 @@ tuffImport.post('/import/tuff/:id/invite', async (c) => {
 
 /* ------------------------------------------------- the worker's own doors */
 
-type It = { ctx: AuthContext; id: string; print: string }
+type It = { ctx: AuthContext; id: string; print: string; alone: boolean }
 
 /** The Tuff import a token speaks for, if it is one, still running, and the owner's — with which archive it is. */
 async function theImport(c: { get: (k: 'ctx') => AuthContext }): Promise<It | null> {
@@ -581,10 +595,10 @@ async function theImport(c: { get: (k: 'ctx') => AuthContext }): Promise<It | nu
   const [row] = await withActor(
     ctx.actorId,
     ctx.workspaceId,
-    (tx) => tx<{ archive_print: string | null }[]>`
-    select archive_print from linear_import where id = ${ctx.viaImport!} and state = 'running' and source = 'tuff'`,
+    (tx) => tx<{ archive_print: string | null; alone: boolean }[]>`
+    select archive_print, coalesce(progress->'preview'->'alone' = 'true'::jsonb, false) as alone from linear_import where id = ${ctx.viaImport!} and state = 'running' and source = 'tuff'`,
   )
-  return row?.archive_print ? { ctx, id: ctx.viaImport, print: row.archive_print } : null
+  return row?.archive_print ? { ctx, id: ctx.viaImport, print: row.archive_print, alone: row.alone } : null
 }
 
 /** A project the import made, or nothing. */
@@ -620,7 +634,7 @@ const remember = (tx: Tx, ctx: AuthContext, print: string, kind: string, ref: st
      on conflict do nothing`
 
 /** The workspace's people by email — only its own, through the one function that reads a colleague's address. */
-async function peopleHere(tx: Tx, ctx: AuthContext): Promise<Map<string, string>> {
+async function peopleHere(tx: Tx, ctx: AuthContext, alone: boolean): Promise<Map<string, string>> {
   const people = new Map<string, string>()
   for (const r of await tx<{ actor_id: string; email: string | null }[]>`
     select m.actor_id, card.email::text as email
@@ -629,7 +643,7 @@ async function peopleHere(tx: Tx, ctx: AuthContext): Promise<Map<string, string>
     if (r.email) people.set(r.email.toLowerCase(), r.actor_id)
   }
   /* What somebody did alone in Tuff Solo is theirs who brings it. */
-  people.set(ALONE, ctx.actorId)
+  if (alone) people.set(ALONE, ctx.actorId)
   return people
 }
 
@@ -800,10 +814,10 @@ const when = (s: string | null | undefined) => {
 const day = (s: string | null | undefined) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) ? s : null)
 
 /** "Written by …", unless it was the person importing. */
-function byLine(author: z.infer<typeof Comment>['author'], me: string | null): string | null {
+function byLine(author: z.infer<typeof Comment>['author'], me: string | null, alone: boolean): string | null {
   if (!author?.name && !author?.email) return null
   const email = author.email?.toLowerCase()
-  if (email && (email === me || email === ALONE)) return null
+  if (email && (email === me || (alone && email === ALONE))) return null
   return `Written by ${(author.name ?? author.email ?? '').slice(0, 200)}.`
 }
 const saidAs = (author: z.infer<typeof Comment>['author']) => (author?.name ?? author?.email ?? 'Someone').slice(0, 200)
@@ -1028,7 +1042,7 @@ tuffImport.post('/import/tuff/project', async (c) => {
 
     /* Its people, matched by email, with the rights the screen showed
        before the press (`previewOf`). Only now, on a project just made. */
-    const people = await peopleHere(tx, ctx)
+    const people = await peopleHere(tx, ctx, it.alone)
     const onProject = new Set([ctx.actorId])
     for (const m of p.members) {
       const actor = people.get(m.email.toLowerCase())
@@ -1106,7 +1120,7 @@ tuffImport.post('/import/tuff/channel', async (c) => {
       values (${id}, ${ctx.workspaceId}, null, ${r.name ?? 'general'}, true, ${ctx.actorId})`
     /* Outside a project the membership is the access rule: its chosen
        people here and the importer, or the importer alone. */
-    await choose(tx, ctx, id, r.chosen, await peopleHere(tx, ctx), null)
+    await choose(tx, ctx, id, r.chosen, await peopleHere(tx, ctx, it.alone), null)
     await remember(tx, ctx, it.print, 'conversation', r.ref, id)
     return id
   })
@@ -1141,7 +1155,7 @@ tuffImport.post('/import/tuff/tasks', async (c) => {
     const projectId = await itsProject(tx, it.id, body.data.project_id)
     if (!projectId) return null
     const tasks = body.data.tasks
-    const people = await peopleHere(tx, ctx)
+    const people = await peopleHere(tx, ctx, it.alone)
     const me = await myEmail(tx, ctx)
     const done = await origins(
       tx,
@@ -1225,7 +1239,7 @@ tuffImport.post('/import/tuff/tasks', async (c) => {
         }
       }
       /* Whoever it was assigned to who is not here is said in its first line. */
-      const first = [byLine(t.author, me), elsewhere.length ? `Assigned to ${elsewhere.join(', ')} in the archive.` : null]
+      const first = [byLine(t.author, me, it.alone), elsewhere.length ? `Assigned to ${elsewhere.join(', ')} in the archive.` : null]
         .filter(Boolean)
         .join(' ')
       const doc = await bodyOf(tx, it.print, { projectId, roomId: null }, people, t.body, BODY_MOST.page, first || null)
@@ -1317,7 +1331,7 @@ tuffImport.post('/import/tuff/posts', async (c) => {
   const written = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     const projectId = await itsProject(tx, it.id, body.data.project_id)
     if (!projectId) return null
-    const people = await peopleHere(tx, ctx)
+    const people = await peopleHere(tx, ctx, it.alone)
     const me = await myEmail(tx, ctx)
     const done = await origins(
       tx,
@@ -1338,7 +1352,7 @@ tuffImport.post('/import/tuff/posts', async (c) => {
         drafts++
         continue
       }
-      const doc = await bodyOf(tx, it.print, { projectId, roomId: null }, people, p.body, BODY_MOST.page, byLine(p.author, me))
+      const doc = await bodyOf(tx, it.print, { projectId, roomId: null }, people, p.body, BODY_MOST.page, byLine(p.author, me, it.alone))
       const id = uuidv7()
       const { out: number, kept } = await numbered(tx, it, projectId, p.number, async (sp, number) => {
         const [r] = await sp<{ number: number }[]>`
@@ -1431,7 +1445,7 @@ tuffImport.post('/import/tuff/docs', async (c) => {
   const written = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     const projectId = body.data.project_id ? await itsProject(tx, it.id, body.data.project_id) : null
     if (body.data.project_id && !projectId) return null
-    const people = await peopleHere(tx, ctx)
+    const people = await peopleHere(tx, ctx, it.alone)
     const me = await myEmail(tx, ctx)
     const done = await origins(
       tx,
@@ -1463,7 +1477,7 @@ tuffImport.post('/import/tuff/docs', async (c) => {
           people,
           d.body ?? { type: 'doc', content: [] },
           DOC_MOST,
-          byLine(d.author, me),
+          byLine(d.author, me, it.alone),
         )
         const r = await tx`
           update file set body = ${tx.json((doc ?? { type: 'doc', content: [] }) as never)}
@@ -1526,7 +1540,7 @@ tuffImport.post('/import/tuff/docs', async (c) => {
                   people,
                   note ? { type: 'doc', content: [paragraph(note)] } : (d.body ?? { type: 'doc', content: [] }),
                   DOC_MOST,
-                  byLine(d.author, me),
+                  byLine(d.author, me, it.alone),
                 )
         /* Kept to as few as it was, never more: a draft is the importer's own. */
         const audience = folder || isLink || note ? 'project' : d.audience
@@ -1619,7 +1633,7 @@ tuffImport.post('/import/tuff/events', async (c) => {
   const written = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     const projectId = await itsProject(tx, it.id, body.data.project_id)
     if (!projectId) return null
-    const people = await peopleHere(tx, ctx)
+    const people = await peopleHere(tx, ctx, it.alone)
     const me = await myEmail(tx, ctx)
     const done = await origins(
       tx,
@@ -1658,7 +1672,7 @@ tuffImport.post('/import/tuff/events', async (c) => {
             select x as id from unnest(${named}::uuid[]) x where not exists (select 1 from agent g where g.actor_id = x)`
           ).map((r) => r.id)
         : []
-      const doc = await bodyOf(tx, it.print, { projectId, roomId: null }, people, e.body, BODY_MOST.page, byLine(e.author, me))
+      const doc = await bodyOf(tx, it.print, { projectId, roomId: null }, people, e.body, BODY_MOST.page, byLine(e.author, me, it.alone))
       const id = uuidv7()
       const { out: number, kept } = await numbered(tx, it, projectId, e.number, async (sp, number) => {
         const [r] = await sp<{ number: number }[]>`
@@ -1716,7 +1730,7 @@ tuffImport.post('/import/tuff/messages', async (c) => {
   const written = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     const room = await itsRoom(tx, it, body.data.conversation_id)
     if (!room) return null
-    const people = await peopleHere(tx, ctx)
+    const people = await peopleHere(tx, ctx, it.alone)
     const messages = body.data.messages
     const known = await origins(
       tx,

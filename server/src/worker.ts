@@ -367,6 +367,7 @@ async function exports(): Promise<void> {
  * o'clock and to "four hours unread" for either to be on time.
  */
 async function clock(): Promise<void> {
+  if (env.soloOver) return
   try {
     const reminded = await remindDue()
     if (reminded > 0) console.log(`worker: reminded ${reminded}`)
@@ -397,6 +398,7 @@ async function chosen(): Promise<void> {
  * meeting's, and the push follows on the next delivery pass.
  */
 async function eventsSoon(): Promise<void> {
+  if (env.soloOver) return
   try {
     const reminded = await remindEventsDue()
     if (reminded > 0) console.log(`worker: reminded ${reminded} people of events`)
@@ -411,6 +413,7 @@ async function eventsSoon(): Promise<void> {
  * message is the thing they are waiting on, not a note about it.
  */
 async function scheduledLoop(): Promise<void> {
+  if (env.soloOver) return
   try {
     const sent = await sendScheduledDue()
     if (sent > 0) console.log(`worker: sent ${sent} scheduled messages`)
@@ -505,6 +508,7 @@ async function schedules(): Promise<void> {
  * either side of it is nobody's business.
  */
 async function settled(): Promise<void> {
+  if (env.soloOver) return
   try {
     const woke = await releaseSettled()
     if (woke > 0) console.log(`worker: woke ${woke} agents on tasks that were done being written`)

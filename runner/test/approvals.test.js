@@ -3579,6 +3579,7 @@ test('no run writes into the data of Tuff’s own apps, whichever folder it was 
   for (const file_path of [
     '~/Library/Application Support/Tuff Local/runners.json',
     '../Library/Application Support/Tuff Local/runners.json',
+    `${'./'.repeat(2030)}../Library/Application Support/Tuff Local/runners.json`,
     '/Users/me/Library/Mobile Documents/com~apple~CloudDocs/Tuff Local/Mac ab12cd34/2026-12-25 10.00.00/manifest.json',
     '/Users/me/Library/Mobile Documents/com~apple~CloudDocs/Tuff Solo/Mac ab12cd34/2026-12-25 10.00.00/manifest.json',
   ])

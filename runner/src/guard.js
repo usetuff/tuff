@@ -252,7 +252,9 @@ export function judge(
     /* From home, or from the folder the call is made in: read whole, as the file it is. */
     const at = typeof call.cwd === 'string' && isAbsolute(call.cwd) ? call.cwd : null
     const whole = /^~[\\/]/.test(path) ? (mine ?? homedir()) + path.slice(1) : at && !isAbsolute(path) ? `${at}/${path}` : path
-    return thread({ path: whole.length > 4096 ? path : whole, guarded: dirs, home: mine }, clock).then((said) => {
+    /* And one that is longer than that once whole: `./` a thousand times over names the same file. */
+    if (whole.length > 4096) return Promise.resolve({ deny: GUARDED })
+    return thread({ path: whole, guarded: dirs, home: mine }, clock).then((said) => {
       if (said.guarded === true) return { deny: GUARDED }
       if (said.guarded === false) return { allow: true }
       return { deny: refusal(Array.isArray(said.kinds) && said.kinds.length ? said.kinds : ['command.unread']) }
