@@ -1,6 +1,6 @@
 import { asWorker, closeDb, sql, withoutActor } from './db.js'
 import { guardRls } from './rlsGuard.js'
-import { purgeAfterDays } from './env.js'
+import { env, purgeAfterDays } from './env.js'
 import { PRESET, remove } from './storage.js'
 import { deliverDue } from './webhooks.js'
 import { pushDue, recountDue, webPushConfigured } from './push.js'
@@ -111,6 +111,9 @@ async function purge(): Promise<void> {
   } catch (e) {
     console.error('worker: noticing agents’ connections that ran out failed', e)
   }
+  /* Restoring is refused once Tuff Solo's trial has ended, so nothing is
+     cleared for good until there is a licence. */
+  if (env.soloOver) return
   /* A finished repeating task deleted while it waited for its date makes
      its next one before the clear-out takes it. */
   try {
@@ -475,6 +478,8 @@ async function hookedRuns(): Promise<void> {
  * next ones of repeating tasks that open on their dates.
  */
 async function schedules(): Promise<void> {
+  // Tuff Solo with its trial ended writes nothing by itself either.
+  if (env.soloOver) return
   try {
     /* The runs past their wait first, then the times — `schedulePass`. */
     const { woke, missed } = await schedulePass()
