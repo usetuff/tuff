@@ -13,6 +13,7 @@ import { dropPoint } from '@tiptap/pm/transform'
 import StarterKit from '@tiptap/starter-kit'
 import { TableKit } from '@tiptap/extension-table'
 import { upload, kindOf, measure, UploadInto } from '../data/upload.js'
+import { sayNotSent } from '../data/notSent.js'
 import { api } from '../data/api.js'
 import { recall, remember } from '../data/memory.js'
 import { Icon, type IconName } from './glyphs.jsx'
@@ -1029,7 +1030,7 @@ export function Editor({
         void upload(into ?? projectId, file, {
           onProgress: (f) => sending.progress(uploadId, f),
           onAbortable: (abort) => sending.abortable(uploadId, abort),
-        }).then((made) => land(uploadId, made))
+        }).then((made) => land(uploadId, made, file))
       }
       /*
        * And the caret after it, on a line of its own.
@@ -1052,7 +1053,7 @@ export function Editor({
   )
 
   /** A send came back: the node becomes the file, or goes. */
-  function land(uploadId: string, made: { id: string; name: string } | null) {
+  function land(uploadId: string, made: { id: string; name: string } | null, file: File) {
     inFlight.current.delete(uploadId)
     toldSending.current?.(inFlight.current.size > 0)
     if (!editor || editor.isDestroyed) return
@@ -1065,6 +1066,8 @@ export function Editor({
     if (at < 0) return
     const node = editor.state.doc.nodeAt(at)
     if (!node) return
+    /* Still in the body, so nobody stopped it: it failed, and is said. */
+    if (!made) void sayNotSent(file)
     const tr = made
       ? editor.state.tr.setNodeMarkup(at, undefined, {
           ...node.attrs,

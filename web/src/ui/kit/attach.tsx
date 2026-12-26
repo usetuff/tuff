@@ -7,6 +7,7 @@ import { Icon } from '../glyphs.jsx'
 import { api } from '../../data/api.js'
 import { type Attached, kindOf, upload, measure, UploadInto } from '../../data/upload.js'
 import { held as heldLocally } from '../../data/sending.js'
+import { sayNotSent } from '../../data/notSent.js'
 import { isLong, linesIn, pastedName } from '../../data/pasted.js'
 
 /** What a paste held as a file was, for putting it back as words. */
@@ -145,7 +146,10 @@ export function useAttach(projectId: string | null) {
           if (preview) heldLocally(made.id, preview)
           heldNow.current = [...heldNow.current, one]
           setHeld((was) => [...was, one])
-        } else if (preview) URL.revokeObjectURL(preview)
+        } else {
+          if (preview) URL.revokeObjectURL(preview)
+          if (!stopped) void sayNotSent(f)
+        }
       }
     } finally {
       setBusy(false)

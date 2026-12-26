@@ -3,6 +3,7 @@ import { edition } from '../edition.jsx'
 import { onHost } from '../data/host.js'
 import { HostSignIn } from './app/hostSignIn.jsx'
 import { UndoToast } from './UndoToast.jsx'
+import { NotSentToast } from './NotSentToast.jsx'
 import { FinishAsk } from './TaskTick.jsx'
 import { MorePage, PhoneTabs } from './PhoneTabs.jsx'
 import { Chats } from './chat/Chats.jsx'
@@ -1053,6 +1054,8 @@ export function App() {
             {/* The way back from a delete whose screen has closed — an
                 announcement's, a room's, a comment's. */}
             <UndoToast />
+            {/* A file that did not go up. */}
+            <NotSentToast />
             {/* A task ticked where it is named, taking sub-tasks with it. */}
             <FinishAsk />
             {/* A sign-in on another device, said once here — `docs/specs/new-sign-in.md`. */}

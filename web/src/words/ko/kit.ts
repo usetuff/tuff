@@ -78,6 +78,10 @@ export const KIT: Words<typeof en.KIT> = {
     `${Number(from.slice(5, 7))}.${Number(from.slice(8))}–${Number(to.slice(5, 7))}.${Number(to.slice(8))}`,
   uploading: (name: string) => `${name} 업로드하는 중`,
   removeNamed: (name: string) => `${name} 제거`,
+  couldNotRead: (name: string) =>
+    `‘${name}’ 파일을 읽지 못했어요. iCloud나 다른 클라우드에 있다면 이 기기로 다운로드한 다음 다시 추가해 주세요.`,
+  couldNotSendFile: (name: string) => `‘${name}’ 파일을 업로드하지 못했어요. 다시 시도해 주세요.`,
+  fileTooBig: (name: string, mb: number) => `‘${name}’ 파일은 ${mb}MB가 넘어 업로드할 수 없어요.`,
   nLines: (n: number) => `${count(n)}줄`,
   pasteAsText: '텍스트로 붙여넣기',
   pastedText: '붙여넣은 텍스트',

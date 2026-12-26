@@ -5,6 +5,7 @@ import { api, TAB, Refused } from '../../data/api.js'
 import { carrying, FILE_TYPES } from '../../data/route.js'
 import { offerUndo } from '../../data/undo.js'
 import { DOCS } from '../../words/docs.js'
+import { KIT } from '../../words/kit.js'
 import { LABEL } from '../../data/tools.js'
 import { taskChanged } from '../TaskCard.jsx'
 import { fileGone } from '../FileDetail.jsx'
@@ -23,6 +24,7 @@ import {
   readDocsView,
 } from '../Docs.jsx'
 import { upload } from '../../data/upload.js'
+import { whyNot } from '../../data/notSent.js'
 import { type Dragging } from '../filesDrag.jsx'
 import { PersonDoorsContext } from '../PersonCard.jsx'
 import { keepOpen } from '../../data/socket.js'
@@ -721,7 +723,8 @@ export function useProjectContent({
     })
     /* Stopped by hand: the row is already gone. */
     if (!goingFiles.current.has(key)) return
-    if (!made) return amend(key, { failed: W.couldNotUpload })
+    if (!made)
+      return amend(key, { failed: (await whyNot(held.file)) === 'unreadable' ? KIT.couldNotRead(held.file.name) : W.couldNotUpload })
     /* The row gives way only once the list holds the file, so nothing
        blinks out between the two. */
     await loadNow.current()

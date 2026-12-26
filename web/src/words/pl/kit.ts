@@ -83,6 +83,10 @@ export const KIT: Words<typeof en.KIT> = {
   sprintDates: (from: string, to: string) => `${from.slice(8)}.${from.slice(5, 7)}–${to.slice(8)}.${to.slice(5, 7)}`,
   uploading: (name: string) => `Przesyłanie: ${name}`,
   removeNamed: (name: string) => `Usuń: ${name}`,
+  couldNotRead: (name: string) =>
+    `Nie udało się odczytać „${name}”. Jeśli plik jest w iCloud lub innej chmurze, pobierz go na to urządzenie i dodaj ponownie.`,
+  couldNotSendFile: (name: string) => `Nie udało się przesłać „${name}”. Spróbuj ponownie.`,
+  fileTooBig: (name: string, mb: number) => `„${name}” ma ponad ${mb} MB i jest za duży, aby go przesłać.`,
   nLines: (n: number) => `${count(n)} ${plural(n, { one: 'wiersz', few: 'wiersze', many: 'wierszy', other: 'wiersza' })}`,
   pasteAsText: 'Wklej jako tekst',
   pastedText: 'Wklejony tekst',

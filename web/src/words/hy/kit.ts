@@ -80,6 +80,10 @@ export const KIT: Words<typeof en.KIT> = {
   sprintDates: (from: string, to: string) => `${from.slice(8)}.${from.slice(5, 7)}–${to.slice(8)}.${to.slice(5, 7)}`,
   uploading: (name: string) => `Վերբեռնվում է՝ ${name}`,
   removeNamed: (name: string) => `Հեռացնել՝ ${name}`,
+  couldNotRead: (name: string) =>
+    `Չհաջողվեց կարդալ «${name}»-ը։ Եթե այն iCloud-ում կամ այլ ամպում է, ներբեռնեք այս սարքում և նորից ավելացրեք։`,
+  couldNotSendFile: (name: string) => `Չհաջողվեց վերբեռնել «${name}»-ը։ Նորից փորձեք։`,
+  fileTooBig: (name: string, mb: number) => `«${name}»-ը ${mb} ՄԲ-ից մեծ է և չի կարող վերբեռնվել։`,
   nLines: (n: number) => `${count(n)} տող`,
   pasteAsText: 'Տեղադրել որպես տեքստ',
   pastedText: 'Տեղադրված տեքստ',

@@ -1689,7 +1689,7 @@ export function GoingRows({
               {g.failed ? (
                 <span className="flex items-center gap-2 text-sm text-danger">
                   {g.failed}
-                  <button data-testid="going-retry" onClick={() => onRetry(g.key)} className="font-medium text-accent">
+                  <button data-testid="going-retry" onClick={() => onRetry(g.key)} className="shrink-0 font-medium text-accent">
                     {W.tryAgain}
                   </button>
                 </span>

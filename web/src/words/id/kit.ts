@@ -77,6 +77,10 @@ export const KIT: Words<typeof en.KIT> = {
   sprintDates: (from: string, to: string) => `${from.slice(8)}/${from.slice(5, 7)}–${to.slice(8)}/${to.slice(5, 7)}`,
   uploading: (name: string) => `Mengunggah ${name}`,
   removeNamed: (name: string) => `Hapus ${name}`,
+  couldNotRead: (name: string) =>
+    `Tidak dapat membaca “${name}”. Jika ada di iCloud atau cloud lain, unduh ke perangkat ini, lalu tambahkan lagi.`,
+  couldNotSendFile: (name: string) => `Tidak dapat mengunggah “${name}”. Coba lagi.`,
+  fileTooBig: (name: string, mb: number) => `“${name}” lebih dari ${mb} MB, terlalu besar untuk diunggah.`,
   nLines: (n: number) => `${count(n)} baris`,
   pasteAsText: 'Tempel sebagai teks',
   pastedText: 'Teks yang ditempel',

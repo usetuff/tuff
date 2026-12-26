@@ -96,6 +96,11 @@ export const KIT = say('kit', 'KIT', {
 
   uploading: (name: string) => `Uploading ${name}`,
   removeNamed: (name: string) => `Remove ${name}`,
+  /* A file that did not go up. */
+  couldNotRead: (name: string) =>
+    `Couldn’t read “${name}”. If it’s in iCloud or another cloud, download it to this device, then add it again.`,
+  couldNotSendFile: (name: string) => `Couldn’t upload “${name}”. Try again.`,
+  fileTooBig: (name: string, mb: number) => `“${name}” is over ${mb} MB, too large to upload.`,
   nLines: (n: number) => `${count(n)} ${one(n) ? 'line' : 'lines'}`,
   /* A long paste held as a file, put back as words. */
   pasteAsText: 'Paste as text',

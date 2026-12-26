@@ -84,6 +84,10 @@ export const KIT: Words<typeof en.KIT> = {
 
   uploading: (name: string) => `${name} अपलोड हो रही है`,
   removeNamed: (name: string) => `${name} हटाएं`,
+  couldNotRead: (name: string) =>
+    `“${name}” को पढ़ा नहीं जा सका। अगर फ़ाइल iCloud या किसी दूसरे क्लाउड में है, तो उसे इस डिवाइस पर डाउनलोड करें, फिर दोबारा जोड़ें।`,
+  couldNotSendFile: (name: string) => `“${name}” अपलोड नहीं हो सकी। फिर से कोशिश करें।`,
+  fileTooBig: (name: string, mb: number) => `“${name}” ${mb} MB से बड़ी है, इसे अपलोड नहीं किया जा सकता।`,
   nLines: (n: number) => `${count(n)} ${one(n) ? 'लाइन' : 'लाइनें'}`,
   pasteAsText: 'टेक्स्ट के तौर पर पेस्ट करें',
   pastedText: 'पेस्ट किया गया टेक्स्ट',

@@ -80,6 +80,10 @@ export const KIT: Words<typeof en.KIT> = {
   sprintDates: (from: string, to: string) => `${from.slice(8)}.${from.slice(5, 7)}–${to.slice(8)}.${to.slice(5, 7)}`,
   uploading: (name: string) => `Importation de ${name}`,
   removeNamed: (name: string) => `Retirer ${name}`,
+  couldNotRead: (name: string) =>
+    `Impossible de lire « ${name} ». S’il est dans iCloud ou un autre cloud, téléchargez-le sur cet appareil, puis ajoutez-le à nouveau.`,
+  couldNotSendFile: (name: string) => `Impossible d’importer « ${name} ». Réessayez.`,
+  fileTooBig: (name: string, mb: number) => `« ${name} » dépasse ${mb} Mo : trop volumineux pour être importé.`,
   nLines: (n: number) => `${count(n)} ${one(n) ? 'ligne' : 'lignes'}`,
   pasteAsText: 'Coller en tant que texte',
   pastedText: 'Texte collé',

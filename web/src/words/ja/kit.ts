@@ -78,6 +78,10 @@ export const KIT: Words<typeof en.KIT> = {
     `${Number(from.slice(5, 7))}/${Number(from.slice(8))}〜${Number(to.slice(5, 7))}/${Number(to.slice(8))}`,
   uploading: (name: string) => `${name}をアップロード中`,
   removeNamed: (name: string) => `${name}を外す`,
+  couldNotRead: (name: string) =>
+    `「${name}」を読み込めませんでした。iCloudなどのクラウドにある場合は、このデバイスにダウンロードしてから、もう一度追加してください。`,
+  couldNotSendFile: (name: string) => `「${name}」をアップロードできませんでした。もう一度お試しください。`,
+  fileTooBig: (name: string, mb: number) => `「${name}」は${mb} MBを超えているため、アップロードできません。`,
   nLines: (n: number) => `${count(n)}行`,
   pasteAsText: 'テキストとして貼り付け',
   pastedText: '貼り付けたテキスト',
