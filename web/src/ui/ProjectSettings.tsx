@@ -662,8 +662,10 @@ export function ProjectSettings({
             server refuses it one. */}
         {tools.includes('tasks') && !project.sample && <ProjectGithub projectId={project.id} may={mayLinkOut} />}
 
-        {/* Or on GitLab or Gitea, with a token. */}
-        {tools.includes('tasks') && !project.sample && <ProjectForge projectId={project.id} may={mayLinkOut} />}
+        {/* Or on GitLab or Gitea, with a token. Their
+            news comes in by a webhook, which nothing outside can bring to
+            Tuff Solo. */}
+        {!solo && tools.includes('tasks') && !project.sample && <ProjectForge projectId={project.id} may={mayLinkOut} />}
 
         {/* The Slack channel it posts its news to. */}
         <ProjectSlack projectId={project.id} may={mayLinkOut} />
