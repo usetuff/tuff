@@ -209,6 +209,51 @@ test('a page closed with a save on its way and brought back: whichever of the tw
   }
 })
 
+test('a page closed twice with one save on its way, and one closed after a lost answer: every word is there once', async () => {
+  /* Which of the three landed: the save in the air, the first closing, the second. */
+  for (const landed of [0, 1, 2, 3, 4, 5, 6, 7]) {
+    for (const door of ['patch', 'room'] as const) {
+      const s = server(body('One'))
+      const d = new Draft(s.wire)
+      const read = await s.wire.read()
+      d.heard(read)
+      d.begin(read.body)
+      const { send } = s.wire
+      let answer = () => {}
+      s.wire.send = (b, at) =>
+        new Promise((ok, no) => {
+          answer = () => (landed & 1 ? ok(send(b, at)) : no(new Error('offline')))
+        })
+      const saving = d.save(schema, body('One two'))
+      await Promise.resolve()
+      const once = d.last(schema, body('One two three'))!
+      const twice = d.last(schema, body('One two three four'))!
+      answer()
+      await saving
+      s.wire.send = send
+      if (landed & 2) await send(once.body, once.at)
+      if (landed & 4) await send(twice.body, twice.at)
+      if (door === 'patch') await d.save(schema, body('One two three four five'))
+      else writeInto(s.room, d.onto(docOf(schema, body('One two three four five')), stateOf(s.room, schema)!).doc)
+      assert.deepEqual(s.says(), ['One two three four five'], `${landed} ${door}`)
+    }
+  }
+  for (const arrived of [true, false]) {
+    const s = server(body('One'))
+    const d = new Draft(s.wire)
+    const read = await s.wire.read()
+    d.heard(read)
+    d.begin(read.body)
+    s.fail = 'after'
+    await assert.rejects(d.save(schema, body('One two')))
+    s.fail = null
+    const out = d.last(schema, body('One two three'))!
+    if (arrived) await s.wire.send(out.body, out.at)
+    await d.save(schema, body('One two three'))
+    assert.deepEqual(s.says(), ['One two three'], `${arrived}`)
+  }
+})
+
 test('a save still being made ready when the page closed did not keep the words, and does not say so', async () => {
   const s = server(body('One'))
   const d = new Draft(s.wire).opened(body('One'))

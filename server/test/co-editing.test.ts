@@ -1168,6 +1168,8 @@ test('a line written under a block the people rewrote goes under it', () => {
   /* With a line of theirs beside it, whichever side it is on. */
   assert.deepEqual(said(of(top, list('one', 'two, more'), added, end), base, theirs), ['Top', 'list', 'Mine', 'Added by them', 'End'])
   assert.deepEqual(said(of(top, added, list('one', 'two, more'), end), base, theirs), ['Top', 'Added by them', 'list', 'Mine', 'End'])
+  /* As many blocks between the same two as before, and none in its old place. */
+  assert.deepEqual(said(of(top, added, list('one', 'two, more')), base, theirs), ['Top', 'Added by them', 'list', 'Mine'])
   /* Taken out altogether: where it stood. */
   assert.deepEqual(said(of(top, end), base, theirs), ['Top', 'Mine', 'End'])
 })

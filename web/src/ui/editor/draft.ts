@@ -41,9 +41,6 @@ const TRIES = 5
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
-/** A body sent through `PATCH`, and the words it was counted from; `after` one that was on its way when it went. */
-type Sent = { from: unknown; body: unknown; sure: boolean; version: number | null; until: number; after?: Sent }
-
 export class Draft {
   /** The words this person's changes are counted from. */
   private from: unknown = null
@@ -53,11 +50,13 @@ export class Draft {
   private kept: unknown = null
   /** An answer from before this revision does not have what was given from here, and is not news. */
   private least = 0
-  /** Sent, and not yet seen in the room; `sure` when the server said it was kept. */
-  private sent: Sent | null = null
+  /** The last words sent, not yet seen in the room; with a version when the server said they were kept. */
+  private sent: { from: unknown; body: unknown; version: number | null; until: number } | null = null
+  /** All the words sent with no answer, in order, and what they were counted from. */
+  private unheard: { from: unknown; words: unknown[] } | null = null
   private going: Promise<Kept> | null = null
-  /** The body on its way this moment. */
-  private air: unknown = null
+  /** The body on its way this moment, and the words it says. */
+  private air: { body: unknown; words: unknown } | null = null
   /** Counts what the room was given: a save begun before that has nothing left to do. */
   private turn = 0
 
@@ -99,16 +98,15 @@ export class Draft {
    * landed or not, and the document says which.
    */
   private counted(schema: Schema, at: unknown): unknown {
-    const { sent } = this
-    if (!sent || sent.sure) return this.from
-    let from = (sent.after ?? sent).from
-    for (const s of sent.after ? [sent.after, sent] : [sent]) if (this.over(schema, s.from, s.body, at) === null) from = s.body
+    if (!this.unheard) return this.from
+    let { from } = this.unheard
+    for (const words of this.unheard.words) if (this.over(schema, from, words, at) === null) from = words
     return from
   }
 
   /** Whether these words are what the server is known to have been given. */
   has(words: unknown): boolean {
-    return !this.going && (!this.sent || this.sent.sure) && same(words, this.from)
+    return !this.going && !this.unheard && same(words, this.from)
   }
 
   /** The save on its way, if there is one. */
@@ -143,16 +141,16 @@ export class Draft {
     const nothing: Kept = { version: null }
     let now: Answer | null = null
     for (let tries = 1; ; tries++) {
-      const unsure = this.sent && !this.sent.sure ? this.sent : null
-      const known: Answer | null = now ?? (tries === 1 && !unsure ? this.there : null)
+      const known: Answer | null = now ?? (tries === 1 && !this.unheard ? this.there : null)
       const at: Answer = known ?? (await this.wire.read(NEEDED))
       if (turn !== this.turn) return nothing
       this.there = at
       now = null
       /* One that failed may have been kept and its answer lost: then the
          server says so, and this counts from there. */
-      if (unsure) {
+      if (this.unheard) {
         this.from = this.counted(schema, at.body)
+        this.unheard = null
         this.sent = null
       }
       const from = this.from
@@ -161,15 +159,19 @@ export class Draft {
         this.from = words
         return nothing
       }
-      this.sent = { from, body: words, sure: false, version: null, until: Date.now() + this.within }
-      this.air = next
+      this.unheard = { from, words: [words] }
+      this.sent = { from, body: words, version: null, until: Date.now() + this.within }
+      this.air = { body: next, words }
       let r: Kept
       try {
         r = await this.wire.send(next, at)
       } catch (e) {
         if (turn !== this.turn) return nothing
         now = this.wire.newer(e)
-        if (now || this.wire.refused(e)) this.sent = null
+        if (now || this.wire.refused(e)) {
+          this.unheard = null
+          this.sent = null
+        }
         if (now && tries < TRIES) continue
         throw e
       } finally {
@@ -183,7 +185,8 @@ export class Draft {
         continue
       }
       this.from = words
-      this.sent = { from, body: words, sure: true, version: r.version, until: Date.now() + this.within }
+      this.unheard = null
+      this.sent = { from, body: words, version: r.version, until: Date.now() + this.within }
       this.there = { body: next }
       this.least = r.rev ?? this.least
       const after = await this.wire.read(LOOKED).catch(() => null)
@@ -204,20 +207,13 @@ export class Draft {
    * then as a save whose answer never came, and is asked about first.
    */
   last(schema: Schema, words: unknown): { body: unknown; at: Answer } | null {
-    const flying = this.air !== null && this.sent ? { from: this.sent.body, at: { body: this.air } } : null
+    const flying = this.air && { from: this.air.words, at: { body: this.air.body } }
     const { from, at } = flying ?? { from: this.from, at: this.there ?? (this.kept ? { body: this.kept } : null) }
     if (!at) return null
     const body = this.over(schema, from, words, at.body)
     if (body === null) return null
-    const before = flying ? this.sent : null
-    this.sent = {
-      from: before ? before.body : this.sent && !this.sent.sure ? this.sent.from : this.from,
-      body: words,
-      sure: false,
-      version: null,
-      until: Date.now() + this.within,
-      ...(before ? { after: before } : {}),
-    }
+    this.unheard = { from: this.unheard?.from ?? this.from, words: [...(this.unheard?.words ?? []), words] }
+    this.sent = { from: this.unheard.from, body: words, version: null, until: Date.now() + this.within }
     this.turn++
     return { body, at }
   }
@@ -225,7 +221,7 @@ export class Draft {
   /** Whether a room says what was sent. */
   private said(schema: Schema, room: Node, version: number | null): boolean {
     const { sent } = this
-    if (!sent || (sent.sure && sent.version !== null && version !== null && version >= sent.version)) return true
+    if (!sent || (sent.version !== null && version !== null && version >= sent.version)) return true
     return sameWords(rebased(docOf(schema, sent.from), docOf(schema, sent.body), room).doc, room)
   }
 
@@ -252,6 +248,7 @@ export class Draft {
   given(words: unknown, room: unknown): void {
     this.turn++
     this.from = words
+    this.unheard = null
     this.sent = null
     this.there = { body: room }
     this.least = Number.POSITIVE_INFINITY

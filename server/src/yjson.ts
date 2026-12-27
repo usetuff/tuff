@@ -321,10 +321,8 @@ const anchorOf = (n: PmNode): string | null => {
 }
 const saidBy = (n: PmNode): string => (typeof n.text === 'string' ? n.text : (n.content ?? []).map(saidBy).join(''))
 
-/** How much of the longer of two blocks both say, from its two ends. */
-function likeness(a: PmNode, b: PmNode): number {
-  if (a.type !== b.type) return 0
-  const [x, y] = [saidBy(a), saidBy(b)]
+/** How much of the longer of two texts both say, from its two ends. */
+function likeness(x: string, y: string): number {
   const least = Math.min(x.length, y.length)
   let head = 0
   while (head < least && x[head] === y[head]) head++
@@ -337,8 +335,8 @@ function likeness(a: PmNode, b: PmNode): number {
 
 /**
  * Where each base block stands in the live state, the ones the people
- * rewrote among them: by the anchor, by its place when as many stand
- * between the same two neighbours, and else by what it says. -1 for one
+ * rewrote among them: by the anchor, by what it says, and else by its
+ * place when as many stand between the same two neighbours. -1 for one
  * that is gone. Only says where something new goes; what may be replaced
  * is `live`'s to say.
  */
@@ -349,6 +347,10 @@ function standing(base: PmNode[], now: PmNode[], live: readonly number[]): numbe
     const id = anchorOf(n)
     if (id) named.set(id, j)
   })
+  /* Letters that may be compared in one merge: past that a block is found
+     by its anchor or its place. A few long blocks against many were
+     seconds of the server's time in one request. */
+  let letters = 4_000_000
   let lo = 0
   for (let i = 0; i < live.length; i++) {
     if (live[i]! >= 0) {
@@ -359,19 +361,25 @@ function standing(base: PmNode[], now: PmNode[], live: readonly number[]): numbe
     while (end < live.length && live[end]! < 0) end++
     const hi = end < live.length ? live[end]! : now.length
     const level = end - i === hi - lo
-    const few = (end - i) * (hi - lo) <= 2500
+    const was = base.slice(i, end).map(saidBy)
+    const is = now.slice(lo, hi).map(saidBy)
+    const long = (t: string[]) => t.reduce((n, x) => n + x.length + 1, 0)
+    const cost = long(was) * is.length + long(is) * was.length
+    const compared = cost <= letters
+    if (compared) letters -= cost
     let at = lo
     for (let k = i; k < end; k++) {
       const id = anchorOf(base[k]!)
       let j = id === null ? -1 : (named.get(id) ?? -1)
-      if (j < at || j >= hi) j = level ? lo + (k - i) : -1
-      if (j < at && few) {
+      if (j < at || j >= hi) j = -1
+      if (j < 0 && compared) {
         let best = 0.5
         for (let t = at; t < hi; t++) {
-          const is = likeness(base[k]!, now[t]!)
-          if (is > best) [best, j] = [is, t]
+          const near = base[k]!.type === now[t]!.type ? likeness(was[k - i]!, is[t - lo]!) : 0
+          if (near > best) [best, j] = [near, t]
         }
       }
+      if (j < 0 && level) j = lo + (k - i)
       if (j >= at) {
         out[k] = j
         at = j + 1
