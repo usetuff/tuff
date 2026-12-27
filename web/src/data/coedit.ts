@@ -314,6 +314,13 @@ export function join(fileId: string) {
     },
   )
 
+  /* The page closing takes the batch with it: sent now. */
+  const away = () => {
+    if (timer) clearTimeout(timer)
+    flush()
+  }
+  window.addEventListener('pagehide', away)
+
   const again = setInterval(() => {
     state.carets.sweep()
     if (synced) socket.send(JSON.stringify({ t: 'aw', c: state.doc.clientID, s: state.carets.getLocalState() }))
@@ -340,8 +347,8 @@ export function join(fileId: string) {
       if (synced) socket.send(JSON.stringify({ t: 'settle' }))
     },
     leave() {
-      if (timer) clearTimeout(timer)
-      flush()
+      window.removeEventListener('pagehide', away)
+      away()
       clearInterval(again)
       if (caretTimer) clearTimeout(caretTimer)
       if (fullTimer) clearTimeout(fullTimer)

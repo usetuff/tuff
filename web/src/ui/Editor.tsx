@@ -46,6 +46,10 @@ export type EditorHandle = {
   caret?: () => Caret | null
   /** The caret given back, focused: the one the editor before had. */
   keep?: (at: Caret) => void
+  /** In the middle of something another editor could not take up: a list
+      open over the words, a character being composed, a file on its way, or
+      the caret in a block another would draw with its words put away. */
+  busy?: () => boolean
   files?: (list: File[]) => void
   /** The editor itself, for the screen around it to read the words and draw
       over them — a thread's card beside its words. */
@@ -168,6 +172,7 @@ export function Editor({
   /* The keyboard handler is built with the editor and `apply` needs the
      editor, so the two are introduced through a box rather than in order. */
   const chosen = useRef<((b: Block) => void) | null>(null)
+  const listed = useRef(false)
   const [typed, setTyped] = useState('')
   const [chose, setChose] = useState(0)
   /* Read inside `handleKeyDown`, which is made once and would otherwise
@@ -258,6 +263,7 @@ export function Editor({
   const phone = usePhone()
   const [writing, setWriting] = useState(false)
   const [linking, setLinking] = useState<{ from: number; to: number; href: string } | null>(null)
+  listed.current = menu !== null || callable.length > 0 || seekShown || linking !== null
   /* The link a finger put the caret in, with *Open link* beside it — `editor/touchLink.tsx`. */
   const [tapped, setTapped] = useState<Tapped | null>(null)
   const untap = useCallback(() => setTapped(null), [])
@@ -1146,8 +1152,28 @@ export function Editor({
         if (!editor || editor.isDestroyed) return
         const { doc, tr } = editor.state
         const inside = (n: number) => doc.resolve(Math.min(Math.max(n, 0), doc.content.size))
+        const chosen = at.whole ? doc.nodeAt(inside(at.anchor).pos) : null
         editor.view.focus()
-        editor.view.dispatch(tr.setSelection(TextSelection.between(inside(at.anchor), inside(at.head))))
+        editor.view.dispatch(
+          tr.setSelection(
+            chosen && NodeSelection.isSelectable(chosen)
+              ? NodeSelection.create(doc, inside(at.anchor).pos)
+              : TextSelection.between(inside(at.anchor), inside(at.head)),
+          ),
+        )
+      },
+      busy: () => {
+        if (!editor || editor.isDestroyed) return false
+        if (listed.current || editor.view.composing) return true
+        /* A formula and a diagram are drawn until they are told the caret is
+           in them, and a toggle is drawn shut: a caret put into words that
+           are not on the screen goes to the next that are. */
+        const { $from } = editor.state.selection
+        if (editor.view.hasFocus()) {
+          for (let d = $from.depth; d > 0; d--) if (/^(codeBlock|details)$/.test($from.node(d).type.name)) return true
+        }
+        const doc = editor.getJSON()
+        return JSON.stringify(settled(doc)) !== JSON.stringify(doc)
       },
       /* Files let go of anywhere around the body rather than on its words —
          a window's empty room under them — go in at its end, as a picked
@@ -1596,8 +1622,9 @@ function caughtUp(view: EditorView): void {
   observer?.onSelectionChange?.()
 }
 
-/** Where the caret is, as numbers another editor of the same words can take. */
-export type Caret = { anchor: number; head: number }
+/** Where the caret is, as numbers another editor of the same words can take;
+    `whole` for a block chosen whole, as Escape leaves a diagram. */
+export type Caret = { anchor: number; head: number; whole?: boolean }
 
 /**
  * Read from the page where the person put it rather than from the state,
@@ -1607,6 +1634,7 @@ export type Caret = { anchor: number; head: number }
 function caretOf(view: EditorView): Caret {
   const { anchor, head } = view.state.selection
   const dom = view.dom.ownerDocument.getSelection()
+  if (view.state.selection instanceof NodeSelection) return { anchor, head, whole: true }
   if (!(view.state.selection instanceof TextSelection) || !dom?.anchorNode || !dom.focusNode) return { anchor, head }
   if (!view.dom.contains(dom.anchorNode) || !view.dom.contains(dom.focusNode)) return { anchor, head }
   try {

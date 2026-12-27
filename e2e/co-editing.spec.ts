@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
-import { add, login, openProject } from './helpers.js'
+import { add, docKept, login, openProject, storedDoc } from './helpers.js'
 
 /**
  * Two people in one document. Each sees the
@@ -125,4 +125,153 @@ test('a new document typed into at once keeps every word', async ({ page }) => {
     await expect(page.getByTestId('new-title')).toHaveCount(0)
     await page.getByTestId('tool-files').click()
   }
+})
+
+/*
+ * Typed before the room has answered.
+ * The room's answer is held back here, for a moment or for good,
+ * as a slow line or a busy server holds it; what was typed meanwhile used
+ * to be kept only by leaving the body.
+ */
+async function roomAnswers(page: Page, after: number | 'never', joins = 0) {
+  /* Before the first page is loaded: only then is every socket routed. */
+  await page.routeWebSocket(/\/ws\/docs\//, async (ws) => {
+    if (joins) await new Promise((r) => setTimeout(r, joins))
+    const room = ws.connectToServer()
+    room.onMessage((m) => {
+      if (after !== 'never') setTimeout(() => ws.send(m), after)
+    })
+  })
+}
+
+/** A new document, open, with the caret in its body. */
+async function newDocument(page: Page) {
+  await openProject(page, 'Website')
+  await page.getByTestId('tool-files').click()
+  await page.getByTestId('docs-add').click()
+  await page.getByTestId('create-new-document').click()
+  await expect(page.getByTestId('file-name')).toHaveValue('Untitled', { timeout: 15_000 })
+  await page.getByTestId('file-body').click()
+}
+
+/** The words of a body, a line for each block. */
+const linesOf = (body: unknown): string[] => {
+  const text = (n: { text?: string; content?: unknown[] }): string =>
+    (n.text ?? '') + (n.content ?? []).map((k) => text(k as never)).join('')
+  return ((body as { content?: unknown[] })?.content ?? []).map((n) => text(n as never))
+}
+
+test('words typed across the moment the room answers are all kept, once, in their place', async ({ page }) => {
+  await roomAnswers(page, 1200)
+  await login(page)
+  await newDocument(page)
+  const said = 'Typed before the room answered, and while it did, and after.'
+  await page.keyboard.type(said, { delay: 50 })
+  await expect(page.locator('[data-together]')).toBeVisible()
+  const body = page.getByTestId('file-body')
+  await expect(body).toBeFocused()
+  await expect(body).toHaveText(said)
+  await docKept(page, said)
+  expect(linesOf((await storedDoc(page)).body)).toEqual([said])
+})
+
+test('a formula being written as the room answers is finished where it was begun', async ({ page }) => {
+  await roomAnswers(page, 1200)
+  await login(page)
+  await newDocument(page)
+  await page.keyboard.type('Above')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('$$')
+  await page.keyboard.press('Enter')
+  const latex = 'a^2 + b^2 = c^2 + d^2 + e^2 + f^2 + g^2'
+  await page.keyboard.type(latex, { delay: 60 })
+  const block = page.getByTestId('file-body').locator('[data-formula-block]')
+  await expect(block.locator('pre')).toContainText(latex)
+  await expect(page.locator('[data-together]')).toHaveCount(0)
+  /* Left, and the shared editor has it. */
+  await page.keyboard.press('Escape')
+  await together(page)
+  /* Chosen whole, as Escape leaves it: drawn, its code put away. */
+  await expect(block.locator('[data-formula] .katex-display')).toBeVisible()
+  await expect(block.locator('pre')).toBeHidden()
+  await docKept(page, latex)
+  expect(linesOf((await storedDoc(page)).body).filter(Boolean)).toEqual(['Above', latex])
+})
+
+test('words typed into a page that is closed before the room answers are kept', async ({ page }) => {
+  await roomAnswers(page, 'never')
+  await login(page)
+  await newDocument(page)
+  await page.keyboard.type('Closed at once')
+  await expect(page).toHaveURL(/\/files\/[^/]+$/)
+  const at = page.url()
+  const context = page.context()
+  await page.close({ runBeforeUnload: true })
+  const after = await context.newPage()
+  await after.goto(at)
+  await docKept(after, 'Closed at once')
+})
+
+test('with no room at all, what is typed is saved after a pause, and what is typed while it is being saved', async ({ page }) => {
+  await roomAnswers(page, 'never')
+  await login(page)
+  await newDocument(page)
+  /* Without the body being left. */
+  await page.keyboard.type('One')
+  await docKept(page, 'One')
+
+  let held = 0
+  await page.route(/\/api\/files\/[^/]+$/, async (route) => {
+    if (route.request().method() === 'PATCH' && held++ === 0) await new Promise((r) => setTimeout(r, 1500))
+    await route.continue()
+  })
+  const body = page.getByTestId('file-body')
+  await page.keyboard.type(' two')
+  await page.getByTestId('file-name').click()
+  await expect.poll(() => held).toBe(1)
+  await body.click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' three')
+  await docKept(page, 'One two three')
+  expect(linesOf((await storedDoc(page)).body)).toEqual(['One two three'])
+  await expect(body).toHaveText('One two three')
+})
+
+test('typed before the room answers beside somebody already writing, neither loses a word', async ({ browser }) => {
+  test.setTimeout(60_000)
+  const first = await aPage(browser)
+  await newDocument(first)
+  await together(first)
+  await first.getByTestId('file-body').click()
+  await first.keyboard.type('Shared line')
+  await docKept(first, 'Shared line')
+
+  const second = await (await browser.newContext()).newPage()
+  await roomAnswers(second, 0, 2500)
+  await login(second)
+  await second.goto(first.url())
+  const late = second.getByTestId('file-body')
+  await expect(late).toHaveText('Shared line', { timeout: 15_000 })
+  await late.click()
+  await second.keyboard.press('End')
+  await second.keyboard.type(' and the late one')
+  await expect(second.locator('[data-together]')).toHaveCount(0)
+  /* A line above it, written meanwhile. */
+  await first.keyboard.press('Home')
+  await first.keyboard.type('Written first')
+  await first.keyboard.press('Enter')
+
+  await together(second)
+  await second.keyboard.type(', still typing')
+  const both = ['Written first', 'Shared line and the late one, still typing']
+  /* Contains, as the other's caret stands in the line with their name on it. */
+  for (const page of [first, second]) {
+    const lines = page.getByTestId('file-body').locator('p')
+    await expect(lines).toHaveCount(2)
+    for (const [i, line] of both.entries()) await expect(lines.nth(i)).toContainText(line)
+  }
+  await docKept(first, ...both)
+  expect(linesOf((await storedDoc(first)).body)).toEqual(both)
+  await first.context().close()
+  await second.context().close()
 })

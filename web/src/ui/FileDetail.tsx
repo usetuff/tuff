@@ -1,7 +1,8 @@
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { readShownIn } from '../data/shownIn.js'
 import { HEADS, MAKE, MORE } from '../data/words.js'
-import { api, untilAnswered } from '../data/api.js'
+import { api, Refused, untilAnswered } from '../data/api.js'
 import { recall, remember } from '../data/memory.js'
 import { printAsPdf } from '../data/print.js'
 import { downloadDoc } from '../data/download.js'
@@ -30,6 +31,7 @@ import { DOC_TEMPLATE as TEMPLATE } from '../words/docTemplates.js'
 import { readTemplates } from '../data/docTemplates.js'
 import { useCoedit } from '../data/coedit.js'
 import { collaboration } from './editor/collab.js'
+import { docOf, rebased, sameWords, stateOf, writeInto } from './editor/handover.js'
 import { DocAccess, type Audience, type Editors } from './DocAccess.jsx'
 import { SeenPanel, SeenRow, useSeen, type Seen } from './SeenBy.jsx'
 import { UploadInto } from '../data/upload.js'
@@ -48,6 +50,8 @@ type Full = {
   /** What the bytes are, as the server read them — a picture is shown. */
   content_type?: string | null
   version: number
+  /** The revision of its body, which a save is merged against. */
+  rev?: number
   /** Who made it: your own is yours to delete. */
   author_id?: string
   /** Its number in the project — the address and the name a task gives it. */
@@ -85,6 +89,14 @@ type Full = {
 }
 
 type Read = { file: Full; comments: Comment[] }
+
+/** With no room to write into, a body is saved this long after the last key:
+    each save is a version, so not at every pause for a word. */
+const ALONE_FOR = 5000
+/** How long the room is given to say what was just saved. */
+const SAID_WITHIN = 2000
+/** The most a browser sends for a page that has gone. */
+const GOES_WITH_THE_PAGE = 60_000
 
 /*
  * Read ahead while the hand is on the row, as a task is — `near` in
@@ -283,6 +295,18 @@ export function FileDetail({
    * arrives here, and your paragraph is gone.
    */
   const touched = useRef(false)
+  /*
+   * What the typing began from, and the revision it was read at; what the
+   * body says now; and the last body sent, with how long the room may take
+   * to say it. All for the moment the shared editor takes over — `take`.
+   * The revision is only the server's own answer's: a copy kept from
+   * before may hold words its revision does not.
+   */
+  const base = useRef<{ body: unknown; rev?: number }>({ body: had?.file.body ?? null })
+  const words = useRef<unknown>(null)
+  const sent = useRef<{ body: unknown; kept: boolean; until: number } | null>(null)
+  const sending = useRef(false)
+  const saveSoon = useRef<ReturnType<typeof setTimeout> | null>(null)
   /**
    * Whether the name in the field is one the person typed since it last had
    * the caret — `touched`, for the title.
@@ -381,6 +405,7 @@ export function FileDetail({
     setFile((f) => (nameTyped.current && f ? { ...r.file, name: f.name } : r.file))
     setComments(r.comments)
     if (touched.current) return
+    base.current = { body: r.file.body ?? null, ...(r.file.rev === undefined ? {} : { rev: r.file.rev }) }
     setText(r.file.body ?? null)
     setSaved(r.file.version)
   }, [fileId])
@@ -404,16 +429,19 @@ export function FileDetail({
   /*
    * Written together. A written document opens
    * its room as soon as it is known to be one; the editor is bound to the
-   * shared state once the server has answered, in one frame. Until then —
-   * and if it never answers — the editor is the one it always was, saving
-   * on leaving the body through `PATCH`, which the server merges; somebody
-   * who typed into it keeps it until that save lands, and then the shared
-   * editor takes over.
+   * shared state once the server has answered, in one frame. Until then the
+   * editor is the one it always was, and what is typed into it goes into
+   * the shared state as the room answers (`take`). If it never answers,
+   * the words are saved through `PATCH`, which the server merges: on
+   * leaving the body, after a pause in typing, and on closing the page.
    */
   const isWritten = Boolean(file && !file.url && !file.upload)
   const { session, live } = useCoedit(isWritten ? fileId : null)
   const [alone, setAlone] = useState(false)
-  const together = Boolean(live?.ready) && !alone
+  /* `touched` too: a key pressed the moment before the room answered is in
+     the ref and not yet in the state, and drawn without it the shared
+     editor took the place of the letter. */
+  const together = Boolean(live?.ready) && !alone && !touched.current
   const liveDoc = live?.doc
   const liveCarets = live?.carets
   const collab = useMemo(
@@ -437,11 +465,76 @@ export function FileDetail({
     }
     boundBefore.current = collab
   }
+  const placed = useRef<((at: number) => number) | null>(null)
   useEffect(() => {
     const at = focusedBefore.current
-    if (collab && at) into.current?.keep?.(at)
+    const to = placed.current ?? ((p: number) => p)
+    if (collab && at) into.current?.keep?.({ ...at, anchor: to(at.anchor), head: to(at.head) })
     focusedBefore.current = null
+    placed.current = null
   }, [collab])
+
+  /*
+   * The shared editor takes over from one that was typed into.
+   *
+   * What was typed is written into the shared state here, on this page and
+   * in one go, with no request to wait for: it used to wait for the body
+   * to be left, and a document typed into in its first second and closed
+   * kept nothing.
+   * Answers whether the words are the room's now.
+   */
+  const take = useCallback((): boolean => {
+    const ed = into.current?.editor?.()
+    const now = session?.get()
+    if (!now?.ready || !ed || sending.current) return false
+    if ((touched.current && !now.write) || into.current?.busy?.()) return false
+    const schema = ed.schema
+    const state = stateOf(now.doc, schema)
+    /* Saved a moment ago through `PATCH`: the room says it in a moment,
+       and taken before that the words would go and come back. */
+    const said = sent.current && state && sameWords(docOf(schema, sent.current.body), state)
+    if (sent.current?.kept && state && !said && Date.now() < sent.current.until) return false
+    if (touched.current) {
+      if (!state) return false
+      let next: ReturnType<typeof rebased>
+      try {
+        next = rebased(docOf(schema, said ? sent.current?.body : base.current.body), ed.state.doc, state)
+      } catch {
+        /* Begun from a block this editor does not know: saved, not taken. */
+        return false
+      }
+      writeInto(now.doc, next.doc)
+      placed.current = next.place
+      touched.current = false
+      base.current = { body: ed.getJSON() }
+      latest.current = next.doc.toJSON()
+      setText(latest.current)
+    }
+    if (saveSoon.current) clearTimeout(saveSoon.current)
+    sent.current = null
+    setUnsaved(false)
+    setAlone(false)
+    return true
+  }, [session])
+  const answered = Boolean(live?.ready)
+  useEffect(() => {
+    if (!alone || !answered) return
+    /* Drawn at once: a key pressed between the two editors would go to
+       one that is no longer read. */
+    const t = setInterval(() => flushSync(take), 60)
+    return () => clearInterval(t)
+  }, [alone, answered, take])
+  /* Closed or left with words nobody has: they go with it. */
+  const saveNow = useRef<(leaving?: 'page' | 'screen') => void>(() => {})
+  useEffect(() => {
+    const away = () => saveNow.current('page')
+    window.addEventListener('pagehide', away)
+    return () => {
+      window.removeEventListener('pagehide', away)
+      if (saveSoon.current) clearTimeout(saveSoon.current)
+      saveNow.current('screen')
+    }
+  }, [])
   /* What the document opens on next time is what it last showed. */
   const latest = useRef<unknown>(null)
   const liveVersion = live?.version ?? null
@@ -720,7 +813,7 @@ export function FileDetail({
    * The failure was intermittent and looked like a slow test. It is neither:
    * it is a race that a person wins more often than a machine does.
    */
-  async function save(value: unknown) {
+  async function save(value: unknown, leaving?: 'page' | 'screen'): Promise<void> {
     if (!file) return
     /*
      * Nothing typed, nothing written. A new document is stored
@@ -733,20 +826,38 @@ export function FileDetail({
      * run in ten under load, as the shared editor took over later there.
      */
     if (!touched.current) return
-    if (JSON.stringify(value) === JSON.stringify(file.body)) {
+    const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+    if (same(value, base.current.body) && sent.current?.kept !== false) {
       /* Typed and taken back: nothing to keep, and nothing in the way of
-         the shared editor. */
-      if (touched.current) {
-        touched.current = false
-        setAlone(false)
-      }
+         the shared editor. Unless the typing is on its way, or may have
+         landed: then taking it back is news. */
+      touched.current = false
       return
     }
+    /* One at a time: what was typed since goes when this one has landed —
+       except on the way out, when there is no since. A page that closes
+       takes its request with it, so there it is sent again. */
+    const before = sending.current
+    if (before && (!leaving || (leaving === 'screen' && same(value, sent.current?.body)))) return
+    /* Merged against what was read here, so what others wrote since stays;
+       with one on its way, against whatever is stored when this arrives. */
+    const rev = before ? undefined : base.current.rev
+    const body = JSON.stringify({ body: value, ...(rev === undefined ? {} : { base_rev: rev }) })
+    sending.current = true
+    sent.current = { body: value, kept: false, until: 0 }
     try {
-      const r = await api<{ version: number }>(`/files/${file.id}`, {
+      const r = await api<{ version: number; rev?: number; conflicts?: number }>(`/files/${file.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ body: value }),
+        body,
+        ...(leaving === 'page' && new TextEncoder().encode(body).length < GOES_WITH_THE_PAGE ? { keepalive: true } : {}),
       })
+      /* A place somebody else changed too was left as theirs, and these
+         words are nowhere: sent again as they are. */
+      if (r.conflicts && rev !== undefined) {
+        base.current = { body: base.current.body }
+        sending.current = false
+        return await save(value, leaving)
+      }
       /*
        * What is stored is now what was sent. Without this, every later visit
        * to the field compares against the body it was loaded with, decides it
@@ -754,24 +865,42 @@ export function FileDetail({
        * touching a character costs a version, and the history fills with
        * revisions nobody made.
        */
-      setFile({ ...file, body: value })
+      base.current = { body: value, ...(r.rev === undefined ? {} : { rev: r.rev }) }
+      sent.current = { body: value, kept: true, until: Date.now() + SAID_WITHIN }
+      setFile((f) => (f ? { ...f, body: value } : f))
       /* And what this document opens on next time is what was just kept. */
       remember<Read>(`file:${file.id}`, { file: { ...file, body: value, version: r.version ?? file.version + 1 }, comments })
       // The version is the receipt. Without it "saved" is a word the
       // interface says to itself.
       setSaved(r.version ?? (saved ?? 0) + 1)
       setUnsaved(false)
-      // Stored, so a later read is allowed to speak for this field again.
-      touched.current = false
-      // And the shared editor, if the room has answered, takes over.
-      setAlone(false)
+      /* Stored, so a later read is allowed to speak for this field again,
+         and the shared editor takes over once the room has said it — unless
+         more was typed while it was on its way, which is still nobody's. */
+      if (same(words.current, value)) touched.current = false
+      else soon()
       onChanged()
-    } catch {
+    } catch (e) {
+      /* The revision is no longer kept: sent as it is. */
+      if (e instanceof Refused && e.status === 409 && rev !== undefined) {
+        base.current = { body: base.current.body }
+        sending.current = false
+        return await save(value, leaving)
+      }
+      /* It may have landed and the answer not. */
+      base.current = { body: base.current.body }
       // Said out loud. A write that went nowhere and left the screen looking
       // finished is the worst of the three possible outcomes.
       setUnsaved(true)
+    } finally {
+      sending.current = false
     }
   }
+  function soon() {
+    if (saveSoon.current) clearTimeout(saveSoon.current)
+    saveSoon.current = setTimeout(() => saveNow.current(), ALONE_FOR)
+  }
+  saveNow.current = (leaving) => void save(words.current, leaving)
 
   return (
     /* What is uploaded in here — into its body, into a comment under it —
@@ -1347,12 +1476,17 @@ export function FileDetail({
                         placeholder={MAKE.writeItHere}
                         onChange={(next) => {
                           touched.current = true
+                          words.current = next
+                          latest.current = next
                           setAlone(true)
                           setText(next)
+                          soon()
                         }}
-                        // Saved on leaving the body rather than on every keystroke: a
-                        // version per character is a history nobody can read.
-                        onSettle={(next) => void save(next)}
+                        // Given to the room on leaving the body, or saved if there is
+                        // none: a version per character is a history nobody can read.
+                        onSettle={(next) => {
+                          if (touched.current && !take()) void save(next)
+                        }}
                         room
                         anchors
                       />
