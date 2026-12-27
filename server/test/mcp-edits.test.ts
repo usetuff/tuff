@@ -215,8 +215,13 @@ test('merging: two stretches put at one place keep their order, and words at the
   frag.insert(1, [toElement(p(t('b people')) as never)])
   mergeInto(live, base, doc(p(t('a')), p(t('X')), p(t('b')), p(t('Y')), p(t('c'))))
   const got = words(live)
-  assert.ok(got.indexOf('X') < got.indexOf('Y'), JSON.stringify(got))
-  assert.deepEqual(got, ['a', 'X', 'Y', 'b people', 'c'])
+  /* Y was written after b, and is after what they made of it. */
+  assert.deepEqual(got, ['a', 'X', 'b people', 'Y', 'c'])
+  // And where they took b out, the two stand at one place, in order.
+  const less = new Y.Doc()
+  Y.applyUpdate(less, stateFrom(doc(p(t('a')), p(t('c')))))
+  mergeInto(less, base, doc(p(t('a')), p(t('X')), p(t('b')), p(t('Y')), p(t('c'))))
+  assert.deepEqual(words(less), ['a', 'X', 'Y', 'c'])
 
   // A chip with no id standing at the top, its line of two runs: one paragraph in the state,
   // so a change beside it is made beside it and nothing of it is left half there.

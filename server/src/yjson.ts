@@ -315,6 +315,73 @@ function pairs(n0: number, m0: number, eq: (i: number, j: number) => boolean): [
   return out
 }
 
+const anchorOf = (n: PmNode): string | null => {
+  const id = isObject(n.attrs) ? n.attrs[BLOCK_ID] : null
+  return ANCHORED.includes(String(n.type)) && isBlockId(id) ? id : null
+}
+const saidBy = (n: PmNode): string => (typeof n.text === 'string' ? n.text : (n.content ?? []).map(saidBy).join(''))
+
+/** How much of the longer of two blocks both say, from its two ends. */
+function likeness(a: PmNode, b: PmNode): number {
+  if (a.type !== b.type) return 0
+  const [x, y] = [saidBy(a), saidBy(b)]
+  const least = Math.min(x.length, y.length)
+  let head = 0
+  while (head < least && x[head] === y[head]) head++
+  let tail = 0
+  while (tail < least - head && x[x.length - 1 - tail] === y[y.length - 1 - tail]) tail++
+  const is = (head + tail) / Math.max(x.length, y.length, 1)
+  /* A block typed on, at its end or its start, holds all it said. */
+  return head + tail === least && least > 3 ? Math.max(0.6, is) : is
+}
+
+/**
+ * Where each base block stands in the live state, the ones the people
+ * rewrote among them: by the anchor, by its place when as many stand
+ * between the same two neighbours, and else by what it says. -1 for one
+ * that is gone. Only says where something new goes; what may be replaced
+ * is `live`'s to say.
+ */
+function standing(base: PmNode[], now: PmNode[], live: readonly number[]): number[] {
+  const out = [...live]
+  const named = new Map<string, number>()
+  now.forEach((n, j) => {
+    const id = anchorOf(n)
+    if (id) named.set(id, j)
+  })
+  let lo = 0
+  for (let i = 0; i < live.length; i++) {
+    if (live[i]! >= 0) {
+      lo = live[i]! + 1
+      continue
+    }
+    let end = i
+    while (end < live.length && live[end]! < 0) end++
+    const hi = end < live.length ? live[end]! : now.length
+    const level = end - i === hi - lo
+    const few = (end - i) * (hi - lo) <= 2500
+    let at = lo
+    for (let k = i; k < end; k++) {
+      const id = anchorOf(base[k]!)
+      let j = id === null ? -1 : (named.get(id) ?? -1)
+      if (j < at || j >= hi) j = level ? lo + (k - i) : -1
+      if (j < at && few) {
+        let best = 0.5
+        for (let t = at; t < hi; t++) {
+          const is = likeness(base[k]!, now[t]!)
+          if (is > best) [best, j] = [is, t]
+        }
+      }
+      if (j >= at) {
+        out[k] = j
+        at = j + 1
+      }
+    }
+    i = end - 1
+  }
+  return out
+}
+
 export type Merged = { changed: boolean; conflicts: number }
 
 /**
@@ -371,6 +438,7 @@ export function mergeInto(doc: Y.Doc, base: unknown, theirs: unknown, markdown =
   /* Where each base block stands in the live state, or -1 when the people changed or removed it. */
   const live = new Array<number>(B.length).fill(-1)
   for (const [i, j] of pairs(B.length, O.length, (i, j) => B[i]!.k === O[j]!.k)) live[i] = j
+  const stands = nothing ? [] : standing(read, nodes, live)
 
   type Edit = { at: number; del: boolean; blocks?: PmNode[]; seq?: number }
   const edits: Edit[] = []
@@ -409,7 +477,12 @@ export function mergeInto(doc: Y.Doc, base: unknown, theirs: unknown, markdown =
            where a live one goes takes that one's, where the two are the
            same kind of block. */
         const named = fresh.map((b, k) => (gone[k] === undefined ? b : carryAnchors(nodes[gone[k]!]!, b)))
-        if (fresh.length) edits.push({ at: gone[0] ?? lo, del: false, blocks: named })
+        /* Something new goes after the block it was written after, whatever
+           the people have made of that block since: put after the nearest
+           one they had not touched, a line under a table somebody was
+           filling in landed above the table. */
+        const beside = pb >= 0 && stands[pb]! >= 0 ? stands[pb]! + 1 : pb >= 0 && nb < B.length && stands[nb]! >= 0 ? stands[nb]! : lo
+        if (fresh.length) edits.push({ at: gone[0] ?? beside, del: false, blocks: named })
       }
     }
     pb = nb

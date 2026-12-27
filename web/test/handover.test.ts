@@ -15,6 +15,8 @@ const schema = new Schema({
     doc: { content: 'block+' },
     paragraph: { group: 'block', content: 'text*', attrs: { blockId: { default: null } } },
     heading: { group: 'block', content: 'text*', attrs: { blockId: { default: null }, level: { default: 1 } } },
+    bulletList: { group: 'block', content: 'listItem+' },
+    listItem: { content: 'paragraph+' },
     text: {},
   },
   marks: { bold: {} },
@@ -87,6 +89,15 @@ test('Enter inside a line somebody else is typing on, and two lines joined: ever
   const two = doc(p('alpha beta '), p('gamma'), p('Last'))
   const joined = rebased(two, doc(p('alpha beta gamma'), p('Last')), doc(p('alpha beta '), p('gamma delta'), p('Last')))
   assert.deepEqual(lines(joined.doc), ['alpha beta gamma delta', 'Last'])
+})
+
+test('an item of a list cut in two while somebody types at its end', () => {
+  const item = (t: string) => ({ type: 'listItem', content: [p(t)] })
+  const list = (...items: string[]) => doc({ type: 'bulletList', content: items.map(item) })
+  const r = rebased(list('alpha beta gamma', 'last'), list('alpha beta ', 'gamma', 'last'), list('alpha beta gamma delta', 'last'))
+  const said: string[] = []
+  r.doc.descendants((n) => void (n.type.name === 'paragraph' && said.push(n.textContent)))
+  assert.deepEqual(said, ['alpha beta ', 'gamma delta', 'last'])
 })
 
 test('the anchors the room gave its blocks stay', () => {

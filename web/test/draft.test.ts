@@ -24,6 +24,12 @@ const schema = new Schema({
     doc: { content: 'block+' },
     paragraph: { group: 'block', content: 'text*', attrs: { blockId: { default: null } } },
     bulletList: { group: 'block', content: 'listItem+', attrs: { blockId: { default: null } } },
+    codeBlock: {
+      group: 'block',
+      content: 'text*',
+      code: true,
+      attrs: { language: { default: null }, wrap: { default: false }, blockId: { default: null } },
+    },
     orderedList: { group: 'block', content: 'listItem+', attrs: { start: { default: 1 }, blockId: { default: null } } },
     listItem: { content: 'paragraph+' },
     text: {},
@@ -77,8 +83,10 @@ function server(first: unknown, kept = 10) {
         /* A body too large to go twice says only its revision, as it always did. */
         const read = s.large ? revs.get(at.rev!) : at.body
         if (read === undefined) throw new Stale(structuredClone({ body: stored, rev }))
-        const { conflicts } = mergeInto(room, structuredClone(read), structuredClone(sent))
+        const { changed, conflicts } = mergeInto(room, structuredClone(read), structuredClone(sent))
         stored = bodyOf(room)
+        /* Nothing of it went in: no version, and what the people have is stored. */
+        if (!changed && !s.large) return { version, rev, conflicts }
         rev++
         version++
         revs.set(rev, stored)
@@ -164,9 +172,79 @@ test('a page brought back after it closed counts what it sent, through either do
       const out = d.last(schema, body('One two'))!
       if (landed) await s.wire.send(out.body, out.at)
       if (door === 'patch') await d.save(schema, body('One two three'))
-      else writeInto(s.room, d.onto(docOf(schema, body('One two three')), stateOf(s.room, schema)!, null).doc)
+      else writeInto(s.room, d.onto(docOf(schema, body('One two three')), stateOf(s.room, schema)!).doc)
       assert.deepEqual(s.says(), ['One two three'], `${landed} ${door}`)
     }
+  }
+})
+
+test('a page closed with a save on its way and brought back: whichever of the two landed, every word is there once', async () => {
+  for (const first of [true, false]) {
+    for (const second of [true, false]) {
+      for (const door of ['patch', 'room'] as const) {
+        const s = server(body('One'))
+        const d = new Draft(s.wire)
+        const read = await s.wire.read()
+        d.heard(read)
+        d.begin(read.body)
+        const { send } = s.wire
+        let answer = () => {}
+        s.wire.send = (b, at) =>
+          new Promise((ok, no) => {
+            answer = () => (first ? ok(send(b, at)) : no(new Error('offline')))
+          })
+        const saving = d.save(schema, body('One two'))
+        await Promise.resolve()
+        const out = d.last(schema, body('One two three'))!
+        answer()
+        await saving
+        s.wire.send = send
+        if (second) await send(out.body, out.at)
+        assert.equal(d.has(body('One two three')), false)
+        if (door === 'patch') await d.save(schema, body('One two three four'))
+        else writeInto(s.room, d.onto(docOf(schema, body('One two three four')), stateOf(s.room, schema)!).doc)
+        assert.deepEqual(s.says(), ['One two three four'], `${first} ${second} ${door}`)
+      }
+    }
+  }
+})
+
+test('a save still being made ready when the page closed did not keep the words, and does not say so', async () => {
+  const s = server(body('One'))
+  const d = new Draft(s.wire).opened(body('One'))
+  d.begin(body('One'))
+  const saving = d.save(schema, body('One two'))
+  assert.ok(d.last(schema, body('One two')))
+  await saving
+  assert.equal(s.sends, 0)
+  assert.equal(d.has(body('One two')), false)
+  await d.save(schema, body('One two'))
+  assert.deepEqual(s.says(), ['One two'])
+})
+
+test('a line under a block somebody else is changing lands under it, and typing in the block stays in it', async () => {
+  const code = (text: string) => ({ type: 'codeBlock', attrs: { language: 'js' }, content: [{ type: 'text', text }] })
+  const list = (...items: string[]) => ({ type: 'orderedList', content: items.map((t) => ({ type: 'listItem', content: [p(t)] })) })
+  for (const [was, theirs, mine] of [
+    [code('x = 1'), code('x = 1, theirs'), code('x WORD = 1')],
+    [list('one', 'two'), list('one', 'two, theirs'), list('one WORD', 'two')],
+    [p('A line'), p('A line, theirs'), p('A WORD line')],
+  ] as [unknown, unknown, unknown][]) {
+    const s = server({ type: 'doc', content: [p('Top'), was, p('End')] })
+    const d = new Draft(s.wire)
+    const read = await s.wire.read()
+    d.heard(read)
+    d.begin(docOf(schema, read.body).toJSON())
+    s.writes(() => docOf(schema, { type: 'doc', content: [p('Top'), theirs, p('End')] }), false)
+    await d.save(schema, docOf(schema, { type: 'doc', content: [p('Top'), was, p('MINE'), p('End')] }).toJSON())
+    const whole = docOf(schema, theirs === undefined ? {} : { type: 'doc', content: [theirs] }).textContent
+    assert.deepEqual(s.says(), ['Top', whole, 'MINE', 'End'])
+    await d.save(schema, docOf(schema, { type: 'doc', content: [p('Top'), mine, p('MINE'), p('End')] }).toJSON())
+    const said = s.says()
+    assert.equal(said.length, 4, said.join(' | '))
+    assert.match(said[1]!, /WORD/)
+    assert.match(said[1]!, /theirs/)
+    assert.deepEqual([said[0], said[2], said[3]], ['Top', 'MINE', 'End'])
   }
 })
 
@@ -183,7 +261,7 @@ test('typed on a document read again after a save, others’ words in it are not
   assert.equal(d.heard(again), true)
   d.begin(again.body)
   const mine = docOf(schema, body('One and mine', 'Two and theirs, right'))
-  assert.deepEqual(lines(d.onto(mine, stateOf(s.room, schema)!, s.version()).doc.toJSON()), ['One and mine', 'Two and theirs, right'])
+  assert.deepEqual(lines(d.onto(mine, stateOf(s.room, schema)!).doc.toJSON()), ['One and mine', 'Two and theirs, right'])
 })
 
 test('a read from before a save is said to be old, so its body is not drawn', async () => {
@@ -318,7 +396,7 @@ test('nothing is put on the save a page has already given to the room', async ()
   const saving = d.save(schema, body('One two'))
   const room = stateOf(s.room, schema)!
   const words = docOf(schema, body('One two three'))
-  const next = d.onto(words, room, null)
+  const next = d.onto(words, room)
   writeInto(s.room, next.doc)
   d.given(words.toJSON(), next.doc.toJSON())
   assert.deepEqual(await saving, { version: null })
@@ -338,17 +416,17 @@ test('the room that answers in the end is waited for until it says what was sent
   /* The room as it was: not yet. Once it says the words, or the version, they are not put in again. */
   assert.equal(d.waits(schema, early, null), true)
   assert.equal(d.waits(schema, stateOf(s.room, schema)!, null), false)
-  assert.deepEqual(lines(d.onto(mine, stateOf(s.room, schema)!, null).doc.toJSON()), ['One two three'])
+  assert.deepEqual(lines(d.onto(mine, stateOf(s.room, schema)!).doc.toJSON()), ['One two three'])
   s.writes((n) => edit(n, 0, 'One two (theirs)'))
   assert.equal(d.waits(schema, stateOf(s.room, schema)!, s.version()), false)
-  const said = lines(d.onto(mine, stateOf(s.room, schema)!, s.version()).doc.toJSON())[0]!
+  const said = lines(d.onto(mine, stateOf(s.room, schema)!).doc.toJSON())[0]!
   assert.equal(said.split('two').length, 2, said)
   assert.match(said, /theirs/)
   assert.match(said, /three/)
   /* Past the wait, what was certainly kept is not put in twice. */
   await new Promise((r) => setTimeout(r, 50))
   assert.equal(d.waits(schema, early, null), false)
-  assert.equal(lines(d.onto(mine, stateOf(s.room, schema)!, null).doc.toJSON())[0]!.split('two').length, 2)
+  assert.equal(lines(d.onto(mine, stateOf(s.room, schema)!).doc.toJSON())[0]!.split('two').length, 2)
 })
 
 /* Two people at random: every word either wrote is there, once when they
@@ -410,7 +488,7 @@ test('two people at once, one in the room and one saving: nothing lost and nothi
       }
     }
     if (rnd(2)) await d.save(schema, mine.toJSON())
-    else writeInto(s.room, d.onto(mine, stateOf(s.room, schema)!, null).doc)
+    else writeInto(s.room, d.onto(mine, stateOf(s.room, schema)!).doc)
     const said = s.says().join(' ').split(' ')
     const count = (w: string) => said.filter((x) => x === w).length
     for (let i = 0; i < 5; i++) assert.equal(count(`keep${i}`), 1, `run ${run}: keep${i} in ${s.says().join(' | ')}`)

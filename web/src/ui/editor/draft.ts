@@ -21,7 +21,8 @@ export type Answer = { body: unknown; rev?: number }
 export type Kept = { version: number | null; rev?: number; conflicts?: number }
 
 export type Wire = {
-  read: () => Promise<Answer>
+  /** The document as it is, asked for no longer than this. */
+  read: (within: number) => Promise<Answer>
   /** `body`, written on `at`. */
   send: (body: unknown, at: Answer) => Promise<Kept>
   /** A refusal that says what is there now: what it was written on is too old. */
@@ -32,10 +33,16 @@ export type Wire = {
 
 /** How long a room that has just answered may take to say what was sent through the other door. */
 const SAID_WITHIN = 5000
+/** A read the words cannot be sent without, and one that only looks at what became of them. */
+const NEEDED = 60_000
+const LOOKED = 10_000
 /** A place somebody is typing in is tried this often before it is said to have failed. */
 const TRIES = 5
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+/** A body sent through `PATCH`, and the words it was counted from; `after` one that was on its way when it went. */
+type Sent = { from: unknown; body: unknown; sure: boolean; version: number | null; until: number; after?: Sent }
 
 export class Draft {
   /** The words this person's changes are counted from. */
@@ -47,7 +54,7 @@ export class Draft {
   /** An answer from before this revision does not have what was given from here, and is not news. */
   private least = 0
   /** Sent, and not yet seen in the room; `sure` when the server said it was kept. */
-  private sent: { from: unknown; body: unknown; sure: boolean; version: number | null; until: number } | null = null
+  private sent: Sent | null = null
   private going: Promise<Kept> | null = null
   /** The body on its way this moment. */
   private air: unknown = null
@@ -85,6 +92,18 @@ export class Draft {
   /** What the server is known to say now, to draw the document from the next time. */
   get says(): unknown {
     return this.there?.body ?? null
+  }
+
+  /**
+   * The words to count from in `at`: what was sent with no answer may have
+   * landed or not, and the document says which.
+   */
+  private counted(schema: Schema, at: unknown): unknown {
+    const { sent } = this
+    if (!sent || sent.sure) return this.from
+    let from = (sent.after ?? sent).from
+    for (const s of sent.after ? [sent.after, sent] : [sent]) if (this.over(schema, s.from, s.body, at) === null) from = s.body
+    return from
   }
 
   /** Whether these words are what the server is known to have been given. */
@@ -126,14 +145,14 @@ export class Draft {
     for (let tries = 1; ; tries++) {
       const unsure = this.sent && !this.sent.sure ? this.sent : null
       const known: Answer | null = now ?? (tries === 1 && !unsure ? this.there : null)
-      const at: Answer = known ?? (await this.wire.read())
+      const at: Answer = known ?? (await this.wire.read(NEEDED))
       if (turn !== this.turn) return nothing
       this.there = at
       now = null
       /* One that failed may have been kept and its answer lost: then the
          server says so, and this counts from there. */
       if (unsure) {
-        if (this.over(schema, unsure.from, unsure.body, at.body) === null) this.from = unsure.body
+        this.from = this.counted(schema, at.body)
         this.sent = null
       }
       const from = this.from
@@ -167,7 +186,7 @@ export class Draft {
       this.sent = { from, body: words, sure: true, version: r.version, until: Date.now() + this.within }
       this.there = { body: next }
       this.least = r.rev ?? this.least
-      const after = await this.wire.read().catch(() => null)
+      const after = await this.wire.read(LOOKED).catch(() => null)
       if (after && turn === this.turn) this.heard(after)
       return r
     }
@@ -190,23 +209,24 @@ export class Draft {
     if (!at) return null
     const body = this.over(schema, from, words, at.body)
     if (body === null) return null
+    const before = flying ? this.sent : null
     this.sent = {
-      from: this.sent && !this.sent.sure ? this.sent.from : this.from,
+      from: before ? before.body : this.sent && !this.sent.sure ? this.sent.from : this.from,
       body: words,
       sure: false,
       version: null,
       until: Date.now() + this.within,
+      ...(before ? { after: before } : {}),
     }
     this.turn++
     return { body, at }
   }
 
-  /** What was sent, put on a room that does not say it; null when it does. */
-  private unsaid(schema: Schema, room: Node, version: number | null): Rebased | null {
+  /** Whether a room says what was sent. */
+  private said(schema: Schema, room: Node, version: number | null): boolean {
     const { sent } = this
-    if (!sent || (sent.sure && sent.version !== null && version !== null && version >= sent.version)) return null
-    const both = rebased(docOf(schema, sent.from), docOf(schema, sent.body), room)
-    return sameWords(both.doc, room) ? null : both
+    if (!sent || (sent.sure && sent.version !== null && version !== null && version >= sent.version)) return true
+    return sameWords(rebased(docOf(schema, sent.from), docOf(schema, sent.body), room).doc, room)
   }
 
   /**
@@ -215,19 +235,17 @@ export class Draft {
    */
   waits(schema: Schema, room: Node, version: number | null): boolean {
     if (this.going) return true
-    return Boolean(this.sent && Date.now() < this.sent.until && this.unsaid(schema, room, version))
+    return Boolean(this.sent && Date.now() < this.sent.until && !this.said(schema, room, version))
   }
 
   /** These words on the room's state, with where a caret in them goes. */
-  onto(words: Node, room: Node, version: number | null): Rebased {
+  onto(words: Node, room: Node): Rebased {
     const { schema } = words.type
-    /* A save whose answer never came is put in here when the room does not
-       say it, and counted from either way. One that was kept is in the room
-       or on its way there, and `from` is what was typed on since: that
-       save, or a document read after it with others' words in it too. */
-    const unsure = this.sent && !this.sent.sure ? this.sent : null
-    const both = unsure ? this.unsaid(schema, room, version) : null
-    return rebased(docOf(schema, unsure ? unsure.body : this.from), words, both?.doc ?? room)
+    /* A save whose answer never came is counted from only if the room says
+       it. One that was kept is in the room or on its way there, and `from`
+       is what was typed on since: that save, or a document read after it
+       with others' words in it too. */
+    return rebased(docOf(schema, this.counted(schema, room.toJSON())), words, room)
   }
 
   /** The room has these words now, and says `room` with them. The stored body follows it, and a read may be behind. */

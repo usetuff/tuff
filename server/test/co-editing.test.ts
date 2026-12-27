@@ -87,13 +87,16 @@ function page(sync: { u?: string }) {
   return {
     doc: d,
     add(text: string): string {
+      return this.edit((f) => f.insert(f.length, [toElement({ type: 'paragraph', content: [{ type: 'text', text }] })]))
+    },
+    /** Any one change, as the page would send it. */
+    edit(change: (f: Y.XmlFragment) => void): string {
       let out: Uint8Array | null = null
       const grab = (u: Uint8Array) => {
         out = u
       }
       d.on('update', grab)
-      const f = d.getXmlFragment(FRAGMENT)
-      f.insert(f.length, [toElement({ type: 'paragraph', content: [{ type: 'text', text }] })])
+      change(d.getXmlFragment(FRAGMENT))
       d.off('update', grab)
       return Buffer.from(out!).toString('base64')
     },
@@ -1117,6 +1120,56 @@ test('a body that changes nothing, or whose every place somebody else is writing
   await patch({ name: 'Renamed', body: doc('One, mine.'), base_body: doc('One.') })
   const { file } = (await (await call(token)('GET', `/api/files/${id}`)).json()) as { file: { name: string; version: number } }
   assert.deepEqual([file.name, file.version], ['Renamed', once.version])
+})
+
+test('refused where somebody is writing, the caller reads what they have now and not the body of seconds ago', async () => {
+  const { ctx: owner, workspaceId, token } = await makeOwner()
+  const p = await makeProject(owner, workspaceId, 'Acme')
+  const id = await aDocument(token, p, 'One.')
+  const a = socket()
+  const seat = await join(owner, id, a.ws)
+  assert.ok(seat)
+  const me = page(a.said[0]!)
+  type Read = { file: { body: unknown; version: number; rev: number } }
+  const read = async () => ((await (await call(token)('GET', `/api/files/${id}`)).json()) as Read).file
+  const before = await read()
+  /* Typed in the room, and not stored yet: the room does that when they pause. */
+  await send(
+    seat,
+    me.edit((f) => ((f.get(0) as Y.XmlElement).get(0) as Y.XmlText).insert(4, ' Theirs.')),
+  )
+  assert.deepEqual(words((await read()).body), ['One.'])
+  const r = await call(token)('PATCH', `/api/files/${id}`, { body: doc('One. Mine.'), base_body: before.body })
+  assert.deepEqual(await r.json(), { ok: true, version: before.version, rev: before.rev, conflicts: 1 })
+  const now = await read()
+  assert.deepEqual([words(now.body), now.version], [['One. Theirs.'], before.version])
+  const again = await call(token)('PATCH', `/api/files/${id}`, { body: doc('One. Theirs. Mine.'), base_body: now.body })
+  assert.equal(((await again.json()) as { conflicts: number }).conflicts, 0)
+  assert.deepEqual(words((await stored(id)).body), ['One. Theirs. Mine.'])
+  await leave(seat)
+})
+
+test('a line written under a block the people rewrote goes under it', () => {
+  const list = (...items: string[]) => ({
+    type: 'orderedList',
+    content: items.map((t) => ({ type: 'listItem', content: doc(t).content })),
+  })
+  const of = (...blocks: unknown[]) => ({ type: 'doc', content: blocks })
+  const [top, end, mine, added] = doc('Top', 'End', 'Mine', 'Added by them').content
+  const said = (now: unknown, base: unknown, theirs: unknown) => {
+    const d = new Y.Doc()
+    Y.applyUpdate(d, stateFrom(now))
+    assert.equal(mergeInto(d, base, theirs).conflicts, 0)
+    return bodyOf(d).content.map((b) => (b.type === 'orderedList' ? 'list' : words({ content: [b] })[0]))
+  }
+  const base = of(top, list('one', 'two'), end)
+  const theirs = of(top, list('one', 'two'), mine, end)
+  assert.deepEqual(said(of(top, list('one', 'two, more'), end), base, theirs), ['Top', 'list', 'Mine', 'End'])
+  /* With a line of theirs beside it, whichever side it is on. */
+  assert.deepEqual(said(of(top, list('one', 'two, more'), added, end), base, theirs), ['Top', 'list', 'Mine', 'Added by them', 'End'])
+  assert.deepEqual(said(of(top, added, list('one', 'two, more'), end), base, theirs), ['Top', 'Added by them', 'list', 'Mine', 'End'])
+  /* Taken out altogether: where it stood. */
+  assert.deepEqual(said(of(top, end), base, theirs), ['Top', 'Mine', 'End'])
 })
 
 test('a paragraph stored in two runs of the same words is the paragraph the state holds', async () => {

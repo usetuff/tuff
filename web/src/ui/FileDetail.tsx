@@ -97,8 +97,6 @@ const ALONE_FOR = 5000
 /** The most a browser sends for a page that has gone, and the most the server takes in one request. */
 const GOES_WITH_THE_PAGE = 60_000
 const GOES_AT_ALL = 4_500_000
-/** A read of the document between two saves is not waited for longer than this. */
-const READ_WITHIN = 10_000
 
 /** The document's own reads and saves, for what is typed with no room to write into. */
 const wireOf = (fileId: string): Wire & { last: (body: unknown, at: Answer) => void } => {
@@ -116,8 +114,8 @@ const wireOf = (fileId: string): Wire & { last: (body: unknown, at: Answer) => v
     })
   }
   return {
-    read: async () => {
-      const { file } = await api<Read>(`/files/${fileId}`, { signal: AbortSignal.timeout(READ_WITHIN) })
+    read: async (within) => {
+      const { file } = await api<Read>(`/files/${fileId}`, { signal: AbortSignal.timeout(within) })
       return { body: file.body ?? {}, ...(file.rev === undefined ? {} : { rev: file.rev }) }
     },
     send: (body, at) => send(body, at, GOES_AT_ALL),
@@ -455,6 +453,7 @@ export function FileDetail({
   /* Reads in the order they were asked for, and the last one drawn: an
      answer that comes after a newer one is not news. */
   const reads = useRef({ asked: 0, drawn: 0 })
+  const shared = useRef(false)
   const load = useCallback(async () => {
     /* What points at it, beside it — the section is inside the document,
        and asked from there it grew in a round trip after it. */
@@ -477,7 +476,10 @@ export function FileDetail({
        one from before, and drawn it would take the saved words off the
        screen, and the next key would take them out of the document. */
     const d = draft.current
-    const news = !d || d.heard({ body: r.file.body ?? {}, ...(r.file.rev === undefined ? {} : { rev: r.file.rev }) })
+    const heard = !d || d.heard({ body: r.file.body ?? {}, ...(r.file.rev === undefined ? {} : { rev: r.file.rev }) })
+    /* With the shared editor there the body on the screen is the room's,
+       and what is stored is as near to it as anything asked can be. */
+    const news = heard || shared.current
     const body = news ? r.file.body : (d.says as Full['body'])
     const told = { ...r.file, body }
     remember<Read>(`file:${fileId}`, { ...r, file: told })
@@ -531,6 +533,7 @@ export function FileDetail({
      the ref and not yet in the state, and drawn without it the shared
      editor took the place of the letter. */
   const together = Boolean(live?.ready) && !alone && !touched.current
+  shared.current = together
   const liveDoc = live?.doc
   const liveCarets = live?.carets
   const collab = useMemo(
@@ -584,7 +587,7 @@ export function FileDetail({
          and taken before that the words would go and come back. */
       if (state ? d.waits(ed.schema, state, now.version) : d.saving || touched.current) return false
       if (state && touched.current) {
-        const next = d.onto(ed.state.doc, state, now.version)
+        const next = d.onto(ed.state.doc, state)
         writeInto(now.doc, next.doc)
         placed.current = next.place
         latest.current = next.doc.toJSON()
@@ -623,9 +626,10 @@ export function FileDetail({
       const state = stateOf(now.doc, kind.current)
       if (!state) return 'no'
       if (!leaving && d.waits(kind.current, state, now.version)) return 'wait'
-      const next = d.onto(docOf(kind.current, words.current), state, now.version).doc
+      const next = d.onto(docOf(kind.current, words.current), state).doc
       writeInto(now.doc, next)
       d.given(words.current, next.toJSON())
+      failed.current = 0
       return 'done'
     } catch {
       return 'no'
@@ -955,9 +959,12 @@ export function FileDetail({
     }
     try {
       const { version } = await d.save(schema, value)
-      failed.current = 0
       /* Put back to an earlier version meanwhile: that is the newer edit. */
       if (draft.current !== d) return
+      /* Not sent after all: the room was given newer words, or the page was
+         closing and was brought back. Asked again, which finds out. */
+      if (!d.has(value)) return soon()
+      failed.current = 0
       /* What this document opens on next time is what the server has now,
          others' words among these. */
       const body = d.says ?? value

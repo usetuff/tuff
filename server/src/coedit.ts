@@ -509,6 +509,10 @@ export async function mergeBody(
   }
   const body = bodyOf(doc)
   doc.destroy()
+  /* Left as the people have it: what they have is stored now, as a pause
+     in their typing would, so that the caller reads it and not the body of
+     seconds ago, which it would be refused on again. */
+  if (opts.base && !merged.changed) await storeBody(tx, fileId, body, { bump: false, api: false })
   return { body, conflicts: merged.conflicts, changed: merged.changed }
 }
 

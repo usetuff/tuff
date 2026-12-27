@@ -93,10 +93,10 @@ export function asStored(schema: Schema, stored: unknown, next: Node): unknown {
   return said
 }
 
-/** Whether `parts` is `whole` cut in two inside its words, whatever was typed at the cut. */
+/** Whether `parts` is `whole` cut in two inside its words, whatever was typed at the cut: a line, or an item of a list. */
 function cutIn(whole: Node, parts: readonly Node[]): boolean {
   const [a, b] = [parts[0]!, parts[1]!]
-  if (parts.length !== 2 || !whole.inlineContent || !a.inlineContent || !b.inlineContent) return false
+  if (parts.length !== 2 || a.type !== whole.type || whole.isLeaf || (b.type !== whole.type && !whole.inlineContent)) return false
   const [w, x, y] = [whole.textContent, a.textContent, b.textContent]
   return x.length > 0 && x.length < w.length && w.startsWith(x) && y.endsWith(w.slice(x.length))
 }

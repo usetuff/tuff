@@ -2727,7 +2727,8 @@ goes in — it is there already, or the people changed every place it changes �
 no version is made and the answer is the version there is. `409 stale` when `base_rev`
 is no longer kept or is not the revision of a document with no shared state — with the current `rev`
 and `body` beside the error. Each block the caller changed against the base
-replaces the same block in the live state; what the live state already says
+replaces the same block in the live state; a new one goes after the block it
+was written after, changed since or not; what the live state already says
 is not written again; a stretch the people changed too is left as they had
 it and counted in `conflicts`. Blocks compare exactly, or — with
 `from: "markdown"`, which MCP's `update_doc` sends — as Markdown carries
