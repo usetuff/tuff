@@ -275,3 +275,88 @@ test('typed before the room answers beside somebody already writing, neither los
   await first.context().close()
   await second.context().close()
 })
+
+/*
+ * And what is saved without a room takes nothing of anybody else's — found
+ * by the review of the above: each save used to say the document was what
+ * this page's editor held.
+ */
+test('saved again and again without a room, beside somebody writing, both keep every line', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const first = await aPage(browser)
+  await newDocument(first)
+  await together(first)
+  await first.getByTestId('file-body').click()
+  await first.keyboard.type('Shared line')
+  await docKept(first, 'Shared line')
+
+  const second = await (await browser.newContext()).newPage()
+  await roomAnswers(second, 'never')
+  await login(second)
+  await second.goto(first.url())
+  const alone = second.getByTestId('file-body')
+  await expect(alone).toHaveText('Shared line', { timeout: 15_000 })
+
+  const lines = ['Shared line']
+  for (const turn of ['one', 'two', 'three']) {
+    /* A new line of the first's at the end, and the second's own on the first line. */
+    await first.keyboard.press('ControlOrMeta+End')
+    await first.keyboard.press('Enter')
+    await first.keyboard.type(`Theirs ${turn}`)
+    lines.push(`Theirs ${turn}`)
+    await docKept(first, `Theirs ${turn}`)
+    await alone.locator('p').first().click()
+    await second.keyboard.press('End')
+    await second.keyboard.type(`, mine ${turn}`)
+    lines[0] += `, mine ${turn}`
+    await second.getByTestId('file-name').click()
+    await docKept(first, `mine ${turn}`)
+    expect(linesOf((await storedDoc(first)).body)).toEqual(lines)
+  }
+  const body = first.getByTestId('file-body').locator('p')
+  for (const [i, line] of lines.entries()) await expect(body.nth(i)).toContainText(line)
+  await first.context().close()
+  await second.context().close()
+})
+
+test('a document typed into as it was last week, and left, keeps what was written since', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const first = await aPage(browser)
+  await newDocument(first)
+  await together(first)
+  await first.getByTestId('file-body').click()
+  await first.keyboard.type('Monday')
+  await docKept(first, 'Monday')
+
+  const second = await (await browser.newContext()).newPage()
+  await roomAnswers(second, 'never')
+  await login(second)
+  await second.goto(first.url())
+  const kept = second.getByTestId('file-body')
+  await expect(kept).toHaveText('Monday', { timeout: 15_000 })
+  await second.getByTestId('close-file').click()
+  await expect(kept).toHaveCount(0)
+
+  await first.keyboard.press('Enter')
+  await first.keyboard.type('Tuesday')
+  await first.keyboard.press('Enter')
+  await first.keyboard.type('Wednesday')
+  await docKept(first, 'Wednesday')
+
+  /* Opened again on what it said then, the server slow to say what it says now. */
+  await second.route(/\/api\/files\/[0-9a-f-]{36}$/, async (route) => {
+    if (route.request().method() === 'GET') await new Promise((r) => setTimeout(r, 2000))
+    await route.continue()
+  })
+  await second.goBack()
+  await expect(kept).toHaveText('Monday', { timeout: 1500 })
+  await kept.click()
+  await second.keyboard.press('End')
+  await second.keyboard.type(', the second')
+  await second.getByTestId('close-file').click()
+
+  await docKept(first, 'the second')
+  expect(linesOf((await storedDoc(first)).body)).toEqual(['Monday, the second', 'Tuesday', 'Wednesday'])
+  await first.context().close()
+  await second.context().close()
+})

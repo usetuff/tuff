@@ -964,11 +964,13 @@ files.patch('/files/:id', async (c) => {
   /* `base_rev`: the revision of the body the caller read (`rev` on the
      file), so its edit is merged against what it saw; `from: 'markdown'`
      when the body was written from Markdown, which cannot say everything
-     a body holds. */
+     a body holds; `base_body`: the body itself it was written on, in the
+     place of a revision. */
   const sent: unknown = await c.req.json().catch(() => ({}))
   const body = Body.partial()
     .extend({
       base_rev: z.int().nonnegative().optional(),
+      base_body: RichBody.optional(),
       from: z.enum(['markdown']).optional(),
       /* Some words changed in place, on the live body. */
       edits: z
@@ -988,6 +990,9 @@ files.patch('/files/:id', async (c) => {
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
   if (body.data.edits && body.data.body !== undefined)
     return c.json({ error: { code: 'invalid', message: 'Send a body or edits, not both.' } }, 400)
+  /* What a body was written on: said once, and only of a body. */
+  if (body.data.base_body && (!body.data.body || body.data.base_rev !== undefined || body.data.from === 'markdown'))
+    return c.json({ error: { code: 'invalid', message: 'Send base_body with a body, and without base_rev or from.' } }, 400)
   /* A whole body written from Markdown is merged against what its writer
      read, or not at all: without the rev it merged against the stored body,
      and a paragraph a person wrote after the read went without a conflict. */
@@ -1090,7 +1095,11 @@ files.patch('/files/:id', async (c) => {
      * With no state yet, written as it was.
      */
     const merged = body.data.body
-      ? await mergeBody(tx, ctx, id, body.data.body, { baseRev: body.data.base_rev, markdown: body.data.from === 'markdown' })
+      ? await mergeBody(tx, ctx, id, body.data.body, {
+          baseRev: body.data.base_rev,
+          base: body.data.base_body,
+          markdown: body.data.from === 'markdown',
+        })
       : null
     /* With no state, what Markdown cannot say — a thread's mark, a task
        named in a line — is carried onto the caller's blocks from the body

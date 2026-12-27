@@ -573,6 +573,7 @@ export const ERRORS_JA: ErrorWords = {
     'This announcement changed after you read it. Read it again and write the body on what it says now.':
       '読み込んだ後にお知らせが変更されました。もう一度読み込み、今の内容をもとに本文を書いてください。',
     'Send the whole set or what to add and take off, not both.': '全体の一覧か、追加・削除するものか、どちらか一方を送ってください。',
+    'Send base_body with a body, and without base_rev or from.': 'base_bodyはbodyと一緒に、base_revとfromなしで送ってください。',
     'Read the document first and send its rev as base_rev.': '先にドキュメントを読み込み、そのrevをbase_revとして送ってください。',
     'Couldn’t move it there. Try again.': 'そこに移動できませんでした。もう一度お試しください。',
     'No preview for that link.': 'このリンクのプレビューはありません。',

@@ -518,6 +518,7 @@ export const ERRORS_TR: ErrorWords = {
       'Bu duyuru siz okuduktan sonra değişti. Yeniden okuyun ve gövdeyi şimdiki haline göre yazın.',
     'Send the whole set or what to add and take off, not both.':
       'İkisini birden değil, ya tüm kümeyi ya da eklenecek ve çıkarılacakları gönderin.',
+    'Send base_body with a body, and without base_rev or from.': 'base_body değerini body ile birlikte, base_rev ve from olmadan gönderin.',
     'Read the document first and send its rev as base_rev.': 'Önce belgeyi okuyun ve rev değerini base_rev olarak gönderin.',
     'Couldn’t move it there. Try again.': 'Oraya taşınamadı. Tekrar deneyin.',
     'No preview for that link.': 'Bu bağlantı için önizleme yok.',

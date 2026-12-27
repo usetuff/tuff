@@ -571,6 +571,7 @@ export const ERRORS_ID: ErrorWords = {
       'Pengumuman ini berubah setelah Anda membacanya. Baca lagi dan tulis isinya berdasarkan isinya sekarang.',
     'Send the whole set or what to add and take off, not both.':
       'Kirim seluruh kumpulan, atau apa yang ditambahkan dan dihapus, jangan keduanya.',
+    'Send base_body with a body, and without base_rev or from.': 'Kirim base_body bersama body, tanpa base_rev atau from.',
     'Read the document first and send its rev as base_rev.': 'Baca dokumennya terlebih dahulu dan kirim rev-nya sebagai base_rev.',
     'Couldn’t move it there. Try again.': 'Tidak dapat memindahkannya ke sana. Coba lagi.',
     'No preview for that link.': 'Tidak ada pratinjau untuk tautan itu.',

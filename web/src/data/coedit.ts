@@ -328,6 +328,8 @@ export function join(fileId: string) {
 
   return {
     get: () => state,
+    /** Whether an edit made now goes to the server now, rather than when the connection is back. */
+    open: () => synced,
     subscribe(fn: () => void) {
       listeners.add(fn)
       return () => listeners.delete(fn)

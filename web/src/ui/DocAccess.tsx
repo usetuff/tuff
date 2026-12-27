@@ -64,8 +64,8 @@ export function DocAccess({
   /** Marked for agents: the line under the choice says what it means for them. */
   forAgents?: boolean
   authorName?: string | null
-  /** Moved before the server answers; called again with what was there if it refuses. */
-  onChange: (audience: Audience, readerIds: string[]) => void
+  /** Moved before the server answers. Answers how to put back all that moved with it, if it refuses. */
+  onChange: (audience: Audience, readerIds: string[]) => () => void
   /** The server has answered, either way: what follows from it may be read again. */
   onSettled: () => void
   /** The same, for who may change it. */
@@ -185,7 +185,7 @@ function AccessPanel({
   forAgents: boolean
   authorName: string | null
   close: () => void
-  onChange: (audience: Audience, readerIds: string[]) => void
+  onChange: (audience: Audience, readerIds: string[]) => () => void
   onSettled: () => void
   onEditors: (editors: Editors, editorIds: string[]) => void
   onSaid: (said: string) => void
@@ -229,9 +229,9 @@ function AccessPanel({
       editMode === 'chosen' ? [...editing].filter((id) => (id !== authorId || agentAuthor) && (people.length ? sees.has(id) : true)) : []
     const editorsMoved =
       mayChooseEditors && (editMode !== editors || editIds.length !== editorIds.length || editIds.some((id) => !editorIds.includes(id)))
-    const was = { audience, readerIds, editors, editorIds }
+    const was = { editors, editorIds }
     close()
-    onChange(mode, ids)
+    const putBack = onChange(mode, ids)
     if (editorsMoved) onEditors(editMode, editIds)
     void api<{ audience: Audience; reader_ids: string[] }>(`/files/${fileId}/audience`, {
       method: 'PUT',
@@ -261,7 +261,7 @@ function AccessPanel({
         onSaid(draft ? W.published : W.accessSaved)
       })
       .catch(() => {
-        onChange(was.audience, was.readerIds)
+        putBack()
         if (editorsMoved) onEditors(was.editors, was.editorIds)
         onSettled()
         onSaid(W.couldNotPublish)

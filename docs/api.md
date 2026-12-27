@@ -2718,8 +2718,12 @@ the document has one, whether or not anybody is in it. `base_rev` says the
 against the stored body — except with `from: "markdown"`, where a body
 without `base_rev` is `400 invalid` ("Read the document first and send its
 rev as base_rev."), since the stored body as the base let the caller's
-words win over a paragraph written after its read. `409 stale` when it is no longer kept or is not
-the revision of a document with no shared state — with the current `rev`
+words win over a paragraph written after its read. `base_body`
+is the body itself the caller wrote on, in the place of `base_rev`: the
+merge is against exactly that, a document with no shared state is merged
+the same way, and it is never stale. It goes with a `body`, and not with
+`base_rev` or `from` — `400 invalid` otherwise. `409 stale` when `base_rev`
+is no longer kept or is not the revision of a document with no shared state — with the current `rev`
 and `body` beside the error. Each block the caller changed against the base
 replaces the same block in the live state; what the live state already says
 is not written again; a stretch the people changed too is left as they had

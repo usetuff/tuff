@@ -581,6 +581,7 @@ export const ERRORS_RU: ErrorWords = {
       'Объявление изменилось после того, как вы его прочитали. Прочитайте его снова и напишите текст на основе текущего.',
     'Send the whole set or what to add and take off, not both.':
       'Отправьте либо весь набор, либо что добавить и убрать, но не то и другое.',
+    'Send base_body with a body, and without base_rev or from.': 'Отправьте base_body вместе с body, без base_rev и from.',
     'Read the document first and send its rev as base_rev.': 'Сначала прочитайте документ и отправьте его rev как base_rev.',
     'Couldn’t move it there. Try again.': 'Не удалось переместить туда. Попробуйте ещё раз.',
     'No preview for that link.': 'Для этой ссылки нет предпросмотра.',

@@ -93,7 +93,8 @@ export function Editor({
   projectId: string
   editable?: boolean
   placeholder?: string
-  onChange: (body: unknown) => void
+  /** `before` is the body as it was before this change, asked for only when it is wanted. */
+  onChange: (body: unknown, before: () => unknown) => void
   /**
    * Called when the writing settles — on leaving the body, not on every
    * keystroke. The same moment the textarea before it saved on, for the
@@ -532,7 +533,7 @@ export function Editor({
       setTimeout(() => {
         handedUp.current = handedUp.current.filter((j) => j !== json)
       }, 1000)
-      onChange(out)
+      onChange(out, () => settled(transaction.before.toJSON()))
       /* A change made by a control rather than a key — a picture resized,
          taken out, or arrived — is saved as it is made. */
       if (transaction.getMeta('settle')) onSettle?.(settled(e.getJSON()))

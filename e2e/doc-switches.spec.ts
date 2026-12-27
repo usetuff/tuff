@@ -69,3 +69,38 @@ test('a read that was on its way when a document was shared leaves it shared, an
   await reader.goto(`/d/${token}`)
   await expect(reader.locator('[data-public-doc]')).toContainText('This document isn’t shared', { timeout: 15_000 })
 })
+
+test('a document whose people could not be changed still says it is shared to the web', async ({ page }) => {
+  test.setTimeout(60_000)
+  await login(page)
+  await openProject(page, 'Website')
+  await page.getByTestId('tool-files').click()
+  const name = `Narrowed ${Date.now()}`
+  await add(page, 'new-document', name)
+  await page.locator('[data-file]').filter({ hasText: name }).first().locator('[data-open-file]').click()
+  await expect(page.locator('[data-together]')).toBeVisible({ timeout: 15_000 })
+  await page.getByTestId('doc-access').click()
+  await page.getByTestId('audience-project').click()
+  const published = page.waitForResponse((r) => r.url().includes('/audience') && r.request().method() === 'PUT')
+  await page.getByTestId('doc-access-save').click()
+  await published
+  await page.getByTestId('file-menu').click()
+  const linked = page.waitForResponse((r) => r.url().endsWith('/public') && r.request().method() === 'PUT')
+  await page.getByTestId('share-to-web').click()
+  await linked
+  await expect(page.getByTestId('share-to-web')).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Escape')
+
+  /* The change is refused, and nothing read after it is answered either. */
+  let refused = 0
+  await page.route(/\/api\/files\/[0-9a-f-]{36}(\/audience)?$/, (route) => {
+    refused++
+    return route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":{"code":"unknown"}}' })
+  })
+  await page.getByTestId('doc-access').click()
+  await page.getByTestId('audience-chosen').click()
+  await page.getByTestId('doc-access-save').click()
+  await expect.poll(() => refused).toBeGreaterThan(1)
+  await page.getByTestId('file-menu').click()
+  await expect(page.getByTestId('share-to-web')).toHaveAttribute('aria-checked', 'true')
+})

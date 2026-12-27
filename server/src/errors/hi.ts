@@ -539,6 +539,7 @@ export const ERRORS_HI: ErrorWords = {
     'This announcement changed after you read it. Read it again and write the body on what it says now.':
       'आपके पढ़ने के बाद यह घोषणा बदल गई है। इसे फिर से पढ़ें और अभी जो लिखा है, उसके आधार पर टेक्स्ट लिखें।',
     'Send the whole set or what to add and take off, not both.': 'पूरा सेट भेजें या सिर्फ़ यह कि क्या जोड़ना और हटाना है, दोनों नहीं।',
+    'Send base_body with a body, and without base_rev or from.': 'base_body को body के साथ भेजें, base_rev या from के बिना।',
     'Read the document first and send its rev as base_rev.': 'पहले दस्तावेज़ पढ़ें और उसका rev, base_rev के तौर पर भेजें।',
     'Couldn’t move it there. Try again.': 'इसे वहां नहीं ले जाया जा सका। फिर से कोशिश करें।',
     'No preview for that link.': 'इस लिंक का कोई प्रीव्यू नहीं है।',

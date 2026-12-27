@@ -754,6 +754,7 @@ export const ERRORS_FR: Record<string, string> = {
     'Cet événement a changé depuis votre lecture. Relisez-le et rédigez ses notes ou ses participants à partir de son contenu actuel.',
   'Send the whole set or what to add and take off, not both.':
     'Envoyez l’ensemble complet ou ce qu’il faut ajouter et retirer, pas les deux.',
+  'Send base_body with a body, and without base_rev or from.': 'Envoyez base_body avec un body, sans base_rev ni from.',
   'Read the document first and send its rev as base_rev.': 'Lisez d’abord le document et envoyez sa rev comme base_rev.',
   'Couldn’t move it there. Try again.': 'Impossible de le déplacer à cet endroit. Réessayez.',
   'No preview for that link.': 'Aucun aperçu pour ce lien.',
@@ -1397,6 +1398,7 @@ export const ERRORS_PT: Record<string, string> = {
   'This event changed after you read it. Read it again and write its notes or its people on what it says now.':
     'Este evento mudou depois que você o leu. Leia-o de novo e escreva as notas ou as pessoas sobre o que ele diz agora.',
   'Send the whole set or what to add and take off, not both.': 'Envie o conjunto inteiro ou o que adicionar e remover, não os dois.',
+  'Send base_body with a body, and without base_rev or from.': 'Envie base_body junto com um body, sem base_rev nem from.',
   'Read the document first and send its rev as base_rev.': 'Leia o documento primeiro e envie a rev dele como base_rev.',
   'Couldn’t move it there. Try again.': 'Não foi possível mover para lá. Tente novamente.',
   'No preview for that link.': 'Nenhuma prévia para esse link.',

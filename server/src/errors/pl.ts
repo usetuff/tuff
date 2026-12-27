@@ -580,6 +580,7 @@ export const ERRORS_PL: ErrorWords = {
     'This announcement changed after you read it. Read it again and write the body on what it says now.':
       'To ogłoszenie zmieniło się po tym, jak je odczytano. Odczytaj je ponownie i napisz treść na podstawie obecnej wersji.',
     'Send the whole set or what to add and take off, not both.': 'Wyślij cały zestaw albo to, co dodać i usunąć, ale nie jedno i drugie.',
+    'Send base_body with a body, and without base_rev or from.': 'Wyślij base_body razem z body, bez base_rev i from.',
     'Read the document first and send its rev as base_rev.': 'Najpierw odczytaj dokument i wyślij jego rev jako base_rev.',
     'Couldn’t move it there. Try again.': 'Nie udało się tego tam przenieść. Spróbuj ponownie.',
     'No preview for that link.': 'Brak podglądu dla tego linku.',

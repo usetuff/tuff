@@ -569,6 +569,7 @@ export const ERRORS_UK: ErrorWords = {
     'This announcement changed after you read it. Read it again and write the body on what it says now.':
       'Це оголошення змінилося після того, як ви його прочитали. Прочитайте його знову й напишіть текст на основі того, що в ньому зараз.',
     'Send the whole set or what to add and take off, not both.': 'Надішліть або весь набір, або що додати й прибрати, але не те й інше.',
+    'Send base_body with a body, and without base_rev or from.': 'Надішліть base_body разом із body, без base_rev і from.',
     'Read the document first and send its rev as base_rev.': 'Спершу прочитайте документ і надішліть його rev як base_rev.',
     'Couldn’t move it there. Try again.': 'Не вдалося перемістити туди. Спробуйте ще раз.',
     'No preview for that link.': 'Для цього посилання немає попереднього перегляду.',

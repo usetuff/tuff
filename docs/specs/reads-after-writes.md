@@ -42,6 +42,13 @@ bell, its name and mark — and an answer asked for before the last change is
 not drawn: the document is asked again. Who sees it is read again only once
 the server has answered, not when the choice is drawn.
 
+Two answers can also come in the wrong order: one asked for earlier and
+answered later is dropped. A change that is refused puts back everything it
+moved — a document narrowed to some people takes its link to the web off,
+and the link is there again when that fails — and after a change whose
+answer never came the document is asked again until it is answered, since
+only it can say what happened.
+
 ## What it is not
 
 Not a queue: writes still go out the moment they are made, in parallel,

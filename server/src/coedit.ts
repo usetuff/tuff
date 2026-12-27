@@ -458,19 +458,39 @@ async function baseOf(tx: Tx, fileId: string, baseRev: number | undefined, state
  * them, or null when the document has no state and the caller writes the
  * body as it always did. Throws `Refused` when the revision it read is no
  * longer kept, or the result would be too large.
+ *
+ * `base` is the body the caller wrote on, sent by the caller itself. A
+ * revision names the body it began with, and what a read answers may be
+ * newer: words somebody typed since are stored with no new revision. Sent
+ * back beside `baseRev` they read as the caller's own, and a paragraph
+ * still being typed stood there twice. With the body itself
+ * there is nothing to guess and nothing to go stale; it says only which
+ * changes are the caller's, and the caller may change any of it anyway. A
+ * document with no state is merged the same way, on its stored body.
  */
 export async function mergeBody(
   tx: Tx,
   ctx: AuthContext,
   fileId: string,
   theirs: unknown,
-  opts: { baseRev?: number | undefined; markdown?: boolean } = {},
+  opts: { baseRev?: number | undefined; base?: unknown; markdown?: boolean } = {},
 ): Promise<{ body: unknown; conflicts: number } | null> {
   await lock(tx, fileId)
   await proved(tx, fileId)
   const rows = await rowsOf(tx, fileId)
-  const base = await baseOf(tx, fileId, opts.baseRev, rows.length > 0)
-  if (!rows.length) return null
+  const base = opts.base ?? (await baseOf(tx, fileId, opts.baseRev, rows.length > 0))
+  if (!rows.length) {
+    if (!opts.base) return null
+    const [f] = await tx<{ body: unknown }[]>`select body from file where id = ${fileId} and body is not null`
+    if (!f) return null
+    const doc = docOf([{ bytes: stateFrom(f.body) }])
+    const merged = mergeInto(doc, base, carryRich(base, theirs))
+    const large = merged.changed && Y.encodeStateAsUpdate(doc).length > STATE_MOST
+    const body = merged.changed ? bodyOf(doc) : f.body
+    doc.destroy()
+    if (large) throw new Refused('too_large')
+    return { body, conflicts: merged.conflicts }
+  }
   const doc = docOf(rows)
   const before = Y.encodeStateVector(doc)
   /* What Markdown cannot say — a thread's mark, a task named in a line —

@@ -526,6 +526,7 @@ export const ERRORS_ZH_TW: ErrorWords = {
     'This announcement changed after you read it. Read it again and write the body on what it says now.':
       '這則公告在你讀取後已變更。請重新讀取，並根據目前的內容撰寫內文。',
     'Send the whole set or what to add and take off, not both.': '請傳送完整的集合，或要新增和移除的項目，不要同時傳送。',
+    'Send base_body with a body, and without base_rev or from.': '請將 base_body 與 body 一起傳送，且不要帶 base_rev 或 from。',
     'Read the document first and send its rev as base_rev.': '請先讀取文件，並將它的 rev 作為 base_rev 傳送。',
     'Couldn’t move it there. Try again.': '無法移到那裡，請再試一次。',
     'No preview for that link.': '這個連結沒有預覽。',

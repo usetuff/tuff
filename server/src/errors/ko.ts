@@ -550,6 +550,7 @@ export const ERRORS_KO: ErrorWords = {
     'This announcement changed after you read it. Read it again and write the body on what it says now.':
       '읽은 뒤에 공지가 바뀌었어요. 다시 읽고 지금 내용을 바탕으로 본문을 작성하세요.',
     'Send the whole set or what to add and take off, not both.': '전체 목록과 추가·제거할 항목 중 하나만 보내세요.',
+    'Send base_body with a body, and without base_rev or from.': 'base_body는 body와 함께, base_rev와 from 없이 보내세요.',
     'Read the document first and send its rev as base_rev.': '먼저 문서를 읽고 그 rev를 base_rev로 보내세요.',
     'Couldn’t move it there. Try again.': '그곳으로 옮기지 못했어요. 다시 시도해 주세요.',
     'No preview for that link.': '이 링크에는 미리보기가 없어요.',

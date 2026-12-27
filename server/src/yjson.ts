@@ -323,6 +323,9 @@ export type Merged = { changed: boolean; conflicts: number }
  * - otherwise the stretch's blocks are replaced by the caller's, and a
  *   block the caller added goes where it stands in their body.
  *
+ * A base that is one empty line, over a document with nothing in it, is
+ * that document: an editor cannot draw nothing, and writes on a line.
+ *
  * Nothing the caller did not touch is written. Blocks are compared as
  * written; `markdown` also counts a block as the same when it is the same
  * as Markdown carries it (`loose`), for a body that came through MCP's
@@ -332,7 +335,6 @@ export function mergeInto(doc: Y.Doc, base: unknown, theirs: unknown, markdown =
   const frag = doc.getXmlFragment(FRAGMENT)
   const sign = (n: unknown): Sign => ({ k: key(n), l: markdown ? looseKey(n) : '' })
   const same = (x: Sign, y: Sign) => x.k === y.k || (markdown && x.l === y.l)
-  const B = blocksOf(base).map(sign)
   const Tn = blocksOf(theirs)
   const T = Tn.map(sign)
   /* The live blocks, and which element of the fragment each one is: the
@@ -350,6 +352,9 @@ export function mergeInto(doc: Y.Doc, base: unknown, theirs: unknown, markdown =
     }
   })
   const O = nodes.map(sign)
+  const read = blocksOf(base)
+  const nothing = O.length === 0 && read.length === 1 && read[0]!.type === 'paragraph' && !read[0]!.content?.length
+  const B = nothing ? [] : read.map(sign)
 
   /* Where each base block stands in the live state, or -1 when the people changed or removed it. */
   const live = new Array<number>(B.length).fill(-1)

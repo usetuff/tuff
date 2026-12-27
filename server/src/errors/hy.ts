@@ -569,6 +569,7 @@ export const ERRORS_HY: ErrorWords = {
       'Այս հայտարարությունը փոխվել է այն կարդալուց հետո։ Կարդացեք այն նորից և գրեք տեքստն այն բանի վրա, ինչ հիմա կա։',
     'Send the whole set or what to add and take off, not both.':
       'Ուղարկեք ամբողջ հավաքածուն կամ այն, ինչ ավելացնել և հեռացնել, ոչ երկուսը միասին։',
+    'Send base_body with a body, and without base_rev or from.': 'Ուղարկեք base_body-ն body-ի հետ, առանց base_rev-ի կամ from-ի։',
     'Read the document first and send its rev as base_rev.': 'Նախ կարդացեք փաստաթուղթը և ուղարկեք դրա rev-ը որպես base_rev։',
     'Couldn’t move it there. Try again.': 'Չհաջողվեց տեղափոխել այն այնտեղ։ Նորից փորձեք։',
     'No preview for that link.': 'Այդ հղման նախադիտում չկա։',

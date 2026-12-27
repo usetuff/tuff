@@ -521,6 +521,7 @@ export const ERRORS_ZH_CN: ErrorWords = {
     'This announcement changed after you read it. Read it again and write the body on what it says now.':
       '此公告在你读取后已更改。请重新读取，并基于当前内容撰写正文。',
     'Send the whole set or what to add and take off, not both.': '请发送完整集合，或要添加和移除的项，不要同时发送。',
+    'Send base_body with a body, and without base_rev or from.': '请将 base_body 与 body 一起发送，且不要带 base_rev 或 from。',
     'Read the document first and send its rev as base_rev.': '请先读取文档，并将它的 rev 作为 base_rev 发送。',
     'Couldn’t move it there. Try again.': '无法移到那里，请重试。',
     'No preview for that link.': '该链接没有预览。',

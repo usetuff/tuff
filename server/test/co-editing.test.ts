@@ -1044,3 +1044,68 @@ test('a block the caller says twice is written twice, not dropped as already the
     ['paragraphA', 'paragraph', 'paragraph', 'paragraphB'],
   )
 })
+
+test('a body sent with the body it was written on takes out nothing its writer never saw', async () => {
+  const { ctx: owner, workspaceId, token } = await makeOwner()
+  const p = await makeProject(owner, workspaceId, 'Acme')
+  const id = await aDocument(token, p, 'One.')
+  const a = socket()
+  const seat = await join(owner, id, a.ws)
+  assert.ok(seat)
+  const me = page(a.said[0]!)
+  await send(seat, me.add('Two.'))
+  await seat.room.save(false)
+  await send(seat, me.add('Still being typed.'))
+  await seat.room.save(false)
+
+  /* A read holds the line its revision does not. */
+  type Read = { file: { body: { content: unknown[] }; rev: number } }
+  const { file } = (await (await call(token)('GET', `/api/files/${id}`)).json()) as Read
+  const [one, two, typed] = file.body.content
+  assert.deepEqual(words(file.body), ['One.', 'Two.', 'Still being typed.'])
+  await send(seat, me.add('Typed after the read.'))
+  const body = { type: 'doc', content: [one, ...doc('Sent.').content, two, typed] }
+  const r = await call(token)('PATCH', `/api/files/${id}`, { body, base_body: file.body })
+  assert.equal(((await r.json()) as { conflicts: number }).conflicts, 0)
+  assert.deepEqual(words((await stored(id)).body), ['One.', 'Sent.', 'Two.', 'Still being typed.', 'Typed after the read.'])
+  await leave(seat)
+})
+
+test('a document nobody has opened is merged against the body sent with it, whoever wrote first', async () => {
+  const { ctx: owner, workspaceId, token } = await makeOwner()
+  const p = await makeProject(owner, workspaceId, 'Acme')
+  const id = await aDocument(token, p, 'One.')
+  const patch = async (body: unknown, base_body?: unknown) => {
+    const r = await call(token)('PATCH', `/api/files/${id}`, { body, base_body })
+    assert.equal(r.status, 200)
+    return ((await r.json()) as { conflicts: number }).conflicts
+  }
+  await patch(doc('One.', 'Somebody else.'))
+  assert.equal(await patch(doc('Mine.', 'One.'), doc('One.')), 0)
+  assert.deepEqual(words((await stored(id)).body), ['Mine.', 'One.', 'Somebody else.'])
+  /* The same line changed by both is left as it is, and said. */
+  await patch(doc('Mine.', 'One, theirs.', 'Somebody else.'))
+  assert.equal(await patch(doc('One, mine.'), doc('One.')), 1)
+  assert.deepEqual(words((await stored(id)).body), ['Mine.', 'One, theirs.', 'Somebody else.'])
+
+  /* A new document is stored as nothing, and an editor writes on an empty line. */
+  const fresh = await aDocument(token, p)
+  const empty = { type: 'doc', content: [{ type: 'paragraph' }] }
+  await call(token)('PATCH', `/api/files/${fresh}`, { body: doc('First.'), base_body: empty })
+  assert.deepEqual(words((await stored(fresh)).body), ['First.'])
+})
+
+test('base_body goes with a body, and with nothing else that says what was read', async () => {
+  const { ctx: owner, workspaceId, token } = await makeOwner()
+  const p = await makeProject(owner, workspaceId, 'Acme')
+  const id = await aDocument(token, p, 'One.')
+  for (const sent of [
+    { base_body: doc('One.') },
+    { body: doc('Two.'), base_body: doc('One.'), base_rev: 0 },
+    { body: doc('Two.'), base_body: doc('One.'), base_rev: 0, from: 'markdown' },
+    { base_body: doc('One.'), edits: [{ old: 'One', new: 'Two' }] },
+    { body: doc('Two.'), base_body: 'One.' },
+  ])
+    assert.equal((await call(token)('PATCH', `/api/files/${id}`, sent)).status, 400, JSON.stringify(sent))
+  assert.deepEqual(words((await stored(id)).body), ['One.'])
+})
