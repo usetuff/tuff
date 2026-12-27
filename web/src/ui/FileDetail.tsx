@@ -188,6 +188,21 @@ export function FileDetail({
       format({ view: 'projects', projectId, tool: 'files', ...(file?.number ? { at: file.number } : { objectId: fileId }) }),
       location.origin,
     ).href
+  /*
+   * What the person changes about the document — shared, followed, marked, who
+   * may see it — counted, so `load` can tell an answer asked for before the
+   * change from one asked for after it. A read already on its way when Share
+   * to web was pressed put the switch back to off over a link that worked,
+   * and the next press, meant to close it, left it open.
+   *
+   * Kept too, so opening it again draws the document as it was left.
+   */
+  const changes = useRef(0)
+  const change = (told: Partial<Full>) => {
+    changes.current++
+    setFile((f) => (f ? { ...f, ...told } : f))
+    keepFile(told)
+  }
   /* Shared to the web, or not. Turned on, the
      link is copied at once: that is what turning it on is for. */
   const [sharing, setSharing] = useState(false)
@@ -202,7 +217,7 @@ export function FileDetail({
     setSharing(true)
     try {
       const r = await api<{ token: string | null }>(`/files/${file.id}/public`, { method: 'PUT', body: JSON.stringify({ public: on }) })
-      setFile((f) => (f ? { ...f, public_token: r.token } : f))
+      change({ public_token: r.token })
       if (r.token) await copyPublic(r.token)
       else {
         setCopied(W.noLongerShared)
@@ -221,18 +236,18 @@ export function FileDetail({
   async function template(on: boolean) {
     if (!file) return
     const was = file.template_at ?? null
-    setFile((f) => (f ? { ...f, template_at: on ? new Date().toISOString() : null } : f))
+    change({ template_at: on ? new Date().toISOString() : null })
     try {
       const r = await api<{ template_at: string | null }>(`/files/${file.id}/template`, {
         method: 'PUT',
         body: JSON.stringify({ template: on }),
       })
-      setFile((f) => (f ? { ...f, template_at: r.template_at } : f))
+      change({ template_at: r.template_at })
       setCopied(on ? TEMPLATE.savedAsTemplate : TEMPLATE.noLongerTemplate)
       void readTemplates().catch(() => {})
       onChanged()
     } catch (e) {
-      setFile((f) => (f ? { ...f, template_at: was } : f))
+      change({ template_at: was })
       setCopied((e as Error).message || TEMPLATE.couldNotSave)
     } finally {
       setTimeout(() => setCopied(null), 1800)
@@ -245,7 +260,7 @@ export function FileDetail({
   async function forAgents(on: boolean) {
     if (!file) return
     const was = { for_agents: Boolean(file.for_agents), for_agents_main: file.for_agents_main === true }
-    setFile((f) => (f ? { ...f, for_agents: on } : f))
+    change({ for_agents: on })
     try {
       const r = await api<{ for_agents: boolean; main?: boolean; editors?: Editors }>(`/files/${file.id}/for-agents`, {
         method: 'PUT',
@@ -258,14 +273,11 @@ export function FileDetail({
         for_agents_main: main,
         ...(r.editors ? { editors: r.editors, ...(r.editors === 'chosen' ? {} : { editor_ids: [] }) } : {}),
       }
-      setFile((f) => (f ? { ...f, ...told } : f))
-      /* And what this screen keeps of it, so opening it again draws the
-         mark it has and not the one it had when it was last read. */
-      keepFile(told)
+      change(told)
       setCopied(on ? (main ? W.agentsReadThis : W.agentsReadWhenNeeded) : W.noLongerForAgents)
       onChanged()
     } catch (e) {
-      setFile((f) => (f ? { ...f, ...was } : f))
+      change(was)
       setCopied((e as Error).message || W.couldNotForAgents)
     } finally {
       setTimeout(() => setCopied(null), 2400)
@@ -328,7 +340,6 @@ export function FileDetail({
     },
     [fileId],
   )
-  const keepName = useCallback((name: string) => keepFile({ name }), [keepFile])
   /** The body, for the title to hand the caret down to. */
   const into = useRef<EditorHandle | null>(null)
   const titleField = useRef<HTMLTextAreaElement | null>(null)
@@ -400,7 +411,15 @@ export function FileDetail({
   const load = useCallback(async () => {
     /* What points at it, beside it — the section is inside the document,
        and asked from there it grew in a round trip after it. */
-    const [r] = await Promise.all([api<Read>(`/files/${fileId}`), readLinks('file', fileId).catch(() => [])])
+    const read = () => Promise.all([api<Read>(`/files/${fileId}`), readLinks('file', fileId).catch(() => [])])
+    let asked = changes.current
+    let [r] = await read()
+    /* Something was changed while it was on its way: it may say how the
+       document was before that, so it is asked again. */
+    while (asked !== changes.current) {
+      asked = changes.current
+      ;[r] = await read()
+    }
     remember<Read>(`file:${fileId}`, r)
     setFile((f) => (nameTyped.current && f ? { ...r.file, name: f.name } : r.file))
     setComments(r.comments)
@@ -970,11 +989,12 @@ export function FileDetail({
                   forAgents={Boolean(file.for_agents)}
                   authorName={file.author_name}
                   onEditors={(editors, editor_ids) => {
-                    setFile((f) => (f ? { ...f, editors, editor_ids } : f))
-                    keepFile({ editors, editor_ids })
+                    change({ editors, editor_ids })
                   }}
                   onChange={(audience, reader_ids) => {
-                    setFile((f) => (f ? { ...f, audience, reader_ids, ...(audience === 'project' ? {} : { public_token: null }) } : f))
+                    change({ audience, reader_ids, ...(audience === 'project' ? {} : { public_token: null }) })
+                  }}
+                  onSettled={() => {
                     onChanged()
                     /* Who has seen it is counted among who may now — read
                        again. */
@@ -1058,9 +1078,9 @@ export function FileDetail({
                         data-testid="follow-file"
                         onClick={() => {
                           const next = !file.subscribed
-                          setFile((f) => (f ? { ...f, subscribed: next } : f))
+                          change({ subscribed: next })
                           void api(`/files/${file.id}/subscription`, { method: next ? 'POST' : 'DELETE' }).catch(() =>
-                            setFile((f) => (f ? { ...f, subscribed: !next } : f)),
+                            change({ subscribed: !next }),
                           )
                         }}
                         className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
@@ -1299,12 +1319,12 @@ export function FileDetail({
                     ) : null
                   }
                   mayChange={mayChange}
-                  onChange={(change) => {
+                  onChange={(mark) => {
                     const was = { mark_icon: file.mark_icon ?? null, mark_tint: file.mark_tint ?? null }
-                    setFile((f) => (f ? { ...f, ...change } : f))
-                    void api(`/files/${file.id}`, { method: 'PATCH', body: JSON.stringify(change) })
+                    change(mark)
+                    void api(`/files/${file.id}`, { method: 'PATCH', body: JSON.stringify(mark) })
                       .then(onChanged)
-                      .catch(() => setFile((f) => (f ? { ...f, ...was } : f)))
+                      .catch(() => change(was))
                   }}
                 />
               )}
@@ -1340,7 +1360,7 @@ export function FileDetail({
                   const name = e.target.value.trim()
                   if (!name) return
                   nameTyped.current = false
-                  keepName(name)
+                  change({ name })
                   void api(`/files/${file.id}`, {
                     method: 'PATCH',
                     body: JSON.stringify({ name }),
@@ -1356,13 +1376,13 @@ export function FileDetail({
                   canWrite={canWrite}
                   onSave={async (url) => {
                     const was = file.url
-                    setFile({ ...file, url })
+                    change({ url })
                     try {
                       await api(`/files/${file.id}`, { method: 'PATCH', body: JSON.stringify({ url }) })
                       await onChanged()
                       return true
                     } catch {
-                      setFile((f) => (f ? { ...f, url: was } : f))
+                      change({ url: was })
                       return false
                     }
                   }}

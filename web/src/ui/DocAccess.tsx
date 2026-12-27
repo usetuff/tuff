@@ -44,6 +44,7 @@ export function DocAccess({
   forAgents = false,
   authorName,
   onChange,
+  onSettled,
   onEditors,
   onSaid,
 }: {
@@ -65,6 +66,8 @@ export function DocAccess({
   authorName?: string | null
   /** Moved before the server answers; called again with what was there if it refuses. */
   onChange: (audience: Audience, readerIds: string[]) => void
+  /** The server has answered, either way: what follows from it may be read again. */
+  onSettled: () => void
   /** The same, for who may change it. */
   onEditors?: (editors: Editors, editorIds: string[]) => void
   /** A word beside the menu: published, saved, or why not. */
@@ -140,6 +143,7 @@ export function DocAccess({
             authorName={authorName ?? null}
             close={close}
             onChange={onChange}
+            onSettled={onSettled}
             onEditors={onEditors ?? (() => {})}
             onSaid={onSaid}
           />
@@ -164,6 +168,7 @@ function AccessPanel({
   authorName,
   close,
   onChange,
+  onSettled,
   onEditors,
   onSaid,
 }: {
@@ -181,6 +186,7 @@ function AccessPanel({
   authorName: string | null
   close: () => void
   onChange: (audience: Audience, readerIds: string[]) => void
+  onSettled: () => void
   onEditors: (editors: Editors, editorIds: string[]) => void
   onSaid: (said: string) => void
 }) {
@@ -233,9 +239,8 @@ function AccessPanel({
     })
       .then(async (r) => {
         /* Who sees it first, so whoever is chosen to edit it sees it; and
-           the audience told after both, because telling it reads the
-           document again, and a read taken between the two would put the
-           old editors back over the new ones. */
+           the document read again after both (`onSettled`), because a read
+           taken between the two would say the old editors. */
         if (editorsMoved) {
           try {
             const e = await api<{ editors: Editors; editor_ids: string[] }>(`/files/${fileId}/editors`, {
@@ -246,16 +251,19 @@ function AccessPanel({
           } catch {
             onEditors(was.editors, was.editorIds)
             onChange(r.audience, r.reader_ids)
+            onSettled()
             onSaid(W.couldNotSaveEditors)
             return
           }
         }
         onChange(r.audience, r.reader_ids)
+        onSettled()
         onSaid(draft ? W.published : W.accessSaved)
       })
       .catch(() => {
         onChange(was.audience, was.readerIds)
         if (editorsMoved) onEditors(was.editors, was.editorIds)
+        onSettled()
         onSaid(W.couldNotPublish)
       })
   }

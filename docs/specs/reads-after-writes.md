@@ -30,6 +30,18 @@ The screen is not held up. It is drawn from memory as before
 answer replaces what is drawn in place when it comes — a moment later than
 it would have, and right.
 
+## A read already on its way
+
+The other half: a read sent before the write and answered after it says how
+things were. A document's screen reads the document again after several of
+its own actions, and such an answer put **Share to web** back to off over a
+link that worked. The next press, meant to close the link, left it open.
+So the document's screen counts what the person changes on it —
+the link, who sees it and who edits it, the template and agents' marks, the
+bell, its name and mark — and an answer asked for before the last change is
+not drawn: the document is asked again. Who sees it is read again only once
+the server has answered, not when the choice is drawn.
+
 ## What it is not
 
 Not a queue: writes still go out the moment they are made, in parallel,
