@@ -616,8 +616,12 @@ export function TimelineView({
     touch: boolean
     ready: boolean
     started: boolean
+    /* Pressed on the mark at the edge that says where the diamond is. */
+    away: boolean
     timer: number | null
   } | null>(null)
+  /** When the last drawing was let go: a browser may give that a click too. */
+  const drewAt = useRef(Number.NEGATIVE_INFINITY)
   useCarrying(draft !== null, 'ew-resize')
 
   /* What a drawing would make: a span from the day pressed to the day
@@ -638,6 +642,11 @@ export function TimelineView({
     p.to = day
     const m = drafted(p)
     setDraft(m ? { id: p.task.id, mark: m } : null)
+  }
+  /* A task's dates brought from off the window to its middle. */
+  const toMark = (task: Task) => {
+    const m = markOf(task)
+    if (m && performance.now() - drewAt.current > 100) centre(Math.round((startOf(m) + endOf(m)) / 2), true)
   }
   const stopDrawing = () => {
     const p = pen.current
@@ -676,6 +685,7 @@ export function TimelineView({
         touch,
         ready: !touch,
         started: false,
+        away: Boolean((e.target as HTMLElement).closest('[data-away]')),
         /* A finger holds before it draws, as it does before it carries. */
         timer: touch
           ? window.setTimeout(() => {
@@ -693,7 +703,7 @@ export function TimelineView({
       const p = pen.current
       if (!p) {
         /* Under a mouse, the day a press would draw on, quietly. */
-        if (e.pointerType !== 'mouse' || carry.current || !onRow(e, task)) {
+        if (e.pointerType !== 'mouse' || carry.current || !onRow(e, task) || (e.target as HTMLElement).closest('[data-away]')) {
           if (ghostAt) setGhostAt(null)
           return
         }
@@ -729,11 +739,18 @@ export function TimelineView({
       let local: Partial<Task>
       let sent: Record<string, string | null>
       if (p.started) {
+        drewAt.current = performance.now()
         if (!m || m.kind !== 'bar') return
         /* Drawn: both dates, one request. */
         sent = { starts_on: isoOf(m.from), due_on: isoOf(m.to) }
         local = sent
       } else {
+        /* A press on the mark shows the dates and writes nothing, a start
+           alone's too, whose empty days would take a due date. */
+        if (p.away) {
+          toMark(task)
+          return
+        }
         /* A press without a drag — a click, or a hold let go — is the day
            it is due, alone: a diamond. Not on a diamond's row, where only
            a drag toward it draws. A finger that never held drew nothing. */
@@ -1433,11 +1450,9 @@ export function TimelineView({
                             <Away
                               side={endOf(r.mark) < seenFrom ? 'left' : 'right'}
                               day={endOf(r.mark) < seenFrom ? endOf(r.mark) : startOf(r.mark)}
+                              today={today}
                               colour={colour}
-                              onPress={() => {
-                                const m = r.mark!
-                                centre(Math.round((startOf(m) + endOf(m)) / 2), true)
-                              }}
+                              onPress={() => toMark(r.task)}
                             />
                           </div>
                         )}
@@ -1839,16 +1854,34 @@ const radiusOf = (px: number) => (px >= 32 ? 8 : 4)
 
 /** A task's dates off the window's edge: which way, and the day nearest,
     pressed to bring the bar into the middle. A quiet pill in the list's
-    colour, so it reads as that bar's and not as a control of the row. */
-function Away({ side, day, colour, onPress }: { side: 'left' | 'right'; day: number; colour: string; onPress: () => void }) {
-  const said = writtenDay(isoOf(day))
+    colour, so it reads as that bar's and not as a control of the row. It
+    covers days of the row, so a mouse pressed on it and dragged draws there
+    as anywhere, and a day within the scale's reach has no year: `2 Jan` in
+    December is the next one, and with its year it covered three days more. */
+function Away({
+  side,
+  day,
+  today,
+  colour,
+  onPress,
+}: {
+  side: 'left' | 'right'
+  day: number
+  today: number
+  colour: string
+  onPress: () => void
+}) {
+  const full = writtenDay(isoOf(day))
+  const said = Math.abs(day - today) <= REACH ? writtenDay(isoOf(day), false) : full
   return (
     <button
       type="button"
       data-away={side}
-      aria-label={W.showDates(said)}
-      title={W.showDates(said)}
-      onPointerDown={(e) => e.stopPropagation()}
+      aria-label={W.showDates(full)}
+      title={W.showDates(full)}
+      onPointerDown={(e) => {
+        if (e.pointerType !== 'mouse') e.stopPropagation()
+      }}
       onClick={(e) => {
         e.stopPropagation()
         onPress()

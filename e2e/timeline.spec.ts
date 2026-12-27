@@ -278,6 +278,67 @@ async function dayX(page: Page, from: number): Promise<number> {
   return line.x + line.width / 2 + from * 32
 }
 
+test('a start is drawn from the mark at the edge too, which has no year for a day the scale reaches, and a press on it shows the diamond', async ({
+  page,
+}) => {
+  /* The last 27 December there was: the diamond is on 2 January. */
+  const now = new Date()
+  const year = now < new Date(`${now.getFullYear()}-12-28`) ? now.getFullYear() - 1 : now.getFullYear()
+  await page.clock.install({ time: new Date(`${year}-12-27T12:00:00`) })
+  await login(page)
+  const s = await stage(page, Date.now())
+  const { launch } = s.tasks
+  await page.goto(`/${s.ws}/${s.slug}/tasks?view=timeline`)
+  const away = page.locator(`[data-timeline-row="${launch.id}"] [data-away="right"]`)
+  await expect(away).toHaveText('2 Jan')
+  await expect(away).toHaveAttribute('title', new RegExp(`2 Jan ${year + 1}`))
+
+  /* From the mark toward the diamond: the start is the day under the press. */
+  const m = (await away.boundingBox())!
+  const x = m.x + m.width / 2
+  const y = m.y + m.height / 2
+  const day = Math.floor((x - (await dayX(page, 0)) + 16) / 32)
+  await page.mouse.move(x, y)
+  await expect(page.getByTestId('timeline-ghost')).toHaveCount(0)
+  await page.mouse.down()
+  await page.mouse.move(x + 36, y, { steps: 4 })
+  await expect(page.getByTestId('timeline-draft')).toBeVisible()
+  await page.mouse.up()
+  await expect.poll(() => datesOf(page, launch.id)).toEqual({ starts_on: plus(s.today, day), due_on: plus(s.today, 6) })
+
+  /* Taken back, the diamond has its mark again; pressed, it is brought in,
+     and no date changes. */
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect.poll(() => datesOf(page, launch.id)).toEqual({ starts_on: null, due_on: plus(s.today, 6) })
+  await page.locator('[data-timeline-scroll]').evaluate((el) => {
+    el.scrollLeft -= 320
+  })
+  await away.click()
+  await expect(bar(page, launch.id)).toBeInViewport({ timeout: 5_000 })
+  await expect(away).toHaveCount(0)
+  expect(await datesOf(page, launch.id)).toEqual({ starts_on: null, due_on: plus(s.today, 6) })
+
+  /* A start alone, off the window: its empty days take a due date by a
+     press, and a press on its mark only shows it. */
+  const { loose } = s.tasks
+  await page.evaluate(
+    async ([id, on]) => {
+      const t = JSON.parse(localStorage.getItem('session') ?? '{}') as { access_token?: string }
+      await fetch(`/api/tasks/${id}`, {
+        method: 'PATCH',
+        headers: { authorization: `Bearer ${t.access_token}`, 'x-api-version': '1', 'content-type': 'application/json' },
+        body: JSON.stringify({ starts_on: on }),
+      })
+    },
+    [loose.id, plus(s.today, 60)] as const,
+  )
+  const later = page.locator(`[data-timeline-row="${loose.id}"] [data-away="right"]`)
+  await later.click()
+  await expect(bar(page, loose.id)).toBeInViewport({ timeout: 5_000 })
+  await page.waitForTimeout(500)
+  expect(await datesOf(page, loose.id)).toEqual({ starts_on: plus(s.today, 60), due_on: null })
+})
+
 test('every list is a band, empty ones too; on a row with no dates a drag draws a bar and a click a diamond, ⌘Z takes it back, and a band’s + makes a task in it', async ({
   page,
 }) => {

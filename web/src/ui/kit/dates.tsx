@@ -556,7 +556,6 @@ export function DateButton({
 }
 
 /** `16 Oct`, or `16 Oct 2025` when it is not this year. */
-export function writtenDay(on: string): string {
-  const d = fromDay(on)
-  return shortDay(d, { year: d.getFullYear() !== new Date().getFullYear() })
+export function writtenDay(on: string, year = fromDay(on).getFullYear() !== new Date().getFullYear()): string {
+  return shortDay(fromDay(on), { year })
 }
