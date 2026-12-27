@@ -21,6 +21,7 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   couldNotUpload: 'Impossibile caricare. Riprova.',
   default: 'Predefinito',
   toolsHint: 'Disattiva gli strumenti che non servono a questo progetto. Tutti e cinque sono attivi per impostazione predefinita.',
+  toolsHintAlone: 'Disattiva gli strumenti che non servono a questo progetto. Tutti e tre sono attivi per impostazione predefinita.',
   hooksHint: 'Crea un’attività ogni volta che Sentry, Vercel, GitHub Actions o un altro strumento segnala un errore.',
   listsHint: 'Le fasi che attraversa un’attività. Un’attività spostata nella lista con l’icona Completata viene segnata come completata.',
   listAgentOf: (list: string) => `Agente che prende le attività in ${list}`,
@@ -89,6 +90,8 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   triageOn: 'Smista le nuove attività',
   triageHint:
     'Le attività da GitHub, dalla chat e dagli agenti attendono in una lista Triage finché qualcuno non le accetta, le rifiuta o le segna come duplicate.',
+  triageHintAlone:
+    'Le attività create dai tuoi agenti attendono in una lista Triage finché non le accetti, le rifiuti o le segni come duplicate.',
   severalHead: 'Assegnatari',
   weekHead: 'Calendario',
   weekStarts: 'La settimana inizia di',

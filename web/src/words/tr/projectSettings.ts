@@ -21,6 +21,7 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   couldNotUpload: 'Yüklenemedi. Tekrar deneyin.',
   default: 'Varsayılan',
   toolsHint: 'Bu projenin ihtiyaç duymadığı araçları kapatın. Beşi de varsayılan olarak açıktır.',
+  toolsHintAlone: 'Bu projenin ihtiyaç duymadığı araçları kapatın. Üçü de varsayılan olarak açıktır.',
   hooksHint: 'Sentry, Vercel, GitHub Actions veya başka bir araç bir hata bildirdiğinde her seferinde bir görev oluşturun.',
   listsHint: 'Bir görevin geçtiği aşamalar. Bitti simgeli listeye taşınan görev tamamlandı olarak işaretlenir.',
   listAgentOf: (list: string) => `${list} listesindeki görevleri alan ajan`,
@@ -87,6 +88,8 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   triageOn: 'Yeni görevler Değerlendirme listesinde beklesin',
   triageHint:
     'GitHub’dan, sohbetten ve ajanlardan gelen görevler; biri kabul edene, reddedene veya yinelenen olarak işaretleyene kadar Değerlendirme listesinde bekler.',
+  triageHintAlone:
+    'Ajanlarınızın oluşturduğu görevler; siz kabul edene, reddedene veya yinelenen olarak işaretleyene kadar Değerlendirme listesinde bekler.',
   severalHead: 'Atanan kişiler',
   weekHead: 'Takvim',
   weekStarts: 'Hafta başlangıcı',

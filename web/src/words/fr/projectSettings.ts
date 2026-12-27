@@ -21,6 +21,7 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   couldNotUpload: 'Impossible d’importer. Réessayez.',
   default: 'Par défaut',
   toolsHint: 'Désactivez les outils dont ce projet n’a pas besoin. Les cinq sont activés par défaut.',
+  toolsHintAlone: 'Désactivez les outils dont ce projet n’a pas besoin. Les trois sont activés par défaut.',
   hooksHint: 'Créez une tâche chaque fois que Sentry, Vercel, GitHub Actions ou un autre outil signale un échec.',
   listsHint: 'Les étapes par lesquelles passe une tâche. Une tâche déplacée dans la liste à l’icône Terminée est marquée comme terminée.',
   listAgentOf: (list: string) => `Agent qui prend les tâches de ${list}`,
@@ -90,6 +91,8 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   triageOn: 'Trier les nouvelles tâches',
   triageHint:
     'Les tâches venues de GitHub, du chat et des agents attendent dans une liste Triage qu’on les accepte, les refuse ou les marque comme doublons.',
+  triageHintAlone:
+    'Les tâches créées par vos agents attendent dans une liste Triage que vous les acceptiez, les refusiez ou les marquiez comme doublons.',
   severalHead: 'Responsables',
   weekHead: 'Calendrier',
   weekStarts: 'La semaine commence le',

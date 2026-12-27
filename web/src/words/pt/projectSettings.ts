@@ -21,6 +21,7 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   couldNotUpload: 'Não foi possível fazer o upload. Tente novamente.',
   default: 'Padrão',
   toolsHint: 'Desative as ferramentas de que este projeto não precisa. As cinco vêm ativadas por padrão.',
+  toolsHintAlone: 'Desative as ferramentas de que este projeto não precisa. As três vêm ativadas por padrão.',
   hooksHint: 'Crie uma tarefa sempre que o Sentry, a Vercel, o GitHub Actions ou outra ferramenta relatar uma falha.',
   listsHint: 'As etapas pelas quais uma tarefa passa. Uma tarefa movida para a lista com o ícone Concluída é marcada como concluída.',
   listAgentOf: (list: string) => `Agente que assume as tarefas de ${list}`,
@@ -87,6 +88,8 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   triageOn: 'Fazer triagem das novas tarefas',
   triageHint:
     'Tarefas vindas do GitHub, do chat e de agentes aguardam em uma lista Triage até alguém aceitá-las, recusá-las ou marcá-las como duplicadas.',
+  triageHintAlone:
+    'As tarefas criadas pelos seus agentes aguardam em uma lista Triage até você aceitá-las, recusá-las ou marcá-las como duplicadas.',
   severalHead: 'Responsáveis',
   weekHead: 'Calendário',
   weekStarts: 'A semana começa em',

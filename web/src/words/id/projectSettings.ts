@@ -20,6 +20,7 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   couldNotUpload: 'Tidak dapat mengunggah. Coba lagi.',
   default: 'Default',
   toolsHint: 'Nonaktifkan alat yang tidak diperlukan proyek ini. Kelimanya aktif secara default.',
+  toolsHintAlone: 'Nonaktifkan alat yang tidak diperlukan proyek ini. Ketiganya aktif secara default.',
   hooksHint: 'Buat tugas setiap kali Sentry, Vercel, GitHub Actions, atau alat lain melaporkan kegagalan.',
   listsHint: 'Tahapan yang dilalui tugas. Tugas yang dipindahkan ke daftar dengan ikon Selesai ditandai selesai.',
   listAgentOf: (list: string) => `Agen yang mengambil tugas di ${list}`,
@@ -87,6 +88,8 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   triageOn: 'Triage tugas baru',
   triageHint:
     'Tugas dari GitHub, obrolan, dan agen menunggu di daftar Triage sampai seseorang menerima, menolak, atau menandainya sebagai duplikat.',
+  triageHintAlone:
+    'Tugas yang dibuat agen Anda menunggu di daftar Triage sampai Anda menerima, menolak, atau menandainya sebagai duplikat.',
   severalHead: 'Penerima tugas',
   weekHead: 'Kalender',
   weekStarts: 'Minggu dimulai pada',

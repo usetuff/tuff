@@ -574,7 +574,7 @@ export function ProjectSettings({
 
         <section className="flex flex-col gap-3">
           <SectionHead>{HEADS.tools}</SectionHead>
-          <Said>{W.toolsHint}</Said>
+          <Said>{solo ? W.toolsHintAlone : W.toolsHint}</Said>
           {/* Pills, the same ones the view menu uses for what a row shows.
               A tool is on or off and there are four of them: a row of
               switches reads as one question, four checkboxes as four. */}

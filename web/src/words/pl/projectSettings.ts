@@ -23,6 +23,7 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   couldNotUpload: 'Nie udało się przesłać. Spróbuj ponownie.',
   default: 'Domyślna',
   toolsHint: 'Wyłącz narzędzia, których ten projekt nie potrzebuje. Domyślnie włączonych jest wszystkich pięć.',
+  toolsHintAlone: 'Wyłącz narzędzia, których ten projekt nie potrzebuje. Domyślnie włączone są wszystkie trzy.',
   hooksHint: 'Twórz zadanie za każdym razem, gdy Sentry, Vercel, GitHub Actions lub inne narzędzie zgłosi błąd.',
   listsHint: 'Etapy, przez które przechodzi zadanie. Zadanie przeniesione na listę z ikoną Ukończone zostaje oznaczone jako ukończone.',
   listAgentOf: (list: string) => `Agent, który bierze zadania z listy „${list}”`,
@@ -91,6 +92,8 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   triageOn: 'Nowe zadania najpierw do Triage',
   triageHint:
     'Zadania z GitHuba, czatów i od agentów czekają na liście Triage, dopóki ktoś ich nie przyjmie, nie odrzuci albo nie oznaczy jako duplikaty.',
+  triageHintAlone:
+    'Zadania utworzone przez agentów czekają na liście Triage, dopóki ich nie przyjmiesz, nie odrzucisz albo nie oznaczysz jako duplikaty.',
   severalHead: 'Przypisane osoby',
   weekHead: 'Kalendarz',
   weekStarts: 'Początek tygodnia',

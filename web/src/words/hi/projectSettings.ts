@@ -23,6 +23,7 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   default: 'डिफ़ॉल्ट',
 
   toolsHint: 'जिन टूल की इस प्रोजेक्ट को ज़रूरत नहीं, उन्हें बंद करें। डिफ़ॉल्ट रूप से पांचों चालू रहते हैं।',
+  toolsHintAlone: 'जिन टूल की इस प्रोजेक्ट को ज़रूरत नहीं, उन्हें बंद करें। डिफ़ॉल्ट रूप से तीनों चालू रहते हैं।',
   hooksHint: 'जब भी Sentry, Vercel, GitHub Actions या कोई और टूल किसी गड़बड़ी की रिपोर्ट करे, एक टास्क बनाएं।',
   listsHint: 'वे चरण जिनसे होकर टास्क आगे बढ़ता है। ‘पूरा हुआ’ आइकन वाली सूची में ले जाया गया टास्क पूरा मार्क हो जाता है।',
   listAgentOf: (list: string) => `${list} के टास्क लेने वाला एजेंट`,
@@ -84,6 +85,7 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   triageHead: 'Triage',
   triageOn: 'नए टास्क Triage करें',
   triageHint: 'GitHub, चैट और एजेंट से आए टास्क Triage सूची में तब तक इंतज़ार करते हैं, जब तक कोई उन्हें स्वीकार, अस्वीकार या डुप्लीकेट मार्क न करे।',
+  triageHintAlone: 'आपके एजेंट के बनाए टास्क Triage सूची में तब तक इंतज़ार करते हैं, जब तक आप उन्हें स्वीकार, अस्वीकार या डुप्लीकेट मार्क न करें।',
   severalHead: 'ज़िम्मेदार',
   weekHead: 'कैलेंडर',
   weekStarts: 'हफ़्ता शुरू होता है',

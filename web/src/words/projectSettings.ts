@@ -22,6 +22,9 @@ export const PROJECT_SETTINGS = say('projectSettings', 'PROJECT_SETTINGS', {
   default: 'Default',
 
   toolsHint: 'Turn off any tools this project doesn’t need. All five are on by default.',
+  /* What Tuff Solo says instead: three tools, and only agents to bring a
+     task from elsewhere. */
+  toolsHintAlone: 'Turn off any tools this project doesn’t need. All three are on by default.',
   /* Incoming webhooks that create tasks. */
   hooksHint: 'Create a task each time Sentry, Vercel, GitHub Actions or another tool reports a failure.',
   listsHint: 'The stages a task moves through. A task moved into the list with the Finished icon is marked done.',
@@ -89,6 +92,7 @@ export const PROJECT_SETTINGS = say('projectSettings', 'PROJECT_SETTINGS', {
   triageHead: 'Triage',
   triageOn: 'Triage new tasks',
   triageHint: 'Tasks from GitHub, chat and agents wait in a Triage list until someone accepts, declines or marks them as duplicates.',
+  triageHintAlone: 'Tasks your agents create wait in a Triage list until you accept them, decline them or mark them as duplicates.',
   /* Several people on a task, or one. */
   severalHead: 'Assignees',
   /* The project's week. */

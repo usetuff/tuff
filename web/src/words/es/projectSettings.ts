@@ -21,6 +21,7 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   couldNotUpload: 'No se pudo subir. Inténtalo de nuevo.',
   default: 'Predeterminado',
   toolsHint: 'Desactiva las herramientas que este proyecto no necesite. Las cinco están activadas de forma predeterminada.',
+  toolsHintAlone: 'Desactiva las herramientas que este proyecto no necesite. Las tres están activadas de forma predeterminada.',
   hooksHint: 'Crea una tarea cada vez que Sentry, Vercel, GitHub Actions u otra herramienta informe de un fallo.',
   listsHint:
     'Las etapas por las que pasa una tarea. Una tarea que se mueve a la lista con el icono de Finalizada se marca como completada.',
@@ -89,6 +90,8 @@ export const PROJECT_SETTINGS: Words<typeof en.PROJECT_SETTINGS> = {
   triageOn: 'Clasificar las tareas nuevas',
   triageHint:
     'Las tareas que llegan de GitHub, del chat y de los agentes esperan en una lista Triage hasta que alguien las acepta, las rechaza o las marca como duplicadas.',
+  triageHintAlone:
+    'Las tareas que crean tus agentes esperan en una lista Triage hasta que las aceptes, las rechaces o las marques como duplicadas.',
   severalHead: 'Responsables',
   weekHead: 'Calendario',
   weekStarts: 'La semana empieza el',

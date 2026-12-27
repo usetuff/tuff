@@ -4,6 +4,7 @@ import { api } from '../../data/api.js'
 import { known, ahead } from '../../data/ahead.js'
 import { rightsFor, RIGHT_HINT } from '../../data/rights.js'
 import { setSeveral } from '../../data/several.js'
+import { solo } from '../../data/solo.js'
 import { Icon } from '../icons.jsx'
 import { SectionHead, Panel, Switch as OnOff } from '../kit.jsx'
 import { type Member } from '../ProjectSettings.jsx'
@@ -197,7 +198,7 @@ export function TriageSwitch({ projectId, may, onChanged }: { projectId: string;
         <div className="flex min-h-[56px] items-center gap-4 px-4 py-3">
           <span className="flex min-w-px flex-1 flex-col gap-1">
             <span className="text-base text-ink">{W.triageOn}</span>
-            <span className="text-sm text-ink-3">{W.triageHint}</span>
+            <span className="text-sm text-ink-3">{solo ? W.triageHintAlone : W.triageHint}</span>
           </span>
           <OnOff
             testId="triage-switch"
