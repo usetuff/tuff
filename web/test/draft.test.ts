@@ -24,6 +24,7 @@ const schema = new Schema({
     doc: { content: 'block+' },
     paragraph: { group: 'block', content: 'text*', attrs: { blockId: { default: null } } },
     bulletList: { group: 'block', content: 'listItem+', attrs: { blockId: { default: null } } },
+    orderedList: { group: 'block', content: 'listItem+', attrs: { start: { default: 1 }, blockId: { default: null } } },
     listItem: { content: 'paragraph+' },
     text: {},
   },
@@ -135,12 +136,96 @@ test('typed on a copy kept from before, everything written since stays', async (
   const s = server(yesterday)
   s.writes((n) => insert(edit(edit(n, 0, 'One, changed'), 4, 'Five, changed'), 5, 'Six'))
   await s.wire.send(bodyOf(s.room), { body: yesterday })
-  const d = new Draft(s.wire)
+  const d = new Draft(s.wire).opened(yesterday)
   d.begin(yesterday)
-  /* Closed before the server has said anything: there is nothing to put it on, and nothing is sent. */
-  assert.equal(d.last(schema, body('One', 'Two', 'Three!', 'Four', 'Five')), null)
   await d.save(schema, body('One', 'Two', 'Three!', 'Four', 'Five'))
   assert.deepEqual(s.says(), ['One, changed', 'Two', 'Three!', 'Four', 'Five, changed', 'Six'])
+})
+
+test('typed on a copy kept from before and closed before any answer, it is written and nothing else goes', async () => {
+  const yesterday = body('One', 'Two', 'Three')
+  const s = server(yesterday)
+  s.writes((n) => insert(edit(n, 0, 'One, changed'), 3, 'Four'))
+  const d = new Draft(s.wire).opened(yesterday)
+  d.begin(yesterday)
+  const out = d.last(schema, body('One', 'Two', 'Three and mine'))!
+  await s.wire.send(out.body, out.at)
+  assert.deepEqual(s.says(), ['One, changed', 'Two', 'Three and mine', 'Four'])
+})
+
+test('a page brought back after it closed counts what it sent, through either door', async () => {
+  for (const landed of [true, false]) {
+    for (const door of ['patch', 'room'] as const) {
+      const s = server(body('One'))
+      const d = new Draft(s.wire)
+      const first = await s.wire.read()
+      d.heard(first)
+      d.begin(first.body)
+      const out = d.last(schema, body('One two'))!
+      if (landed) await s.wire.send(out.body, out.at)
+      if (door === 'patch') await d.save(schema, body('One two three'))
+      else writeInto(s.room, d.onto(docOf(schema, body('One two three')), stateOf(s.room, schema)!, null).doc)
+      assert.deepEqual(s.says(), ['One two three'], `${landed} ${door}`)
+    }
+  }
+})
+
+test('typed on a document read again after a save, others’ words in it are not put in twice', async () => {
+  const s = server(body('One', 'Two'))
+  const d = new Draft(s.wire)
+  const first = await s.wire.read()
+  d.heard(first)
+  d.begin(first.body)
+  await d.save(schema, body('One and mine', 'Two'))
+  s.writes((n) => edit(n, 1, 'Two and theirs'))
+  /* A comment posted reads the document again, and the page draws it. */
+  const again = await s.wire.read()
+  assert.equal(d.heard(again), true)
+  d.begin(again.body)
+  const mine = docOf(schema, body('One and mine', 'Two and theirs, right'))
+  assert.deepEqual(lines(d.onto(mine, stateOf(s.room, schema)!, s.version()).doc.toJSON()), ['One and mine', 'Two and theirs, right'])
+})
+
+test('a read from before a save is said to be old, so its body is not drawn', async () => {
+  const s = server(body('One'))
+  const d = new Draft(s.wire)
+  const first = await s.wire.read()
+  assert.equal(d.heard(first), true)
+  d.begin(first.body)
+  await d.save(schema, body('One', 'Saved words'))
+  assert.equal(d.heard(first), false)
+  assert.deepEqual(lines(d.says), ['One', 'Saved words'])
+})
+
+test('a document put back to an earlier version gets nothing more from the typing before it', async () => {
+  const s = server(body('One'))
+  const d = new Draft(s.wire)
+  const first = await s.wire.read()
+  d.begin(first.body)
+  const saving = d.save(schema, body('One, typed'))
+  d.stop()
+  assert.deepEqual(await saving, { version: null })
+  assert.equal(s.sends, 0)
+})
+
+test('blocks nobody touched go back as the server had them, whatever this editor fills in', async () => {
+  /* As Markdown leaves a list: without the number it starts from. */
+  const list = (...items: string[]) => ({ type: 'orderedList', content: items.map((t) => ({ type: 'listItem', content: [p(t)] })) })
+  const stored = { type: 'doc', content: [list('First', 'Second'), p('Mine')] }
+  const s = server(stored)
+  const d = new Draft(s.wire)
+  const first = await s.wire.read()
+  d.heard(first)
+  /* The editor's own copy says `start`. */
+  const held = docOf(schema, first.body).toJSON()
+  d.begin(held)
+  const typed = docOf(schema, { ...held, content: [held.content[0], p('Mine and more')] }).toJSON()
+  /* Somebody is writing in the list right beside it. */
+  mergeInto(s.room, bodyOf(s.room), { type: 'doc', content: [list('First', 'Second, theirs'), p('Mine')] })
+  const out = d.last(schema, typed)!
+  assert.deepEqual((out.body as { content: unknown[] }).content[0], (first.body as { content: unknown[] }).content[0])
+  assert.equal((await s.wire.send(out.body, out.at)).conflicts, 0)
+  assert.deepEqual(s.says(), ['FirstSecond, theirs', 'Mine and more'])
 })
 
 test('a large body says its revision, and one no longer kept is read again and written on', async () => {
@@ -316,6 +401,12 @@ test('two people at once, one in the room and one saving: nothing lost and nothi
         s.fail = rnd(6) === 0 ? 'before' : rnd(5) === 0 ? 'after' : null
         await d.save(schema, mine.toJSON()).catch(() => {})
         s.fail = null
+        /* Kept, and the document read again: the page draws what it says, and the typing goes on from there. */
+        if (d.has(mine.toJSON()) && rnd(2)) {
+          if (rnd(2)) d.heard(await s.wire.read())
+          mine = docOf(schema, d.says)
+          d.begin(mine.toJSON())
+        }
       }
     }
     if (rnd(2)) await d.save(schema, mine.toJSON())

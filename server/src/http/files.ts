@@ -1009,6 +1009,9 @@ files.patch('/files/:id', async (c) => {
     body.data.url === undefined &&
     body.data.folder_id === undefined
 
+  const onlyBody =
+    body.data.name === undefined && body.data.url === undefined && body.data.folder_id === undefined && !setsIcon && !setsTint
+
   /* Moved, and nothing else: where it stands, not a change to it. */
   const onlyMove =
     body.data.folder_id !== undefined &&
@@ -1039,6 +1042,7 @@ files.patch('/files/:id', async (c) => {
         mark_icon: string | null
         mark_tint: number | null
         version: number
+        rev: number
         upload: boolean
         memory: boolean
         for_agents: boolean
@@ -1046,7 +1050,7 @@ files.patch('/files/:id', async (c) => {
         editor_ids: string[]
       }[]
     >`
-      select author_id, project_id, folder_id, body, url, mark_icon, mark_tint, version, storage_key is not null as upload,
+      select author_id, project_id, folder_id, body, url, mark_icon, mark_tint, version, rev, storage_key is not null as upload,
              exists(select 1 from agent_memory m where m.workspace_id = file.workspace_id and m.file_id = file.id) as memory,
              for_agents, editors, coalesce((select array_agg(e.actor_id) from file_editor e
                                 where e.workspace_id = file.workspace_id and e.file_id = file.id), '{}') as editor_ids
@@ -1101,6 +1105,11 @@ files.patch('/files/:id', async (c) => {
           markdown: body.data.from === 'markdown',
         })
       : null
+    /* Nothing of it went in: it is there already, or others are writing in
+       every place it changed. The page asks again until it is, and each
+       asking is not a version of theirs or a line in the feed. */
+    const nothing = body.data.base_body !== undefined && merged?.changed === false
+    if (nothing && onlyBody) return { version: row.version, rev: row.rev, conflicts: merged.conflicts } as const
     /* With no state, what Markdown cannot say — a thread's mark, a task
        named in a line — is carried onto the caller's blocks from the body
        it replaces, where their words still hold it (`carryRich`). */
@@ -1112,7 +1121,7 @@ files.patch('/files/:id', async (c) => {
     /* Edits sent again were made the first time: nothing else in the
        request is done either — no rename, no move — and no second line. */
     if (edited?.again) return { version: row.version, rev: edited.again.rev, replaced: edited.replaced, conflicts: 0 } as const
-    const written = body.data.body ? (merged?.body ?? carryRich(row.body, body.data.body)) : (edited?.body ?? null)
+    const written = nothing ? null : body.data.body ? (merged?.body ?? carryRich(row.body, body.data.body)) : (edited?.body ?? null)
     /* Stored as an API write: its revision moves, and the body is kept under it. */
     const rev = written ? await storePatched(tx, id, written) : null
 

@@ -97,11 +97,13 @@ const ALONE_FOR = 5000
 /** The most a browser sends for a page that has gone, and the most the server takes in one request. */
 const GOES_WITH_THE_PAGE = 60_000
 const GOES_AT_ALL = 4_500_000
+/** A read of the document between two saves is not waited for longer than this. */
+const READ_WITHIN = 10_000
 
 /** The document's own reads and saves, for what is typed with no room to write into. */
 const wireOf = (fileId: string): Wire & { last: (body: unknown, at: Answer) => void } => {
   const bytes = (said: string) => new TextEncoder().encode(said).length
-  const send = (body: unknown, at: Answer, most: number) => {
+  const send = (body: unknown, at: Answer, most: number, stays = true) => {
     /* What it was written on goes with it. Too much for one request, its
        revision says that instead, as near as a revision can. */
     const both = JSON.stringify({ body, base_body: at.body ?? {} })
@@ -110,21 +112,29 @@ const wireOf = (fileId: string): Wire & { last: (body: unknown, at: Answer) => v
       method: 'PATCH',
       body: said,
       /* A page closed a moment later does not take it with it. */
-      ...(bytes(said) < GOES_WITH_THE_PAGE ? { keepalive: true } : {}),
+      ...(stays && bytes(said) < GOES_WITH_THE_PAGE ? { keepalive: true } : {}),
     })
   }
   return {
     read: async () => {
-      const { file } = await api<Read>(`/files/${fileId}`)
+      const { file } = await api<Read>(`/files/${fileId}`, { signal: AbortSignal.timeout(READ_WITHIN) })
       return { body: file.body ?? {}, ...(file.rev === undefined ? {} : { rev: file.rev }) }
     },
     send: (body, at) => send(body, at, GOES_AT_ALL),
-    last: (body, at) => void send(body, at, GOES_WITH_THE_PAGE).catch(() => {}),
+    /* What a page may leave to be finished after it is counted for all of
+       its requests together: with a save on its way this one can be over
+       it, and is refused before it is sent. Then it goes as any other. The
+       same body on the same base twice is written once. */
+    last: (body, at) =>
+      void send(body, at, GOES_WITH_THE_PAGE)
+        .catch((e: unknown) => (e instanceof Refused ? null : send(body, at, GOES_WITH_THE_PAGE, false)))
+        .catch(() => {}),
     newer: (e) => {
       const said = e instanceof Refused && e.status === 409 ? (e.said as Partial<Answer> | undefined) : undefined
       return said?.body ? { body: said.body, ...(said.rev === undefined ? {} : { rev: said.rev }) } : null
     },
-    refused: (e) => e instanceof Refused && e.status >= 400 && e.status < 500,
+    /* Too many at once, or too slow to arrive, is a "later", not a "no". */
+    refused: (e) => e instanceof Refused && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429,
   }
 }
 
@@ -280,6 +290,7 @@ export function FileDetail({
     } catch (e) {
       change({ template_at: was })
       setCopied((e as Error).message || TEMPLATE.couldNotSave)
+      readAgain()
     } finally {
       setTimeout(() => setCopied(null), 1800)
     }
@@ -310,6 +321,7 @@ export function FileDetail({
     } catch (e) {
       change(was)
       setCopied((e as Error).message || W.couldNotForAgents)
+      readAgain()
     } finally {
       setTimeout(() => setCopied(null), 2400)
     }
@@ -345,10 +357,12 @@ export function FileDetail({
    */
   const wire = useMemo(() => wireOf(fileId), [fileId])
   const draft = useRef<Draft | null>(null)
-  draft.current ??= new Draft(wire)
+  draft.current ??= new Draft(wire).opened(had?.file.body)
   const words = useRef<unknown>(null)
   const kind = useRef<Schema | null>(null)
   const saveSoon = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** Saves that failed in a row: each is asked again later than the one before. */
+  const failed = useRef(0)
   /**
    * Whether the name in the field is one the person typed since it last had
    * the caret — `touched`, for the title.
@@ -459,13 +473,19 @@ export function FileDetail({
     }
     if (turn < reads.current.drawn) return
     reads.current.drawn = turn
-    draft.current?.heard({ body: r.file.body ?? {}, ...(r.file.rev === undefined ? {} : { rev: r.file.rev }) })
-    remember<Read>(`file:${fileId}`, r)
-    setFile((f) => (nameTyped.current && f ? { ...r.file, name: f.name } : r.file))
+    /* Asked before a save from here and answered after it: its body is the
+       one from before, and drawn it would take the saved words off the
+       screen, and the next key would take them out of the document. */
+    const d = draft.current
+    const news = !d || d.heard({ body: r.file.body ?? {}, ...(r.file.rev === undefined ? {} : { rev: r.file.rev }) })
+    const body = news ? r.file.body : (d.says as Full['body'])
+    const told = { ...r.file, body }
+    remember<Read>(`file:${fileId}`, { ...r, file: told })
+    setFile((f) => (nameTyped.current && f ? { ...told, name: f.name } : told))
     setComments(r.comments)
     if (touched.current) return
-    setText(r.file.body ?? null)
-    setSaved(r.file.version)
+    setText(body ?? null)
+    if (news) setSaved(r.file.version)
   }, [fileId])
   useEffect(() => {
     setGone(false)
@@ -476,7 +496,10 @@ export function FileDetail({
   /* Read again after something was changed, until it is answered: a change
      whose answer never came is told by the document and by nothing else. */
   const stopReading = useRef<(() => void) | null>(null)
+  /** The screen has been left: nothing is asked or saved for it any more. */
+  const left = useRef(false)
   const readAgain = () => {
+    if (left.current) return
     stopReading.current?.()
     stopReading.current = untilAnswered(load, () => setGone(true))
   }
@@ -634,7 +657,6 @@ export function FileDetail({
   /** Saved, or given to the room when there is one. */
   const saveNow = useRef<() => void>(() => {})
   /* Before the room is left, which the effects under it do: it still takes words. */
-  const left = useRef(false)
   useLayoutEffect(() => {
     left.current = false
     const away = () => leaveNow.current('page')
@@ -933,6 +955,7 @@ export function FileDetail({
     }
     try {
       const { version } = await d.save(schema, value)
+      failed.current = 0
       /* Put back to an earlier version meanwhile: that is the newer edit. */
       if (draft.current !== d) return
       /* What this document opens on next time is what the server has now,
@@ -959,13 +982,13 @@ export function FileDetail({
       // finished is the worst of the three possible outcomes.
       setUnsaved(true)
       /* Asked again while the words are nobody's, unless the answer was no. */
-      if (!wire.refused(e) && !(e instanceof RangeError)) soon()
+      if (!wire.refused(e) && !(e instanceof RangeError)) soon(Math.min(ALONE_FOR * 2 ** ++failed.current, 60_000))
     }
   }
-  function soon() {
+  function soon(after = ALONE_FOR) {
     if (saveSoon.current) clearTimeout(saveSoon.current)
     /* A screen that was left has sent its words already. */
-    if (!left.current) saveSoon.current = setTimeout(() => saveNow.current(), ALONE_FOR)
+    if (!left.current) saveSoon.current = setTimeout(() => saveNow.current(), after)
   }
   saveNow.current = () => {
     if (!touched.current) return
@@ -1306,6 +1329,7 @@ export function FileDetail({
                alone, they are read again — the restore is the newer edit. */
               if (!together) {
                 touched.current = false
+                draft.current?.stop()
                 draft.current = new Draft(wire)
                 setAlone(false)
               }

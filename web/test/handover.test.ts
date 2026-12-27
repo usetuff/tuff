@@ -78,6 +78,17 @@ test('a letter typed beside its twin, a line made and a line taken out', () => {
   assert.deepEqual(lines(rebased(doc(p('a'), p('b'), p('c')), doc(p('a'), p('c')), doc(p('a'), p('b'), p('c'))).doc), ['a', 'c'])
 })
 
+test('Enter inside a line somebody else is typing on, and two lines joined: every word once, where it was', () => {
+  const base = doc(p('alpha beta gamma'), p('Last'))
+  const cut = rebased(base, doc(p('alpha beta '), p('gamma'), p('Last')), doc(p('alpha beta gamma delta'), p('Last')))
+  assert.deepEqual(lines(cut.doc), ['alpha beta ', 'gamma delta', 'Last'])
+  const typed = rebased(base, doc(p('alpha beta '), p('mine gamma'), p('Last')), doc(p('alpha beta gamma delta'), p('Last')))
+  assert.deepEqual(lines(typed.doc), ['alpha beta ', 'mine gamma delta', 'Last'])
+  const two = doc(p('alpha beta '), p('gamma'), p('Last'))
+  const joined = rebased(two, doc(p('alpha beta gamma'), p('Last')), doc(p('alpha beta '), p('gamma delta'), p('Last')))
+  assert.deepEqual(lines(joined.doc), ['alpha beta gamma delta', 'Last'])
+})
+
 test('the anchors the room gave its blocks stay', () => {
   const now = doc(p('One', 'room1'), p('Two', 'room2'))
   const r = rebased(doc(p('One'), p('Two')), doc(p('One', 'here1'), p('Two and mine', 'here2')), now)

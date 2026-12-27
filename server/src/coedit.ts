@@ -474,7 +474,7 @@ export async function mergeBody(
   fileId: string,
   theirs: unknown,
   opts: { baseRev?: number | undefined; base?: unknown; markdown?: boolean } = {},
-): Promise<{ body: unknown; conflicts: number } | null> {
+): Promise<{ body: unknown; conflicts: number; changed: boolean } | null> {
   await lock(tx, fileId)
   await proved(tx, fileId)
   const rows = await rowsOf(tx, fileId)
@@ -489,7 +489,7 @@ export async function mergeBody(
     const body = merged.changed ? bodyOf(doc) : f.body
     doc.destroy()
     if (large) throw new Refused('too_large')
-    return { body, conflicts: merged.conflicts }
+    return { body, conflicts: merged.conflicts, changed: merged.changed }
   }
   const doc = docOf(rows)
   const before = Y.encodeStateVector(doc)
@@ -509,7 +509,7 @@ export async function mergeBody(
   }
   const body = bodyOf(doc)
   doc.destroy()
-  return { body, conflicts: merged.conflicts }
+  return { body, conflicts: merged.conflicts, changed: merged.changed }
 }
 
 /** Edits that could not be made, said to the caller; nothing was written. `stale` when the document moved past what they read. */

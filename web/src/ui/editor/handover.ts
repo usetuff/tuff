@@ -76,6 +76,31 @@ function alike(a: readonly Node[], b: readonly Node[]): [number, number][] {
   return out
 }
 
+/**
+ * `next` to be stored where `stored` is: every block nobody touched exactly
+ * as the server has it. This editor writes out what its schema fills in —
+ * a list's first number, a link's target — and a body from Markdown or
+ * from the API leaves those out, so sent as the editor holds them every
+ * list, table and link in such a document read as this person's change.
+ */
+export function asStored(schema: Schema, stored: unknown, next: Node): unknown {
+  const said = next.toJSON() as { content?: unknown[] }
+  const kids = (stored as { content?: unknown[] } | null)?.content
+  if (!Array.isArray(kids) || !said.content) return said
+  const was = docOf(schema, stored)
+  if (was.childCount !== kids.length) return said
+  for (const [i, j] of alike(plain(was).children, plain(next).children)) said.content[j] = kids[i]
+  return said
+}
+
+/** Whether `parts` is `whole` cut in two inside its words, whatever was typed at the cut. */
+function cutIn(whole: Node, parts: readonly Node[]): boolean {
+  const [a, b] = [parts[0]!, parts[1]!]
+  if (parts.length !== 2 || !whole.inlineContent || !a.inlineContent || !b.inlineContent) return false
+  const [w, x, y] = [whole.textContent, a.textContent, b.textContent]
+  return x.length > 0 && x.length < w.length && w.startsWith(x) && y.endsWith(w.slice(x.length))
+}
+
 /** Less than this and two blocks are two blocks, not one rewritten. */
 const ONE_BLOCK = 0.6
 /** How much of the longer of two blocks both say, from its two ends: 1 is all of it. */
@@ -122,6 +147,10 @@ function changes(a: Node, b: Node): Change[] {
       return
     }
     if (x.length === 1 && y.length === 1) return block(x[0]!, y[0]!, px, py)
+    /* Enter inside a line, or two lines joined: one place, at the cut, and
+       the words on both sides of it are untouched. */
+    if ((x.length === 1 && cutIn(x[0]!, y)) || (y.length === 1 && cutIn(y[0]!, x)))
+      return stretch(Fragment.fromArray([...x]), Fragment.fromArray([...y]), px, py)
     /* A block rewritten among blocks added and taken out is still that
        block: the closest two are one, and what is around them is asked
        apart. */

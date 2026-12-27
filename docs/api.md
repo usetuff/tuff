@@ -2722,7 +2722,9 @@ words win over a paragraph written after its read. `base_body`
 is the body itself the caller wrote on, in the place of `base_rev`: the
 merge is against exactly that, a document with no shared state is merged
 the same way, and it is never stale. It goes with a `body`, and not with
-`base_rev` or `from` — `400 invalid` otherwise. `409 stale` when `base_rev`
+`base_rev` or `from` — `400 invalid` otherwise. When nothing of such a body
+goes in — it is there already, or the people changed every place it changes —
+no version is made and the answer is the version there is. `409 stale` when `base_rev`
 is no longer kept or is not the revision of a document with no shared state — with the current `rev`
 and `body` beside the error. Each block the caller changed against the base
 replaces the same block in the live state; what the live state already says

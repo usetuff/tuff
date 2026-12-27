@@ -1095,6 +1095,44 @@ test('a document nobody has opened is merged against the body sent with it, whoe
   assert.deepEqual(words((await stored(fresh)).body), ['First.'])
 })
 
+test('a body that changes nothing, or whose every place somebody else is writing in, makes no version', async () => {
+  const { ctx: owner, workspaceId, token } = await makeOwner()
+  const p = await makeProject(owner, workspaceId, 'Acme')
+  const id = await aDocument(token, p, 'One.')
+  type Said = { version: number; rev: number; conflicts: number }
+  const patch = async (sent: object) => (await (await call(token)('PATCH', `/api/files/${id}`, sent)).json()) as Said
+  const now = await patch({ body: doc('One, theirs.') })
+  /* The same line, asked for three times: left as it is, and said so. */
+  for (let i = 0; i < 3; i++) {
+    const r = await patch({ body: doc('One, mine.'), base_body: doc('One.') })
+    assert.deepEqual([r.version, r.rev, r.conflicts], [now.version, now.rev, 1])
+  }
+  /* Sent again after an answer that was lost. */
+  const once = await patch({ body: doc('One, theirs.', 'Mine.'), base_body: doc('One, theirs.') })
+  assert.equal(once.version, now.version + 1)
+  const twice = await patch({ body: doc('One, theirs.', 'Mine.'), base_body: doc('One, theirs.') })
+  assert.deepEqual([twice.version, twice.rev, twice.conflicts], [once.version, once.rev, 0])
+  assert.deepEqual(words((await stored(id)).body), ['One, theirs.', 'Mine.'])
+  /* A name sent with it is still a change. */
+  await patch({ name: 'Renamed', body: doc('One, mine.'), base_body: doc('One.') })
+  const { file } = (await (await call(token)('GET', `/api/files/${id}`)).json()) as { file: { name: string; version: number } }
+  assert.deepEqual([file.name, file.version], ['Renamed', once.version])
+})
+
+test('a paragraph stored in two runs of the same words is the paragraph the state holds', async () => {
+  const { ctx: owner, workspaceId, token } = await makeOwner()
+  const p = await makeProject(owner, workspaceId, 'Acme')
+  const id = await aDocument(token, p, 'One.')
+  const runs = (...texts: string[]) => ({
+    type: 'doc',
+    content: [{ type: 'paragraph', content: texts.map((text) => ({ type: 'text', text })) }],
+  })
+  await call(token)('PATCH', `/api/files/${id}`, { body: runs('One ', 'two') })
+  const r = await call(token)('PATCH', `/api/files/${id}`, { body: runs('One two three'), base_body: runs('One ', 'two') })
+  assert.equal(((await r.json()) as { conflicts: number }).conflicts, 0)
+  assert.deepEqual(words((await stored(id)).body), ['One two three'])
+})
+
 test('base_body goes with a body, and with nothing else that says what was read', async () => {
   const { ctx: owner, workspaceId, token } = await makeOwner()
   const p = await makeProject(owner, workspaceId, 'Acme')

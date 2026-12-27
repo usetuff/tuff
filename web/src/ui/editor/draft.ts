@@ -1,5 +1,5 @@
 import type { Node, Schema } from '@tiptap/pm/model'
-import { docOf, rebased, sameWords, type Rebased } from './handover.js'
+import { asStored, docOf, rebased, sameWords, type Rebased } from './handover.js'
 
 /*
  * What somebody types into a document while its room has not answered:
@@ -42,6 +42,8 @@ export class Draft {
   private from: unknown = null
   /** What the server is known to have: its last answer, or the last body it or the room took from here. */
   private there: Answer | null = null
+  /** The copy the document opened on, before any answer. */
+  private kept: unknown = null
   /** An answer from before this revision does not have what was given from here, and is not news. */
   private least = 0
   /** Sent, and not yet seen in the room; `sure` when the server said it was kept. */
@@ -57,15 +59,27 @@ export class Draft {
     private readonly within = SAID_WITHIN,
   ) {}
 
+  /** The body the page is drawn from until the server answers: one the server had, on some day. */
+  opened(kept: unknown): this {
+    this.kept = kept
+    return this
+  }
+
   /** A first change, made on these words. */
   begin(from: unknown): void {
     this.from = from
   }
 
-  /** The server's answer to a read of the document. */
-  heard(a: Answer): void {
-    if (a.rev !== undefined && a.rev < Math.max(this.least, this.there?.rev ?? 0)) return
+  /** The server's answer to a read of the document; false when what is known here is newer. */
+  heard(a: Answer): boolean {
+    if (a.rev !== undefined && a.rev < Math.max(this.least, this.there?.rev ?? 0)) return false
     this.there = a
+    return true
+  }
+
+  /** Nothing more is sent: the document was put back to an earlier version. */
+  stop(): void {
+    this.turn++
   }
 
   /** What the server is known to say now, to draw the document from the next time. */
@@ -93,7 +107,7 @@ export class Draft {
     if (same(base, at)) return same(words, base) ? null : words
     const now = docOf(schema, at)
     const next = rebased(docOf(schema, base), docOf(schema, words), now).doc
-    return sameWords(next, now) ? null : next.toJSON()
+    return sameWords(next, now) ? null : asStored(schema, at, next)
   }
 
   /** Saved through `PATCH`. One at a time: ask `saving` first. */
@@ -161,16 +175,30 @@ export class Draft {
 
   /**
    * What to send as the page closes, with no time to ask anything; null
-   * when there is nothing to put the words on, or they are on their way.
-   * With an earlier save on its way, written on what that one makes of the
-   * document: it was sent first.
+   * when the words are on their way or there already. Before the server has
+   * said anything it is written on the copy the document opened on: that is
+   * a body it had once, and only what was typed on it is taken for this
+   * person's. With an earlier save on its way, written on what that one
+   * makes of the document: it was sent first.
+   *
+   * A browser may bring the page back as it was left. What went is counted
+   * then as a save whose answer never came, and is asked about first.
    */
   last(schema: Schema, words: unknown): { body: unknown; at: Answer } | null {
     const flying = this.air !== null && this.sent ? { from: this.sent.body, at: { body: this.air } } : null
-    const { from, at } = flying ?? { from: this.from, at: this.there }
+    const { from, at } = flying ?? { from: this.from, at: this.there ?? (this.kept ? { body: this.kept } : null) }
     if (!at) return null
     const body = this.over(schema, from, words, at.body)
-    return body === null ? null : { body, at }
+    if (body === null) return null
+    this.sent = {
+      from: this.sent && !this.sent.sure ? this.sent.from : this.from,
+      body: words,
+      sure: false,
+      version: null,
+      until: Date.now() + this.within,
+    }
+    this.turn++
+    return { body, at }
   }
 
   /** What was sent, put on a room that does not say it; null when it does. */
@@ -193,10 +221,13 @@ export class Draft {
   /** These words on the room's state, with where a caret in them goes. */
   onto(words: Node, room: Node, version: number | null): Rebased {
     const { schema } = words.type
-    /* What was sent is counted from whether or not the answer to it came:
-       it is in the room, or on its way there for certain, or put in here. */
-    const both = this.sent?.sure ? null : this.unsaid(schema, room, version)
-    return rebased(docOf(schema, this.sent?.body ?? this.from), words, both?.doc ?? room)
+    /* A save whose answer never came is put in here when the room does not
+       say it, and counted from either way. One that was kept is in the room
+       or on its way there, and `from` is what was typed on since: that
+       save, or a document read after it with others' words in it too. */
+    const unsure = this.sent && !this.sent.sure ? this.sent : null
+    const both = unsure ? this.unsaid(schema, room, version) : null
+    return rebased(docOf(schema, unsure ? unsure.body : this.from), words, both?.doc ?? room)
   }
 
   /** The room has these words now, and says `room` with them. The stored body follows it, and a read may be behind. */

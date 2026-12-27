@@ -216,7 +216,19 @@ function norm(n: unknown): unknown {
   if (Array.isArray(n.marks) && n.marks.length) {
     out.marks = n.marks.map(norm).sort((x, y) => (JSON.stringify(x) < JSON.stringify(y) ? -1 : 1))
   }
-  if (Array.isArray(n.content) && n.content.length) out.content = n.content.map(norm)
+  if (Array.isArray(n.content) && n.content.length) {
+    /* Text beside text in the same marks is one run, as the shared state
+       holds it: a paragraph stored in two runs read as changed by the
+       people on every save. */
+    const kids: Record<string, unknown>[] = []
+    for (const c of n.content.map(norm)) {
+      const last = kids[kids.length - 1]
+      const text = isObject(c) && c.type === 'text' && typeof c.text === 'string'
+      if (text && last?.type === 'text' && JSON.stringify(last.marks) === JSON.stringify(c.marks)) last.text = `${last.text}${c.text}`
+      else kids.push(c as Record<string, unknown>)
+    }
+    out.content = kids
+  }
   return out
 }
 
