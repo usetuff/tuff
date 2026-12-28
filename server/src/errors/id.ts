@@ -675,6 +675,10 @@ export const ERRORS_ID: ErrorWords = {
       (m) =>
         `Ini tampak seperti kunci (${m[1]}, di ${m[2]}, karakter ke-${m[3]}). Hapus, atau kirim dengan secret_ok: true jika ini hanya contoh atau ada orang yang meminta Anda menulisnya di sini.`,
     ],
+    [
+      /^The base_rev (\d+) is ahead of this document’s rev, (\d+)\. Send the rev it was read at\.$/,
+      (m) => `base_rev ${m[1]} lebih maju daripada rev dokumen ini, ${m[2]}. Kirim rev saat dokumen dibaca.`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

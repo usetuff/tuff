@@ -682,6 +682,10 @@ export const ERRORS_ES: ErrorWords = {
       (m) =>
         `Esto parece una clave (${m[1]}, en ${m[2]}, en el carácter ${m[3]}). Quítala, o envíalo con secret_ok: true si es solo un ejemplo o si una persona te pidió escribirla aquí.`,
     ],
+    [
+      /^The base_rev (\d+) is ahead of this document’s rev, (\d+)\. Send the rev it was read at\.$/,
+      (m) => `La base_rev ${m[1]} va por delante de la rev de este documento, ${m[2]}. Envía la rev con la que se leyó.`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

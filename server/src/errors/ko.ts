@@ -645,6 +645,10 @@ export const ERRORS_KO: ErrorWords = {
       (m) =>
         `키로 보여요(${m[1]}, ${m[2]}의 ${m[3]}번째 글자). 빼거나, 예시일 뿐이거나 사람이 여기에 적어 달라고 했다면 secret_ok: true와 함께 보내세요.`,
     ],
+    [
+      /^The base_rev (\d+) is ahead of this document’s rev, (\d+)\. Send the rev it was read at\.$/,
+      (m) => `base_rev ${m[1]}이(가) 이 문서의 rev ${m[2]}보다 앞서 있어요. 문서를 읽었을 때의 rev를 보내세요.`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

@@ -1,7 +1,7 @@
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
-import { closeDb, makeOwner, bearerFor, stamp, asTableOwner } from './helpers.js'
+import { closeDb, makeOwner, bearerFor, resetSent, stamp, asTableOwner } from './helpers.js'
 import { app } from '../src/http/routes.js'
 import { whoIs } from '../src/http/access.js'
 import { outbox } from '../src/mail.js'
@@ -129,8 +129,10 @@ test('a reset by mail takes off a factor turned on this week, and not an older o
   assert.match(told.subject, /Two-factor authentication is on/)
   assert.match(told.text, /reset your password/)
 
+  let resets = 0
   const reset = async (password: string) => {
     assert.equal((await plain('/auth/password/forgot', { email })).status, 200)
+    await resetSent(email, ++resets)
     const link = /\/reset\/([^\s"<]+)/.exec(outbox.filter((m) => m.to === email).at(-1)!.text)![1]!
     assert.equal((await plain('/auth/password/reset', { token: decodeURIComponent(link), password })).status, 200)
     return plain('/auth/login', { email, password })

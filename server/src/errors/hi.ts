@@ -633,6 +633,10 @@ export const ERRORS_HI: ErrorWords = {
       (m) =>
         `यह एक कुंजी जैसा लगता है (${m[1]}, ${m[2]} में, अक्षर ${m[3]})। इसे हटाएं, या secret_ok: true के साथ भेजें, अगर यह सिर्फ़ एक उदाहरण है या किसी व्यक्ति ने आपसे इसे यहाँ लिखने को कहा है।`,
     ],
+    [
+      /^The base_rev (\d+) is ahead of this document’s rev, (\d+)\. Send the rev it was read at\.$/,
+      (m) => `base_rev ${m[1]} इस दस्तावेज़ के rev ${m[2]} से आगे है। वह rev भेजें जिस पर इसे पढ़ा गया था।`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

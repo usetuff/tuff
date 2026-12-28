@@ -684,6 +684,10 @@ export const ERRORS_RU: ErrorWords = {
       (m) =>
         `Похоже на ключ (${m[1]}, поле ${m[2]}, символ ${m[3]}). Уберите его или отправьте с secret_ok: true, если это только пример или человек попросил написать его здесь.`,
     ],
+    [
+      /^The base_rev (\d+) is ahead of this document’s rev, (\d+)\. Send the rev it was read at\.$/,
+      (m) => `base_rev ${m[1]} больше, чем rev этого документа, ${m[2]}. Отправьте rev, с которым он был прочитан.`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

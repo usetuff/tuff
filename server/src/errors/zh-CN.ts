@@ -611,6 +611,10 @@ export const ERRORS_ZH_CN: ErrorWords = {
       (m) =>
         `这看起来像一个密钥（${m[1]}，位于 ${m[2]} 的第 ${m[3]} 个字符）。请将其删除；如果只是示例，或有人要求你写在这里，请带上 secret_ok: true 发送。`,
     ],
+    [
+      /^The base_rev (\d+) is ahead of this document’s rev, (\d+)\. Send the rev it was read at\.$/,
+      (m) => `base_rev ${m[1]} 比此文档的 rev（${m[2]}）更新。请发送读取文档时的 rev。`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

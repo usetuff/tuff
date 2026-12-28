@@ -674,6 +674,10 @@ export const ERRORS_JA: ErrorWords = {
       (m) =>
         `キーのようです（${m[1]}、${m[2]}の${m[3]}文字目）。削除してください。例として書いただけの場合や、人からここに書くよう頼まれた場合は、secret_ok: true を付けて送信してください。`,
     ],
+    [
+      /^The base_rev (\d+) is ahead of this document’s rev, (\d+)\. Send the rev it was read at\.$/,
+      (m) => `base_rev ${m[1]} は、このドキュメントの rev ${m[2]} より先の値です。読み込んだときの rev を送信してください。`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

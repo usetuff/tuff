@@ -12,7 +12,7 @@ import { applyEdits, type Edit, EDITS_MOST, EditRefused, WORDS_MOST } from '../s
 import { EditIdReused } from '../src/editIds.js'
 import { edition } from '../src/edition.js'
 import { LABELS_FR, LABELS_PT, LISTS_FR, LISTS_PT, SAMPLE, SAMPLE_FR, SAMPLE_PT, TEMPLATES_FR, TEMPLATES_PT } from '../src/templates.js'
-import { addPerson, bearerFor, closeDb, makeOwner, makeProject, stamp, uuidv7, withActor } from './helpers.js'
+import { addPerson, bearerFor, closeDb, makeOwner, makeProject, resetSent, stamp, uuidv7, withActor } from './helpers.js'
 
 after(async () => {
   await closeDb()
@@ -389,6 +389,7 @@ test('a mail is in the language of the account it goes to, and else the screen‚Ä
   const fr = await someone('reset-fr')
   await request('/api/me', { method: 'PATCH', token: fr.access_token, body: { language: 'fr' } })
   assert.equal((await request('/auth/password/forgot', { method: 'POST', body: { email: fr.email } })).status, 200)
+  await resetSent(fr.email)
   const mail = last(fr.email)!
   assert.equal(mail.subject, 'Choisissez un nouveau mot de passe pour Tuff')
   assert.match(mail.text, /^Quelqu‚Äôun a demand√© √† changer le mot de passe de votre compte Tuff\./)
@@ -399,12 +400,14 @@ test('a mail is in the language of the account it goes to, and else the screen‚Ä
   // Never said: the screen's language decides.
   const unsaid = await someone('reset-unsaid')
   await request('/auth/password/forgot', { method: 'POST', body: { email: unsaid.email }, tongue: 'fr' })
+  await resetSent(unsaid.email)
   assert.equal(last(unsaid.email)!.subject, 'Choisissez un nouveau mot de passe pour Tuff')
 
   // Said English: a French screen does not outrank the account.
   const en = await someone('reset-en')
   await request('/api/me', { method: 'PATCH', token: en.access_token, body: { language: 'en' } })
   await request('/auth/password/forgot', { method: 'POST', body: { email: en.email }, tongue: 'fr' })
+  await resetSent(en.email)
   assert.equal(last(en.email)!.subject, 'Set a new password for Tuff')
   assert.doesNotMatch(last(en.email)!.html, /lang=/)
 
@@ -412,12 +415,14 @@ test('a mail is in the language of the account it goes to, and else the screen‚Ä
   const es = await someone('reset-es')
   await request('/api/me', { method: 'PATCH', token: es.access_token, body: { language: 'es' } })
   await request('/auth/password/forgot', { method: 'POST', body: { email: es.email }, tongue: 'fr' })
+  await resetSent(es.email)
   assert.equal(last(es.email)!.subject, 'Crea una nueva contrase√±a para Tuff')
   assert.match(last(es.email)!.html, /<html lang="es">/)
 
   // Never said, on an Armenian screen: Armenian.
   const hy = await someone('reset-hy')
   await request('/auth/password/forgot', { method: 'POST', body: { email: hy.email }, tongue: 'hy' })
+  await resetSent(hy.email)
   assert.match(last(hy.email)!.html, /<html lang="hy">/)
 })
 
@@ -569,6 +574,7 @@ test('a mail to somebody who reads Portuguese says so', async () => {
   const pt = await someone('reset-pt')
   await request('/api/me', { method: 'PATCH', token: pt.access_token, body: { language: 'pt' } })
   assert.equal((await request('/auth/password/forgot', { method: 'POST', body: { email: pt.email } })).status, 200)
+  await resetSent(pt.email)
   assert.match(last(pt.email)!.html, /<html lang="pt-BR">/)
 })
 

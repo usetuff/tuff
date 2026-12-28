@@ -672,6 +672,10 @@ export const ERRORS_HY: ErrorWords = {
       (m) =>
         `Սա նման է բանալու (${m[1]}, ${m[2]} դաշտում, ${m[3]}-րդ նիշ)։ Հանեք այն կամ ուղարկեք secret_ok: true-ով, եթե սա միայն օրինակ է, կամ եթե մարդը խնդրել է գրել այն այստեղ։`,
     ],
+    [
+      /^The base_rev (\d+) is ahead of this document’s rev, (\d+)\. Send the rev it was read at\.$/,
+      (m) => `base_rev ${m[1]}-ն ավելի մեծ է, քան այս փաստաթղթի rev-ը՝ ${m[2]}։ Ուղարկեք այն rev-ը, որով այն կարդացվել է։`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

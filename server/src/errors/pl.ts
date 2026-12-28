@@ -684,6 +684,10 @@ export const ERRORS_PL: ErrorWords = {
       (m) =>
         `To wygląda na klucz (${m[1]}, w polu ${m[2]}, znak ${m[3]}). Usuń go albo wyślij z secret_ok: true, jeśli to tylko przykład lub jeśli ktoś poprosił o wpisanie go tutaj.`,
     ],
+    [
+      /^The base_rev (\d+) is ahead of this document’s rev, (\d+)\. Send the rev it was read at\.$/,
+      (m) => `base_rev ${m[1]} wyprzedza rev tego dokumentu, ${m[2]}. Wyślij rev, z którym go odczytano.`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

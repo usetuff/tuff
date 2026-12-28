@@ -610,6 +610,10 @@ export const ERRORS_TR: ErrorWords = {
       (m) =>
         `Bu bir anahtara benziyor (${m[1]}, ${m[2]} alanında, ${m[3]}. karakter). Çıkarın ya da yalnızca bir örnekse veya bir kişi buraya yazmanızı istediyse secret_ok: true ile gönderin.`,
     ],
+    [
+      /^The base_rev (\d+) is ahead of this document’s rev, (\d+)\. Send the rev it was read at\.$/,
+      (m) => `base_rev ${m[1]}, bu belgenin rev değerinden (${m[2]}) ileride. Belgeyi okuduğunuz rev değerini gönderin.`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

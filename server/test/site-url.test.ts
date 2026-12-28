@@ -7,7 +7,7 @@ import { env } from '../src/env.js'
 import { edition } from '../src/edition.js'
 import { registerUser } from '../src/auth/flows.js'
 import { linkOrigin, needSiteUrl, NoSiteUrl, origin } from '../src/publicUrl.js'
-import { closeDb, stamp } from './helpers.js'
+import { closeDb, resetSent, stamp } from './helpers.js'
 
 after(async () => {
   await closeDb()
@@ -91,6 +91,7 @@ test('a reset asked for with somebody else’s Host mails a link to this server'
     'https://tuff.example.com',
   )
   assert.equal(asked.status, 200)
+  await resetSent(email)
   const letter = outbox.filter((m) => m.to === email).at(-1)
   assert.ok(letter, 'a letter was sent')
   const links = letter.text.match(/https?:\/\/[^\s)\]]+/g) ?? []

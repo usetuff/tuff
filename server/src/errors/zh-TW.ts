@@ -617,6 +617,10 @@ export const ERRORS_ZH_TW: ErrorWords = {
       (m) =>
         `這看起來像一個金鑰（${m[1]}，位於 ${m[2]} 的第 ${m[3]} 個字元）。請將其移除；如果只是範例，或有人要求你寫在這裡，請帶上 secret_ok: true 傳送。`,
     ],
+    [
+      /^The base_rev (\d+) is ahead of this document’s rev, (\d+)\. Send the rev it was read at\.$/,
+      (m) => `base_rev ${m[1]} 比這份文件的 rev（${m[2]}）更新。請傳送讀取文件時的 rev。`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

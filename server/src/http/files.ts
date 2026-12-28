@@ -958,6 +958,18 @@ files.get('/files/:id/comments', async (c) => {
   return c.json({ comments: onText(found.page.comments, found.on), next_cursor: found.page.earlier })
 })
 
+/**
+ * Why a write on a revision is refused. One the document has not reached is
+ * said as such: another number was taken for it, and reading again would
+ * not have said which.
+ */
+function staleWords(now: { rev: number } | undefined, sent: number | undefined): string {
+  if (now && sent !== undefined && sent > now.rev) {
+    return `The base_rev ${sent} is ahead of this document’s rev, ${now.rev}. Send the rev it was read at.`
+  }
+  return 'This document changed since it was read. Read it again, then make the change.'
+}
+
 files.patch('/files/:id', async (c) => {
   const ctx = c.get('ctx')
   const id = c.req.param('id')
@@ -1212,23 +1224,20 @@ files.patch('/files/:id', async (c) => {
           409,
         )
       : c.json({ error: { code: 'not_edited', message: result.message } }, 400)
-  if (result instanceof Refused && result.code === 'stale')
+  if (result instanceof Refused && result.code === 'stale') {
+    const staleSaid = staleWords(result.now, body.data.base_rev)
     return c.json(
       {
         error: {
           code: 'stale',
-          /* A revision that has not been: another number was taken for it, and
-             reading again would not have said which. */
-          message:
-            result.now && body.data.base_rev !== undefined && body.data.base_rev > result.now.rev
-              ? `base_rev ${body.data.base_rev} is ahead of this document’s rev, ${result.now.rev}. Send the rev it was read at.`
-              : 'This document changed since it was read. Read it again, then make the change.',
+          message: staleSaid,
         },
         /* What is there now, so the caller need not ask again to read it. */
         ...(result.now ? { rev: result.now.rev, body: result.now.body } : {}),
       },
       409,
     )
+  }
   if (result instanceof Refused)
     return c.json({ error: { code: 'too_large', message: 'This document is too large to add more. Remove something first.' } }, 413)
   if (result === 'missing') return c.json(missing, 404)

@@ -1585,6 +1585,11 @@ export const ERRORS_FR_LIKE: [RegExp, (m: RegExpExecArray) => string][] = [
     (m) =>
       `Cela ressemble à une clé (${m[1]}, dans ${m[2]}, au caractère ${m[3]}). Retirez-la, ou envoyez avec secret_ok: true si c’est seulement un exemple ou si une personne vous a demandé de l’écrire ici.`,
   ],
+  /* `files.ts`: a write on a revision the document has not reached. */
+  [
+    /^The base_rev (\d+) is ahead of this document’s rev, (\d+)\. Send the rev it was read at\.$/,
+    (m) => `La base_rev ${m[1]} est en avance sur la rev de ce document, ${m[2]}. Envoyez la rev à laquelle il a été lu.`,
+  ],
   /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
   [
     /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,
@@ -1641,6 +1646,10 @@ export const ERRORS_PT_LIKE: [RegExp, (m: RegExpExecArray) => string][] = [
     /^This looks like a key \((.+), in (.+) at character (\d+)\)\. Take it out, or send it with secret_ok: true if it is only an example, or a person asked you to write it here\.$/,
     (m) =>
       `Isso parece uma chave (${m[1]}, em ${m[2]}, no caractere ${m[3]}). Remova-a ou envie com secret_ok: true se for só um exemplo ou se uma pessoa pediu para você escrevê-la aqui.`,
+  ],
+  [
+    /^The base_rev (\d+) is ahead of this document’s rev, (\d+)\. Send the rev it was read at\.$/,
+    (m) => `A base_rev ${m[1]} está à frente da rev deste documento, ${m[2]}. Envie a rev em que ele foi lido.`,
   ],
   /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
   [

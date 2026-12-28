@@ -669,6 +669,10 @@ export const ERRORS_UK: ErrorWords = {
       (m) =>
         `Схоже на ключ (${m[1]}, поле ${m[2]}, символ ${m[3]}). Приберіть його або надішліть із secret_ok: true, якщо це лише приклад або людина попросила написати його тут.`,
     ],
+    [
+      /^The base_rev (\d+) is ahead of this document’s rev, (\d+)\. Send the rev it was read at\.$/,
+      (m) => `base_rev ${m[1]} більший за rev цього документа, ${m[2]}. Надішліть rev, з яким його прочитали.`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,
