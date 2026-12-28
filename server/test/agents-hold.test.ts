@@ -13,7 +13,7 @@ import { scheduleDue } from '../src/schedule.js'
 import { deliverDue } from '../src/webhooks.js'
 import { heard, join, leave } from '../src/coedit.js'
 import { FRAGMENT, toElement } from '../src/yjson.js'
-import { addManager, addPerson, asTableOwner, closeDb, held, inWorkspace, makeOwner, makeProject, uuidv7 } from './helpers.js'
+import { addManager, addPerson, asTableOwner, closeDb, held, inWorkspace, makeOwner, makeProject, theClock, uuidv7 } from './helpers.js'
 
 /*
  * Every agent in a workspace stopped by one press, and turned back on,
@@ -312,6 +312,7 @@ test('pressed twice changes nothing the second time, and says since when', async
 /* --------------------------------------------------------------- schedules */
 
 test('a schedule whose time comes meanwhile starts nothing, goes on to its next time, and is not made up after', async () => {
+  await using _clock = await theClock()
   const s = await setUp()
   const a = await s.agent('Auditor')
   assert.equal((await send('POST', '/api/runner/hello', a.token, HELLO)).status, 200)

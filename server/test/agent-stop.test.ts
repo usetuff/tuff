@@ -6,7 +6,7 @@ import { closeRealtime } from '../src/realtime.js'
 import { DELIVERY_HEADER, SIGNATURE_HEADER, TIMESTAMP_HEADER, deliverDue, sign } from '../src/webhooks.js'
 import { scheduleDue } from '../src/schedule.js'
 import { withActor } from '../src/db.js'
-import { addPerson, bearerFor, closeDb, makeOwner, makeProject } from './helpers.js'
+import { addPerson, bearerFor, closeDb, makeOwner, makeProject, theClock } from './helpers.js'
 
 /*
  * Stop for an agent without a runner — the rest of,
@@ -250,6 +250,7 @@ test('an agent reached by runner is 409 here, and no agent stops a run', async (
 /* ------------------------------------------------ the review (migration 399) */
 
 test('a stop is let go only by a person’s own press: the clock and a person’s token are held, Run now lets it go', async () => {
+  await using _clock = await theClock()
   const { boss, project, agent } = await setUp('StopClock')
   const made = await send('POST', `/api/projects/${project}/tasks`, boss.token, {
     title: 'Audit the code',

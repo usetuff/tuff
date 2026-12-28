@@ -7,7 +7,7 @@ import { scheduleDue } from '../src/schedule.js'
 import { asAuthActor, withActor } from '../src/db.js'
 import { closeRealtime } from '../src/realtime.js'
 import { issueApiToken, startSession } from '../src/auth/flows.js'
-import { addPerson, closeDb, makeOwner, makeProject } from './helpers.js'
+import { addPerson, closeDb, makeOwner, makeProject, theClock } from './helpers.js'
 
 /*
  * A trial run. Try run queues a run
@@ -339,6 +339,7 @@ test('a trial is stopped, never paused: Pause and Continue refuse one, and nothi
 })
 
 test('a real wake stops a working trial, which says so, and is claimed at once: Run now, and the schedule', async () => {
+  await using _clock = await theClock()
   const { yuriT, agent, task } = await setUp()
   let run = await aTrialRunning(yuriT, agent, task)
   assert.equal((await send('POST', `/api/tasks/${task}/run`, yuriT)).status, 200)

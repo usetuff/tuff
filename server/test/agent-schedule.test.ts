@@ -16,7 +16,7 @@ import {
 } from '../src/schedule.js'
 import { SCHEDULE_FAILURES_MOST } from '@tracker/shared-schema'
 import { withActor } from '../src/db.js'
-import { addPerson, closeDb, makeOwner, makeProject, severalOn } from './helpers.js'
+import { addPerson, closeDb, makeOwner, makeProject, severalOn, theClock } from './helpers.js'
 
 /*
  * A time on a task's repeat wakes the agents on it by itself, as whoever
@@ -182,6 +182,7 @@ test('a time is set by a person the agent takes work from, and is theirs; nobody
 })
 
 test('when the time comes the agent is woken as whoever set it: a fresh run that waits until its time is up', async () => {
+  await using _clock = await theClock()
   const { project, yuri, yuriT, agent } = await setUp()
   const id = await givenTask(yuriT, project, agent, { repeat_at: { time: '09:00', zone: 'UTC', wait: 60 } })
   const before = await taskRow(id)
@@ -226,6 +227,7 @@ test('when the time comes the agent is woken as whoever set it: a fresh run that
 })
 
 test('a run its runner never took in time is missed, and the claim does not take it late', async () => {
+  await using _clock = await theClock()
   const { project, yuriT, agent } = await setUp()
   const id = await givenTask(yuriT, project, agent, { repeat_at: { time: '09:00', zone: 'UTC', wait: 15 } })
   await due(id)
@@ -240,6 +242,7 @@ test('a run its runner never took in time is missed, and the claim does not take
 })
 
 test('a time skipped within fifteen minutes of the last wake, and nothing from a setter who can no longer read the task', async () => {
+  await using _clock = await theClock()
   const { boss, project, yuri, yuriT, agent } = await setUp()
   const id = await givenTask(yuriT, project, agent, { repeat_at: { time: '09:00', zone: 'UTC' } })
   await owner`update task set repeat_run_at = now() - interval '1 minute', repeat_ran_at = now() - interval '5 minutes' where id = ${id}`
@@ -281,6 +284,7 @@ test('Run now wakes the agent at once, as the person pressing, and not twice in 
 })
 
 test('a webhook agent is sent agent.assigned with the moment it was for', async () => {
+  await using _clock = await theClock()
   const boss = await makeOwner()
   const project = await makeProject(boss.ctx, boss.workspaceId, 'Hooks')
   const made = await send('POST', '/api/agents', boss.token, { name: 'Hooked', project_ids: [project], reach: 'webhook', url: HOOK })
@@ -316,6 +320,7 @@ test('a webhook agent is sent agent.assigned with the moment it was for', async 
 /* ------------------------------------------- what the security review found */
 
 test('a run its runner missed does not swallow the next time: the next one is queued, the old one missed', async () => {
+  await using _clock = await theClock()
   const { project, yuriT, agent } = await setUp()
   const id = await givenTask(yuriT, project, agent, { repeat_at: { time: '09:00', zone: 'UTC' } })
   await due(id)
@@ -343,6 +348,7 @@ test('a run its runner missed does not swallow the next time: the next one is qu
 })
 
 test('a person’s wake folded into a scheduled run takes its deadline off', async () => {
+  await using _clock = await theClock()
   const { project, yuriT, agent } = await setUp()
   const id = await givenTask(yuriT, project, agent, { repeat_at: { time: '09:00', zone: 'UTC', wait: 15 } })
   await due(id)
@@ -418,6 +424,7 @@ test('an agent cannot widen a schedule after the press — its days, or another 
 })
 
 test('a wake and its mark are one: a worker that dies before writing the next time does not wake the task again in the gap', async () => {
+  await using _clock = await theClock()
   const { project, yuriT, agent } = await setUp()
   const id = await givenTask(yuriT, project, agent, { repeat_at: { time: '09:00', zone: 'UTC' } })
   await due(id)
@@ -462,6 +469,7 @@ test('the caps: twenty tasks with a time for one agent', async () => {
 })
 
 test('a failed wake is tried again gently, for the time it was for, and then left for the next', async () => {
+  await using _clock = await theClock()
   const { project, yuriT, agent } = await setUp()
   const id = await givenTask(yuriT, project, agent, { repeat_at: { time: '09:00', zone: 'UTC' } })
   await due(id)
@@ -550,6 +558,7 @@ test('GitHub putting an agent on a task with a time leaves the agent out and kee
 })
 
 test('a paused schedule stays paused when the days change or the task comes back', async () => {
+  await using _clock = await theClock()
   const { project, yuri, yuriT, agent } = await setUp()
   const id = await givenTask(yuriT, project, agent, { repeat_at: { time: '09:00', zone: 'UTC' } })
   // Yuri taken off the project, and back: the schedule paused in between stays paused.
@@ -606,6 +615,7 @@ async function runs(task: string, agent: { token: string }, ends: readonly ('fai
 }
 
 test('five failed runs in a row stop the schedule, tell who set it once, and the same time set again starts it', async () => {
+  await using _clock = await theClock()
   const [most] = await owner<{ n: number }[]>`select task_schedule_failures_most() as n`
   assert.equal(most!.n, SCHEDULE_FAILURES_MOST)
   const { boss, project, yuri, yuriT, agent } = await setUp()
@@ -658,6 +668,7 @@ test('five failed runs in a row stop the schedule, tell who set it once, and the
 })
 
 test('a run that ends well starts the count again, and a run its runner missed or left is neither', async () => {
+  await using _clock = await theClock()
   const { project, yuriT, agent } = await setUp()
   const id = await givenTask(yuriT, project, agent, { repeat_at: { time: '09:00', zone: 'UTC' } })
   await owner`update task set repeat_set_at = now() - interval '60 days' where id = ${id}`
@@ -709,6 +720,7 @@ const inMinutes = (n: number) => {
 }
 
 test('saving a time wakes nobody, and the next run said is the one that runs — never one the gap after a wake would skip', async () => {
+  await using _clock = await theClock()
   const { project, yuriT, agent } = await setUp()
   const daily = { repeat: { every: 'day' } }
 

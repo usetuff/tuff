@@ -7,7 +7,7 @@ import { RUNNER } from '../src/http/runner.js'
 import { closeRealtime } from '../src/realtime.js'
 import { scheduleDue } from '../src/schedule.js'
 import { routineText, withClock } from '../src/webhooks.js'
-import { closeDb, makeOwner, makeProject } from './helpers.js'
+import { closeDb, makeOwner, makeProject, theClock } from './helpers.js'
 
 /*
  * An agent knows the local time.
@@ -61,6 +61,7 @@ async function setUp(reach: 'runner' | 'webhook' = 'runner') {
 }
 
 test('the runner’s claim says the zone of whoever woke the agent, and a scheduled run its own', async () => {
+  await using _clock = await theClock()
   const { project, yuri, yuriT, agent } = await setUp()
   await zoned(yuri.actorId, 'America/Los_Angeles')
   const t = await send('POST', `/api/projects/${project}/tasks`, yuriT, { title: 'Today’s summary', assignee_ids: [agent.id] })

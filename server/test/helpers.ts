@@ -117,6 +117,16 @@ export async function held(work: (tx: postgres.Sql) => Promise<unknown>): Promis
   }
 }
 
+/**
+ * The clock of tasks that run at a time, one test at a time. It is the
+ * whole database's, as the queue above: `scheduleDue()` takes whatever is
+ * due and holds it while it wakes the agents, so with two files at it one
+ * test's call finds its own task in the other's hands and nothing to take.
+ * Taken first in a test that turns it, and let go when the test ends.
+ */
+export const theClock = (): Promise<Held> => held((tx) => tx`select pg_advisory_xact_lock(${CLOCK})`)
+const CLOCK = 48_379_201
+
 /** A workspace's address somebody else is taking this instant — `held`. */
 export const heldAddress = (slug: string): Promise<Held> =>
   held((tx) => tx`insert into workspace (id, name, slug) values (${uuidv7()}, ${slug}, ${slug.toLowerCase()})`)
