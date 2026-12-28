@@ -217,7 +217,8 @@ test('an agent at work in a thread can be stopped from its line, and nothing mov
   expect(Math.round((await slot.boundingBox())!.height)).toBe(20)
   await shot(page, 'stop-agent-in-thread')
 
-  await stop.click()
+  /* The line goes at the press; the agent hears of it once the server has it. */
+  await Promise.all([page.waitForResponse((r) => r.url().includes(`/agents/${made.agent_id}/stop`) && r.ok()), stop.click()])
   await expect(page.locator('[data-working]')).toHaveCount(0, { timeout: 10_000 })
   expect(await line.boundingBox()).toEqual(before)
   expect(Math.round((await slot.boundingBox())!.height)).toBe(20)
