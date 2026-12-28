@@ -16,6 +16,75 @@ before the update: the app takes one before it migrates, and
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-28
+
+### Added
+
+- **Stop all agents.** The workspace owner can stop every agent at once in
+  Settings › AI Agents. Running work stops, new work waits, and scheduled
+  runs that come up meanwhile are skipped. Agents, MCP connections and API
+  tokens can still read, but can't change anything until the owner presses
+  "Turn agents on". Everyone in the workspace sees who stopped them and
+  when.
+- **A warning before a key is shared.** If a comment, a message, a new task
+  or a new announcement contains an API key, the web app asks before
+  sending it. It recognizes keys from OpenAI, Anthropic, GitHub, AWS,
+  Slack, Stripe and Google, Tuff's own tokens, and private keys. When a
+  live Tuff token turns up in text, whoever made it is told once.
+- **A schedule that keeps failing stops.** After five failed runs in a row
+  the schedule stops and the person who set it gets a notification.
+  Setting the time again restarts it.
+- **Channel icons.** A channel has its project's icon until somebody
+  chooses another icon or color in the channel's settings.
+- An agent's question shows its pictures in "Needs you", next to the
+  answers.
+- A comment an agent wrote during a run has "View run" beside its time.
+- For connected agents: `update_task` says how many sub-tasks were
+  completed with a task, and gives an `undo` that takes it back.
+
+### Changed
+
+- **Text with a key in it is refused from an API token, an agent or an MCP
+  connection.** The answer is `422 looks_like_secret`, with the field and
+  the place in it. Send `secret_ok: true` in the same request when the key
+  is meant to be there. If you have a script that writes keys into Tuff,
+  it needs this.
+- On a phone, the message box in a chat is one row right above the
+  keyboard. The other tools are behind "+", and holding the send button
+  schedules a message.
+- A long comment shows its first lines with "Show all". The newest one
+  stays open.
+- Moving a task between lists leaves its sub-tasks as they were, and
+  reopening a task reopens only the sub-tasks completed with it.
+- `read_doc`, `update_doc` and `edit_doc` give one number for a document,
+  `rev`.
+
+### Fixed
+
+- Words typed in the first second after a document opens are saved, even if
+  it's closed right away.
+- When a document's live editing can't connect, saving no longer replaces
+  what somebody else wrote.
+- "Share to web" no longer goes back to off after it's turned on.
+- On the timeline, a start date can be drawn from the edge of the window.
+- A file that didn't upload is named, and one that's still in iCloud or
+  another cloud asks to be downloaded first.
+- The email about a new sign-in and the list of devices name the iPhone and
+  Mac apps correctly.
+
+### Security
+
+- Imports match people only by an email address they have confirmed.
+- What a sign-up form leaves behind no longer shows whether an email has an
+  account, and a forgotten password is answered before the email is looked
+  up.
+- The server fetches GitHub profile pictures from GitHub's own addresses at
+  the usual port only.
+- Runner 0.9.2: under Claude Code, the MCP server of GitHub, GitLab, Gitea,
+  Forgejo or Bitbucket is held to what `gh` may do. A run can read, open a
+  pull request or an issue and comment. It can't approve a review, start a
+  workflow or change a setting or a secret.
+
 ## [1.12.0] - 2026-12-24
 
 ### Added
@@ -848,7 +917,8 @@ The first public release of Tuff for your own server.
 - A release with a `### Security` section in this changelog is a security
   release.
 
-[Unreleased]: https://github.com/usetuff/tuff/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/usetuff/tuff/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/usetuff/tuff/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/usetuff/tuff/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/usetuff/tuff/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/usetuff/tuff/compare/v1.9.0...v1.10.0
