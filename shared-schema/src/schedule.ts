@@ -24,6 +24,10 @@ export const SCHEDULE_WAIT_MOST = 7 * 24 * 60
 /** Minutes between two wakes of one task, at the least — "no more than once in fifteen minutes". */
 export const SCHEDULE_GAP_MINUTES = 15
 
+/** Times in a row a schedule's runs may fail before it stops.
+ *  The database's `task_schedule_failures_most` is the same number. */
+export const SCHEDULE_FAILURES_MOST = 5
+
 const Time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 const Hours = z
   .int()

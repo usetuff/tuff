@@ -57,6 +57,7 @@ export type Task = {
   repeat_at?: RepeatAt | null
   repeat_by?: string | null
   repeat_run_at?: string | null
+  repeat_stopped_at?: string | null
   /** Its 👍: how many, who in the order they voted, and their names.
       Absent from a server before them. */
   votes?: number

@@ -270,6 +270,8 @@ export const SENT = {
              name is the push's title; the line says the rest. */
     aiBudgetWarned: '80% of this month’s AI budget is used',
     aiBudgetReached: 'This month’s AI budget is used up. Agents won’t start new runs until it’s raised or the month ends.',
+    /* A schedule whose runs kept failing. The task is the push's title. */
+    scheduleStopped: (n: number) => `Its schedule stopped after ${n} failed runs in a row. Set the time again to restart it.`,
   },
   /* A push's body where the note has no line of its own, and what stands in
      for a missing title — `push.ts`. A task is feminine in French. */

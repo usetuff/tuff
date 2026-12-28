@@ -13,6 +13,7 @@ export const SCHEDULE: Words<typeof en.SCHEDULE> = {
   next: (when: string) => `다음 실행: ${when}`,
   setBy: (name: string) => `${name} 님이 설정함`,
   paused: '일시 중지됨. 다시 시작하려면 시간을 다시 설정하세요.',
+  stopped: (n: number) => `${n}번 연속 실패해서 중지됐어요. 다시 시작하려면 시간을 다시 설정하세요.`,
   checksIn: (name: string) => `${name}에서 다음에 작업을 확인할 때 실행해요.`,
   setUpRunner: '러너 설정',
   inRepeat: (said: string) => `예약 실행: ${said}`,

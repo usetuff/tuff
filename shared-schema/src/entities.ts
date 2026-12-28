@@ -279,6 +279,8 @@ export const Task = z.object({
   repeat_by: Uuid.nullable().optional(),
   /** The next moment it runs; null with a time while it waits for somebody to set it again. */
   repeat_run_at: z.string().nullable().optional(),
+  /** When its schedule was stopped after five failed runs in a row; null while it runs, and when it is paused for another reason. */
+  repeat_stopped_at: z.string().nullable().optional(),
 })
 
 /**

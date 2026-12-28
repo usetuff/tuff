@@ -193,6 +193,7 @@ export const SENT_ZH_TW: Sent = {
     handoffCap: '過去一小時內，代理程式之間互相移交工作 60 次，因此已被暫停。請查看一下。',
     aiBudgetWarned: '本月 AI 預算已用掉 80%',
     aiBudgetReached: '本月 AI 預算已用完。在提高預算或本月結束之前，代理程式不會開始新的執行。',
+    scheduleStopped: (n: number) => `連續 ${n} 次執行失敗，排程已停止。重新設定時間即可再次啟動。`,
   },
   why: {
     mentioned: '提及了你',

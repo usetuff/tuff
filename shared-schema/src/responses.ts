@@ -1128,6 +1128,7 @@ export const TaskInProject = z.object({
   repeat_at: RepeatAt.nullable().optional(),
   repeat_by: Uuid.nullable().optional(),
   repeat_run_at: z.string().nullable().optional(),
+  repeat_stopped_at: z.string().nullable().optional(),
   ...TaskVoteFields,
 })
 /** One *blocked by* between two tasks of a project: `task_id` waits on

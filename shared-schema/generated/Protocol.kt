@@ -7254,6 +7254,9 @@ data class TaskInProject (
     @SerialName("repeat_run_at")
     val repeatRunAt: String? = null,
 
+    @SerialName("repeat_stopped_at")
+    val repeatStoppedAt: String? = null,
+
     @SerialName("sort_key")
     val sortKey: String? = null,
 
@@ -7393,6 +7396,9 @@ data class Task (
 
     @SerialName("repeat_run_at")
     val repeatRunAt: String? = null,
+
+    @SerialName("repeat_stopped_at")
+    val repeatStoppedAt: String? = null,
 
     @SerialName("sort_key")
     val sortKey: String,
@@ -7705,6 +7711,9 @@ data class TaskInDetail (
     @SerialName("repeat_run_at")
     val repeatRunAt: String? = null,
 
+    @SerialName("repeat_stopped_at")
+    val repeatStoppedAt: String? = null,
+
     @SerialName("sort_key")
     val sortKey: String,
 
@@ -7820,6 +7829,9 @@ data class TaskInList (
 
     @SerialName("repeat_run_at")
     val repeatRunAt: String? = null,
+
+    @SerialName("repeat_stopped_at")
+    val repeatStoppedAt: String? = null,
 
     @SerialName("sort_key")
     val sortKey: String,

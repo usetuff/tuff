@@ -11,7 +11,7 @@ import {
 import { asWorker, withActor, type Tx } from './db.js'
 import { allowIn, contextOf, type AuthContext } from './auth/context.js'
 import { zoneOf } from './day.js'
-import { LINES, notify } from './notify.js'
+import { LINES, notify, tellScheduleStopped } from './notify.js'
 import { notTaking, type NotTaken } from './intake.js'
 import { publish } from './realtime.js'
 
@@ -338,20 +338,63 @@ export async function scheduleDue(limit = 50): Promise<number> {
         ? tx`select task_schedule_retry(${d.id}, ${d.lease}, ${new Date(retryAt)}, ${missed!.at}, ${tries})`
         : tx`select task_schedule_next(${d.id}, ${d.lease}, ${paused ? null : next}, false)`,
     ).catch((e) => console.error('worker: a schedule could not be moved on', d.id, e))
-    /* The task's screen says the next run: told, as a run is. */
-    await publish(`project:${d.project_id}`, 'agent.run', { task_id: d.id }).catch(() => {})
+    /* A screen with the task open works the next run out itself; that it is
+       paused it cannot know, so the task is read again. */
+    if (paused) await tellTask(d.project_id, d.id)
   }
   return woke
 }
 
+/** The task's schedule waits for somebody now: read again wherever it is open. */
+const tellTask = (project: string, task: string) =>
+  publish(`project:${project}`, 'task.update', { object_type: 'task', object_id: task }).catch(() => {})
+
+/**
+ * The schedules whose runs have failed five times in a row, stopped, and
+ * whoever set each told once.
+ * The stop and the note are one transaction, as the
+ * setter, under their policies. A setter who is gone, or no longer reads
+ * the task, is told nothing: its next time pauses it, as it always has.
+ */
+export async function stopFailing(limit = 50): Promise<number> {
+  const failing = await asWorker(
+    (tx) =>
+      tx<{ id: string; workspace_id: string; project_id: string; repeat_by: string }[]>`select * from task_schedules_failing(${limit})`,
+  )
+  let stopped = 0
+  for (const f of failing) {
+    try {
+      const ctx = await contextOf(f.repeat_by, f.workspace_id)
+      if (!ctx) continue
+      const hit = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+        const [t] = await tx<{ id: string }[]>`select id from task where id = ${f.id} and deleted_at is null`
+        if (!t) return false
+        const [s] = await tx<{ ok: boolean }[]>`select task_schedule_stop(${f.id}) as ok`
+        if (!s?.ok) return false
+        await tellScheduleStopped(tx, ctx, f.id)
+        return true
+      })
+      if (!hit) continue
+      stopped++
+      /* Open on somebody's screen, the task says why. */
+      await tellTask(f.project_id, f.id)
+    } catch (e) {
+      console.error('worker: a failing schedule could not be stopped', f.id, e)
+    }
+  }
+  return stopped
+}
+
 /**
  * One pass of the worker's: the runs past their wait ended first, so the
- * time that follows them queues its own rather than meeting theirs.
+ * time that follows them queues its own rather than meeting theirs; then
+ * the schedules that keep failing, so none of them wakes anybody again.
  */
-export async function schedulePass(): Promise<{ woke: number; missed: number }> {
+export async function schedulePass(): Promise<{ woke: number; missed: number; stopped: number }> {
   const missed = await missedRuns()
+  const stopped = await stopFailing()
   const woke = await scheduleDue()
-  return { woke, missed }
+  return { woke, missed, stopped }
 }
 
 /** Scheduled runs past their wait, ended as `missed` and said on their tasks. */

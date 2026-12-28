@@ -13,6 +13,7 @@ export const SCHEDULE: Words<typeof en.SCHEDULE> = {
   next: (when: string) => `Հաջորդ գործարկումը՝ ${when}`,
   setBy: (name: string) => `Սահմանել է՝ ${name}`,
   paused: 'Դադարեցված է։ Նորից սահմանեք ժամը՝ վերսկսելու համար։',
+  stopped: (n: number) => `Կանգնեցված է՝ ${n} անհաջող գործարկում անընդմեջ։ Նորից սահմանեք ժամը՝ վերսկսելու համար։`,
   checksIn: (name: string) => `${name} կանի դա, երբ հաջորդ անգամ ստուգի իր առաջադրանքները։`,
   setUpRunner: 'Կարգավորել runner',
   inRepeat: (said: string) => `Ժամանակացույց՝ ${said}`,

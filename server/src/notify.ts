@@ -1,6 +1,7 @@
 import { v7 as uuidv7 } from 'uuid'
 import { publish, publishTo } from './realtime.js'
 import { withActor, type Tx } from './db.js'
+import { SCHEDULE_FAILURES_MOST } from '@tracker/shared-schema'
 import type { AuthContext } from './auth/context.js'
 import { notTaking } from './intake.js'
 import { LOCALES, languageOf, tongueOf, type Tongue } from './words.js'
@@ -877,6 +878,26 @@ export async function tellDeployFailed(workspaceId: string, actorId: string, tas
     )
     return true
   })
+}
+
+/**
+ * A schedule stopped after five failed runs in a row, told to whoever set
+ * it. Written
+ * as them, in the transaction that stopped it, so it is told once.
+ */
+export async function tellScheduleStopped(tx: Tx, ctx: AuthContext, taskId: string): Promise<void> {
+  const when = await deliverAfter(tx, await prefsFor(tx, ctx.actorId))
+  const what = LINES(await languageOf(tx, ctx.actorId)).scheduleStopped(SCHEDULE_FAILURES_MOST)
+  await tx`
+    select notify_once(${uuidv7()}, ${ctx.workspaceId}, ${ctx.actorId}, 'asked'::notify_reason,
+                       'task'::object_kind, ${taskId}, ${what},
+                       ${when === 'now' ? tx`now()` : when}::timestamptz, false, 'schedule_stopped', false)`
+  await publish(
+    `actor:${ctx.actorId}`,
+    'notification',
+    { reason: 'asked', object_type: 'task', object_id: taskId, workspace_id: ctx.workspaceId },
+    tx,
+  )
 }
 
 /**

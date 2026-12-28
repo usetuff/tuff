@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { nextRunAt, type Repeat, type RepeatAt, type RepeatAtInput } from '@tracker/shared-schema'
+import { SCHEDULE_FAILURES_MOST, nextRunAt, type Repeat, type RepeatAt, type RepeatAtInput } from '@tracker/shared-schema'
 import { SCHEDULE as W, scheduleSaid } from '../../words/schedule.js'
 import { api, Refused } from '../../data/api.js'
 import { format, goTo, type Route } from '../../data/route.js'
@@ -59,12 +59,15 @@ function suggestions(rule: Repeat | null): { repeat: Repeat; at: RepeatAtInput }
 export function SchedulePick({
   rule,
   at,
+  paused = false,
   said,
   disabled = false,
   onPick,
 }: {
   rule: Repeat | null
   at: RepeatAt | null
+  /** It waits for somebody to set it again: the time it has, entered again, does. */
+  paused?: boolean
   /** What this is the schedule of, for whoever cannot see the words. */
   said: string
   disabled?: boolean
@@ -171,13 +174,13 @@ export function SchedulePick({
                   setTime(e.target.value)
                 }}
                 onBlur={() => {
-                  if (!typed.current || time === at?.time) return
+                  if (!typed.current || (time === at?.time && !paused)) return
                   typed.current = false
                   keep({ time, ...(at?.hours ? { hours: at.hours } : {}) })
                 }}
                 onKeyDown={(e) => {
                   /* Enter is a press: it saves what the field says. */
-                  if (e.key !== 'Enter' || time === at?.time) return
+                  if (e.key !== 'Enter' || (time === at?.time && !paused)) return
                   typed.current = false
                   keep({ time, ...(at?.hours ? { hours: at.hours } : {}) })
                 }}
@@ -232,6 +235,7 @@ export function ScheduleBlock({
   rule,
   at,
   nextAt,
+  stoppedAt = null,
   setBy,
   canRun,
   canTry = false,
@@ -242,6 +246,8 @@ export function ScheduleBlock({
   rule: Repeat
   at: RepeatAt
   nextAt: string | null
+  /** When it was stopped for failing five times in a row. */
+  stoppedAt?: string | null
   setBy: string | null
   canRun: boolean
   /** Try run: an agent on it whose runner can start a trial, which changes nothing. */
@@ -258,7 +264,11 @@ export function ScheduleBlock({
      out again here, by the same arithmetic the worker uses, rather than
      read again. */
   const next = nextAt && Date.parse(nextAt) <= Date.now() ? new Date(nextRunAt(rule, at, Date.now())).toISOString() : nextAt
-  const second = next ? [W.next(writtenMoment(next)), setBy ? W.setBy(setBy) : null].filter(Boolean).join(' · ') : W.paused
+  const second = next
+    ? [W.next(writtenMoment(next)), setBy ? W.setBy(setBy) : null].filter(Boolean).join(' · ')
+    : stoppedAt
+      ? W.stopped(SCHEDULE_FAILURES_MOST)
+      : W.paused
   return (
     <section data-task-schedule className="flex shrink-0 flex-col gap-2">
       <Panel>
@@ -270,7 +280,8 @@ export function ScheduleBlock({
             <span data-schedule-said className="truncate text-base font-medium text-ink">
               {scheduleSaid(rule, at)}
             </span>
-            <span data-schedule-next className="truncate text-sm text-ink-3 tabular-nums">
+            {/* Why it waits is read whole: what to do is its end. */}
+            <span data-schedule-next className={`text-sm text-ink-3 tabular-nums ${next ? 'truncate' : ''}`}>
               {second}
             </span>
           </div>

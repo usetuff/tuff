@@ -14,6 +14,7 @@ export const SCHEDULE: Words<typeof en.SCHEDULE> = {
   next: (when: string) => `Prossima esecuzione: ${when}`,
   setBy: (name: string) => `Impostata da ${name}`,
   paused: 'In pausa. Imposta di nuovo l’orario per riavviarla.',
+  stopped: (n: number) => `Interrotta dopo ${n} esecuzioni non riuscite di fila. Imposta di nuovo l’orario per riavviarla.`,
   checksIn: (name: string) => `${name} lo farà la prossima volta che controlla le sue attività.`,
   setUpRunner: 'Configura un runner',
   inRepeat: (said: string) => `Pianificazione: ${said}`,

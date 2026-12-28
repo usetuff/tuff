@@ -867,6 +867,12 @@
             "string",
             "null"
           ]
+        },
+        "repeat_stopped_at": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -3359,6 +3365,12 @@
           ]
         },
         "repeat_run_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "repeat_stopped_at": {
           "type": [
             "string",
             "null"
@@ -6069,6 +6081,12 @@
             "null"
           ]
         },
+        "repeat_stopped_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "votes": {
           "type": "integer",
           "minimum": -9007199254740991,
@@ -7547,6 +7565,12 @@
           ]
         },
         "repeat_run_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "repeat_stopped_at": {
           "type": [
             "string",
             "null"

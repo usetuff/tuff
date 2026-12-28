@@ -13,6 +13,7 @@ export const SCHEDULE: Words<typeof en.SCHEDULE> = {
   next: (when: string) => `Run berikutnya: ${when}`,
   setBy: (name: string) => `Diatur oleh ${name}`,
   paused: 'Dijeda. Setel waktunya lagi untuk memulai ulang.',
+  stopped: (n: number) => `Dihentikan setelah ${n} kali gagal berturut-turut. Setel waktunya lagi untuk memulai ulang.`,
   checksIn: (name: string) => `${name} akan mengerjakannya saat memeriksa tugasnya lagi.`,
   setUpRunner: 'Siapkan runner',
   inRepeat: (said: string) => `Jadwal: ${said}`,

@@ -376,6 +376,8 @@ const KIND: Record<string, { icon: IconName; tone: string }> = {
   /* A project's AI budget, nearly or wholly spent. */
   ai_budget_warned: { icon: 'flag', tone: 'var(--due)' },
   ai_budget_reached: { icon: 'flag', tone: 'var(--danger)' },
+  /* A schedule stopped after five failed runs. */
+  schedule_stopped: { icon: 'flag', tone: 'var(--danger)' },
 }
 const BY_REASON: Record<Note['reason'], { icon: IconName; tone: string }> = {
   mentioned: { icon: 'at', tone: 'var(--tint-5)' },

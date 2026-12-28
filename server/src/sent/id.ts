@@ -203,6 +203,7 @@ export const SENT_ID: Sent = {
     handoffCap: 'Agen saling mengoper pekerjaan 60 kali dalam satu jam terakhir, jadi mereka dijeda. Coba lihat.',
     aiBudgetWarned: '80% anggaran AI bulan ini sudah terpakai',
     aiBudgetReached: 'Anggaran AI bulan ini sudah habis. Agen tidak akan memulai run baru sampai anggaran dinaikkan atau bulan berakhir.',
+    scheduleStopped: (n: number) => `Jadwalnya dihentikan setelah ${n} kali gagal berturut-turut. Setel waktunya lagi untuk memulai ulang.`,
   },
   why: {
     mentioned: 'Menyebut Anda',

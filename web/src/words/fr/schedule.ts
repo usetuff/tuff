@@ -13,6 +13,7 @@ export const SCHEDULE: Words<typeof en.SCHEDULE> = {
   next: (when: string) => `Prochaine exécution : ${when}`,
   setBy: (name: string) => `Programmée par ${name}`,
   paused: 'En pause. Définissez à nouveau l’heure pour la relancer.',
+  stopped: (n: number) => `Arrêtée après ${n} échecs de suite. Définissez à nouveau l’heure pour la relancer.`,
   checksIn: (name: string) => `${name} s’en chargera la prochaine fois qu’il consultera ses tâches.`,
   setUpRunner: 'Configurer un runner',
   inRepeat: (said: string) => `Programmation : ${said}`,

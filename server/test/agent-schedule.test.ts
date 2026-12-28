@@ -14,6 +14,7 @@ import {
   runNowUntil,
   withoutNewAgentsIfTimed,
 } from '../src/schedule.js'
+import { SCHEDULE_FAILURES_MOST } from '@tracker/shared-schema'
 import { withActor } from '../src/db.js'
 import { addPerson, closeDb, makeOwner, makeProject, severalOn } from './helpers.js'
 
@@ -563,6 +564,118 @@ test('a paused schedule stays paused when the days change or the task comes back
   // Setting the time again does.
   assert.equal((await send('PATCH', `/api/tasks/${id}`, yuriT, { repeat_at: { time: '10:00', zone: 'UTC' } })).status, 200)
   assert.ok((await taskRow(id)).repeat_run_at)
+})
+
+/* "Five failures in a row". */
+const failing = (task: string) =>
+  owner<{ repeat_run_at: Date | null; repeat_stopped_at: Date | null; repeat_by: string | null }[]>`
+    select repeat_run_at, repeat_stopped_at, repeat_by from task where id = ${task}`.then((r) => r[0]!)
+const stopNotes = (task: string) =>
+  owner<{ actor_id: string; reason: string; what: string }[]>`
+    select actor_id, reason::text as reason, what from notification where object_id = ${task} and kind = 'schedule_stopped'`
+
+/** The time comes `n` times, and each run it wakes ends this way. Each of them a day after the last. */
+async function runs(task: string, agent: { token: string }, ends: readonly ('failed' | 'done' | 'missed' | 'runner_lost')[]) {
+  for (const end of ends) {
+    await owner`update agent_run set queued_at = queued_at - interval '1 day', scheduled_for = scheduled_for - interval '1 day',
+      started_at = started_at - interval '1 day', finished_at = finished_at - interval '1 minute' where object_id = ${task}`
+    await due(task)
+    const { woke } = await schedulePass()
+    assert.ok(woke >= 1, 'the time woke its agent')
+    if (end === 'missed') {
+      await owner`update agent_run set expires_at = now() - interval '1 second' where object_id = ${task} and state = 'queued'`
+      await missedRuns()
+      continue
+    }
+    const claimed = await send('POST', '/api/runner/claim', agent.token, CLAIM)
+    assert.equal(claimed.status, 200, JSON.stringify(claimed.body))
+    const run = (claimed.body.run as { id: string }).id
+    if (end === 'runner_lost')
+      await owner`update agent_run set state = 'failed', finished_at = now(), error_code = 'runner_lost' where id = ${run}`
+    else
+      assert.equal(
+        (
+          await send('POST', `/api/runner/runs/${run}/finish`, agent.token, {
+            outcome: end,
+            ...(end === 'failed' ? { error_code: 'cli_not_started' } : {}),
+          })
+        ).status,
+        200,
+      )
+  }
+}
+
+test('five failed runs in a row stop the schedule, tell who set it once, and the same time set again starts it', async () => {
+  const [most] = await owner<{ n: number }[]>`select task_schedule_failures_most() as n`
+  assert.equal(most!.n, SCHEDULE_FAILURES_MOST)
+  const { boss, project, yuri, yuriT, agent } = await setUp()
+  const at = { time: '09:00', zone: 'UTC' }
+  const id = await givenTask(yuriT, project, agent, { repeat_at: at })
+  await owner`update task set repeat_set_at = now() - interval '30 days' where id = ${id}`
+
+  await runs(id, agent, ['failed', 'failed', 'failed', 'failed'])
+  await schedulePass()
+  assert.ok((await failing(id)).repeat_run_at, 'four are not five')
+  assert.equal((await stopNotes(id)).length, 0)
+
+  await runs(id, agent, ['failed'])
+  await schedulePass()
+  const stopped = await failing(id)
+  assert.equal(stopped.repeat_run_at, null)
+  assert.ok(stopped.repeat_stopped_at)
+  const [note, ...more] = await stopNotes(id)
+  assert.equal(more.length, 0)
+  assert.equal(note!.actor_id, yuri.actorId)
+  assert.match(note!.what, /stopped after 5 failed runs in a row/)
+
+  // No sixth, and nothing said twice.
+  const before = (await runsOn(id)).length
+  await schedulePass()
+  await schedulePass()
+  assert.equal((await runsOn(id)).length, before)
+  assert.equal((await stopNotes(id)).length, 1)
+
+  // The task says why, and the inbox has the note.
+  const read = (await send('GET', `/api/tasks/${id}`, yuriT)).body.task as { repeat_run_at: unknown; repeat_stopped_at: unknown }
+  assert.equal(read.repeat_run_at, null)
+  assert.ok(read.repeat_stopped_at)
+  const inbox = (await send('GET', '/api/inbox', yuriT)).body.notifications as { object_id: string; kind: string }[]
+  assert.ok(inbox.some((n) => n.object_id === id && n.kind === 'schedule_stopped'))
+
+  // The agent and a tool cannot start it again; the person can, with the time it had.
+  assert.notEqual((await send('PATCH', `/api/tasks/${id}`, agent.token, { repeat_at: at })).status, 200)
+  assert.equal((await failing(id)).repeat_run_at, null)
+  const again = await send('PATCH', `/api/tasks/${id}`, yuriT, { repeat_at: at })
+  assert.equal(again.status, 200, JSON.stringify(again.body))
+  const going = await failing(id)
+  assert.ok(going.repeat_run_at)
+  assert.equal(going.repeat_stopped_at, null)
+  assert.equal(going.repeat_by, yuri.actorId)
+  // What failed before it was set again is not counted.
+  await schedulePass()
+  assert.ok((await failing(id)).repeat_run_at)
+  void boss
+})
+
+test('a run that ends well starts the count again, and a run its runner missed or left is neither', async () => {
+  const { project, yuriT, agent } = await setUp()
+  const id = await givenTask(yuriT, project, agent, { repeat_at: { time: '09:00', zone: 'UTC' } })
+  await owner`update task set repeat_set_at = now() - interval '60 days' where id = ${id}`
+
+  await runs(id, agent, ['failed', 'failed', 'failed', 'failed', 'done', 'failed', 'failed', 'failed', 'failed'])
+  await schedulePass()
+  assert.ok((await failing(id)).repeat_run_at, 'the good run broke the row')
+
+  await runs(id, agent, ['missed', 'missed', 'runner_lost', 'missed', 'missed', 'missed'])
+  await schedulePass()
+  assert.ok((await failing(id)).repeat_run_at, 'a runner that was away is not a failure')
+  assert.equal((await stopNotes(id)).length, 0)
+
+  // And not a break either: the fifth failure is the fifth.
+  await runs(id, agent, ['failed'])
+  await schedulePass()
+  assert.equal((await failing(id)).repeat_run_at, null)
+  assert.equal((await stopNotes(id)).length, 1)
 })
 
 test('Run now waits at least fifteen minutes, or its wait, and a day on a paused schedule', () => {

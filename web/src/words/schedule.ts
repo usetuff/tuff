@@ -22,6 +22,8 @@ export const SCHEDULE = say('schedule', 'SCHEDULE', {
   next: (when: string) => `Next run: ${when}`,
   setBy: (name: string) => `Set by ${name}`,
   paused: 'Paused. Set the time again to restart it.',
+  /* Five times in a row its runs failed. */
+  stopped: (n: number) => `Stopped after ${n} failed runs in a row. Set the time again to restart it.`,
   /* Under the next run, for an agent reached through MCP alone, which
      nothing starts. */
   checksIn: (name: string) => `${name} does this the next time it checks its tasks.`,

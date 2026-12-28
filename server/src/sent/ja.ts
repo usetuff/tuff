@@ -201,6 +201,7 @@ export const SENT_JA: Sent = {
     handoffCap: '過去1時間にエージェント同士で作業を60回やり取りしたため、一時停止しました。確認してください。',
     aiBudgetWarned: '今月のAI予算の80%を使いました',
     aiBudgetReached: '今月のAI予算を使い切りました。予算を増やすか翌月になるまで、エージェントは新しい実行を始めません。',
+    scheduleStopped: (n: number) => `${n}回連続で失敗したため、スケジュールを停止しました。再開するには時刻をもう一度設定してください。`,
   },
   why: {
     mentioned: 'あなたをメンション',

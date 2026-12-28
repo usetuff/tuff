@@ -81,6 +81,7 @@ export type Full = {
   repeat_at?: RepeatAt | null
   repeat_by?: string | null
   repeat_run_at?: string | null
+  repeat_stopped_at?: string | null
   /** Its 👍: how many, who and their names. */
   votes?: number
   voter_ids?: string[]

@@ -13,6 +13,7 @@ export const SCHEDULE: Words<typeof en.SCHEDULE> = {
   next: (when: string) => `अगला रन: ${when}`,
   setBy: (name: string) => `${name} ने सेट किया`,
   paused: 'रुका हुआ है। फिर से शुरू करने के लिए समय दोबारा सेट करें।',
+  stopped: (n: number) => `लगातार ${n} बार विफल होने के बाद रोक दिया गया। फिर से शुरू करने के लिए समय दोबारा सेट करें।`,
   checksIn: (name: string) => `${name} अगली बार अपने टास्क देखते समय यह करेगा।`,
   setUpRunner: 'रनर सेट अप करें',
   inRepeat: (said: string) => `शेड्यूल: ${said}`,

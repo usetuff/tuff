@@ -201,6 +201,7 @@ export const SENT_KO: Sent = {
     handoffCap: '지난 1시간 동안 에이전트끼리 작업을 60번 주고받아서 일시 중지했어요. 확인해 주세요.',
     aiBudgetWarned: '이번 달 AI 예산의 80%를 사용했어요',
     aiBudgetReached: '이번 달 AI 예산을 모두 사용했어요. 예산을 늘리거나 다음 달이 될 때까지 에이전트가 새 실행을 시작하지 않아요.',
+    scheduleStopped: (n: number) => `예약 실행이 ${n}번 연속 실패해서 중지됐어요. 다시 시작하려면 시간을 다시 설정하세요.`,
   },
   why: {
     mentioned: '나를 멘션함',

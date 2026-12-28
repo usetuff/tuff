@@ -109,6 +109,31 @@ test('a time is set from the task’s facts, said above its runs, run now once, 
   await block.getByTestId('schedule-run-now').click()
   await expect(block.getByRole('alert')).toHaveText(/less than 15 minutes/)
 
+  /* Stopped after five failed runs: the block says why, and the
+     same time entered again is sent, which starts it. The five failures are
+     the server's to count (`agent-schedule.test.ts`); here its answer says so. */
+  let stopped = true
+  await page.route(/\/api\/tasks\/[0-9a-f-]{36}$/, async (route) => {
+    if (route.request().method() !== 'GET' || !stopped) {
+      stopped = false
+      return route.continue()
+    }
+    const answer = await route.fetch()
+    const body = await answer.json()
+    if (body.task?.repeat_at) Object.assign(body.task, { repeat_run_at: null, repeat_stopped_at: new Date().toISOString() })
+    return route.fulfill({ response: answer, json: body })
+  })
+  await page.reload()
+  const why = block.locator('[data-schedule-next]')
+  await expect(why).toHaveText('Stopped after 5 failed runs in a row. Set the time again to restart it.', { timeout: 30_000 })
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/schedule-stopped.png` })
+  await pick.click()
+  const sent = page.waitForRequest((r) => r.method() === 'PATCH' && /\/api\/tasks\//.test(r.url()))
+  await page.getByTestId('schedule-time').press('Enter')
+  expect((await sent).postDataJSON().repeat_at).toMatchObject({ time: '22:30' })
+  await page.keyboard.press('Escape')
+  await expect(why).toHaveText(/^Next run: .+ · Set by /, { timeout: 15_000 })
+
   /* Taken off: the block goes, the fact says none. */
   await pick.click()
   await page.locator('[data-schedule-pick="none"]').click()

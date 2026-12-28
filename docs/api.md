@@ -5787,7 +5787,9 @@ names, as whoever set it:
 
 On the task beside it, both read-only: `repeat_by`, who set the time, and
 `repeat_run_at`, the next moment it runs (null while the schedule waits
-for somebody to set it again). All three are on `GET /api/tasks/:id`, a
+for somebody to set it again), and `repeat_stopped_at`, when it was
+stopped after five failed runs in a row (null while it runs, and when it
+waits for another reason). All four are on `GET /api/tasks/:id`, a
 row of `/api/projects/:id/tasks` (`TaskInProject`) and `TaskChanged.task`,
 nullable and optional in the schema.
 
@@ -5811,7 +5813,8 @@ answered is the one that runs. The changer becomes `repeat_by`. The database wri
 `repeat_by` from the session that wrote the change and refuses an agent's
 or a tool's. Taking it off asks only editing. A rule taken off takes the
 time with it; a rule changed to count from done takes it off. A changed
-rule or time works out `repeat_run_at` again from now: the next time the
+rule or time — or, on a schedule that waits, the same time sent again —
+works out `repeat_run_at` again from now: the next time the
 rule names, whatever its interval, which counts from that first run.
 A set, changed or taken-off time is in the feed's `task.update` as
 `repeat_at` (the time, or `null`).
@@ -5829,7 +5832,12 @@ every gate of an assignment — whom the agent takes work from, the chain
 workspace, or no longer able to read the task, wakes nobody, and
 `repeat_run_at` goes null and stays null — restoring the task or a change
 by nobody allowed to schedule does not restart it — until a time is set
-again. A failure on the way is tried again after 1, 2, 4 … minutes (at
+again. After **five times in a row** whose runs ended `failed` the schedule
+stops the same way, with `repeat_stopped_at` set, and `repeat_by` gets one
+note, reason `asked`, kind `schedule_stopped`, on the task. A run `done` or
+`stopped` begins the count again, as setting the time does; `missed`,
+`runner_lost`, `reach_changed` and `disconnected` neither count nor break
+it; Run now and trials are left out (migration 535). A failure on the way is tried again after 1, 2, 4 … minutes (at
 most 30), at most eight times and inside its wait, for the time it was
 for; then the next time. `POST /api/tasks/:id/restore` counts the task
 against the caps again and, with no room, brings it back paused. GitHub's

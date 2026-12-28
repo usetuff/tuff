@@ -205,6 +205,7 @@ export const SENT_ES: Sent = {
     aiBudgetWarned: 'Se ha usado el 80 % del presupuesto de IA de este mes',
     aiBudgetReached:
       'Se ha agotado el presupuesto de IA de este mes. Los agentes no iniciarán nuevas ejecuciones hasta que se amplíe o termine el mes.',
+    scheduleStopped: (n: number) => `Su programación se detuvo tras ${n} fallos seguidos. Vuelve a fijar la hora para reanudarla.`,
   },
   why: {
     mentioned: 'Te ha mencionado',

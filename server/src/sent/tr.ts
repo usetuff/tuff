@@ -200,6 +200,8 @@ export const SENT_TR: Sent = {
     handoffCap: 'Ajanlar son bir saatte birbirine 60 kez iş devretti, bu yüzden duraklatıldılar. Bir göz atın.',
     aiBudgetWarned: 'Bu ayın yapay zekâ bütçesinin %80’i kullanıldı',
     aiBudgetReached: 'Bu ayın yapay zekâ bütçesi tükendi. Bütçe artırılana veya ay bitene kadar ajanlar yeni çalıştırma başlatmayacak.',
+    scheduleStopped: (n: number) =>
+      `Zamanlaması art arda ${n} başarısız çalıştırmadan sonra durduruldu. Yeniden başlatmak için saati tekrar ayarlayın.`,
   },
   why: {
     mentioned: 'Sizden bahsetti',

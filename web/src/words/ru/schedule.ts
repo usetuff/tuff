@@ -14,6 +14,7 @@ export const SCHEDULE: Words<typeof en.SCHEDULE> = {
   next: (when: string) => `Следующий запуск: ${when}`,
   setBy: (name: string) => `Настроил(а): ${name}`,
   paused: 'Приостановлено. Задайте время снова, чтобы возобновить.',
+  stopped: (n: number) => `Остановлено: ${n} неудачных запусков подряд. Задайте время снова, чтобы возобновить.`,
   checksIn: (name: string) => `${name}: выполнит при следующей проверке своих задач.`,
   setUpRunner: 'Настроить раннер',
   inRepeat: (said: string) => `Расписание: ${said}`,

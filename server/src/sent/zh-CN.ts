@@ -193,6 +193,7 @@ export const SENT_ZH_CN: Sent = {
     handoffCap: '过去一小时内，智能体之间互相移交工作 60 次，因此已被暂停。请查看一下。',
     aiBudgetWarned: '本月 AI 预算已用掉 80%',
     aiBudgetReached: '本月 AI 预算已用完。在提高预算或本月结束之前，智能体不会开始新的运行。',
+    scheduleStopped: (n: number) => `连续 ${n} 次运行失败，定时已停止。重新设置时间即可恢复。`,
   },
   why: {
     mentioned: '提及了你',

@@ -486,7 +486,8 @@ async function schedules(): Promise<void> {
   if (env.soloOver) return
   try {
     /* The runs past their wait first, then the times — `schedulePass`. */
-    const { woke, missed } = await schedulePass()
+    const { woke, missed, stopped } = await schedulePass()
+    if (stopped > 0) console.log(`worker: stopped ${stopped} schedules that kept failing`)
     if (missed > 0) console.log(`worker: ${missed} scheduled runs were missed`)
     if (woke > 0) console.log(`worker: woke ${woke} agents on their schedules`)
   } catch (e) {

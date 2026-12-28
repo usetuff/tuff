@@ -13,6 +13,7 @@ export const SCHEDULE: Words<typeof en.SCHEDULE> = {
   next: (when: string) => `Sonraki çalıştırma: ${when}`,
   setBy: (name: string) => `Ayarlayan: ${name}`,
   paused: 'Duraklatıldı. Yeniden başlatmak için saati tekrar ayarlayın.',
+  stopped: (n: number) => `Art arda ${n} başarısız çalıştırmadan sonra durduruldu. Yeniden başlatmak için saati tekrar ayarlayın.`,
   checksIn: (name: string) => `${name} bunu, görevlerine bir sonraki bakışında yapar.`,
   setUpRunner: 'Bir runner kurun',
   inRepeat: (said: string) => `Zamanlama: ${said}`,

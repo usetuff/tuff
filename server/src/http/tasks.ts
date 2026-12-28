@@ -335,7 +335,7 @@ const listColumns = (tx: Tx) => tx`
              /* Whether the next one opens on its date, and the day it does. */
              t.repeat_on_date, t.repeat_opens_on,
              /* The time on it, who set it and when it runs next. */
-             t.repeat_at, t.repeat_by, t.repeat_run_at,
+             t.repeat_at, t.repeat_by, t.repeat_run_at, t.repeat_stopped_at,
              /* The start of its description as plain words, kept by the
                 database beside the body (migration 332) -- not the body,
                 which a list of ten thousand would carry whole. */
@@ -1816,6 +1816,7 @@ tasks.patch('/tasks/:id', async (c) => {
           repeat_next_id: string | null
           repeat_on_date: boolean
           repeat_at: unknown
+          repeat_run_at: Date | null
           repeat_ran_at: Date | null
           updated_at: Date
         }[]
@@ -1823,7 +1824,7 @@ tasks.patch('/tasks/:id', async (c) => {
       select author_id, project_id, list_id, assignee_ids, due_on::text as due_on, starts_on::text as starts_on,
              priority, title, body,
              completed_at, starts_at, ends_at, sort_key, parent_id, repeat, repeat_next_id, repeat_on_date, repeat_at,
-             repeat_ran_at, updated_at
+             repeat_run_at, repeat_ran_at, updated_at
       from task where id = ${id} and deleted_at is null
       /* Held until this is written: two presses of done at once make one
          next task, not two — the second finds it finished. */
@@ -2057,7 +2058,9 @@ tasks.patch('/tasks/:id', async (c) => {
       else if (d.repeat_at) {
         if (!ruleAfter || ruleAfter.from === 'done' || row.parent_id) return 'schedule_invalid' as const
         const wanted = await scheduleToStore(tx, ctx, d.repeat_at)
-        if (canonAt(wanted) !== canonAt(row.repeat_at ?? null)) at = wanted
+        /* The same time sent for a schedule that waits is that time set
+           again, which is what its row asks for: it starts, as the sender's. */
+        if (canonAt(wanted) !== canonAt(row.repeat_at ?? null) || (row.repeat_at && row.repeat_run_at === null)) at = wanted
       }
       /* A rule taken off, or now counted from when it's done, takes the time with it. */
       if (at === undefined && row.repeat_at && (!ruleAfter || ruleAfter.from === 'done')) at = null

@@ -938,6 +938,7 @@ export function TaskDetail({
               repeat_at: after.repeat_at ?? null,
               repeat_by: after.repeat_by ?? null,
               repeat_run_at: after.repeat_run_at ?? null,
+              repeat_stopped_at: after.repeat_stopped_at ?? null,
             }
           : t,
       )
@@ -1783,6 +1784,7 @@ export function TaskDetail({
                     <SchedulePick
                       rule={task.repeat ?? null}
                       at={task.repeat_at ?? null}
+                      paused={Boolean(task.repeat_at) && task.repeat_run_at === null}
                       said={task.title}
                       disabled={!canWrite}
                       onPick={(change) => {
@@ -1876,6 +1878,7 @@ export function TaskDetail({
                 rule={task.repeat}
                 at={task.repeat_at}
                 nextAt={task.repeat_run_at ?? null}
+                stoppedAt={task.repeat_stopped_at ?? null}
                 setBy={task.repeat_by ? (people.find((p) => p.actor_id === task.repeat_by)?.name ?? null) : null}
                 canRun={canWrite && assigned.some((id) => people.find((p) => p.actor_id === id)?.agent)}
                 canTry={assigned.some((id) => people.find((p) => p.actor_id === id)?.can_try === true)}
