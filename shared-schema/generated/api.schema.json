@@ -1358,6 +1358,24 @@
               "type": "null"
             }
           ]
+        },
+        "mark_icon": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mark_tint": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -6378,6 +6396,24 @@
         },
         "channel": {
           "type": "boolean"
+        },
+        "mark_icon": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mark_tint": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "project_slug": {
           "type": [

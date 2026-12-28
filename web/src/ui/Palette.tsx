@@ -16,7 +16,7 @@ import { isKey } from '../data/keys.js'
 import { recall, remember } from '../data/memory.js'
 import { Avatar, DocMark, Hairline, Kbd, Panel, Scrim, folderColor, notALogin } from './kit.jsx'
 import { Icon, type IconName } from './glyphs.jsx'
-import { ProjectMark, markOf } from './icons.jsx'
+import { ProjectMark, markOf, type Marked } from './icons.jsx'
 
 type Project = {
   id: string
@@ -136,8 +136,8 @@ type Row = {
   go: Destination | Asked
   /** A person's face before their name. */
   face?: { id: string; name: string; url?: string | null | undefined }
-  /** A project's own mark before its name. */
-  mark?: Project
+  /** A project's own mark before its name, or a channel's. */
+  mark?: Marked
   /** A document's chosen mark — `docs/specs/docs.md`, "A document's mark". */
   doc?: { icon: string | null; tint: number | null }
   /** Or a glyph, and the colour it is drawn in when it has one — a folder's. */
@@ -244,7 +244,15 @@ export function Palette({
    * in the workspace is not among its people, and their conversation still
    * has to be findable.
    */
-  rooms?: { id: string; name: string; direct: boolean; face?: { id: string; name: string; url?: string | null } }[]
+  rooms?: {
+    id: string
+    name: string
+    direct: boolean
+    face?: { id: string; name: string; url?: string | null }
+    /** A channel's own. */
+    mark_icon?: string | null | undefined
+    mark_tint?: number | null | undefined
+  }[]
   /** What is waiting behind a screen — the notifications' count, by view. */
   counts?: Record<string, number>
   /** Everybody in the workspace, found by name or what they do. */
@@ -521,7 +529,7 @@ export function Palette({
               label: r.name,
               hint: '',
               group: 'Chat',
-              icon: r.direct ? 'bubble' : 'hash',
+              ...(r.direct ? { icon: 'bubble' as const } : { mark: r }),
               ...(r.face ? { face: r.face } : {}),
               go: { kind: 'room', id: r.id },
             }))

@@ -65,6 +65,9 @@ export type Room = {
   channel?: boolean
   /** The project's own name in an address, which a channel's name begins with. */
   project_slug?: string | null
+  /** What a channel wears; null is what its id gives. */
+  mark_icon?: string | null
+  mark_tint?: number | null
   created_by?: string | null
   /** When it was made: a project's oldest channel is the one it started with. */
   created_at?: string
@@ -86,6 +89,10 @@ export type Room = {
   /** A channel of a project that was archived: the project's to open, not a place in the list. */
   project_archived?: boolean
 }
+
+/** What a channel's mark is drawn from: chosen, or what its id gives. */
+export const markOfRoom = (r: Pick<Room, 'id' | 'channel' | 'project_id' | 'project_slug' | 'name' | 'mark_icon' | 'mark_tint'>) =>
+  markOf({ id: r.id, name: roomName({ ...r, others: null }), mark_icon: r.mark_icon, mark_tint: r.mark_tint })
 
 /**
  * A conversation with one other person or agent, which is that person
@@ -764,14 +771,9 @@ export function Sidebar({
                    channel, the person's avatar for a conversation with them. */
                     glyph={
                       (r.channel ?? Boolean(r.project_id)) ? (
-                        /* A channel is a hash, as in Slack, whichever project it is
-                       in: its name already says which. */
-                        <span
-                          className="flex shrink-0 items-center justify-center text-ink-2"
-                          style={{ width: glyphSize, height: glyphSize }}
-                        >
-                          <Icon name="hash" size={16} />
-                        </span>
+                        /* A channel wears a mark of its own, as a project does:
+                       a column of the same # told none of them apart. */
+                        <ProjectMark {...markOfRoom(r)} size={glyphSize} />
                       ) : (
                         <Avatar
                           name={r.others ?? W.direct}

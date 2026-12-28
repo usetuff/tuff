@@ -465,6 +465,9 @@ export const Conversation = z.object({
   /** null for a direct conversation, which belongs to no project. */
   project_id: Uuid.nullable(),
   name: z.string().max(200).nullable(),
+  /** What a channel wears. */
+  mark_icon: z.string().nullable().optional(),
+  mark_tint: z.number().int().nullable().optional(),
 })
 
 export const Message = z.object({

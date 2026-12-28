@@ -1212,6 +1212,9 @@ export const ConversationInList = z.object({
   name: z.string().nullable(),
   created_at: z.string().optional(),
   channel: z.boolean().optional(),
+  /** What a channel wears, or null for what its id gives: one of `MarkIcon`, and an index into the ten tints. */
+  mark_icon: z.string().nullable().optional(),
+  mark_tint: z.number().int().nullable().optional(),
   project_slug: z.string().nullable().optional(),
   project_archived: z.boolean().optional(),
   hidden: z.boolean().optional(),

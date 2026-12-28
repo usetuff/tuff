@@ -305,6 +305,8 @@ export function shellParts({
       id: r.id,
       name: nameOfRoom(r),
       direct,
+      mark_icon: r.mark_icon,
+      mark_tint: r.mark_tint,
       ...(direct && r.other_id ? { face: { id: r.other_id, name: r.others ?? nameOfRoom(r) } } : {}),
     }
   })

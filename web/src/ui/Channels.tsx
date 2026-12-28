@@ -2,14 +2,16 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { PersonInWorkspace, RoomHooks } from '@tracker/shared-schema'
 import { api, unlessOffline } from '../data/api.js'
 import { offerUndo } from '../data/undo.js'
-import { Icon } from './glyphs.jsx'
-import { Avatar, Dialog, Hairline, Popover, Segments, notALogin, findField } from './kit.jsx'
-import { levelOf, mutedUntil, mutedWords, roomName, type Room } from './Sidebar.jsx'
+import { Icon, type IconName } from './glyphs.jsx'
+import { ProjectMark, hashedMark } from './icons.jsx'
+import { Avatar, Dialog, Hairline, MarkRails, Popover, Segments, notALogin, findField } from './kit.jsx'
+import { levelOf, markOfRoom, mutedUntil, mutedWords, roomName, type Room } from './Sidebar.jsx'
 import { timeOf, writtenMoment } from './RemindMe.jsx'
 import { clockIn, presets } from '../data/zone.js'
 import { recall, remember } from '../data/memory.js'
 import { MORE, PLACES, SAYS } from '../data/words.js'
 import { CHANNELS as W } from '../words/channels.js'
+import { FILE_DETAIL } from '../words/fileDetail.js'
 import { RoomHooksWindow, hooksAhead, warmHooks } from './chat/roomHooks.jsx'
 import { LeaveChannelDialog } from './Leaving.jsx'
 import { SIDEBAR } from '../words/sidebar.js'
@@ -426,7 +428,7 @@ export function RoomSettings({
       )}
       <Popover
         shape="bare"
-        width={320}
+        width={328}
         align="right"
         testId="room-settings"
         said={W.settingsFor(roomName(room))}
@@ -496,6 +498,20 @@ function RoomSettingsBody({
   const [busy, setBusy] = useState(false)
   /* Deleting it, asked about first. */
   const [asking, setAsking] = useState(false)
+  /* What it wears: each press is the change, on the screen at once and put
+     back if the server says no. */
+  const [marking, setMarking] = useState(false)
+  const [mark, setMark] = useState({ mark_icon: room.mark_icon ?? null, mark_tint: room.mark_tint ?? null })
+  const wear = async (change: Partial<typeof mark>) => {
+    const was = mark
+    setMark({ ...was, ...change })
+    try {
+      await api(`/conversations/${room.id}`, { method: 'PATCH', body: JSON.stringify(change) })
+      await onChanged()
+    } catch {
+      setMark(was)
+    }
+  }
   /* Until the full list is back, the people already in it stand for it:
      for a room that is the whole project they are the whole list. */
   const fetched = useCandidates(room.project_id, may.includes('edit'), members)
@@ -532,8 +548,21 @@ function RoomSettingsBody({
     <div data-room-settings className="flex flex-col">
       {may.includes('edit') && (
         <>
-          <label className="flex items-center px-4 pt-4 pb-3">
-            <Icon name="hash" size={16} className="text-ink-3" style={{ marginRight: 8 }} />
+          <div className="flex items-center px-4 pt-4 pb-3">
+            {/* Its mark is the way to the rails that change it, as a
+                project's is. */}
+            <button
+              type="button"
+              data-testid="room-mark-toggle"
+              aria-expanded={marking}
+              aria-label={FILE_DETAIL.changeLook}
+              title={FILE_DETAIL.changeLook}
+              onClick={() => setMarking((v) => !v)}
+              className="mr-3 flex shrink-0 rounded-[var(--r-row)] transition-transform duration-150 ease-out active:scale-[0.96]"
+              style={{ boxShadow: marking ? '0 0 0 2px var(--accent)' : undefined }}
+            >
+              <ProjectMark {...markOfRoom({ ...room, ...mark })} size={28} />
+            </button>
             {room.project_slug && <span className="shrink-0 text-base text-ink-3">{room.project_slug}-</span>}
             <input
               {...notALogin}
@@ -544,7 +573,25 @@ function RoomSettingsBody({
               onChange={(e) => setName(asChannelName(e.target.value))}
               onKeyDown={(e) => e.key === 'Enter' && void save()}
             />
-          </label>
+          </div>
+          {marking && (
+            <div className="px-4 pb-3">
+              <MarkRails
+                icon={mark.mark_icon}
+                tint={mark.mark_tint}
+                ownIcon={hashedMark(room.id).icon}
+                ownTintIcon={(mark.mark_icon as IconName | null) ?? hashedMark(room.id).icon}
+                ownTint={`var(--tint-${hashedMark(room.id).tint})`}
+                onIcon={(mark_icon) => void wear({ mark_icon })}
+                onTint={(mark_tint) => void wear({ mark_tint })}
+                iconSaid={FILE_DETAIL.itsIcon}
+                tintSaid={FILE_DETAIL.itsColour}
+                ownSaid={FILE_DETAIL.ownLook}
+                iconAttrs={{ 'data-room-icons': mark.mark_icon ?? 'hashed' }}
+                tintAttrs={{ 'data-room-tints': String(mark.mark_tint ?? 'hashed') }}
+              />
+            </div>
+          )}
           <Hairline inset={16} />
           {picked && (
             <PeoplePicker

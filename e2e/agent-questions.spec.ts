@@ -162,7 +162,7 @@ test('a question’s pictures stand beside its answers in Needs you, and open ov
   await page.getByTestId('nav-notifications').click()
   const row = page.locator('[data-question-row]').filter({ hasText: `Which screen ${stamp}?` })
   /* The row is one height from its first frame: the pictures' room is kept. */
-  const heights = await drawnWhole(page, '[data-needs-you]', () => page.getByTestId('notes-needs-you').click())
+  const heights = await drawnWhole(page, '[data-question-row]', () => page.getByTestId('notes-needs-you').click())
   expect(heights, heights.join(' → ')).toHaveLength(1)
   await expect(row).toBeVisible({ timeout: 15_000 })
   const tiles = row.locator('[data-gallery-tile]')

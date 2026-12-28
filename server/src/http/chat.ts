@@ -13,7 +13,7 @@ import { publish, publishMany } from '../realtime.js'
 import { owesCount } from '../push.js'
 import { LINES, claimFiles, doer, notify, veilDocrefs } from '../notify.js'
 import { env } from '../env.js'
-import { MAX_FILE_BYTES } from '@tracker/shared-schema'
+import { MAX_FILE_BYTES, MarkIcon, MarkTint } from '@tracker/shared-schema'
 import { put, remove } from '../storage.js'
 import { fits, roomFor } from '../ceilings.js'
 import { AN_ID, isMoment, pageSize, timeCursor } from './limits.js'
@@ -85,6 +85,9 @@ const ChannelName = z
   .transform(channelName)
   .refine((n) => n.length > 0)
 
+/** What a channel wears, as a project does. */
+const Mark = { mark_icon: MarkIcon.nullish(), mark_tint: MarkTint.nullish() }
+
 chat.get('/conversations', async (c) => {
   const ctx = c.get('ctx')
   const rows = await withActor(
@@ -92,7 +95,7 @@ chat.get('/conversations', async (c) => {
     ctx.workspaceId,
     (tx) =>
       tx`select c.id, c.project_id, c.name, c.created_at, c.channel, c.created_by,
-              c.chosen,
+              c.chosen, c.mark_icon, c.mark_tint,
               p.slug as project_slug,
               /* Put away with its project: still the project's to open, no
                  longer a place in the list. */
@@ -321,6 +324,7 @@ chat.post('/projects/:projectId/conversations', async (c) => {
        * that rule lives in the policy rather than here.
        */
       member_ids: z.array(z.uuid()).optional(),
+      ...Mark,
     })
     .safeParse(await c.req.json().catch(() => ({})))
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
@@ -332,9 +336,9 @@ chat.post('/projects/:projectId/conversations', async (c) => {
     // Extra channels are created inside a project and do not live apart from
     // it: there is no place in the product where a channel exists on its own.
     await tx`
-      insert into conversation (id, workspace_id, project_id, name, created_by, chosen)
+      insert into conversation (id, workspace_id, project_id, name, created_by, chosen, mark_icon, mark_tint)
       values (${id}, ${ctx.workspaceId}, ${projectId}, ${body.data.name}, ${ctx.actorId},
-              ${Boolean(body.data.member_ids?.length)})`
+              ${Boolean(body.data.member_ids?.length)}, ${body.data.mark_icon ?? null}, ${body.data.mark_tint ?? null})`
 
     if (body.data.member_ids?.length) {
       /*
@@ -420,14 +424,17 @@ async function endEmptyRoom(ctx: AuthContext, id: string, open: boolean): Promis
 chat.post('/conversations/channels', async (c) => {
   const ctx = c.get('ctx')
   if (!allow(ctx, 'channel.create.workspace')) return c.json(forbidden, 403)
-  const body = z.object({ name: ChannelName, member_ids: z.array(z.uuid()).optional() }).safeParse(await c.req.json().catch(() => ({})))
+  const body = z
+    .object({ name: ChannelName, member_ids: z.array(z.uuid()).optional(), ...Mark })
+    .safeParse(await c.req.json().catch(() => ({})))
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
 
   const id = uuidv7()
   await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     await tx`
-      insert into conversation (id, workspace_id, project_id, name, channel, created_by)
-      values (${id}, ${ctx.workspaceId}, null, ${body.data.name}, true, ${ctx.actorId})`
+      insert into conversation (id, workspace_id, project_id, name, channel, created_by, mark_icon, mark_tint)
+      values (${id}, ${ctx.workspaceId}, null, ${body.data.name}, true, ${ctx.actorId},
+              ${body.data.mark_icon ?? null}, ${body.data.mark_tint ?? null})`
     const wanted = body.data.member_ids ? [...new Set([...body.data.member_ids, ctx.actorId])] : null
     /* Through the membership, so an id from outside the workspace is not
        let in — anybody the members list shows, which is the list the
@@ -458,26 +465,44 @@ async function roomOf(ctx: AuthContext, id: string): Promise<RoomRow | null> {
   return row ?? null
 }
 
-/** A channel's name, changed. */
+/**
+ * A channel's name or its mark, changed. The mark moves nothing in the
+ * feed: a glyph chosen is not something that happened to the work.
+ */
 chat.patch('/conversations/:id', async (c) => {
   const ctx = c.get('ctx')
   const id = c.req.param('id')
   const room = await roomOf(ctx, id)
   if (!room) return c.json(missing, 404)
   if (!roomCan(ctx, room).includes('edit')) return c.json(forbidden, 403)
-  const body = z.object({ name: ChannelName }).safeParse(await c.req.json().catch(() => ({})))
+  const body = z
+    .object({ name: ChannelName.optional(), ...Mark })
+    .refine((b) => b.name !== undefined || b.mark_icon !== undefined || b.mark_tint !== undefined)
+    .safeParse(await c.req.json().catch(() => ({})))
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
-  await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
-    await tx`update conversation set name = ${body.data.name}, updated_at = now() where id = ${id}`
-    await record(tx, ctx, 'conversation.rename', {
-      projectId: room.project_id,
-      objectType: 'conversation',
-      objectId: id,
-      meta: { name: body.data.name },
-    })
+  const { name, mark_icon, mark_tint } = body.data
+  const said = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+    const [row] = await tx<{ name: string }[]>`
+      update conversation set
+        name = ${name !== undefined ? name : tx`name`},
+        mark_icon = ${mark_icon !== undefined ? mark_icon : tx`mark_icon`},
+        mark_tint = ${mark_tint !== undefined ? mark_tint : tx`mark_tint`},
+        updated_at = now()
+      where id = ${id} and deleted_at is null
+      returning name`
+    if (!row) return null
+    if (name !== undefined)
+      await record(tx, ctx, 'conversation.rename', {
+        projectId: room.project_id,
+        objectType: 'conversation',
+        objectId: id,
+        meta: { name },
+      })
+    return row.name
   })
+  if (said === null) return c.json(missing, 404)
   await publish(room.project_id ? `project:${room.project_id}` : `conversation:${id}`, 'conversation', { id })
-  return c.json({ ok: true, name: body.data.name })
+  return c.json({ ok: true, name: said })
 })
 
 /**

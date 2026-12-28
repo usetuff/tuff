@@ -91,6 +91,9 @@ const Channel = z.object({
   /** Its chosen people by email — none is the whole project. */
   chosen: z.array(z.string().max(254)).max(1000),
   created_at: When,
+  /** What it wears; an archive from before it says nothing. */
+  mark_icon: z.string().max(40).nullable().default(null),
+  mark_tint: z.number().int().nullable().default(null),
 })
 export type Channel = z.infer<typeof Channel>
 

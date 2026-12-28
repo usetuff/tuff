@@ -184,7 +184,7 @@ const numbered = await db<{ kind: string; number: number; name: string }[]>`
 
 /* The project's open room, and a room of chosen people the owner is not among. */
 const roomId = uuidv7()
-await db`insert into conversation (id, workspace_id, project_id, name, created_by) values (${roomId}, ${a.workspaceId}, ${projectId}, 'general', ${a.ctx.actorId})`
+await db`insert into conversation (id, workspace_id, project_id, name, created_by, mark_icon, mark_tint) values (${roomId}, ${a.workspaceId}, ${projectId}, 'general', ${a.ctx.actorId}, 'rocket', 3)`
 const firstMessage = uuidv7()
 await db`insert into message (id, workspace_id, conversation_id, author_id, body, created_at)
          values (${firstMessage}, ${a.workspaceId}, ${roomId}, ${colleague.ctx.actorId}, ${db.json(doc('Morning all') as never)}, now() - interval '2 hours')`
@@ -207,7 +207,7 @@ await db`insert into message (id, workspace_id, conversation_id, author_id, body
          values (gen_random_uuid(), ${a.workspaceId}, ${direct}, ${colleague.ctx.actorId}, ${db.json(doc('A DIRECT WORD') as never)})`
 /* And a channel outside every project, the owner in it. */
 const lobby = uuidv7()
-await db`insert into conversation (id, workspace_id, project_id, name, channel, created_by) values (${lobby}, ${a.workspaceId}, null, 'lobby', true, ${a.ctx.actorId})`
+await db`insert into conversation (id, workspace_id, project_id, name, channel, created_by, mark_tint) values (${lobby}, ${a.workspaceId}, null, 'lobby', true, ${a.ctx.actorId}, 0)`
 await db`insert into conversation_member (id, workspace_id, conversation_id, actor_id, joined_at)
          values (gen_random_uuid(), ${a.workspaceId}, ${lobby}, ${a.ctx.actorId}, now()),
                 (gen_random_uuid(), ${a.workspaceId}, ${lobby}, ${colleague.ctx.actorId}, now())`
@@ -675,22 +675,24 @@ test('exported here and imported there, the work is the same', async () => {
   assert.ok(!general.imports.some((i) => i.id === id), 'GET /import lists only what the apps decode')
 
   const rooms = await db<
-    { id: string; name: string }[]
-  >`select id, name from conversation where project_id = ${p!.id} and deleted_at is null`
+    { id: string; name: string; mark_icon: string | null; mark_tint: number | null }[]
+  >`select id, name, mark_icon, mark_tint from conversation where project_id = ${p!.id} and deleted_at is null`
   assert.deepEqual(
     rooms.map((r) => r.name),
     ['general'],
     'the room of chosen people did not come',
   )
+  assert.deepEqual([rooms[0]!.mark_icon, rooms[0]!.mark_tint], ['rocket', 3], 'wearing the mark it had')
   const msgs = await db<{ said_as: string; parent_id: string | null; created_at: Date }[]>`
     select said_as, parent_id, created_at from message where conversation_id = ${rooms[0]!.id} order by created_at`
   assert.equal(msgs.length, 2)
   assert.ok(msgs[1]!.parent_id, 'a thread stays a thread')
   assert.ok(msgs[0]!.created_at < new Date(Date.now() - 60 * 60 * 1000), 'dated when it was said')
 
-  const [lobbyHere] = await db<{ id: string }[]>`
-    select id from conversation where workspace_id = ${b.workspaceId} and project_id is null and name = 'lobby'`
+  const [lobbyHere] = await db<{ id: string; mark_icon: string | null; mark_tint: number | null }[]>`
+    select id, mark_icon, mark_tint from conversation where workspace_id = ${b.workspaceId} and project_id is null and name = 'lobby'`
   assert.ok(lobbyHere)
+  assert.deepEqual([lobbyHere.mark_icon, lobbyHere.mark_tint], [null, 0], 'a colour alone comes alone')
   const members = await db<{ actor_id: string }[]>`select actor_id from conversation_member where conversation_id = ${lobbyHere!.id}`
   assert.deepEqual(new Set(members.map((m) => m.actor_id)), new Set([b.ctx.actorId, colleague.ctx.actorId]))
   const [hello] = await db`select 1 from message where conversation_id = ${lobbyHere!.id}`

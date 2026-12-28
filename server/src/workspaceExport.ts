@@ -407,8 +407,10 @@ async function write(job: Job, zip: ZipWriter): Promise<{ counts: Record<string,
         select id as ref, name, starts_on::text, ends_on::text from cycle where project_id = ${p.id} and deleted_at is null order by starts_on, id`
       const members = await tx<{ actor_id: string; rights: string[] | null }[]>`
         select actor_id, rights::text[] as rights from project_member where project_id = ${p.id} and deleted_at is null`
-      const rooms = await tx<{ id: string; name: string | null; created_at: Date; chosen: boolean }[]>`
-        select id, name, created_at, chosen from conversation
+      const rooms = await tx<
+        { id: string; name: string | null; created_at: Date; chosen: boolean; mark_icon: string | null; mark_tint: number | null }[]
+      >`
+        select id, name, created_at, chosen, mark_icon, mark_tint from conversation
         where project_id = ${p.id} and deleted_at is null and can_see_conversation(id)
         order by created_at, id`
       /* A project's room is its chosen people only when it was kept to them;
@@ -425,7 +427,14 @@ async function write(job: Job, zip: ZipWriter): Promise<{ counts: Record<string,
           const email = emailOf.get(m.actor_id)
           return email ? [{ email, rights: m.rights ?? [] }] : []
         }),
-        channels: rooms.map((r) => ({ ref: r.id, name: r.name, chosen: chosen.get(r.id) ?? [], created_at: iso(r.created_at) })),
+        channels: rooms.map((r) => ({
+          ref: r.id,
+          name: r.name,
+          chosen: chosen.get(r.id) ?? [],
+          created_at: iso(r.created_at),
+          mark_icon: r.mark_icon,
+          mark_tint: r.mark_tint,
+        })),
       }
     })
     const base = `projects/${p.id}`
@@ -653,8 +662,8 @@ async function write(job: Job, zip: ZipWriter): Promise<{ counts: Record<string,
 
   /* --------------------------------------- channels outside every project */
   const channels = await read(async (tx) => {
-    const rooms = await tx<{ id: string; name: string | null; created_at: Date }[]>`
-      select id, name, created_at from conversation
+    const rooms = await tx<{ id: string; name: string | null; created_at: Date; mark_icon: string | null; mark_tint: number | null }[]>`
+      select id, name, created_at, mark_icon, mark_tint from conversation
       where workspace_id = ${job.workspace_id} and project_id is null and channel and deleted_at is null
         and can_see_conversation(id)
       order by created_at, id`
@@ -662,7 +671,14 @@ async function write(job: Job, zip: ZipWriter): Promise<{ counts: Record<string,
       tx,
       rooms.map((r) => r.id),
     )
-    return rooms.map((r) => ({ ref: r.id, name: r.name, chosen: chosen.get(r.id) ?? [], created_at: iso(r.created_at) }))
+    return rooms.map((r) => ({
+      ref: r.id,
+      name: r.name,
+      chosen: chosen.get(r.id) ?? [],
+      created_at: iso(r.created_at),
+      mark_icon: r.mark_icon,
+      mark_tint: r.mark_tint,
+    }))
   })
   await zip.add('channels.json', JSON.stringify(channels))
   for (const room of channels) await zip.add(`channels/${room.ref}.ndjson`, messagesOf(room.ref))

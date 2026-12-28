@@ -1051,8 +1051,9 @@ tuffImport.post('/import/tuff/project', async (c) => {
       if (rooms.has(r.ref)) continue
       const id = uuidv7()
       await tx`
-        insert into conversation (id, workspace_id, project_id, name, created_by, chosen)
-        values (${id}, ${ctx.workspaceId}, ${projectId}, ${r.name ?? 'main'}, ${ctx.actorId}, ${r.chosen.length > 0})`
+        insert into conversation (id, workspace_id, project_id, name, created_by, chosen, mark_icon, mark_tint)
+        values (${id}, ${ctx.workspaceId}, ${projectId}, ${r.name ?? 'main'}, ${ctx.actorId}, ${r.chosen.length > 0},
+                ${ok<string>(MarkIcon, r.mark_icon)}, ${ok<number>(MarkTint, r.mark_tint)})`
       if (r.chosen.length) await choose(tx, ctx, id, r.chosen, people, projectId)
       await remember(tx, ctx, it.print, 'conversation', r.ref, id)
       rooms.set(r.ref, id)
@@ -1108,8 +1109,9 @@ tuffImport.post('/import/tuff/channel', async (c) => {
     if (known) return known
     const id = uuidv7()
     await tx`
-      insert into conversation (id, workspace_id, project_id, name, channel, created_by)
-      values (${id}, ${ctx.workspaceId}, null, ${r.name ?? 'general'}, true, ${ctx.actorId})`
+      insert into conversation (id, workspace_id, project_id, name, channel, created_by, mark_icon, mark_tint)
+      values (${id}, ${ctx.workspaceId}, null, ${r.name ?? 'general'}, true, ${ctx.actorId},
+              ${ok<string>(MarkIcon, r.mark_icon)}, ${ok<number>(MarkTint, r.mark_tint)})`
     /* Outside a project the membership is the access rule: its chosen
        people here and the importer, or the importer alone. */
     await choose(tx, ctx, id, r.chosen, await peopleHere(tx, ctx, it.alone), null)

@@ -8,7 +8,8 @@ import { Avatar, Find, PageTitle, Resizer, Segments, Toolbar } from './kit.jsx'
 import { PersonFace } from './PersonCard.jsx'
 import { RoomNotify, asChannelName } from './Channels.jsx'
 
-import { roomCount, roomName, type Room as Conversation } from './Sidebar.jsx'
+import { ProjectMark } from './icons.jsx'
+import { markOfRoom, roomCount, roomName, type Room as Conversation } from './Sidebar.jsx'
 import { LABEL } from '../data/tools.js'
 import { ThreadPane } from './chat/thread.jsx'
 import { FirstAndMore, Round } from './chat/roomPeople.jsx'
@@ -328,22 +329,24 @@ export function Chat({
    */
   const inProject = !conversationId
   const bar = inProject && !phone
-  /* A channel's `#` and name; a group's name is all of its people, and on a
+  /* A channel's mark and name, on one centre; a group's name is all of its people, and on a
      phone that is the first of them and how many more. Inside a
      project the name is the channel's alone, as the switcher says it: the
      project is the screen it is on. `display` gives the second heading the
      first's tracking and leading, so the two read alike. */
   const Title = inProject ? 'h2' : 'h1'
+  const marked = Boolean(room && (room.channel ?? Boolean(room.project_id)))
   const titled = (pad: string) =>
     room && (
-      <Title data-room-title className={`display min-w-px ${pad} text-lg font-medium ${group && phone ? 'flex' : 'truncate'} text-ink`}>
-        {(room.channel ?? Boolean(room.project_id)) && (
-          <Icon name="hash" size={16} className="text-ink-3" style={{ display: 'inline', marginRight: 4, verticalAlign: -2 }} />
-        )}
+      <Title
+        data-room-title
+        className={`display min-w-px ${pad} text-lg font-medium ${marked ? 'flex items-center gap-2' : group && phone ? 'flex' : 'truncate'} text-ink`}
+      >
+        {marked && <ProjectMark {...markOfRoom(room)} size={20} />}
         {group && phone ? (
           <FirstAndMore names={(room.others ?? '').split(', ')} />
-        ) : inProject ? (
-          asChannelName(room.name ?? 'main')
+        ) : marked ? (
+          <span className="min-w-px truncate">{inProject ? asChannelName(room.name ?? 'main') : roomName(room)}</span>
         ) : (
           roomName(room)
         )}

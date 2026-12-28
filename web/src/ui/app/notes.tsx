@@ -266,7 +266,7 @@ export function NotesPanel({
             </EmptyState>
           )}
           {view === 'needs' && questions && questions.length > 0 && (
-            <Panel className="shrink-0" data-needs-you>
+            <Panel className="shrink-0">
               {questions.map((q, i) => (
                 <div key={q.id} className="contents">
                   {i > 0 && <Hairline inset={60} />}

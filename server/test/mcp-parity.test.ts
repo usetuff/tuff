@@ -285,6 +285,11 @@ test('chat: open channels, rename one, see who is in it, start a conversation, r
   assert.deepEqual(room.members.map((m) => m.id).sort(), [owner.ctx.actorId, ben.actorId].sort())
   const renamed = await ok(token, 'rename_channel', { conversation_id: chosen.id, name: 'Go Live' })
   assert.equal(renamed.name, 'go-live')
+  // And its mark, without its name.
+  const marked = await ok(token, 'rename_channel', { conversation_id: chosen.id, mark_icon: 'rocket', mark_tint: 3 })
+  assert.equal(marked.name, 'go-live')
+  const [worn] = await db`select mark_icon, mark_tint from conversation where id = ${chosen.id as string}`
+  assert.deepEqual({ ...worn! }, { mark_icon: 'rocket', mark_tint: 3 })
 
   const everyone = await ok(token, 'create_channel', { name: 'announcements' })
   const [w] = await db<{ project_id: string | null; channel: boolean }[]>`

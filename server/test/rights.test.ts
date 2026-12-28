@@ -322,7 +322,15 @@ test('a channel can stand outside a project, be renamed, and say who is in it', 
   const rooms = async (token: string) =>
     (
       (await (await req('GET', '/api/conversations', token)).json()) as {
-        conversations: { id: string; name: string; channel: boolean; project_slug: string | null; can: string[] }[]
+        conversations: {
+          id: string
+          name: string
+          channel: boolean
+          project_slug: string | null
+          can: string[]
+          mark_icon: string | null
+          mark_tint: number | null
+        }[]
       }
     ).conversations
 
@@ -352,6 +360,28 @@ test('a channel can stand outside a project, be renamed, and say who is in it', 
   )
   assert.equal((await req('PATCH', `/api/conversations/${id}`, benT, { name: 'Offsite 2027' })).status, 200)
   assert.equal((await rooms(annT)).find((r) => r.id === id)!.name, 'offsite-2027')
+
+  /* Its mark, as a project's: its id's until one is chosen, each half on
+     its own, and null puts the id's back.
+     The name stays, and the feed says nothing. */
+  const worn = async () => {
+    const r = (await rooms(annT)).find((r) => r.id === id)!
+    return [r.mark_icon, r.mark_tint, r.name]
+  }
+  const mark = (change: unknown, token = benT) => req('PATCH', `/api/conversations/${id}`, token, change)
+  assert.deepEqual(await worn(), [null, null, 'offsite-2027'])
+  const lines = async () =>
+    (await inWorkspace(ctx.actorId, ctx.workspaceId, (tx) => tx`select 1 from activity_event where object_id = ${id}`)).length
+  const before = await lines()
+  const picked = await mark({ mark_icon: 'rocket' })
+  assert.equal(picked.status, 200)
+  assert.deepEqual(await picked.json(), { ok: true, name: 'offsite-2027' })
+  assert.equal((await mark({ mark_tint: 7 })).status, 200)
+  assert.deepEqual(await worn(), ['rocket', 7, 'offsite-2027'])
+  assert.equal((await mark({ mark_icon: null })).status, 200)
+  assert.deepEqual(await worn(), [null, 7, 'offsite-2027'])
+  assert.equal(await lines(), before)
+  for (const bad of [{}, { mark_icon: 'nonsense' }, { mark_tint: 10 }, { mark_tint: 1.5 }]) assert.equal((await mark(bad)).status, 400)
   // Ben did not make it, so Ben does not throw it away; Ann did.
   assert.equal((await req('DELETE', `/api/conversations/${id}`, benT)).status, 403)
 

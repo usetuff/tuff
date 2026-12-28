@@ -2943,6 +2943,8 @@ public enum API {
         public let createdAt: String
         public let deletedAt: String?
         public let id: String
+        public let markIcon: String?
+        public let markTint: Int?
         public let name: String?
         public let projectID: String?
         public let updatedAt: String
@@ -2951,16 +2953,21 @@ public enum API {
         public enum CodingKeys: String, CodingKey {
             case createdAt = "created_at"
             case deletedAt = "deleted_at"
-            case id, name
+            case id
+            case markIcon = "mark_icon"
+            case markTint = "mark_tint"
+            case name
             case projectID = "project_id"
             case updatedAt = "updated_at"
             case workspaceID = "workspace_id"
         }
 
-        public init(createdAt: String, deletedAt: String?, id: String, name: String?, projectID: String?, updatedAt: String, workspaceID: String) {
+        public init(createdAt: String, deletedAt: String?, id: String, markIcon: String?, markTint: Int?, name: String?, projectID: String?, updatedAt: String, workspaceID: String) {
             self.createdAt = createdAt
             self.deletedAt = deletedAt
             self.id = id
+            self.markIcon = markIcon
+            self.markTint = markTint
             self.name = name
             self.projectID = projectID
             self.updatedAt = updatedAt
@@ -2976,6 +2983,8 @@ public enum API {
         public let hidden: Bool?
         public let id: String
         public let conversationInListLeft: Bool?
+        public let markIcon: String?
+        public let markTint: Int?
         public let mentions: Count?
         public let mutedUntil: String?
         public let name: String?
@@ -2994,6 +3003,8 @@ public enum API {
             case createdAt = "created_at"
             case hidden, id
             case conversationInListLeft = "left"
+            case markIcon = "mark_icon"
+            case markTint = "mark_tint"
             case mentions
             case mutedUntil = "muted_until"
             case name, notify
@@ -3009,7 +3020,7 @@ public enum API {
             case unread
         }
 
-        public init(can: [String]?, channel: Bool?, chosen: Bool?, createdAt: String?, hidden: Bool?, id: String, conversationInListLeft: Bool?, mentions: Count?, mutedUntil: String?, name: String?, notify: String?, otherAvatarURL: String?, otherID: String?, otherPresence: String?, others: String?, othersGone: Bool?, projectArchived: Bool?, projectID: String?, projectSlug: String?, readThrough: String?, unread: Count?) {
+        public init(can: [String]?, channel: Bool?, chosen: Bool?, createdAt: String?, hidden: Bool?, id: String, conversationInListLeft: Bool?, markIcon: String?, markTint: Int?, mentions: Count?, mutedUntil: String?, name: String?, notify: String?, otherAvatarURL: String?, otherID: String?, otherPresence: String?, others: String?, othersGone: Bool?, projectArchived: Bool?, projectID: String?, projectSlug: String?, readThrough: String?, unread: Count?) {
             self.can = can
             self.channel = channel
             self.chosen = chosen
@@ -3017,6 +3028,8 @@ public enum API {
             self.hidden = hidden
             self.id = id
             self.conversationInListLeft = conversationInListLeft
+            self.markIcon = markIcon
+            self.markTint = markTint
             self.mentions = mentions
             self.mutedUntil = mutedUntil
             self.name = name

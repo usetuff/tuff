@@ -2303,6 +2303,13 @@ data class Conversation (
     val deletedAt: String? = null,
 
     val id: String,
+
+    @SerialName("mark_icon")
+    val markIcon: String? = null,
+
+    @SerialName("mark_tint")
+    val markTint: Long? = null,
+
     val name: String? = null,
 
     @SerialName("project_id")
@@ -2327,6 +2334,13 @@ data class ConversationInList (
     val hidden: Boolean? = null,
     val id: String,
     val left: Boolean? = null,
+
+    @SerialName("mark_icon")
+    val markIcon: String? = null,
+
+    @SerialName("mark_tint")
+    val markTint: Long? = null,
+
     val mentions: Count? = null,
 
     @SerialName("muted_until")

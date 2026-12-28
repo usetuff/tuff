@@ -225,12 +225,18 @@ export function parityTools(k: Kit): void {
 
   made.create_channel = server.tool(
     'create_channel',
-    "Open a channel. With project_id, in that project: for everyone on it, or with member_ids for those people of the project only (you are always in it). Without, a channel outside every project: for everyone in the workspace, or with member_ids for those people. Its name is written as a channel's is — lower case, hyphens for spaces. Answers with its id and url; write in it with send_message.",
-    { project_id: z.uuid().optional(), name: z.string().min(1).max(200), member_ids: z.array(z.uuid()).min(1).max(200).optional() },
-    async ({ project_id, name, member_ids }) => {
+    "Open a channel. With project_id, in that project: for everyone on it, or with member_ids for those people of the project only (you are always in it). Without, a channel outside every project: for everyone in the workspace, or with member_ids for those people. Its name is written as a channel's is — lower case, hyphens for spaces. mark_icon and mark_tint (0–9) are its icon and colour, chosen for it when left out. Answers with its id and url; write in it with send_message.",
+    {
+      project_id: z.uuid().optional(),
+      name: z.string().min(1).max(200),
+      member_ids: z.array(z.uuid()).min(1).max(200).optional(),
+      mark_icon: MarkIcon.optional(),
+      mark_tint: MarkTint.optional(),
+    },
+    async ({ project_id, name, member_ids, mark_icon, mark_tint }) => {
       const { id } = (await call(project_id ? `/api/projects/${project_id}/conversations` : '/api/conversations/channels', {
         method: 'POST',
-        body: body({ name, member_ids }),
+        body: body({ name, member_ids, mark_icon, mark_tint }),
       })) as { id: string }
       return brief({ id, url: await room(id) })
     },
@@ -238,10 +244,18 @@ export function parityTools(k: Kit): void {
 
   made.rename_channel = server.tool(
     'rename_channel',
-    'Rename a channel. Conversation ids come from list_conversations; a direct conversation has no name to change.',
-    { conversation_id: z.uuid(), name: z.string().min(1).max(200) },
-    async ({ conversation_id, name }) => {
-      const said = (await call(`/api/conversations/${conversation_id}`, { method: 'PATCH', body: JSON.stringify({ name }) })) as {
+    'Rename a channel, or change its icon (mark_icon) and its colour (mark_tint, 0–9); null puts back the one it had by default. Conversation ids come from list_conversations; a direct conversation has no name or icon to change.',
+    {
+      conversation_id: z.uuid(),
+      name: z.string().min(1).max(200).optional(),
+      mark_icon: MarkIcon.nullable().optional(),
+      mark_tint: MarkTint.nullable().optional(),
+    },
+    async ({ conversation_id, name, mark_icon, mark_tint }) => {
+      const said = (await call(`/api/conversations/${conversation_id}`, {
+        method: 'PATCH',
+        body: body({ name, mark_icon, mark_tint }),
+      })) as {
         name: string
       }
       return brief({ ok: true, id: conversation_id, name: said.name })
