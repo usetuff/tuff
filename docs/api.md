@@ -4430,8 +4430,8 @@ and `blocked_by_remove` on `update_task`, task ids or handles, one `POST` or
 `update_comment`; `quote` on `comment` — on a document, `anchor: { text }`
 — and `resolve_comment { comment_id, resolved }` through
 `PUT /api/comments/:id/resolved`;
-`ask { task, question, choices, to? }` — an agent's question with 2–4
-choices, `POST /api/tasks/:id/comments` with `choices`, answering
+`ask { task, question, choices, to?, attachments? }` — an agent's question with 2–4
+choices, `attachments` being ids from `upload_file` put after its words (at most ten), `POST /api/tasks/:id/comments` with `choices`, answering
 `{ id, asked, url }` — and `get_answer { question_id, wait_seconds? }` —
 `GET /api/comments/:id/answer`, asked again every two seconds for up to
 `wait_seconds` (at most 25), answering `{ answered, question_id, choice,

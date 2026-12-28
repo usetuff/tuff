@@ -388,6 +388,61 @@ test('an agent asks and waits for the answer through MCP', async () => {
   assert.equal(got.choice, 1)
 })
 
+/* "With its pictures". */
+test('a question carries its pictures to Needs you, and one the agent cannot see asks nothing', async () => {
+  const boss = await makeOwner()
+  const project = await makeProject(boss.ctx, boss.workspaceId, 'Two screens')
+  const hidden = await makeProject(boss.ctx, boss.workspaceId, 'Not the agent’s')
+  const made = await send('POST', '/api/agents', boss.token, { name: 'Remote', project_ids: [project], reach: 'mcp' })
+  const token = made.body.token as string
+  const task = (await send('POST', `/api/projects/${project}/tasks`, boss.token, { title: 'Pick a screen' })).body.id as string
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
+  const upload = async (into: string, as: string, name: string) => {
+    const form = new FormData()
+    form.set('file', new File([png], name, { type: 'image/png' }))
+    const r = await app.request(`/api/projects/${into}/uploads`, { method: 'POST', headers: { authorization: `Bearer ${as}` }, body: form })
+    assert.equal(r.status, 201)
+    return ((await r.json()) as { id: string }).id
+  }
+  const inWords = await upload(project, token, 'left.png')
+  const given = await upload(project, token, 'right.png')
+  const elsewhere = await upload(hidden, boss.token, 'payroll.png')
+  const ask = async (args: Record<string, unknown>) => {
+    const r = await app.request('/mcp', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'ask', arguments: { task, choices: [{ label: 'Option A' }, { label: 'Option B' }], ...args } },
+      }),
+    })
+    return ((await r.json()) as { result: { content: { text: string }[]; isError?: boolean } }).result
+  }
+  const waiting = async () =>
+    ((await send('GET', '/api/inbox', boss.token)).body.questions as {
+      body: { content: { type: string; attrs?: Record<string, unknown> }[] }
+    }[]) ?? []
+
+  const refused = await ask({ question: 'Which one?', attachments: [elsewhere] })
+  assert.equal(refused.isError, true)
+  assert.match(refused.content[0]?.text ?? '', /No uploaded file/)
+  assert.equal((await waiting()).length, 0)
+
+  const asked = await ask({ question: `Which one?\n\n![Option A](file:${inWords})`, attachments: [given] })
+  assert.notEqual(asked.isError, true, asked.content[0]?.text ?? '')
+  const [q] = await waiting()
+  const pictures = q!.body.content.filter((n) => n.type === 'attachment').map((n) => n.attrs!)
+  assert.deepEqual(
+    pictures.map((a) => [a.fileId, a.name, a.kind]),
+    [
+      [inWords, 'Option A', 'image'],
+      [given, 'right.png', 'image'],
+    ],
+  )
+})
+
 test('agents wake each other, the third hand-off in a row goes to the people, and a person starts it again', async () => {
   const boss = await makeOwner()
   const p = await makeProject(boss.ctx, boss.workspaceId, 'Relay')

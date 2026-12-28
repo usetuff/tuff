@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test'
 import { drawnWhole, login, openProject } from './helpers.js'
 
+/** Where to leave pictures of the screens, for looking at them by hand. */
+const SHOTS = process.env.SHOTS
+
 /**
  * An agent asks, a person answers with one press.
  * Once from the inbox's Needs you, where the row stays and says the answer,
@@ -93,6 +96,105 @@ test('a question from an agent is answered from Needs you and on the task', asyn
  * question does not grow; what is sent there is the answer, in the
  * buttons' place, and the question leaves Needs you.
  */
+/* Two screens to choose between are seen where they are chosen. */
+test('a question’s pictures stand beside its answers in Needs you, and open over the window', async ({ page }) => {
+  await login(page)
+  await openProject(page, 'Website')
+  const stamp = Date.now()
+  const made = await page.evaluate(async (n) => {
+    const s = JSON.parse(localStorage.getItem('session') ?? '{}') as { access_token?: string }
+    const h = { authorization: `Bearer ${s.access_token}`, 'x-api-version': '1' }
+    const json = { ...h, 'content-type': 'application/json' }
+    const me = (await (await fetch('/api/me', { headers: h })).json()) as { actor: { id: string } }
+    const projects = (await (await fetch('/api/projects', { headers: h })).json()) as { projects: { id: string; name: string }[] }
+    const p = projects.projects.find((x) => x.name === 'Website')!
+    const agent = (await (
+      await fetch('/api/agents', {
+        method: 'POST',
+        headers: json,
+        body: JSON.stringify({ name: `Shower ${String(n).slice(-5)}`, project_ids: [p.id], reach: 'mcp' }),
+      })
+    ).json()) as { token: string }
+    const as = { ...h, authorization: `Bearer ${agent.token}` }
+    const picture = async (name: string, colour: string) => {
+      const c = document.createElement('canvas')
+      c.width = 640
+      c.height = 400
+      const g = c.getContext('2d')!
+      g.fillStyle = colour
+      g.fillRect(0, 0, 640, 400)
+      const bytes = await new Promise<Blob>((ok) => c.toBlob((b) => ok(b!), 'image/png'))
+      const form = new FormData()
+      form.set('file', new File([bytes], name, { type: 'image/png' }))
+      const r = await fetch(`/api/projects/${p.id}/uploads`, { method: 'POST', headers: as, body: form })
+      return ((await r.json()) as { id: string }).id
+    }
+    const shown = [
+      { fileId: await picture('left.png', '#3b82f6'), name: 'Option A', kind: 'image', pixelWidth: 640, pixelHeight: 400 },
+      { fileId: await picture('right.png', '#f97316'), name: 'Option B', kind: 'image', pixelWidth: 640, pixelHeight: 400 },
+    ]
+    const t = (await (
+      await fetch(`/api/projects/${p.id}/tasks`, {
+        method: 'POST',
+        headers: json,
+        body: JSON.stringify({ title: `Pick a screen ${n}`, assignee_ids: [me.actor.id] }),
+      })
+    ).json()) as { id: string }
+    const q = await fetch(`/api/tasks/${t.id}/comments`, {
+      method: 'POST',
+      headers: { ...as, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        body: {
+          type: 'doc',
+          content: [
+            { type: 'paragraph', content: [{ type: 'text', text: `Which screen ${n}?` }] },
+            ...shown.map((attrs) => ({ type: 'attachment', attrs })),
+          ],
+        },
+        choices: [{ label: 'Option A' }, { label: 'Option B' }],
+      }),
+    })
+    return q.status
+  }, stamp)
+  expect(made).toBe(201)
+  await page.reload()
+
+  await page.getByTestId('nav-notifications').click()
+  const row = page.locator('[data-question-row]').filter({ hasText: `Which screen ${stamp}?` })
+  /* The row is one height from its first frame: the pictures' room is kept. */
+  const heights = await drawnWhole(page, '[data-needs-you]', () => page.getByTestId('notes-needs-you').click())
+  expect(heights, heights.join(' → ')).toHaveLength(1)
+  await expect(row).toBeVisible({ timeout: 15_000 })
+  const tiles = row.locator('[data-gallery-tile]')
+  await expect(tiles).toHaveCount(2)
+  await expect
+    .poll(() => tiles.locator('img[data-attachment]').evaluateAll((all) => all.every((i) => (i as HTMLImageElement).naturalWidth > 0)))
+    .toBe(true)
+  await expect(row.locator('[data-attached]')).toContainText('Option A')
+  await expect(row.locator('[data-attached]')).toContainText('Option B')
+  const box = (await row.boundingBox())!
+  for (const t of await tiles.all()) {
+    const b = (await t.boundingBox())!
+    expect(b.height).toBe(128)
+    expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width - 16 + 0.5)
+  }
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/ask-pictures.png` })
+
+  /* Over the window, not inside the panel; Escape closes the picture alone. */
+  await tiles.first().click()
+  const lightbox = page.locator('[data-lightbox]')
+  await expect(lightbox).toBeVisible()
+  const wide = (await lightbox.boundingBox())!
+  expect(wide.width).toBe(page.viewportSize()!.width)
+  await expect(page.locator('[data-lightbox-counter]')).toHaveText('1 / 2')
+  await page.keyboard.press('Escape')
+  await expect(lightbox).toHaveCount(0)
+  await expect(row).toBeVisible()
+
+  await row.locator('[data-choice="1"]').click()
+  await expect(row.locator('[data-answered]')).toHaveText(/Answered: Option B/)
+})
+
 test('a question is answered in words through Other…', async ({ page }) => {
   await login(page)
   await openProject(page, 'Website')

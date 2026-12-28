@@ -1,4 +1,5 @@
-import { Component, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Component, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { isPersonId, PersonDoorsContext, personOf } from './PersonCard.jsx'
 import { onReach, Unreachable, isGone } from '../data/api.js'
 import { Icon } from './glyphs.jsx'
@@ -1143,6 +1144,44 @@ export function Doc({ body, className = '' }: { body: unknown; className?: strin
   )
 }
 
+/**
+ * The pictures and files of a body without its words, for a place that says
+ * the words itself: a question under Needs you.
+ * One low row, whatever their number, and the files under it.
+ */
+export function Attached({ body, className = '' }: { body: unknown; className?: string }) {
+  const doc = useMemo(() => (body ? clean(body) : null), [body])
+  const media = useMemo(() => attachedIn(doc, isMedia), [doc])
+  const files = useMemo(() => attachedIn(doc, isFile), [doc])
+  if (media.length + files.length === 0) return null
+  return (
+    <Guard>
+      <div data-attached className={`flex flex-col gap-2 ${className}`}>
+        {media.length > 0 && <Gallery nodes={media} bare />}
+        {files.map((f, i) => (
+          <Attachment
+            key={i}
+            id={String(f.attrs?.fileId ?? '')}
+            name={String(f.attrs?.name ?? W.file)}
+            kind="file"
+            size={typeof f.attrs?.size === 'number' ? f.attrs.size : null}
+          />
+        ))}
+      </div>
+    </Guard>
+  )
+}
+
+function attachedIn(doc: Node | null, is: (n: Node) => boolean): Node[] {
+  const out: Node[] = []
+  const walk = (n: Node) => {
+    if (is(n)) out.push(n)
+    n.content?.forEach(walk)
+  }
+  if (doc) walk(doc)
+  return out
+}
+
 /*
  * And if something in a body still cannot be drawn, that body says so —
  * one message, not the whole app gone white for everybody who opens it.
@@ -1233,9 +1272,18 @@ function runs(content: Node[]): ({ one: Node } | { media: Node[] } | { files: No
  * at a useful size stand side by side, cropped to one height; what does not
  * fit is "+3" on the last one, and the lightbox pages through all of them
  * with arrows. Above the row, how many there are and a way to save them all.
+ *
+ * `bare` is the row alone, in a list of other things: as low as a tile goes,
+ * and a caption under each, where somebody wrote one — "Option A" is what
+ * the answers beside it speak of. Its lightbox is the window's, not the
+ * panel's it stands in.
  */
 const GAP = 8
-function Gallery({ nodes }: { nodes: Node[] }) {
+const captionIn = (n: Node): string | null => {
+  const name = typeof n.attrs?.name === 'string' ? n.attrs.name.trim() : ''
+  return name && !/\.[a-z0-9]{2,5}$/i.test(name) ? name : null
+}
+function Gallery({ nodes, bare = false }: { nodes: Node[]; bare?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   useLayoutEffect(() => {
@@ -1249,7 +1297,8 @@ function Gallery({ nodes }: { nodes: Node[] }) {
   const narrowest = width && width < 480 ? 112 : 160
   const fit = width ? Math.max(1, Math.min(nodes.length, Math.floor((width + GAP) / (narrowest + GAP)))) : Math.min(nodes.length, 3)
   const tileW = width ? (width - GAP * (fit - 1)) / fit : 200
-  const tileH = Math.round(Math.min(320, Math.max(160, tileW * 0.9)))
+  const tileH = bare ? 128 : Math.round(Math.min(320, Math.max(160, tileW * 0.9)))
+  const said = bare && nodes.some(captionIn)
   const more = nodes.length - fit
   const tiles = useRef<(HTMLImageElement | null)[]>([])
   /* Each tile's address whose picture would not load — `pictureMark.tsx`. */
@@ -1294,18 +1343,20 @@ function Gallery({ nodes }: { nodes: Node[] }) {
   const at = open === null ? null : nodes[open]
   return (
     <div data-gallery className="flex flex-col gap-2">
-      <div className="flex items-center gap-3 text-sm text-ink-3">
-        <span>{W.attachments(nodes.length)}</span>
-        <span className="h-3 w-px bg-line-strong" />
-        <button
-          data-testid="save-all"
-          onClick={() => void saveAll()}
-          className="flex items-center gap-1 transition-colors mouse:hover:text-[var(--ink)]"
-        >
-          <Icon name="download" size={14} />
-          {W.downloadAll}
-        </button>
-      </div>
+      {!bare && (
+        <div className="flex items-center gap-3 text-sm text-ink-3">
+          <span>{W.attachments(nodes.length)}</span>
+          <span className="h-3 w-px bg-line-strong" />
+          <button
+            data-testid="save-all"
+            onClick={() => void saveAll()}
+            className="flex items-center gap-1 transition-colors mouse:hover:text-[var(--ink)]"
+          >
+            <Icon name="download" size={14} />
+            {W.downloadAll}
+          </button>
+        </div>
+      )}
       <div ref={box} className="flex w-full" style={{ gap: GAP }}>
         {nodes.slice(0, fit).map((n, i) => {
           const l = links[i]
@@ -1373,22 +1424,39 @@ function Gallery({ nodes }: { nodes: Node[] }) {
           )
         })}
       </div>
-      {open !== null && at && links[open] && (
-        <Lightbox
-          url={links[open]!.url}
-          quick={previewOf(String(at.attrs?.fileId)) ?? links[open]!.display}
-          name={String(at.attrs?.name ?? '')}
-          kind={at.attrs?.kind === 'video' ? 'video' : 'image'}
-          from={open < fit ? (tiles.current[open] ?? null) : null}
-          counter={`${open + 1} / ${nodes.length}`}
-          onPrev={open > 0 ? () => setOpen(open - 1) : undefined}
-          onNext={open < nodes.length - 1 ? () => setOpen(open + 1) : undefined}
-          onClose={() => setOpen(null)}
-        />
+      {said && (
+        <div className="flex w-full text-sm text-ink-3" style={{ gap: GAP }}>
+          {nodes.slice(0, fit).map((n, i) => (
+            <span key={i} className="shrink-0 truncate" style={{ width: tileW }}>
+              {captionIn(n)}
+            </span>
+          ))}
+        </div>
       )}
+      {open !== null &&
+        at &&
+        links[open] &&
+        inWindow(
+          bare,
+          <Lightbox
+            url={links[open]!.url}
+            quick={previewOf(String(at.attrs?.fileId)) ?? links[open]!.display}
+            name={String(at.attrs?.name ?? '')}
+            kind={at.attrs?.kind === 'video' ? 'video' : 'image'}
+            from={open < fit ? (tiles.current[open] ?? null) : null}
+            counter={`${open + 1} / ${nodes.length}`}
+            onPrev={open > 0 ? () => setOpen(open - 1) : undefined}
+            onNext={open < nodes.length - 1 ? () => setOpen(open + 1) : undefined}
+            onClose={() => setOpen(null)}
+          />,
+        )}
     </div>
   )
 }
+
+/* Out of whatever it stands in: a panel that slides is the frame of what is
+   fixed inside it, and the picture would open inside the panel. */
+const inWindow = (out: boolean, box: React.ReactElement) => (out ? createPortal(box, document.body) : box)
 
 /* Whether the picture now asked for is the one that would not load: a new
    address — signed again, or the sender's own copy — is tried afresh. */

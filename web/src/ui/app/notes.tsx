@@ -5,6 +5,7 @@ import { dropQuestions, useQuestions, type Question } from '../../data/needsYou.
 import { useShown, SLIDING, EmptyState, Panel, Hairline, Avatar, Segments } from '../kit.jsx'
 import { Icon, type IconName } from '../glyphs.jsx'
 import { Choices } from '../Choices.jsx'
+import { Attached } from '../Doc.jsx'
 import { isKey } from '../../data/keys.js'
 
 export type Note = {
@@ -626,6 +627,8 @@ function QuestionRow({ q, onAnswered, onGo }: { q: Question; onAnswered: () => v
             {q.title} · {q.project_name}
           </span>
         </button>
+        {/* What it asks about, seen where it is answered. */}
+        <Attached body={q.body} />
         <Choices
           id={q.id}
           choices={q.choices}

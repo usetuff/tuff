@@ -2072,7 +2072,7 @@ export function tuffServer(
    */
   made.ask = server.tool(
     'ask',
-    'Ask the people on a task a question they answer with one press, when you need a decision to go on. Give 2 to 4 short choices; mark at most one recommended. It goes to the people the task is given to (or, with to, the people you name from list_people), lands in their inbox under Needs you, and is pushed to their phone. Then wait for the answer with get_answer.',
+    'Ask the people on a task a question they answer with one press, when you need a decision to go on. Give 2 to 4 short choices; mark at most one recommended. When it is about what something looks like, show it: upload each picture with upload_file, then put it in the question as ![Option A](file:<id>) on a line of its own, its caption naming the choice, or give the ids in attachments — the pictures stand beside the answers. It goes to the people the task is given to (or, with to, the people you name from list_people), lands in their inbox under Needs you, and is pushed to their phone. Then wait for the answer with get_answer.',
     {
       task: z.string().describe('The task id or its handle, like ACM-41.'),
       question: z.string().min(1).describe('The question, in Markdown: say what you need decided and why.'),
@@ -2081,12 +2081,18 @@ export function tuffServer(
         .min(2)
         .max(4),
       to: z.array(z.uuid()).min(1).max(10).optional().describe('Person ids to ask instead of the people the task is given to.'),
+      /* Dropped without a word before, and the question went out bare. */
+      attachments: z
+        .array(z.uuid())
+        .max(10)
+        .optional()
+        .describe('Files from upload_file the question is about, put after its words: pictures, or a file to look at.'),
     },
-    async ({ task, question, choices, to }) => {
+    async ({ task, question, choices, to, attachments }) => {
       const id = await taskNamed(task)
       const made = (await call(`/api/tasks/${id}/comments`, {
         method: 'POST',
-        body: JSON.stringify({ body: await text(question, [], ofTask(id)), choices, ...(to ? { to } : {}) }),
+        body: JSON.stringify({ body: await text(question, attachments, ofTask(id)), choices, ...(to ? { to } : {}) }),
       })) as { id: string; asked?: string[] }
       const { task: t } = (await call(`/api/tasks/${id}`)) as { task: { project_id: string; number: number } }
       return brief({ id: made.id, asked: made.asked ?? [], url: await url(t.project_id, 'tasks', t.number) })
