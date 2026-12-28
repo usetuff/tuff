@@ -100,7 +100,7 @@ test('a long comment shows its first lines and opens in place; the newest is who
   expect((await comment(s.first).boundingBox())!.height).toBeLessThan(400)
 })
 
-test('a long description folds when an agent made the task, and opens under a caret; a person’s is whole', async ({ page }) => {
+test('a long description is whole from the first frame, an agent’s and a person’s', async ({ page }) => {
   await login(page)
   await openProject(page, 'Website')
   const stamp = Date.now()
@@ -108,15 +108,14 @@ test('a long description folds when an agent made the task, and opens under a ca
   await page.reload()
   await expect(page.getByTestId('tool-tasks')).toBeVisible({ timeout: 30_000 })
 
-  await openTask(page, `Planned ${stamp}`)
-  const fold = page.locator('[data-fold]').filter({ has: page.getByTestId('task-body') })
-  await expect(fold).toHaveAttribute('data-fold', 'shut')
-  expect((await fold.boundingBox())!.height).toBeLessThan(300)
-  await fold.getByText('Plan line 3', { exact: true }).click()
-  await expect(fold).toHaveAttribute('data-fold', 'open')
-  await page.goBack()
-
-  await openTask(page, `Mine ${stamp}`)
-  await expect(page.getByTestId('task-body')).toContainText('Plan line 80')
-  await expect(page.getByTestId('show-whole')).toHaveCount(0)
+  for (const title of [`Planned ${stamp}`, `Mine ${stamp}`]) {
+    const heights = await drawnWhole(page, '[data-testid="task-body"]', () => openTask(page, title))
+    expect(heights, `the description changed height: ${heights.join(' → ')}`).toHaveLength(1)
+    expect(heights[0]).toBeGreaterThan(1500)
+    await expect(page.getByTestId('task-body')).toContainText('Plan line 80')
+    await expect(page.locator('[data-fold]')).toHaveCount(0)
+    await expect(page.getByTestId('show-whole')).toHaveCount(0)
+    await page.goBack()
+    await expect(page.getByTestId('task-body')).toHaveCount(0)
+  }
 })

@@ -65,8 +65,6 @@ export type Full = {
   list_id: string | null
   author_id: string
   author_name: string
-  /** Made by an agent: its description folds — `docs/specs/task-screen.md`. */
-  author_agent?: boolean
   /** The tasks it is inside, outermost first — empty for a task of its own. */
   ancestors?: { id: string; number: number; title: string }[]
   /** What it waits on and what waits on it. */

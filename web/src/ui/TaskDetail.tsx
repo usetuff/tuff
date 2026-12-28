@@ -59,7 +59,6 @@ import { Editor, type EditorHandle } from './Editor.jsx'
 import { DropHere, useDropFiles } from './DropFiles.jsx'
 import { EDITOR } from '../words/editor.js'
 import { Discussion, type Comment } from './Comments.jsx'
-import { Fold } from './Fold.jsx'
 import { setDetail } from '../data/title.js'
 import { format, goTo, numbered } from '../data/route.js'
 import { CopyTaskDialog } from './CopyTask.jsx'
@@ -1836,37 +1835,35 @@ export function TaskDetail({
                 {/* One editor per task: what is typed, uploading or open in its
                 menus belongs to the task it was opened on, and none of it can
                 be carried to the next one and saved there. */}
-                {/* Written by an agent, a long one is folded to its first lines,
-                as a comment is; a person's never is — `docs/specs/task-screen.md`. */}
-                <Fold key={taskId} id={taskId} whole={!task.author_agent} onFocusOpen={canWrite}>
-                  <Editor
-                    testId="task-body"
-                    handle={into}
-                    onUp={() => {
-                      // Back to the title, the caret at the end of what it says.
-                      const f = titleField.current
-                      if (!f) return
-                      f.focus()
-                      f.setSelectionRange(f.value.length, f.value.length)
-                    }}
-                    size={15}
-                    tone="color-mix(in oklch, var(--ink) 72%, var(--ink-2))"
-                    value={body}
-                    projectId={projectId}
-                    people={people}
-                    editable={canWrite}
-                    placeholder={MAKE.whatIsThisAbout}
-                    onChange={(next) => {
-                      editedAt.set(taskId, Date.now())
-                      touched.current = true
-                      setBody(next)
-                    }}
-                    onSettle={(next) => {
-                      touched.current = false
-                      void patch({ body: next as Full['body'] }, { body: next })
-                    }}
-                  />
-                </Fold>
+                {/* Whole, however long and whoever wrote it — `docs/specs/task-screen.md`. */}
+                <Editor
+                  key={taskId}
+                  testId="task-body"
+                  handle={into}
+                  onUp={() => {
+                    // Back to the title, the caret at the end of what it says.
+                    const f = titleField.current
+                    if (!f) return
+                    f.focus()
+                    f.setSelectionRange(f.value.length, f.value.length)
+                  }}
+                  size={15}
+                  tone="color-mix(in oklch, var(--ink) 72%, var(--ink-2))"
+                  value={body}
+                  projectId={projectId}
+                  people={people}
+                  editable={canWrite}
+                  placeholder={MAKE.whatIsThisAbout}
+                  onChange={(next) => {
+                    editedAt.set(taskId, Date.now())
+                    touched.current = true
+                    setBody(next)
+                  }}
+                  onSettle={(next) => {
+                    touched.current = false
+                    void patch({ body: next as Full['body'] }, { body: next })
+                  }}
+                />
               </div>
             </div>
 

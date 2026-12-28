@@ -19,15 +19,12 @@ const ROW = 32
 export function Fold({
   id,
   whole = false,
-  onFocusOpen = false,
   children,
 }: {
-  /** What it is, for remembering it was opened: a comment's id, a task's. */
+  /** What it is, for remembering it was opened: a comment's id. */
   id: string
   /** Never folded: the newest comment, one being read beside its words. */
   whole?: boolean
-  /** Opened by a caret put in it — a description that is written in place. */
-  onFocusOpen?: boolean
   children: ReactNode
 }) {
   const [opened, open] = useState(() => isOpened(id))
@@ -59,9 +56,8 @@ export function Fold({
     <div ref={box} data-fold={folds && long ? (shut ? 'shut' : 'open') : undefined} className="flex flex-col">
       <div
         data-fold-body
-        /* Clipped down and not across: a description's handles stand in its
-           margin. And `clip` rather than `hidden`, which a caret or the
-           browser's own find could still scroll inside. */
+        /* `clip` rather than `hidden`, which a caret or the browser's own
+           find could still scroll inside. */
         style={
           shut
             ? {
@@ -78,10 +74,10 @@ export function Fold({
         }
         onFocusCapture={(e) => {
           if (!shut || !long) return
-          /* A link reached by Tab under the fold, or a caret in words that
-             are written here: opened, or it is somewhere nobody can see. */
+          /* A link reached by Tab under the fold: opened, or it is somewhere
+             nobody can see. */
           const at = e.target.getBoundingClientRect().bottom - e.currentTarget.getBoundingClientRect().top
-          if (onFocusOpen || at > LINES - 48) turn(true)
+          if (at > LINES - 48) turn(true)
         }}
       >
         <div ref={inner} className="flow-root">

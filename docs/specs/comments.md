@@ -107,5 +107,5 @@ one height together, held from the first frame, before anybody knows how
 long the comment is (`Fold.tsx`). Opening one pushes down what is under it
 and nothing above. A link reached by Tab below the fold opens it.
 
-The same goes for a task's description when an agent made the task
-(`task-screen.md`). The apps copy the rule: twelve lines, the newest whole.
+A task's description does not fold, whoever wrote it (`task-screen.md`).
+The apps copy the rule: twelve lines, the newest whole.
