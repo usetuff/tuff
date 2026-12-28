@@ -79,6 +79,8 @@ const answer = (path: string, method: string, also: J): J => {
     comment: row({ ...PLAIN, body: doc(), object_type: 'task', object_id: ID }),
     file: row({ ...PLAIN, body: doc(), may_edit: true, folder_id: ID, url: null, upload: false }),
     next: row({ id: ID, number: 8 }),
+    /* What takes a finish back: ids. */
+    undo: row({ list_id: ID, after: null, parts: [ID] }),
     /* Ids of people asked, and of questions replaced. */
     asked: [ID],
     /* `remember`'s: whether it was made, and its size. */

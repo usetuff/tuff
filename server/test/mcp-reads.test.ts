@@ -746,3 +746,65 @@ test('list_projects walks every project once by its cursor, in short rows, and a
   assert.equal(project.home, false)
   assert.equal(project.can, undefined)
 })
+
+/* ------------------------------------------: a finish, and one number */
+
+test('finishing a task says how many subtasks went with it, by the tick or by its list, and undo puts it all back', async () => {
+  const w = await world()
+  const made = async (title: string) => (await ok(w.token, 'create_task', { project_id: w.project.id, title })).id as string
+  const id = await made('Launch')
+  const above = await made('Above it')
+  const parts: string[] = []
+  for (const title of ['One', 'Two', 'Done before']) parts.push((await ok(w.token, 'create_subtask', { task_id: id, title })).id as string)
+  await ok(w.token, 'update_task', { task_id: parts[2], completed: true })
+  const lists = (await rest(w.owner.token, 'GET', `/api/projects/${w.project.id}/lists`)).body.lists as {
+    id: string
+    finishes: boolean
+    name: string
+  }[]
+  const open = lists.find((l) => l.name === 'In Progress') ?? lists.filter((l) => !l.finishes).at(-1)!
+  const done = lists.find((l) => l.finishes)!
+  await ok(w.token, 'update_task', { task_id: above, list_id: open.id })
+  await ok(w.token, 'update_task', { task_id: id, list_id: open.id, after: above })
+  const state = async () => {
+    const rows = await asTableOwner()<{ id: string; list_id: string; done: string | null }[]>`
+      select id, list_id, completed_at::text as done from task where id = ${id} or parent_id = ${id}`
+    const of = (one: string) => rows.find((r) => r.id === one)!
+    return { list: of(id).list_id, task: of(id).done !== null, parts: parts.map((x) => of(x).done) }
+  }
+  const before = await state()
+  assert.deepEqual([before.list, before.task, before.parts.map(Boolean)], [open.id, false, [false, false, true]])
+
+  for (const finish of [{ completed: true }, { list_id: done.id }]) {
+    const said = await ok(w.token, 'update_task', { task_id: id, ...finish })
+    assert.equal(said.finished_parts, 2, JSON.stringify(finish))
+    assert.deepEqual((await state()).parts.map(Boolean), [true, true, true])
+    const back = await ok(w.token, 'update_task', { task_id: id, completed: false, undo: said.undo })
+    assert.equal(back.finished_parts, undefined)
+    assert.deepEqual(await state(), before, 'where it was, and the one done before as it was')
+    const [placed] = await asTableOwner()<{ under: string }[]>`
+      select (select a.id from task a where a.list_id = t.list_id and a.parent_id is null and a.deleted_at is null and a.sort_key < t.sort_key
+              order by a.sort_key desc limit 1) as under from task t where t.id = ${id}`
+    assert.equal(placed!.under, above)
+  }
+  // A move between lists that do not finish says nothing of the kind.
+  const moved = await ok(w.token, 'update_task', { task_id: id, list_id: lists.find((l) => !l.finishes && l.id !== open.id)!.id })
+  assert.equal('undo' in moved || 'finished_parts' in moved, false)
+})
+
+test('a document is read and changed by one number, and a base_rev ahead of it is told which', async () => {
+  const w = await world()
+  const made = await ok(w.token, 'create_doc', { project_id: w.project.id, title: 'Brief', body: 'First.' })
+  await ok(w.token, 'update_doc', { doc_id: made.id, title: 'Brief, renamed' })
+  const read = (await ok(w.token, 'read_doc', { doc_id: made.id })) as { file: { rev: number } }
+  assert.equal('version' in read.file, false)
+  const ahead = await refused(w.token, 'edit_doc', {
+    doc_id: made.id,
+    base_rev: read.file.rev + 1,
+    edits: [{ old: 'First', new: 'Second' }],
+  })
+  assert.match(ahead, new RegExp(`base_rev ${read.file.rev + 1} is ahead of this document.s rev, ${read.file.rev}`))
+  const edited = await ok(w.token, 'edit_doc', { doc_id: made.id, base_rev: read.file.rev, edits: [{ old: 'First', new: 'Second' }] })
+  assert.equal('version' in edited, false)
+  assert.equal(typeof edited.rev, 'number')
+})

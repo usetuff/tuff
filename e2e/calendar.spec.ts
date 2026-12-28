@@ -662,6 +662,7 @@ test('a span’s end grip, carried back two days across the week, moves its due 
   const { homepage } = s.tasks
   await page.goto(`/${s.ws}/${s.slug}/calendar`)
   await expect(page.locator(`[data-cal-task="${homepage.id}"]`).first()).toBeVisible()
+  await inTheMiddle(page, plus(s.today, 4))
   const sent = patchesOf(page, homepage.id)
   /* Its last day is in the week after its first: the end is on that week's segment. */
   const end = await gripOf(page, homepage.id, 'end')
@@ -700,6 +701,7 @@ test('a span’s start grip moves its start alone, never past its due date, wher
   const { brief } = s.tasks
   await page.goto(`/${s.ws}/${s.slug}/calendar`)
   await expect(page.locator(`[data-cal-task="${brief.id}"]`).first()).toBeVisible()
+  await inTheMiddle(page, plus(s.today, 4))
   const sent = patchesOf(page, brief.id)
   /* Back a day: the start alone. */
   await carry(page, await gripOf(page, brief.id, 'start'), await cellAt(page, s.today))
@@ -722,6 +724,7 @@ test('⌘Z takes back a resize with another request, and Escape lets go of one w
   const { homepage } = s.tasks
   await page.goto(`/${s.ws}/${s.slug}/calendar`)
   await expect(page.locator(`[data-cal-task="${homepage.id}"]`).first()).toBeVisible()
+  await inTheMiddle(page, plus(s.today, 4))
   const sent = patchesOf(page, homepage.id)
   await inTheMiddle(page, plus(s.today, 11))
   await carry(page, await gripOf(page, homepage.id, 'end'), await cellAt(page, plus(s.today, 11)))

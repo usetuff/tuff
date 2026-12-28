@@ -3948,7 +3948,8 @@ export const TaskChanged = z.object({
   waking: z.array(AgentWaking).optional(),
   /** Its parts, when it moved to another list and took them along. */
   parts: z.array(TaskInProject).optional(),
-  /** What takes a finish back: sent as it is beside `completed: false`, the
+  /** What takes a finish back, the tick's or a move's into a finishing
+   *  list: sent as it is beside `completed: false`, the
    *  task goes back to the list it was in, under the task it was under, and
    *  only the parts this finish took along reopen. */
   undo: TaskFinishUndo.optional(),

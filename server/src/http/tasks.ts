@@ -2147,8 +2147,14 @@ tasks.patch('/tasks/:id', async (c) => {
 
       /* Before a finish or its undo moves anything: the task above this one,
          and which of its subtasks were finished and when. */
+      /* Finished by the tick, or by a move into a list that finishes: the
+         same thing happened, so the same answer takes it back. */
+      const finishing =
+        row.completed_at === null &&
+        (d.completed === true ||
+          (moving && Boolean(d.list_id) && (await tx`select 1 from task_list where id = ${d.list_id!} and finishes`).length > 0))
       const [above] =
-        d.completed === true && row.completed_at === null && row.list_id && !row.parent_id
+        finishing && row.list_id && !row.parent_id
           ? await tx<{ id: string }[]>`
             select id from task
             where project_id = ${row.project_id} and deleted_at is null and parent_id is null
@@ -2156,7 +2162,7 @@ tasks.patch('/tasks/:id', async (c) => {
             order by sort_key desc limit 1`
           : []
       const partsWere =
-        d.completed !== undefined && !row.parent_id
+        (d.completed !== undefined || finishing) && !row.parent_id
           ? await tx<{ id: string; done_at: string | null }[]>`
             select id, completed_at::text as done_at from task where parent_id = ${id} and deleted_at is null`
           : []
@@ -2359,13 +2365,13 @@ tasks.patch('/tasks/:id', async (c) => {
       const finishedNow = row.completed_at === null && now?.completed_at != null
       /* What takes this finish back, handed to whoever finished it: where the
          task was, and the subtasks that were open and are finished now. */
-      const wereOpen = finishedNow && d.completed === true ? partsWere.filter((p) => p.done_at === null).map((p) => p.id) : []
+      const wereOpen = finishedNow && finishing ? partsWere.filter((p) => p.done_at === null).map((p) => p.id) : []
       const took = wereOpen.length
         ? await tx<{ id: string }[]>`
           select id from task where id = any(${wereOpen}::uuid[]) and completed_at is not null order by sort_key, id`
         : []
       const undo =
-        finishedNow && d.completed === true
+        finishedNow && finishing
           ? { list_id: row.parent_id ? null : row.list_id, after: above?.id ?? null, parts: took.map((p) => p.id) }
           : null
       const waited = row.completed_at !== null && now?.completed_at != null && Boolean(row.repeat) && row.repeat_on_date

@@ -428,7 +428,7 @@ test('an agent writes a document and a task description in Markdown, where each 
   ).file.rev
   const updated = JSON.parse(await tool('update_doc', { doc_id: docId, body: '## Scope\n\nOnly the first version.', base_rev: readRev }))
   // With the revision to pass as base_rev next.
-  assert.deepEqual(Object.keys(updated).sort(), ['id', 'ok', 'rev', 'version'])
+  assert.deepEqual(Object.keys(updated).sort(), ['id', 'ok', 'rev'])
   assert.equal(updated.id, docId)
   const changed = (await json(await app.request(`/api/files/${docId}`, { headers: as }))).file as {
     body: { content: { type: string; attrs?: { level?: number } }[] }

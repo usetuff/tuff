@@ -1350,7 +1350,7 @@ export function tuffServer(
 
   made.update_task = server.tool(
     'update_task',
-    "Change a task or a subtask: its title, its description (Markdown, replacing the whole of it as it is now, people's changes since your read included — pass base_updated_at, the updated_at read_task gave, and it is refused as stale instead; to change some of its words, give edits), its list and its place in it (after), who has it, its start and due dates and its start and end times, priority, labels, sprint, how it repeats, whether it is done, and what it is blocked by. Add and take off labels and people with label_ids_add, label_ids_remove, assignee_ids_add and assignee_ids_remove; label_ids and assignee_ids replace the whole set. Finishing a task that repeats makes the next one, unless it has a schedule’s time (repeat_at), which keeps it one task. A task has one assignee unless its project allows several (several_assignees in read_project); taking people off is always allowed. Answers updated_at, for a next write.",
+    "Change a task or a subtask: its title, its description (Markdown, replacing the whole of it as it is now, people's changes since your read included — pass base_updated_at, the updated_at read_task gave, and it is refused as stale instead; to change some of its words, give edits), its list and its place in it (after), who has it, its start and due dates and its start and end times, priority, labels, sprint, how it repeats, whether it is done, and what it is blocked by. Add and take off labels and people with label_ids_add, label_ids_remove, assignee_ids_add and assignee_ids_remove; label_ids and assignee_ids replace the whole set. Finishing a task that repeats makes the next one, unless it has a schedule’s time (repeat_at), which keeps it one task. Finishing a task, with completed or by moving it into a list that finishes work, finishes its open subtasks too: finished_parts in the answer says how many, and undo from the answer, sent back with completed: false, puts the task and those subtasks where they were. A task has one assignee unless its project allows several (several_assignees in read_project); taking people off is always allowed. Answers updated_at, for a next write.",
     {
       task_id: z.uuid(),
       title: z.string().optional(),
@@ -1411,6 +1411,12 @@ export function tuffServer(
       /** urgent, high, medium or low, or null to take it off. */
       priority: Priority.nullish(),
       completed: z.boolean().optional(),
+      /* A finish taken back. */
+      undo: z
+        .object({ list_id: z.uuid().nullable(), after: z.uuid().nullable(), parts: z.array(z.uuid()).max(10_000) })
+        .strict()
+        .optional()
+        .describe('With completed: false and no other place: the undo a finish answered, as it was, to take that finish back.'),
       /** Every label it should carry, the whole set — from list_labels. */
       label_ids: z
         .array(z.uuid())
@@ -1477,12 +1483,18 @@ export function tuffServer(
               ? { body: await appended(await now(), attachments) }
               : {}),
       }
-      type Changed = { next?: { id: string; number: number } | null; replaced?: number; task?: { updated_at?: string } }
+      type Changed = {
+        next?: { id: string; number: number } | null
+        replaced?: number
+        undo?: { list_id: string | null; after: string | null; parts: string[] }
+        task?: { updated_at?: string }
+      }
       let said: Changed | null =
         Object.keys(changed).length > 0 || (!blocked_by_add?.length && !blocked_by_remove?.length)
           ? ((await call(`/api/tasks/${task_id}`, { method: 'PATCH', body: JSON.stringify(changed) })) as Changed)
           : null
       const replaced = said?.replaced
+      const undo = said?.undo
       /* Files beside edits, put at its end once the edits are in — those it
          does not show yet, so a retry whose first try stopped between the
          two requests puts them there, and one that did not adds none twice. */
@@ -1513,6 +1525,9 @@ export function tuffServer(
         id: task_id,
         ...(replaced !== undefined ? { replaced } : {}),
         ...(said?.next ? { next: { id: said.next.id, number: said.next.number } } : {}),
+        /* Its open subtasks were finished with it, which a screen asks about
+           first: said, with what takes it back. */
+        ...(undo ? { finished_parts: undo.parts.length, undo: { list_id: undo.list_id, after: undo.after, parts: undo.parts } } : {}),
         /* Its clock after the write: the base_updated_at of a next whole write. */
         ...(said?.task?.updated_at ? { updated_at: said.task.updated_at } : {}),
       })
@@ -1855,7 +1870,10 @@ export function tuffServer(
     'One document from Docs: its body and comments in Markdown, and its rev — the base_rev for edit_doc and update_doc. Its id comes from read_project or search.',
     { doc_id: z.uuid() },
     async ({ doc_id }) => {
-      const read = (await docAt(doc_id)) as { file: { upload?: boolean } }
+      const read = (await docAt(doc_id)) as { file: { upload?: boolean; version?: number } }
+      /* The count of its saves stood beside `rev` and was sent as base_rev:
+         refused, read again, sent again. */
+      delete read.file.version
       /* An uploaded file read here is linked itself, beside what its comments show. */
       const shown = await attachmentsOf(read, read.file.upload ? [doc_id] : [])
       return { content: [{ type: 'text' as const, text: asData('doc', inMarkdown({ ...read, ...shown })) }] }
@@ -1943,7 +1961,7 @@ export function tuffServer(
          paragraph a person wrote after the read went without a word.
          Asked before anything is read. */
       if (body !== undefined && base_rev === undefined) throw new Error('Read it with read_doc first and pass its rev as base_rev.')
-      const { version, rev, conflicts } = (await call(`/api/files/${doc_id}`, {
+      const { rev, conflicts } = (await call(`/api/files/${doc_id}`, {
         method: 'PATCH',
         body: JSON.stringify({
           ...(title !== undefined ? { name: title } : {}),
@@ -1962,8 +1980,8 @@ export function tuffServer(
           /* Written from Markdown: what Markdown cannot say is not taken as changed. */
           ...(body !== undefined ? { from: 'markdown' } : {}),
         }),
-      })) as { version: number | null; rev?: number; conflicts?: number }
-      return brief({ ok: true, id: doc_id, version, ...(rev !== undefined ? { rev } : {}), ...(conflicts ? { conflicts } : {}) })
+      })) as { rev?: number; conflicts?: number }
+      return brief({ ok: true, id: doc_id, ...(rev !== undefined ? { rev } : {}), ...(conflicts ? { conflicts } : {}) })
     },
   )
 
@@ -1997,12 +2015,11 @@ export function tuffServer(
       const saved = (await call(`/api/files/${doc_id}`, {
         method: 'PATCH',
         body: JSON.stringify({ edits, ...(base_rev !== undefined ? { base_rev } : {}), ...(edit_id ? { edit_id } : {}) }),
-      })) as { version: number | null; rev?: number; conflicts?: number; replaced?: number }
+      })) as { rev?: number; conflicts?: number; replaced?: number }
       return brief({
         ok: true,
         id: doc_id,
         replaced: saved.replaced ?? 0,
-        version: saved.version,
         ...(saved.rev !== undefined ? { rev: saved.rev } : {}),
         ...(saved.conflicts ? { conflicts: saved.conflicts } : {}),
       })

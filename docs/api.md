@@ -1508,8 +1508,8 @@ between lists that do not finish changes no part's `completed_at`.
 Reopening the task, whichever way it is reopened, reopens the parts finished
 with it — `completed_at` the same as the task's — and those written under it
 while it was finished; a part done before stays done, since when it was
-(migration 532). A `PATCH` with `completed: true` that finishes the
-task answers `undo` (`TaskFinishUndo`): `{ list_id, after, parts }` — the
+(migration 532). A `PATCH` that finishes the task — `completed: true`, or
+a `list_id` whose list finishes — answers `undo` (`TaskFinishUndo`): `{ list_id, after, parts }` — the
 list it was in, the task above it there (`null` at the top) and the ids of
 the parts that were open and were finished with it; `list_id` is `null` for
 a part or a task in no list. Sent back as it is in `{ completed: false,
@@ -4312,7 +4312,8 @@ picture are written with `\[`, which the Markdown reader takes as a
 bracket and the link-shaped words after it as words. The reader takes a
 backslash before `[`, `]` or `|` as that character, as CommonMark does,
 and a table row is not split on `\|`; `\\` stays two backslashes. `edit_doc` answers
-`{ ok, id, replaced, version, rev, conflicts? }`; `update_task` and
+`{ ok, id, replaced, rev, conflicts? }`, and no document tool gives
+`version`, which is not a `base_rev`; `update_task` and
 `update_post` with `edits` add `replaced` to their receipt.
 
 Pictures and files go into any body a tool writes: `upload_file` answers

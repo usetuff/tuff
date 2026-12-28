@@ -1215,7 +1215,15 @@ files.patch('/files/:id', async (c) => {
   if (result instanceof Refused && result.code === 'stale')
     return c.json(
       {
-        error: { code: 'stale', message: 'This document changed since it was read. Read it again, then make the change.' },
+        error: {
+          code: 'stale',
+          /* A revision that has not been: another number was taken for it, and
+             reading again would not have said which. */
+          message:
+            result.now && body.data.base_rev !== undefined && body.data.base_rev > result.now.rev
+              ? `base_rev ${body.data.base_rev} is ahead of this document’s rev, ${result.now.rev}. Send the rev it was read at.`
+              : 'This document changed since it was read. Read it again, then make the change.',
+        },
         /* What is there now, so the caller need not ask again to read it. */
         ...(result.now ? { rev: result.now.rev, body: result.now.body } : {}),
       },
