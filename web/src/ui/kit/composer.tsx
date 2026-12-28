@@ -5,7 +5,9 @@ import { Icon } from '../glyphs.jsx'
 import { api } from '../../data/api.js'
 import { type Attached } from '../../data/upload.js'
 import { useLinkCard } from '../../data/linkCard.js'
+import { cutKeys, keysInText, useKeyAsk } from '../../data/secrets.js'
 import { type Card, LinkCard } from '../LinkCard.jsx'
+import { KeyLine } from '../KeyLine.jsx'
 import { Avatar, NotTold } from './avatar.jsx'
 import { type Pasted, useAttach } from './attach.jsx'
 import { notALogin } from './fields.jsx'
@@ -209,8 +211,11 @@ export function Composer({
   /* One send at a time: a second Enter while a file is waited for would
      send the same words twice. */
   const sending = useRef(false)
+  /* A key in the words is asked about before any of it goes, and once. */
+  const ask = useKeyAsk()
   const send = async () => {
     if (!ready || sending.current) return
+    if (!ask.may(keysInText(value))) return
     sending.current = true
     try {
       const words = value
@@ -225,6 +230,16 @@ export function Composer({
     } finally {
       sending.current = false
     }
+  }
+  const cut = () => {
+    const el = field.current
+    const left = cutKeys(value, el?.selectionStart ?? value.length, ask.allowed())
+    ask.down()
+    onChange(left.text)
+    requestAnimationFrame(() => {
+      el?.focus()
+      el?.setSelectionRange(left.caret, left.caret)
+    })
   }
   /* @ names a person of the project, as it does in a room —
      `useNaming`. */
@@ -296,7 +311,12 @@ export function Composer({
           style={{ color: 'var(--ink)', letterSpacing: 'var(--track-body)' }}
           placeholder={placeholder}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            /* Typed into an empty line: another text, asked about anew. Words
+               put back after a send that failed are the ones already asked. */
+            if (value === '') ask.fresh()
+            onChange(e.target.value)
+          }}
           // From the field, never from state: pressing Enter in the same
           // movement as the last keystroke used to send the render before it.
           onKeyDown={(e) => {
@@ -332,6 +352,17 @@ export function Composer({
           <Icon name="send" size={28} />
         </button>
       </div>
+      {ask.up(() => keysInText(value)) && (
+        <KeyLine
+          className="px-4 pt-1"
+          onRemove={cut}
+          onGo={() => {
+            ask.allow(keysInText(value))
+            field.current?.focus()
+            void send()
+          }}
+        />
+      )}
       {under?.(namedIds(named, value))}
     </div>
   )

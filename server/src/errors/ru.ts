@@ -672,6 +672,12 @@ export const ERRORS_RU: ErrorWords = {
       /^That file is too big\. Files can be up to (.+) MB\.$/,
       (m) => `Этот файл слишком большой. Размер файла — не больше ${m[1]!.replace('.', ',')} МБ.`,
     ],
+    /* `secrets.ts`: a key in what an agent writes — its kind, the field and the place in it. */
+    [
+      /^This looks like a key \((.+), in (.+) at character (\d+)\)\. Take it out, or send it with secret_ok: true if it is only an example, or a person asked you to write it here\.$/,
+      (m) =>
+        `Похоже на ключ (${m[1]}, поле ${m[2]}, символ ${m[3]}). Уберите его или отправьте с secret_ok: true, если это только пример или человек попросил написать его здесь.`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

@@ -123,6 +123,7 @@ export const APP: Words<typeof en.APP> = {
   calendarLinkMade: 'Օրացույցի հղումը ստեղծվել է',
   calendarLinkStopped: 'Օրացույցի հղումն անջատվել է',
   agentDisconnected: 'Գործակալն անջատվել է',
+  tokenShared: 'Թոքենը տեսանելի է',
   notMe: 'Ես չէի',
   wasMe: 'Ես էի',
   markRead: 'Նշել որպես կարդացված',

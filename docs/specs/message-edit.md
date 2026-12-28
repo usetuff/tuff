@@ -20,6 +20,9 @@ keeps it, **Escape or Cancel** leaves it as it was. An edited message says
 An edit tells nobody. A mention added in an edit is not a new message, and
 an inbox that lights up for every typo fixed is one people stop reading.
 
+A key put into it is asked about before it is kept, and one it already held
+is not.
+
 ## Delete
 
 Your own messages; and in a project's room, anybody's for whoever may

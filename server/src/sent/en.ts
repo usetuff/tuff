@@ -295,6 +295,7 @@ export const SENT = {
     calendar_link_made: 'Calendar link made',
     calendar_link_stopped: 'Calendar link stopped',
     agent_disconnected: 'Agent disconnected',
+    token_in_text: 'Token shared',
     /* What stands in for a title there is none of. */
     aMessage: 'A message',
     something: 'Something',
@@ -331,6 +332,11 @@ export const SENT = {
     expired: (name: string) => `${name} disconnected: it wasn’t used for about 90 days. Connect it again.`,
     reused: (name: string) => `${name} disconnected: its sign-in was used twice, so Tuff ended it to be safe. Connect it again.`,
     unlinked: (name: string) => `${name} disconnected: the person who connected it no longer manages it. Connect it again.`,
+  },
+  /* A live token written into text, told to whoever made it — `tokenInText.ts`. */
+  tokenInText: {
+    agent: (name: string) => `${name}’s token was written where others can read it. Make a new one, and the old one stops working.`,
+    own: (name: string) => `Your token ${name} was written where others can read it. Revoke it and make a new one.`,
   },
   /* One letter a day with what was not read — `digest.ts`. */
   digest: {

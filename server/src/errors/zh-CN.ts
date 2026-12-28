@@ -599,6 +599,12 @@ export const ERRORS_ZH_CN: ErrorWords = {
   like: [
     /* `files.ts`: the ceiling on one file, in megabytes. */
     [/^That file is too big\. Files can be up to (.+) MB\.$/, (m) => `该文件太大。文件最大为 ${m[1]} MB。`],
+    /* `secrets.ts`: a key in what an agent writes — its kind, the field and the place in it. */
+    [
+      /^This looks like a key \((.+), in (.+) at character (\d+)\)\. Take it out, or send it with secret_ok: true if it is only an example, or a person asked you to write it here\.$/,
+      (m) =>
+        `这看起来像一个密钥（${m[1]}，位于 ${m[2]} 的第 ${m[3]} 个字符）。请将其删除；如果只是示例，或有人要求你写在这里，请带上 secret_ok: true 发送。`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

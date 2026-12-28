@@ -114,6 +114,7 @@ export const APP: Words<typeof en.APP> = {
   calendarLinkMade: 'Link del calendario creato',
   calendarLinkStopped: 'Link del calendario disattivato',
   agentDisconnected: 'Agente scollegato',
+  tokenShared: 'Token esposto',
   notMe: 'Non sono stato io',
   wasMe: 'Sono stato io',
   markRead: 'Segna come letto',

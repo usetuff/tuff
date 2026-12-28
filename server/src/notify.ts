@@ -46,6 +46,9 @@ export type Reason =
   /* The server ended an agent's connection.
      Written by `agentGone.ts`, never through `notify`. */
   | 'agent_disconnected'
+  /* A live token written into text.
+     Written by `tokenInText.ts`, never through `notify`. */
+  | 'token_in_text'
 
 /* A reason addressed to the person outranks one about something they watch,
    when one thing earns somebody two. */
@@ -66,6 +69,7 @@ const RANK: Record<Reason, number> = {
   calendar_link_made: 3,
   calendar_link_stopped: 3,
   agent_disconnected: 3,
+  token_in_text: 3,
   messaged: 2,
   joined: 2,
   subscribed: 1,

@@ -62,6 +62,7 @@ import { events } from './events.js'
 import { reminders } from './reminders.js'
 import { seen } from './seen.js'
 import { scheduled } from './scheduled.js'
+import { keysInText } from './secrets.js'
 import { blocks } from './blocks.js'
 import { files, rasterOf } from './files.js'
 import { versions } from './versions.js'
@@ -842,6 +843,9 @@ const NOT_ON_A_HOST = {
 
 // After authentication, because who is asking is what the ceiling is per.
 app.use('/api/*', rateLimit)
+/* A key in what is written: an agent is asked, and a token of Tuff's own is
+   told to whoever made it. */
+app.use('/api/*', keysInText)
 
 /*
  * What the request was, told to the edition once it is answered — on your

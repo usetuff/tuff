@@ -15,9 +15,12 @@ import { Autolink } from './autolink.js'
 import { EmojiPicker, soonPicker } from './LazyEmojiPicker.jsx'
 import { find, emojiNow, loadEmoji, skinTone, toned, type Emoji } from '../data/emoji.js'
 import { used } from '../data/frequent.js'
+import { keysInBody, useKeyAsk } from '../data/secrets.js'
 import { RemindMenu } from './RemindMe.jsx'
 import { SCHEDULED as WS } from '../words/scheduled.js'
 import { ShortPick } from './agentMessages.jsx'
+import { KeyLine } from './KeyLine.jsx'
+import { cutKeysFrom } from './editor/cutKeys.js'
 
 /**
  * The line a message is written on, with what a chat needs — TRA-97,
@@ -294,6 +297,16 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
   const sendRef = useRef<() => void>(() => {})
 
   const editing = Boolean(onCancel)
+  /* A key in the words is asked about before any of it goes, and once.
+     Not one the message being changed
+     already held. */
+  const ask = useKeyAsk(() => keysInBody(initial))
+  /* When it was to go, for Send anyway. */
+  const askedAt = useRef<Date | undefined>(undefined)
+  /* Whether the line was empty before this change, and whether the change
+     is words put back after a send that failed. */
+  const wasBare = useRef(true)
+  const restoring = useRef(false)
   /* On a phone the line is one row: the tools behind a plus, the words, the
      arrow — `docs/specs/chat-composer.md`, "On a phone". A message being
      changed keeps its tools and its Cancel and Save under it. */
@@ -335,6 +348,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
     ...(initial ? { content: initial as never } : kept ? { content: kept as never } : {}),
     onCreate: ({ editor: e }) => {
       setEmpty(bare(e))
+      wasBare.current = bare(e)
       /* An edit starts with the caret at the end of what was said. */
       if (initial) e.commands.focus('end')
       /* And so does a kept draft, without taking the focus: the room
@@ -462,6 +476,10 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
     },
     onUpdate: ({ editor: e }) => {
       setEmpty(bare(e))
+      /* Begun in an empty line: another text, asked about anew. */
+      if (wasBare.current && !bare(e) && !editing && !restoring.current) ask.fresh()
+      wasBare.current = bare(e)
+      redraw((n) => n + 1)
       watch(e)
       keep(e)
       tellNames(e)
@@ -590,6 +608,10 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
     if (!editor) return
     const out = written()
     if (!out) return
+    if (!ask.may(keysInBody(out.doc))) {
+      askedAt.current = at
+      return
+    }
     const gif = heldRef.current
     if (at && onSchedule) onSchedule(out.doc, out.text, at)
     else onSend(out.doc, out.text)
@@ -670,8 +692,11 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
       ;(editor.view.dom as HTMLElement).focus(o)
     },
     set: (doc) => {
+      restoring.current = true
       editor?.commands.setContent(doc as never)
-      setEmpty(editor ? bare(editor) : true)
+      restoring.current = false
+      wasBare.current = editor ? bare(editor) : true
+      setEmpty(wasBare.current)
     },
     quote: (nodes) => {
       if (!editor) return
@@ -709,6 +734,23 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
   }
   const folded = foldable.slice(0, tight.folded)
   const onRow = (t: Fold) => (t !== 'at' || atButton) && !folded.includes(t)
+  /* Under the words, and over the tools: the arrow just pressed stays where
+     it is. */
+  const keyLine = ask.up(() => keysInBody(editor.getJSON())) && (
+    <KeyLine
+      className="px-4 pb-2"
+      room={!projectId}
+      onRemove={() => {
+        cutKeysFrom(editor, ask.allowed())
+        ask.down()
+      }}
+      onGo={() => {
+        ask.allow(keysInBody(editor.getJSON()))
+        editor.view.focus()
+        send(askedAt.current)
+      }}
+    />
+  )
   const pickEmoji = (close: () => void) => (
     <EmojiPicker
       onPick={(e) => {
@@ -962,6 +1004,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
             </span>
           )}
         </div>
+        {!oneRow && keyLine}
 
         <div
           ref={bar}
@@ -1156,6 +1199,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
           )}
         </div>
       </div>
+      {oneRow && keyLine}
 
       {/* Which task, over the line, as somebody types after #. */}
       {calling?.kind === '#' && offered.length > 0 && (

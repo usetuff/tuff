@@ -123,6 +123,7 @@ export const APP: Words<typeof en.APP> = {
   calendarLinkMade: 'Takvim bağlantısı oluşturuldu',
   calendarLinkStopped: 'Takvim bağlantısı kapatıldı',
   agentDisconnected: 'Ajanın bağlantısı kesildi',
+  tokenShared: 'Token paylaşıldı',
   notMe: 'Bu ben değildim',
   wasMe: 'Bendim',
   markRead: 'Okundu olarak işaretle',

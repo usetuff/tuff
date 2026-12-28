@@ -85,6 +85,11 @@ thread's own reply line, it read as one more reply, and what was just said
 landed below everything else, out of sight. A thread's replies still run in
 the order they were said, under it.
 
+**A key in the words is asked about before they go** — `ghp_…`, a private
+key — in the line, a reply and an edit: *Remove it* or *Send anyway*, one
+line under the field. An agent's comment with one is
+refused as `looks_like_secret` unless it says the key is meant.
+
 ## A long one folds
 
 An agent's report runs to two screens: what it did, its logs, a table of

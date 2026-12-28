@@ -229,6 +229,7 @@ export const SENT_PL: Sent = {
     calendar_link_made: 'Utworzono link do kalendarza',
     calendar_link_stopped: 'Link do kalendarza wyłączony',
     agent_disconnected: 'Agent odłączony',
+    token_in_text: 'Token ujawniony',
     aMessage: 'Wiadomość',
     something: 'Bez tytułu',
   },
@@ -263,6 +264,10 @@ export const SENT_PL: Sent = {
     reused: (name: string) =>
       `Agent ${name} odłączony: jego logowania użyto dwa razy, więc Tuff je zakończył dla bezpieczeństwa. Podłącz go ponownie.`,
     unlinked: (name: string) => `Agent ${name} odłączony: osoba, która go podłączyła, już nim nie zarządza. Podłącz go ponownie.`,
+  },
+  tokenInText: {
+    agent: (name: string) => `Token agenta ${name} zapisano tam, gdzie inni mogą go przeczytać. Utwórz nowy, a stary przestanie działać.`,
+    own: (name: string) => `Twój token ${name} zapisano tam, gdzie inni mogą go przeczytać. Unieważnij go i utwórz nowy.`,
   },
   digest: {
     subject: (n: number) =>

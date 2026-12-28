@@ -55,6 +55,9 @@ import { plain } from '../data/doc.js'
 import { printAsPdf } from '../data/print.js'
 import { primeUrls } from '../data/files.js'
 import { recall, remember } from '../data/memory.js'
+import { keepKeys, keysInBody, keysNotKept } from '../data/secrets.js'
+import { KeyLine } from './KeyLine.jsx'
+import { cutKeysFrom } from './editor/cutKeys.js'
 import { Editor, type EditorHandle } from './Editor.jsx'
 import { DropHere, useDropFiles } from './DropFiles.jsx'
 import { EDITOR } from '../words/editor.js'
@@ -571,6 +574,10 @@ export function TaskDetail({
   const touched = useRef(false)
   /** The body, for the title to hand the caret down to. */
   const into = useRef<EditorHandle | null>(null)
+  /* A key in the description, said under it for as long as it is there: it
+     saves as it is typed, so there is no send to ask at. */
+  const [, keysKept] = useState(0)
+  const bodyKeys = useMemo(() => (canWrite ? keysInBody(body) : []), [canWrite, body])
   /* Files held anywhere over the task go into its description —
      `docs/specs/drop-files.md`. */
   const drop = useDropFiles(canWrite, (files) => into.current?.files?.(files))
@@ -735,14 +742,24 @@ export function TaskDetail({
     }
     setWhole(false)
     let live = true
+    let drawn = false
+    const opened = Date.now()
     const read = new Promise<void>((done) => {
-      landed.current = { id: taskId, done }
+      landed.current = {
+        id: taskId,
+        done: () => {
+          drawn = true
+          done()
+        },
+      }
     })
     /* The hover's read, when the pointer asked first: it lands before the
-       screen's own, and the screen draws on it. */
+       screen's own, and the screen draws on it. Landing after it, or after
+       a change made here, it is the older of the two: it put back words
+       just taken out of the description. */
     const early = readingTask(taskId)?.then(
       (r) => {
-        if (live && showing.current === taskId && wholeRead(r)) show(r)
+        if (live && !drawn && newerThanEdit(taskId, opened) && showing.current === taskId && wholeRead(r)) show(r)
       },
       () => new Promise<void>(() => {}),
     )
@@ -1866,6 +1883,20 @@ export function TaskDetail({
                     void patch({ body: next as Full['body'] }, { body: next })
                   }}
                 />
+                {keysNotKept(taskId, bodyKeys).length > 0 && (
+                  <KeyLine
+                    keep
+                    className="pt-2"
+                    onRemove={() => {
+                      const e = into.current?.editor?.()
+                      if (e) cutKeysFrom(e, new Set(bodyKeys.filter((k) => !keysNotKept(taskId, [k]).length)))
+                    }}
+                    onGo={() => {
+                      keepKeys(taskId, bodyKeys)
+                      keysKept((n) => n + 1)
+                    }}
+                  />
+                )}
               </div>
             </div>
 

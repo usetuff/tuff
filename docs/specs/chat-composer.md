@@ -140,6 +140,14 @@ call in everybody it named. Nothing new on the server: the quote is a
 
 Quoting into a line that already has words puts the quote after them.
 
+## A key in the words
+
+A key, a token or a private key in the line is asked about before anything
+goes: *Remove it* or *Send anyway*, on a line between the words and the
+tools, so the arrow just pressed stays where it was. On a phone it is under
+the row. A thread's line, a message being changed and a message being
+scheduled ask the same.
+
 ## What is not here
 
 Workflow shortcuts, video clips and voice — the task said so, and each is a

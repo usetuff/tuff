@@ -30,6 +30,7 @@ note nobody needed is how people learn to ignore the ones they did.
 | `unblocked` | the last open task a task waited on is finished | the waiting task's assignees who may read both |
 | `unsent` | a message you scheduled could not be sent when its moment came | you; about you, naming no room; not held by quiet hours |
 | `agent_disconnected` | the server ended the connection an agent used last — it ran out, or its refresh token was used twice — and the agent has no other way in used in the last thirty days | whoever connected it, while they may manage it; once a connection |
+| `token_in_text` | a live Tuff token of this workspace was in text somebody sent | whoever made it: an agent's connector, or the token's own person; once a token, without where |
 
 A room set to **Nothing** lets nothing through, a thread reply included. A
 room set to **Mentions only** lets a thread reply through: a thread you

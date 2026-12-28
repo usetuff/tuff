@@ -20,6 +20,7 @@ import {
   RunnerCliName,
   SPEND_COST_MOST,
   SPEND_TOKENS_MOST,
+  maskSecrets,
   zoneOrNull,
 } from '@tracker/shared-schema'
 
@@ -884,17 +885,23 @@ export const StepIn = z.object({
 })
 const Steps = z.object({ steps: z.array(StepIn).min(1).max(50) })
 
-/** A step as it is kept: title and detail cut, the tool's name trimmed and cut, the path relative or nothing. */
+/**
+ * A step as it is kept: title and detail cut, the tool's name trimmed and
+ * cut, the path relative or nothing. A key in any of them is masked, and
+ * before the cut, which would leave a piece of one that reads as none.
+ * Masked and not refused: refused, the
+ * run's own words would be lost, to a runner that does not know the word.
+ */
 export function keptStep(s: z.infer<typeof StepIn>) {
   return {
     seq: s.seq,
     kind: s.kind,
-    title: cut(s.title, 200),
-    detail: s.detail ? cut(s.detail, 4096) : null,
+    title: cut(maskSecrets(s.title), 200),
+    detail: s.detail ? cut(maskSecrets(s.detail), 4096) : null,
     at: s.at ? new Date(s.at).toISOString() : null,
-    tool: s.tool?.trim() ? cut(s.tool.trim(), 100) : null,
+    tool: s.tool?.trim() ? cut(maskSecrets(s.tool.trim()), 100) : null,
     act: s.act ?? null,
-    path: relativePath(s.path),
+    path: relativePath(s.path ? maskSecrets(s.path) : s.path),
   }
 }
 
@@ -1042,7 +1049,8 @@ const keptJoiner = (c: string) => (c === '\u200d' ? c : '')
 
 export function keptAnswer(s: string | null | undefined): string | null {
   if (typeof s !== 'string') return null
-  const clean = s.replace(/\r\n?/g, '\n').replace(HIDDEN, keptJoiner).trim()
+  /* Masked once what hides in it is gone, and before the cut — `keptStep`. */
+  const clean = maskSecrets(s.replace(/\r\n?/g, '\n').replace(HIDDEN, keptJoiner).trim())
   return clean ? [...clean].slice(0, ANSWER_KEPT).join('').trim() : null
 }
 

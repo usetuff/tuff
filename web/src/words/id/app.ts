@@ -122,6 +122,7 @@ export const APP: Words<typeof en.APP> = {
   calendarLinkMade: 'Tautan kalender dibuat',
   calendarLinkStopped: 'Tautan kalender dinonaktifkan',
   agentDisconnected: 'Agen terputus',
+  tokenShared: 'Token terlihat',
   notMe: 'Ini bukan saya',
   wasMe: 'Itu saya',
   markRead: 'Tandai sudah dibaca',

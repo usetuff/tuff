@@ -598,6 +598,12 @@ export const ERRORS_TR: ErrorWords = {
       /^That file is too big\. Files can be up to (.+) MB\.$/,
       (m) => `Bu dosya çok büyük. Dosyalar en fazla ${m[1]!.replace('.', ',')} MB olabilir.`,
     ],
+    /* `secrets.ts`: a key in what an agent writes — its kind, the field and the place in it. */
+    [
+      /^This looks like a key \((.+), in (.+) at character (\d+)\)\. Take it out, or send it with secret_ok: true if it is only an example, or a person asked you to write it here\.$/,
+      (m) =>
+        `Bu bir anahtara benziyor (${m[1]}, ${m[2]} alanında, ${m[3]}. karakter). Çıkarın ya da yalnızca bir örnekse veya bir kişi buraya yazmanızı istediyse secret_ok: true ile gönderin.`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

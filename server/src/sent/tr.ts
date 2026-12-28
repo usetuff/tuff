@@ -223,6 +223,7 @@ export const SENT_TR: Sent = {
     calendar_link_made: 'Takvim bağlantısı oluşturuldu',
     calendar_link_stopped: 'Takvim bağlantısı kapatıldı',
     agent_disconnected: 'Ajanın bağlantısı kesildi',
+    token_in_text: 'Token paylaşıldı',
     aMessage: 'Bir mesaj',
     something: 'Başlıksız',
   },
@@ -256,6 +257,11 @@ export const SENT_TR: Sent = {
     expired: (name: string) => `${name} bağlantısı kesildi: yaklaşık 90 gün boyunca kullanılmadı. Yeniden bağlayın.`,
     reused: (name: string) => `${name} bağlantısı kesildi: oturumu iki kez kullanıldı, Tuff da güvenlik için kapattı. Yeniden bağlayın.`,
     unlinked: (name: string) => `${name} bağlantısı kesildi: onu bağlayan kişi artık onu yönetmiyor. Yeniden bağlayın.`,
+  },
+  tokenInText: {
+    agent: (name: string) =>
+      `${name} ajanının token’ı başkalarının okuyabileceği bir yere yazıldı. Yenisini oluşturun; eskisi çalışmayı bırakır.`,
+    own: (name: string) => `${name} token’ınız başkalarının okuyabileceği bir yere yazıldı. İptal edip yenisini oluşturun.`,
   },
   digest: {
     subject: (n: number) => `Tuff’ta sizi bekleyen ${n} öğe var`,

@@ -137,6 +137,7 @@ export const APP = say('app', 'APP', {
   calendarLinkStopped: 'Calendar link stopped',
   /* The server ended an agent's connection. */
   agentDisconnected: 'Agent disconnected',
+  tokenShared: 'Token shared',
   notMe: 'This wasn’t me',
   wasMe: 'It was me',
   /* The inbox's two views. */

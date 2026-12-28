@@ -223,6 +223,7 @@ export const SENT_JA: Sent = {
     calendar_link_made: 'カレンダーのリンクを作成',
     calendar_link_stopped: 'カレンダーのリンクを停止',
     agent_disconnected: 'エージェントの接続が切れました',
+    token_in_text: 'トークンが見える状態です',
     aMessage: 'メッセージ',
     something: '無題',
   },
@@ -256,6 +257,12 @@ export const SENT_JA: Sent = {
     reused: (name: string) =>
       `${name}の接続が切れました。ログイン情報が2回使用されたため、安全のためTuffが終了しました。もう一度接続してください。`,
     unlinked: (name: string) => `${name}の接続が切れました。接続した人が管理しなくなりました。もう一度接続してください。`,
+  },
+  tokenInText: {
+    agent: (name: string) =>
+      `${name}のトークンが、ほかの人が読める場所に書き込まれました。新しいトークンを作成すると、古いトークンは使えなくなります。`,
+    own: (name: string) =>
+      `あなたのトークン「${name}」が、ほかの人が読める場所に書き込まれました。無効にして、新しいトークンを作成してください。`,
   },
   digest: {
     subject: (n: number) => `Tuffで${n}件の未読があります`,

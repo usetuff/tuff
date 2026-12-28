@@ -256,6 +256,7 @@ export type Due = {
     | 'calendar_link_made'
     | 'calendar_link_stopped'
     | 'agent_disconnected'
+    | 'token_in_text'
   object_type: 'post' | 'task' | 'file' | 'message' | 'conversation' | 'actor' | 'project' | 'event'
   object_id: string
   /** What happened, in the product's words — `docs/specs/notifications.md`. */
@@ -373,6 +374,18 @@ export async function about(d: Due, language?: Tongue): Promise<Told | null> {
         reason: d.reason,
         url: `/${row.slug}/members/${d.object_id}`,
         tag: `agent_disconnected:${d.object_id}`,
+      }
+    }
+    /* A live token written into text: where a new one is made, the agent's
+       page or their own tokens. */
+    if (d.reason === 'token_in_text') {
+      const title = WHY.token_in_text
+      return {
+        title,
+        body: d.what ?? title,
+        reason: d.reason,
+        url: d.object_id === d.actor_id ? `/${row.slug}/settings/tokens` : `/${row.slug}/members/${d.object_id}`,
+        tag: `token_in_text:${d.object_id}`,
       }
     }
     return {

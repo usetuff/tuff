@@ -647,6 +647,10 @@ export function App() {
                      off or made again. */
                   if (n.reason === 'calendar_link_made' || n.reason === 'calendar_link_stopped')
                     return replace({ view: 'settings', section: 'calendar' })
+                  /* A token of your own, written into text: where it is
+                     revoked and another made; an agent's opens its page,
+                     below. */
+                  if (n.reason === 'token_in_text' && n.object_id === me.actor.id) return replace({ view: 'settings', section: 'tokens' })
                   if (n.object_type === 'actor') {
                     if (canMembers) return replace({ view: 'members', actorId: n.object_id })
                     replace(under.current)

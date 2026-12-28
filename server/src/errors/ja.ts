@@ -662,6 +662,12 @@ export const ERRORS_JA: ErrorWords = {
   like: [
     /* `files.ts`: the ceiling on one file, in megabytes. */
     [/^That file is too big\. Files can be up to (.+) MB\.$/, (m) => `ファイルが大きすぎます。ファイルは${m[1]}MBまでです。`],
+    /* `secrets.ts`: a key in what an agent writes — its kind, the field and the place in it. */
+    [
+      /^This looks like a key \((.+), in (.+) at character (\d+)\)\. Take it out, or send it with secret_ok: true if it is only an example, or a person asked you to write it here\.$/,
+      (m) =>
+        `キーのようです（${m[1]}、${m[2]}の${m[3]}文字目）。削除してください。例として書いただけの場合や、人からここに書くよう頼まれた場合は、secret_ok: true を付けて送信してください。`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

@@ -227,6 +227,7 @@ export const SENT_IT: Sent = {
     calendar_link_made: 'Link del calendario creato',
     calendar_link_stopped: 'Link del calendario disattivato',
     agent_disconnected: 'Agente scollegato',
+    token_in_text: 'Token esposto',
     aMessage: 'Un messaggio',
     something: 'Senza titolo',
   },
@@ -263,6 +264,11 @@ export const SENT_IT: Sent = {
     reused: (name: string) =>
       `${name} è stato scollegato: il suo accesso è stato usato due volte, quindi Tuff lo ha chiuso per sicurezza. Ricollegalo.`,
     unlinked: (name: string) => `${name} è stato scollegato: la persona che lo ha collegato non lo gestisce più. Ricollegalo.`,
+  },
+  tokenInText: {
+    agent: (name: string) =>
+      `Il token di ${name} è stato scritto dove altri possono leggerlo. Creane uno nuovo e il vecchio smetterà di funzionare.`,
+    own: (name: string) => `Il tuo token ${name} è stato scritto dove altri possono leggerlo. Revocalo e creane uno nuovo.`,
   },
   digest: {
     subject: (n: number) => (one(n, 'it') ? 'Una cosa ti aspetta su Tuff' : `${n} cose ti aspettano su Tuff`),

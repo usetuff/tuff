@@ -22,6 +22,8 @@ import {
   ProjectTemplate,
   Repeat,
   RepeatAtInput,
+  bodyWords,
+  secretsIn,
   SPEND_COST_MOST,
   SPEND_TOKENS_MOST,
   Tool as PROJECT_TOOLS,
@@ -192,7 +194,62 @@ const notBase64 = (s: string) => /[^A-Za-z0-9+/=_\s-]/.test(s) || /=\s*[^=\s]/.t
  * believes only from a token. The name of the
  * tool, nothing of what it was asked.
  */
-const calling = new AsyncLocalStorage<{ tool: string; said: boolean }>()
+const calling = new AsyncLocalStorage<{ tool: string; said: boolean; secretOk: boolean }>()
+
+/*
+ * The tools that write words somebody reads. The server refuses a key in
+ * them as `looks_like_secret` unless it is told the key is meant, and each
+ * takes the word for that.
+ */
+const WRITES_WORDS = new Set([
+  'create_project',
+  'update_project',
+  'copy_project',
+  'create_task',
+  'update_task',
+  'create_subtask',
+  'message_to_task',
+  'tasks_from_doc',
+  'create_event',
+  'update_event',
+  'create_post',
+  'update_post',
+  'create_doc',
+  'update_doc',
+  'edit_doc',
+  'add_link',
+  'create_folder',
+  'comment',
+  'update_comment',
+  'ask',
+  'ask_approval',
+  'send_message',
+  'update_message',
+  'set_status',
+  'remember',
+  'log_time',
+  'create_list',
+  'update_list',
+  'create_label',
+  'update_label',
+  'create_cycle',
+  'update_cycle',
+  'create_channel',
+  'rename_channel',
+  'start_conversation',
+])
+const SECRET_OK = z
+  .boolean()
+  .optional()
+  .describe(
+    'Refused as looks_like_secret? Take the key out. true sends it as it is: only for an example, or a key a person asked you to write here.',
+  )
+
+/** A write's JSON with the word that a key in it is meant. */
+const meant = (init: RequestInit): RequestInit =>
+  typeof init.body === 'string' && init.body.startsWith('{')
+    ? { ...init, body: JSON.stringify({ ...(JSON.parse(init.body) as Record<string, unknown>), secret_ok: true }) }
+    : init
 
 /**
  * Who a server's bodies are read for, when it runs inside this process,
@@ -241,8 +298,9 @@ export function tuffServer(
   { readOnly = false, trial = false }: { readOnly?: boolean; trial?: boolean } = {},
 ): McpServer {
   const server = new McpServer({ name: 'tuff', version: VERSION }, { instructions: readOnly ? READ_ONLY_INSTRUCTIONS : INSTRUCTIONS })
-  const call: Call = (path, init = {}) => {
+  const call: Call = (path, asked = {}) => {
     const at = calling.getStore()
+    const init = at?.secretOk ? meant(asked) : asked
     if (!at || at.said) return given(path, init)
     at.said = true
     return given(path, { ...init, headers: { ...((init.headers as Record<string, string> | undefined) ?? {}), 'x-mcp-tool': at.tool } })
@@ -252,7 +310,13 @@ export function tuffServer(
   server.tool = ((...args: unknown[]) => {
     const name = String(args[0])
     const handler = args[args.length - 1] as (...a: unknown[]) => unknown
-    args[args.length - 1] = (...a: unknown[]) => calling.run({ tool: name, said: false }, () => handler(...a))
+    if (WRITES_WORDS.has(name)) {
+      args[args.length - 2] = { ...(args[args.length - 2] as Record<string, unknown>), secret_ok: SECRET_OK }
+      /* Kept from the handler, which passes what it was given on to the
+         server as the thing's own fields. */
+      args[args.length - 1] = ({ secret_ok: ok, ...input }: Record<string, unknown>, ...a: unknown[]) =>
+        calling.run({ tool: name, said: false, secretOk: ok === true }, () => handler(input, ...a))
+    } else args[args.length - 1] = (...a: unknown[]) => calling.run({ tool: name, said: false, secretOk: false }, () => handler(...a))
     const registered = tool(...args)
     every.set(name, registered)
     return registered
@@ -1907,6 +1971,20 @@ export function tuffServer(
         (l, i) => !nameTask(trial, l, { id: `trial-${i}`, projectId: f.project_id, number: 0, key: null, title: titleOf(l) }),
       )
       if (missing.length) throw new Error(`Not in the document: ${missing.map((l) => JSON.stringify(l)).join(', ')}`)
+      /* And a key in a line, which the server refuses a task for: refused in
+         the middle, the tasks before it were made and the document never
+         said so, and asked again they were made twice. */
+      if (!calling.getStore()?.secretOk) {
+        const keyed = lines.findIndex((l) => {
+          const rich = lineAt(body, l)
+          const { text, beside } = bodyWords(rich ? { type: 'paragraph', content: lineForTask(rich) ?? [] } : null)
+          return [l, text, ...beside.map((b) => b.text)].some((t) => secretsIn(t).length > 0)
+        })
+        if (keyed >= 0)
+          throw new Error(
+            `looks_like_secret: line ${keyed + 1} of these has what looks like a key. No task was made. Leave that line out, or send secret_ok: true if it is only an example, or a person asked for it.`,
+          )
+      }
       const key = (await projectOf(f.project_id)).key ?? null
       const back = {
         type: 'doc',

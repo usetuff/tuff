@@ -9,7 +9,9 @@ import { dropUndo, offerUndo } from '../data/undo.js'
 import { asDoc, namedIn, plain, retext, withCard, type Named } from '../data/doc.js'
 import { noteOf } from '../data/note.js'
 import { anyAgent, wakesOf } from '../data/wakes.js'
+import { cutKeys, keysInText, useKeyAsk } from '../data/secrets.js'
 import { WakeLine, wakeSaid } from './WakeLine.jsx'
+import { KeyLine } from './KeyLine.jsx'
 import { Doc } from './Doc.jsx'
 import { Fold } from './Fold.jsx'
 import { openRun } from '../data/route.js'
@@ -630,13 +632,20 @@ function Said({
     return () => el.removeEventListener(EDIT_COMMENT, ask)
   }, [mine])
 
+  /* A key put into it is asked about before it is kept; one it already held
+     is not. */
+  const ask = useKeyAsk()
+  const editField = useRef<HTMLInputElement>(null)
+
   function open() {
+    ask.fresh(keysInText(plain(comment.body)))
     setPicked([])
     setExtras(kept(comment.body))
     setEditing(plain(comment.body))
   }
 
   async function keep(text: string) {
+    if (!ask.may(keysInText(text))) return
     setEditing(null)
     const said = text.trim()
     const before = kept(comment.body)
@@ -820,6 +829,7 @@ function Said({
               {call.list}
               <input
                 {...notALogin}
+                ref={editField}
                 data-testid="edit-comment-field"
                 autoFocus
                 className="w-full rounded-[var(--r-row)] px-2 text-base leading-[1.5] outline-none bg-track text-ink"
@@ -852,7 +862,27 @@ function Said({
                 Enter and Escape are invisible otherwise, and a control whose
                 two exits are both guesses is one people leave by clicking
                 away and hoping. */}
-            <span className="pl-2 text-xs text-ink-3">{SAYS.enterToKeep}</span>
+            {ask.up(() => keysInText(editing)) ? (
+              <KeyLine
+                className="px-2"
+                onRemove={() => {
+                  const el = editField.current
+                  const left = cutKeys(editing, el?.selectionStart ?? editing.length, ask.allowed())
+                  ask.down()
+                  setEditing(left.text)
+                  requestAnimationFrame(() => {
+                    el?.focus()
+                    el?.setSelectionRange(left.caret, left.caret)
+                  })
+                }}
+                onGo={() => {
+                  ask.allow(keysInText(editing))
+                  void keep(editing)
+                }}
+              />
+            ) : (
+              <span className="pl-2 text-xs text-ink-3">{SAYS.enterToKeep}</span>
+            )}
             {/* What is not words, still there — each with a way to take it
                 out, kept on the edit's Enter like the words are. */}
             {extras.map((node, i) => (

@@ -225,6 +225,7 @@ export const SENT_ID: Sent = {
     calendar_link_made: 'Tautan kalender dibuat',
     calendar_link_stopped: 'Tautan kalender dinonaktifkan',
     agent_disconnected: 'Agen terputus',
+    token_in_text: 'Token terlihat',
     aMessage: 'Sebuah pesan',
     something: 'Tanpa judul',
   },
@@ -259,6 +260,11 @@ export const SENT_ID: Sent = {
     expired: (name: string) => `${name} terputus: tidak digunakan selama sekitar 90 hari. Hubungkan lagi.`,
     reused: (name: string) => `${name} terputus: akses masuknya dipakai dua kali, jadi Tuff mengakhirinya demi keamanan. Hubungkan lagi.`,
     unlinked: (name: string) => `${name} terputus: orang yang menghubungkannya tidak lagi mengelolanya. Hubungkan lagi.`,
+  },
+  tokenInText: {
+    agent: (name: string) =>
+      `Token ${name} ditulis di tempat yang bisa dibaca orang lain. Buat yang baru, dan yang lama berhenti berfungsi.`,
+    own: (name: string) => `Token Anda ${name} ditulis di tempat yang bisa dibaca orang lain. Cabut dan buat yang baru.`,
   },
   digest: {
     subject: (n: number) => `${n} hal menunggu Anda di Tuff`,

@@ -215,6 +215,7 @@ export const SENT_ZH_TW: Sent = {
     calendar_link_made: '已建立日曆連結',
     calendar_link_stopped: '日曆連結已關閉',
     agent_disconnected: '代理程式已中斷連結',
+    token_in_text: '權杖已外洩',
     aMessage: '一則訊息',
     something: '無標題',
   },
@@ -245,6 +246,10 @@ export const SENT_ZH_TW: Sent = {
     expired: (name: string) => `${name} 已中斷連結：已有約 90 天未使用。請重新連結。`,
     reused: (name: string) => `${name} 已中斷連結：它的登入憑證被使用了兩次，為了安全，Tuff 已中斷連結。請重新連結。`,
     unlinked: (name: string) => `${name} 已中斷連結：連結它的人已不再管理它。請重新連結。`,
+  },
+  tokenInText: {
+    agent: (name: string) => `${name} 的權杖被寫在其他人看得到的地方。請建立新的，舊權杖就會失效。`,
+    own: (name: string) => `你的權杖 ${name} 被寫在其他人看得到的地方。請撤銷它並建立新的。`,
   },
   digest: {
     subject: (n: number) => `Tuff 上有 ${n} 項內容等你查看`,

@@ -109,4 +109,7 @@ export const AUTH_DEFINERS = [
   'oauth_token_bind',
   'operator_delete_account',
   'register_owner',
+  /* 537: a live token written into text, told to whoever made it. */
+  'token_in_text_due',
+  'token_in_text_tell',
 ]

@@ -129,6 +129,7 @@ export const APP: Words<typeof en.APP> = {
   calendarLinkMade: 'Створено посилання на календар',
   calendarLinkStopped: 'Посилання на календар вимкнено',
   agentDisconnected: 'Агента відключено',
+  tokenShared: 'Токен видно іншим',
   notMe: 'Це був не я',
   wasMe: 'Це був я',
   markRead: 'Позначити як прочитане',

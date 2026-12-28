@@ -215,6 +215,7 @@ export const SENT_ZH_CN: Sent = {
     calendar_link_made: '已创建日历链接',
     calendar_link_stopped: '日历链接已关闭',
     agent_disconnected: '智能体已断开连接',
+    token_in_text: '令牌已暴露',
     aMessage: '一条消息',
     something: '无标题',
   },
@@ -245,6 +246,10 @@ export const SENT_ZH_CN: Sent = {
     expired: (name: string) => `${name} 已断开连接：已有约 90 天未使用。请重新连接。`,
     reused: (name: string) => `${name} 已断开连接：它的登录凭证被使用了两次，为安全起见，Tuff 已将其断开。请重新连接。`,
     unlinked: (name: string) => `${name} 已断开连接：连接它的人已不再管理它。请重新连接。`,
+  },
+  tokenInText: {
+    agent: (name: string) => `${name} 的令牌被写在了其他人能看到的地方。请新建一个，旧令牌会失效。`,
+    own: (name: string) => `你的令牌 ${name} 被写在了其他人能看到的地方。请撤销它并新建一个。`,
   },
   digest: {
     subject: (n: number) => `Tuff 上有 ${n} 条内容等你查看`,

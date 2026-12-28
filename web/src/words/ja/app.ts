@@ -123,6 +123,7 @@ export const APP: Words<typeof en.APP> = {
   calendarLinkMade: 'カレンダーのリンクを作成',
   calendarLinkStopped: 'カレンダーのリンクを停止',
   agentDisconnected: 'エージェントの接続が切れました',
+  tokenShared: 'トークンが見える状態です',
   notMe: '自分ではありません',
   wasMe: '自分です',
   markRead: '既読にする',

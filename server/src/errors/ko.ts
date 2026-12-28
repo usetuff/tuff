@@ -633,6 +633,12 @@ export const ERRORS_KO: ErrorWords = {
   like: [
     /* `files.ts`: the ceiling on one file, in megabytes. */
     [/^That file is too big\. Files can be up to (.+) MB\.$/, (m) => `파일이 너무 커요. 파일은 ${m[1]}MB까지 올릴 수 있어요.`],
+    /* `secrets.ts`: a key in what an agent writes — its kind, the field and the place in it. */
+    [
+      /^This looks like a key \((.+), in (.+) at character (\d+)\)\. Take it out, or send it with secret_ok: true if it is only an example, or a person asked you to write it here\.$/,
+      (m) =>
+        `키로 보여요(${m[1]}, ${m[2]}의 ${m[3]}번째 글자). 빼거나, 예시일 뿐이거나 사람이 여기에 적어 달라고 했다면 secret_ok: true와 함께 보내세요.`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

@@ -142,6 +142,12 @@ the last change made here — a hover's read ahead still on its way, a
 reload that set off while the change was being sent — answers with the
 task before the change; it is dropped rather than remembered or drawn.
 
+## A key in the description
+
+It saves as it is typed, so there is no Send to ask at. While a key or a
+token is in it, a line under it says so, with *Remove it* and *Keep it*;
+kept, that device does not say it again of that key on that task.
+
 ## The title is kept as it is typed
 
 It was kept when the field was left, and leaving the task does not always

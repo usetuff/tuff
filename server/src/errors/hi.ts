@@ -621,6 +621,12 @@ export const ERRORS_HI: ErrorWords = {
   like: [
     /* `files.ts`: the ceiling on one file, in megabytes. */
     [/^That file is too big\. Files can be up to (.+) MB\.$/, (m) => `यह फ़ाइल बहुत बड़ी है। फ़ाइलें ज़्यादा से ज़्यादा ${m[1]} MB की हो सकती हैं।`],
+    /* `secrets.ts`: a key in what an agent writes — its kind, the field and the place in it. */
+    [
+      /^This looks like a key \((.+), in (.+) at character (\d+)\)\. Take it out, or send it with secret_ok: true if it is only an example, or a person asked you to write it here\.$/,
+      (m) =>
+        `यह एक कुंजी जैसा लगता है (${m[1]}, ${m[2]} में, अक्षर ${m[3]})। इसे हटाएं, या secret_ok: true के साथ भेजें, अगर यह सिर्फ़ एक उदाहरण है या किसी व्यक्ति ने आपसे इसे यहाँ लिखने को कहा है।`,
+    ],
     /* `tokens.ts`: how many live tokens a person may hold (`MAX_LIVE_TOKENS`). */
     [
       /^You can have (\d+) tokens at a time\. Revoke one you don’t use to make another\.$/,

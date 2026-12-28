@@ -9,6 +9,7 @@ import type { EventInDetail } from '../data/events.js'
 import { EventMaker, useEventMaking } from './EventWindow.jsx'
 import { api, everyPage } from '../data/api.js'
 import { recall, remember } from '../data/memory.js'
+import { cutKeys, keysInBody, keysInText, useKeyAsk } from '../data/secrets.js'
 import { knowSeveral } from '../data/several.js'
 import { knowWeeks } from '../data/week.js'
 import { LABEL, TOOL_ORDER, offeredTool, savedTools } from '../data/tools.js'
@@ -18,6 +19,8 @@ import { openOnBoard } from '../data/boardApi.js'
 import { CreateButton, type Variant } from './Create.jsx'
 import { Editor, type Callable, type EditorHandle } from './Editor.jsx'
 import { DropHere, useDropFiles } from './DropFiles.jsx'
+import { KeyLine } from './KeyLine.jsx'
+import { cutKeysFrom } from './editor/cutKeys.js'
 import { FromList } from './tasks/fromList.jsx'
 import { TemplatePick } from './TemplatePick.jsx'
 import { useTemplates, type TaskTemplate } from '../data/taskTemplates.js'
@@ -810,10 +813,39 @@ export function Writing<D extends Written>({
     return () => window.removeEventListener('resize', fit)
   }, [d.title])
 
+  /* A key in the title or the words is asked about before it is made, and
+     once. A window with its own buttons
+     (an event's) sends for itself. */
+  const ask = useKeyAsk()
+  const askedKept = useRef<boolean | undefined>(undefined)
+  const keysOf = (x: Written) => [...keysInText(x.title), ...keysInBody(x.doc)]
+  // biome-ignore lint/correctness/useExhaustiveDependencies: again is the trigger: what was let through was in the task just made
+  useEffect(() => ask.fresh(), [again])
+  const go = (draft: D, kept?: boolean) => {
+    if (!footer && ready(what, draft as unknown as Draft) && !ask.may(keysOf(draft))) {
+      askedKept.current = kept
+      return
+    }
+    void submit(draft, kept)
+  }
+  const cut = () => {
+    const el = title.current
+    const left = cutKeys(d.title, el?.selectionStart ?? d.title.length, ask.allowed())
+    const words = into.current?.editor?.()
+    if (left.text !== d.title) set({ title: left.text } as Partial<D>)
+    if (words && keysInBody(d.doc).length) cutKeysFrom(words, ask.allowed())
+    else
+      requestAnimationFrame(() => {
+        el?.focus()
+        el?.setSelectionRange(left.caret, left.caret)
+      })
+    ask.down()
+  }
+
   const chord = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
-      void submit(d)
+      go(d)
     }
   }
 
@@ -849,16 +881,12 @@ export function Writing<D extends Written>({
               one action, which says what it does now that there are two. */}
             {what.kind === 'post' && (
               <span className="mr-2 inline-flex">
-                <Button
-                  data-testid="save-draft"
-                  disabled={!ready(what, d as unknown as Draft) || busy}
-                  onClick={() => void submit(d, true)}
-                >
+                <Button data-testid="save-draft" disabled={!ready(what, d as unknown as Draft) || busy} onClick={() => go(d, true)}>
                   {W.saveDraft}
                 </Button>
               </span>
             )}
-            <Button tone="primary" data-testid="make" disabled={!ready(what, d as unknown as Draft) || busy} onClick={() => void submit(d)}>
+            <Button tone="primary" data-testid="make" disabled={!ready(what, d as unknown as Draft) || busy} onClick={() => go(d)}>
               {what.kind === 'post' ? W.post : MORE.create}
             </Button>
           </>
@@ -896,7 +924,7 @@ export function Writing<D extends Written>({
             if (e.nativeEvent.isComposing) return
             if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
               e.preventDefault()
-              void submit({ ...d, title: e.currentTarget.value })
+              go({ ...d, title: e.currentTarget.value })
             }
             /* Down from the title is into the words, as on the open task. */
             if (e.key === 'ArrowDown') {
@@ -945,6 +973,18 @@ export function Writing<D extends Written>({
           />
         </div>
       </div>
+      {/* Under what scrolls, so it is seen whatever is on the screen of a
+          long description, and nothing above it moves. */}
+      {ask.up(() => keysOf(d)) && (
+        <KeyLine
+          className="shrink-0 px-6 py-2 max-sm:px-4"
+          onRemove={cut}
+          onGo={() => {
+            ask.allow(keysOf(d))
+            void submit(d, askedKept.current)
+          }}
+        />
+      )}
     </Dialog>
   )
 }

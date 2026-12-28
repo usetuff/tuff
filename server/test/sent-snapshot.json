@@ -468,6 +468,7 @@
       "why.calendar_link_made": "Calendar link made",
       "why.calendar_link_stopped": "Calendar link stopped",
       "why.agent_disconnected": "Agent disconnected",
+      "why.token_in_text": "Token shared",
       "why.aMessage": "A message",
       "why.something": "Something",
       "signIn.newSignIn": "New sign-in",
@@ -501,6 +502,12 @@
       ],
       "agentGone.unlinked": [
         "⟨a⟩ disconnected: the person who connected it no longer manages it. Connect it again."
+      ],
+      "tokenInText.agent": [
+        "⟨a⟩’s token was written where others can read it. Make a new one, and the old one stops working."
+      ],
+      "tokenInText.own": [
+        "Your token ⟨a⟩ was written where others can read it. Revoke it and make a new one."
       ],
       "digest.subject": [
         "One thing is waiting for you on Tuff",
@@ -575,6 +582,7 @@
         "calendar_link_made": "Calendar link made",
         "calendar_link_stopped": "Calendar link stopped",
         "agent_disconnected": "Agent disconnected",
+        "token_in_text": "Token shared",
         "aMessage": "A message",
         "something": "Something"
       },
@@ -1055,6 +1063,7 @@
       "why.calendar_link_made": "Lien de calendrier créé",
       "why.calendar_link_stopped": "Lien de calendrier désactivé",
       "why.agent_disconnected": "Agent déconnecté",
+      "why.token_in_text": "Jeton exposé",
       "why.aMessage": "Un message",
       "why.something": "Sans titre",
       "signIn.newSignIn": "Nouvelle connexion",
@@ -1088,6 +1097,12 @@
       ],
       "agentGone.unlinked": [
         "⟨a⟩ est déconnecté : la personne qui l’a connecté ne le gère plus. Reconnectez-le."
+      ],
+      "tokenInText.agent": [
+        "Le jeton de ⟨a⟩ a été écrit là où d’autres peuvent le lire. Créez-en un nouveau : l’ancien cessera de fonctionner."
+      ],
+      "tokenInText.own": [
+        "Votre jeton ⟨a⟩ a été écrit là où d’autres peuvent le lire. Révoquez-le et créez-en un nouveau."
       ],
       "digest.subject": [
         "Un élément vous attend sur Tuff",
@@ -1162,6 +1177,7 @@
         "calendar_link_made": "Lien de calendrier créé",
         "calendar_link_stopped": "Lien de calendrier désactivé",
         "agent_disconnected": "Agent déconnecté",
+        "token_in_text": "Jeton exposé",
         "aMessage": "Un message",
         "something": "Sans titre"
       },
@@ -1642,6 +1658,7 @@
       "why.calendar_link_made": "Link do calendário criado",
       "why.calendar_link_stopped": "Link do calendário desativado",
       "why.agent_disconnected": "Agente desconectado",
+      "why.token_in_text": "Token exposto",
       "why.aMessage": "Uma mensagem",
       "why.something": "Sem título",
       "signIn.newSignIn": "Novo login",
@@ -1675,6 +1692,12 @@
       ],
       "agentGone.unlinked": [
         "⟨a⟩ foi desconectado: a pessoa que o conectou não o gerencia mais. Conecte-o de novo."
+      ],
+      "tokenInText.agent": [
+        "O token de ⟨a⟩ foi escrito onde outras pessoas podem ler. Gere um novo, e o antigo deixa de funcionar."
+      ],
+      "tokenInText.own": [
+        "Seu token ⟨a⟩ foi escrito onde outras pessoas podem ler. Revogue-o e gere um novo."
       ],
       "digest.subject": [
         "Um item está esperando por você no Tuff",
@@ -1749,6 +1772,7 @@
         "calendar_link_made": "Link do calendário criado",
         "calendar_link_stopped": "Link do calendário desativado",
         "agent_disconnected": "Agente desconectado",
+        "token_in_text": "Token exposto",
         "aMessage": "Uma mensagem",
         "something": "Sem título"
       },
