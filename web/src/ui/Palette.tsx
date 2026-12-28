@@ -249,9 +249,8 @@ export function Palette({
     name: string
     direct: boolean
     face?: { id: string; name: string; url?: string | null }
-    /** A channel's own. */
-    mark_icon?: string | null | undefined
-    mark_tint?: number | null | undefined
+    /** What a channel wears. */
+    mark?: Marked | undefined
   }[]
   /** What is waiting behind a screen — the notifications' count, by view. */
   counts?: Record<string, number>
@@ -529,7 +528,7 @@ export function Palette({
               label: r.name,
               hint: '',
               group: 'Chat',
-              ...(r.direct ? { icon: 'bubble' as const } : { mark: r }),
+              ...(r.mark ? { mark: r.mark } : { icon: 'bubble' as const }),
               ...(r.face ? { face: r.face } : {}),
               go: { kind: 'room', id: r.id },
             }))

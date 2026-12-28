@@ -8,8 +8,7 @@ import { Avatar, Find, PageTitle, Resizer, Segments, Toolbar } from './kit.jsx'
 import { PersonFace } from './PersonCard.jsx'
 import { RoomNotify, asChannelName } from './Channels.jsx'
 
-import { ProjectMark } from './icons.jsx'
-import { markOfRoom, roomCount, roomName, type Room as Conversation } from './Sidebar.jsx'
+import { RoomMark, roomCount, roomName, type Room as Conversation } from './Sidebar.jsx'
 import { LABEL } from '../data/tools.js'
 import { ThreadPane } from './chat/thread.jsx'
 import { FirstAndMore, Round } from './chat/roomPeople.jsx'
@@ -342,7 +341,7 @@ export function Chat({
         data-room-title
         className={`display min-w-px ${pad} text-lg font-medium ${marked ? 'flex items-center gap-2' : group && phone ? 'flex' : 'truncate'} text-ink`}
       >
-        {marked && <ProjectMark {...markOfRoom(room)} size={20} />}
+        {marked && <RoomMark room={room} size={20} />}
         {group && phone ? (
           <FirstAndMore names={(room.others ?? '').split(', ')} />
         ) : marked ? (

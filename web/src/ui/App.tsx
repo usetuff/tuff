@@ -346,6 +346,7 @@ export function App() {
     load,
     onProject,
     keepLook,
+    projectMarks,
     setAdding,
   })
 

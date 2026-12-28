@@ -1,11 +1,11 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import type { PersonInWorkspace, RoomHooks } from '@tracker/shared-schema'
 import { api, unlessOffline } from '../data/api.js'
 import { offerUndo } from '../data/undo.js'
 import { Icon, type IconName } from './glyphs.jsx'
-import { ProjectMark, hashedMark } from './icons.jsx'
-import { Avatar, Dialog, Hairline, MarkRails, Popover, Segments, notALogin, findField } from './kit.jsx'
-import { levelOf, markOfRoom, mutedUntil, mutedWords, roomName, type Room } from './Sidebar.jsx'
+import { hashedMark } from './icons.jsx'
+import { Avatar, Dialog, Hairline, MarkRails, Popover, ProjectMarksContext, Segments, notALogin, findField } from './kit.jsx'
+import { levelOf, mutedUntil, mutedWords, RoomMark, roomMarked, roomName, type Room } from './Sidebar.jsx'
 import { timeOf, writtenMoment } from './RemindMe.jsx'
 import { clockIn, presets } from '../data/zone.js'
 import { recall, remember } from '../data/memory.js'
@@ -502,6 +502,12 @@ function RoomSettingsBody({
      back if the server says no. */
   const [marking, setMarking] = useState(false)
   const [mark, setMark] = useState({ mark_icon: room.mark_icon ?? null, mark_tint: room.mark_tint ?? null })
+  /* What it wears with nothing chosen, in the first cell of each rail. */
+  const bare = roomMarked({ ...room, mark_icon: null, mark_tint: null }, useContext(ProjectMarksContext))
+  const own = {
+    icon: (bare.mark_icon as IconName | null | undefined) ?? hashedMark(bare.id).icon,
+    tint: bare.mark_tint ?? hashedMark(bare.id).tint,
+  }
   const wear = async (change: Partial<typeof mark>) => {
     const was = mark
     setMark({ ...was, ...change })
@@ -561,7 +567,7 @@ function RoomSettingsBody({
               className="mr-3 flex shrink-0 rounded-[var(--r-row)] transition-transform duration-150 ease-out active:scale-[0.96]"
               style={{ boxShadow: marking ? '0 0 0 2px var(--accent)' : undefined }}
             >
-              <ProjectMark {...markOfRoom({ ...room, ...mark })} size={28} />
+              <RoomMark room={{ ...room, ...mark }} size={28} />
             </button>
             {room.project_slug && <span className="shrink-0 text-base text-ink-3">{room.project_slug}-</span>}
             <input
@@ -579,9 +585,9 @@ function RoomSettingsBody({
               <MarkRails
                 icon={mark.mark_icon}
                 tint={mark.mark_tint}
-                ownIcon={hashedMark(room.id).icon}
-                ownTintIcon={(mark.mark_icon as IconName | null) ?? hashedMark(room.id).icon}
-                ownTint={`var(--tint-${hashedMark(room.id).tint})`}
+                ownIcon={own.icon}
+                ownTintIcon={(mark.mark_icon as IconName | null) ?? own.icon}
+                ownTint={`var(--tint-${own.tint})`}
                 onIcon={(mark_icon) => void wear({ mark_icon })}
                 onTint={(mark_tint) => void wear({ mark_tint })}
                 iconSaid={FILE_DETAIL.itsIcon}

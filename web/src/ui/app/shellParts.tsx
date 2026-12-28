@@ -10,7 +10,7 @@ import { type Route, setBeside } from '../../data/route.js'
 import { ProjectMark, markOf } from '../icons.jsx'
 import { type Destination } from '../Palette.jsx'
 import { type IconName } from '../glyphs.jsx'
-import { type Room, leftRoom, roomName as nameOfRoom } from '../Sidebar.jsx'
+import { type Room, leftRoom, roomMarked, roomName as nameOfRoom } from '../Sidebar.jsx'
 import { INSTANCE } from '../../words/instance.js'
 import { SETTINGS } from '../../words/settings.js'
 import { doorSection } from '../../data/settings.js'
@@ -45,6 +45,7 @@ export function shellParts({
   load,
   onProject,
   keepLook,
+  projectMarks,
   setAdding,
 }: Pick<
   AppState,
@@ -65,7 +66,7 @@ export function shellParts({
   | 'invites'
   | 'setAdding'
 > & { me: NonNullable<AppState['me']> } & Pick<AppLoad, 'load'> &
-  Pick<AppPlace, 'onProject' | 'keepLook'>) {
+  Pick<AppPlace, 'onProject' | 'keepLook' | 'projectMarks'>) {
   /* The dialog makes it and hands back the id; this only has to bring the
      new one into the lists the sidebar and the index read from. */
   async function created() {
@@ -305,8 +306,7 @@ export function shellParts({
       id: r.id,
       name: nameOfRoom(r),
       direct,
-      mark_icon: r.mark_icon,
-      mark_tint: r.mark_tint,
+      ...(direct ? {} : { mark: roomMarked(r, projectMarks) }),
       ...(direct && r.other_id ? { face: { id: r.other_id, name: r.others ?? nameOfRoom(r) } } : {}),
     }
   })

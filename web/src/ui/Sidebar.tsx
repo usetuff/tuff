@@ -1,6 +1,6 @@
 import { membersSaid } from '../data/membersSaid.js'
 import { solo } from '../data/solo.js'
-import { Fragment, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useContext, useLayoutEffect, useRef, useState } from 'react'
 import { membersDoor, reportsDoor } from '../data/doors.js'
 import { warm, membersReads, reportsReads } from '../data/ahead.js'
 import { readPutAway } from './Projects.jsx'
@@ -12,13 +12,13 @@ import { SIDEBAR as W } from '../words/sidebar.js'
 import { CHAT } from '../words/chat.js'
 import { Glass } from './Glass.jsx'
 import { NewButton } from './New.jsx'
-import { Avatar, Badge, COLUMN_MS, Fluid, GroupLabel, Over, Resizer, Row } from './kit.jsx'
+import { Avatar, Badge, COLUMN_MS, Fluid, GroupLabel, Over, ProjectMarksContext, Resizer, Row } from './kit.jsx'
 import { foldSlot, useFold } from './project/fold.js'
 import { FoldToggle } from './project/foldToggle.jsx'
 import { WorkspaceMenu } from './TopBar.jsx'
 import { useReorder } from './useReorder.js'
 import { cappedRows, landing } from './capped.js'
-import { Icon, ProjectMark, markOf, markRadius } from './icons.jsx'
+import { Icon, ProjectMark, markOf, markRadius, type Marked } from './icons.jsx'
 import { StarCard } from './StarCard.jsx'
 import { edition } from '../edition.jsx'
 
@@ -65,7 +65,7 @@ export type Room = {
   channel?: boolean
   /** The project's own name in an address, which a channel's name begins with. */
   project_slug?: string | null
-  /** What a channel wears; null is what its id gives. */
+  /** What was chosen for a channel to wear; null is its project's. */
   mark_icon?: string | null
   mark_tint?: number | null
   created_by?: string | null
@@ -90,9 +90,28 @@ export type Room = {
   project_archived?: boolean
 }
 
-/** What a channel's mark is drawn from: chosen, or what its id gives. */
-export const markOfRoom = (r: Pick<Room, 'id' | 'channel' | 'project_id' | 'project_slug' | 'name' | 'mark_icon' | 'mark_tint'>) =>
-  markOf({ id: r.id, name: roomName({ ...r, others: null }), mark_icon: r.mark_icon, mark_tint: r.mark_tint })
+type RoomWorn = Pick<Room, 'id' | 'channel' | 'project_id' | 'project_slug' | 'name' | 'mark_icon' | 'mark_tint'>
+
+/**
+ * What a channel's mark is drawn from. Until somebody chooses, it is its
+ * project's, picture and all, and it follows the project's when that
+ * changes; one half chosen, the other half stays the project's. A project
+ * the shell does not hold gives what its id gives, as its own row would.
+ * Outside every project it is the channel's own id.
+ */
+export function roomMarked(r: RoomWorn, projects: ReadonlyMap<string, Marked>): Marked {
+  const name = roomName({ ...r, others: null })
+  if (!r.project_id) return { id: r.id, name, mark_icon: r.mark_icon, mark_tint: r.mark_tint }
+  const p = projects.get(r.project_id) ?? { id: r.project_id, name }
+  if (r.mark_icon == null && r.mark_tint == null)
+    return { id: p.id, name, icon_url: p.icon_url, mark_icon: p.mark_icon, mark_tint: p.mark_tint }
+  return { id: p.id, name, mark_icon: r.mark_icon ?? p.mark_icon, mark_tint: r.mark_tint ?? p.mark_tint }
+}
+
+/** A channel's mark, wherever a channel is drawn. */
+export function RoomMark({ room, size }: { room: RoomWorn; size: number }) {
+  return <ProjectMark {...markOf(roomMarked(room, useContext(ProjectMarksContext)))} size={size} />
+}
 
 /**
  * A conversation with one other person or agent, which is that person
@@ -771,9 +790,9 @@ export function Sidebar({
                    channel, the person's avatar for a conversation with them. */
                     glyph={
                       (r.channel ?? Boolean(r.project_id)) ? (
-                        /* A channel wears a mark of its own, as a project does:
-                       a column of the same # told none of them apart. */
-                        <ProjectMark {...markOfRoom(r)} size={glyphSize} />
+                        /* A channel wears its project's mark until one is
+                       chosen for it. */
+                        <RoomMark room={r} size={glyphSize} />
                       ) : (
                         <Avatar
                           name={r.others ?? W.direct}

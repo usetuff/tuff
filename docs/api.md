@@ -615,9 +615,11 @@ Clients show a project's channel as `{project_slug}-{name}` and any other by
 its name; a project's first room is `main`.
 
 A channel wears a mark, as a project does: `mark_icon`, one of `MarkIcon`,
-and `mark_tint`, 0–9, each null for what the channel's id gives — the same
-hash of the id as a project's. A direct conversation has neither (migration
-538).
+and `mark_tint`, 0–9, each null until it is chosen. Null is drawn as the
+channel's project's: with both null its picture (`icon_url`) when it has one,
+or else its glyph and its colour; with one chosen, the project's other half.
+Outside every project null is what the channel's id gives — the same hash of
+the id as a project's. A direct conversation has neither (migration 538).
 
 Who may see a channel outside a project is its member rows, exactly as for a
 direct conversation; "everyone" is written as a row for everybody in the
@@ -2971,7 +2973,7 @@ project channel follows the project, a direct one follows its members.
 | PUT | `/api/conversations/:id/notify` | `{ notify: "all" \| "mentions" \| "none", until?, preset? }`, your own. `until` (an instant; with no offset, read in your zone) or `preset` (`hour`, `tomorrow` 9:00, `monday` 9:00, in your zone) turns the room down for a while, only with `mentions` or `none`; neither is for good, and ends a while that was running. A moment passed or more than a year away is `400`. → `{ ok, notify, muted_until }` |
 | POST | `/api/projects/:id/conversations` | extra channels, made inside a project; `channel.create`; `{ name, member_ids?, mark_icon?, mark_tint? }`; `member_ids` of whom nobody is on the project is `400 invalid`, nothing made |
 | POST | `/api/conversations/channels` | a channel outside every project; `channel.create.workspace`; `{ name, member_ids?, mark_icon?, mark_tint? }` — `member_ids` left out, everybody in the workspace now |
-| PATCH | `/api/conversations/:id` | `{ name?, mark_icon?, mark_tint? }`, a channel's, at least one of them — a mark's `null` puts back what its id gives; `can` includes `edit`; → `{ ok, name }` |
+| PATCH | `/api/conversations/:id` | `{ name?, mark_icon?, mark_tint? }`, a channel's, at least one of them — a mark's `null` puts back its project's, or what its id gives outside one; `can` includes `edit`; → `{ ok, name }` |
 | PUT | `/api/conversations/:id/members` | `{ member_ids: uuid[] \| null }`, the whole list; null hands a project's channel back to everyone on the project; `can` includes `edit`. Through a token, a list that takes out anybody in the room now is `403 forbidden` and nothing changes — a token may add people and hand a channel back, never take anyone out. A chosen room nobody is in any more (nobody joined who could still see it — on the project, or an owner or admin of the workspace: `on_project`, the rule `in_project` asks too, migration 247) takes null from the owner or whoever holds `channel.delete` there, though they cannot read it; anything else about it is `404` |
 | GET | `/api/projects/:id/empty-channels` | the project's chosen rooms nobody is in, `{ channels: [{ id, name, created_at }] }` — names only, never messages; to the owner and whoever holds `channel.delete` on the project, else an empty list. `DELETE /api/conversations/:id` deletes one, `PUT …/members` with null opens it (`empty_rooms`, `empty_room_end`, migration 245) |
 | DELETE | `/api/conversations/:id` | a channel; `can` includes `delete` — a direct conversation is left, not deleted. Records `deleted_by` (migration 263) |

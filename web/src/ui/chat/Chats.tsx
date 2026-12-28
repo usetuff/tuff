@@ -4,8 +4,7 @@ import { api } from '../../data/api.js'
 import { CHATS as W } from '../../words/chats.js'
 import { CreateButton } from '../Create.jsx'
 import { Avatar, Empty, GroupLabel, Hairline, PageTitle, Panel } from '../kit.jsx'
-import { ProjectMark } from '../icons.jsx'
-import { levelOf, markOfRoom, roomCount, roomName, type Room } from '../Sidebar.jsx'
+import { levelOf, RoomMark, roomCount, roomName, type Room } from '../Sidebar.jsx'
 import { SCHEDULED as WS } from '../../words/scheduled.js'
 import { useScheduled } from '../../data/scheduled.js'
 import { ScheduledRow, unsentWhy } from './scheduledRows.jsx'
@@ -223,7 +222,7 @@ function ChatRow({
       style={{ minHeight: 56 }}
     >
       {channel ? (
-        <ProjectMark {...markOfRoom(r)} size={32} />
+        <RoomMark room={r} size={32} />
       ) : (
         /* Quieter for somebody who has gone, as an archived project's mark
            is on the Projects screen; and no presence, since they are not
