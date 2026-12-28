@@ -7,7 +7,7 @@ import { startNowhereSession, startSession, takeInvite } from '../src/auth/flows
 import { joinByProvider, whoIs } from '../src/http/access.js'
 import { hashToken } from '../src/auth/crypto.js'
 import { withActor as inWs } from '../src/db.js'
-import { asAuth, asTableOwner, closeDb, makeOwner, makeProject, stamp, uuidv7, withActor } from './helpers.js'
+import { asAuth, asTableOwner, closeDb, makeOwner, makeProject, resetSent, stamp, uuidv7, withActor } from './helpers.js'
 
 /*
  * Workspaces joined before the proof, migration 315,
@@ -123,6 +123,7 @@ test('a reset proving the address holds the memberships the same way, and Leave 
 
   // The real Bob asks for a reset and follows it from his own inbox.
   assert.equal((await send('POST', '/auth/password/forgot', null, { email })).status, 200)
+  await resetSent(email)
   const reset = await send('POST', '/auth/password/reset', null, { token: resetLink(email), password: NEXT })
   assert.equal(reset.status, 200, JSON.stringify(reset.body))
   assert.equal(reset.body.access_token, undefined, 'another browser is told to sign in')

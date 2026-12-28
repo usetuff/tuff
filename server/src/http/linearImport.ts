@@ -13,7 +13,7 @@ import { record } from './activity.js'
 import { forbidden } from './objects.js'
 import { spendOn } from './limits.js'
 import { fromFile, NAME, type Source } from '../importing.js'
-import { inPerson, Options, pairedOf, type Pairing, reportAdd } from '../importBase.js'
+import { inPerson, Options, pairedOf, type Pairing, provedHere, reportAdd } from '../importBase.js'
 
 /**
  * A team brought across from Linear.
@@ -490,21 +490,12 @@ async function filled(tx: Tx, projectId: string, d: Doc): Promise<Doc> {
   return d
 }
 
-/* People here by their email — only this workspace's, through the one
-   function that reads a colleague's address. Never by name: a name in Jira
+/* People here by the email they have proved (`provedHere`) — only this
+   workspace's. Never by name: a name in Jira
    is whatever its person typed, and a guest who calls themselves a
    colleague here would be given their tasks and their project. */
 export async function peopleOf(tx: Tx, workspaceId: string): Promise<Map<string, string>> {
-  const people = new Map<string, string>()
-  for (const r of await tx<{ actor_id: string; email: string | null }[]>`
-    select m.actor_id, card.email::text as email
-    from membership m left join lateral colleague_card(m.actor_id) card on true
-    where m.workspace_id = ${workspaceId} and m.deleted_at is null and m.joined_at is not null
-      -- Never an agent: an import wakes no agent and gives it no work.
-      and not exists (select 1 from agent g where g.actor_id = m.actor_id and g.deleted_at is null)`) {
-    if (r.email) people.set(r.email.toLowerCase(), r.actor_id)
-  }
-  return people
+  return new Map((await provedHere(tx, workspaceId)).map((r) => [r.email, r.actor_id]))
 }
 type Known = { people: Map<string, string>; paired: Map<string, string> }
 

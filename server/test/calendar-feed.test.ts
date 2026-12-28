@@ -13,7 +13,7 @@ import { calendar, fold, text } from '../src/ics.js'
 import { startSession } from '../src/auth/flows.js'
 import { asAuthActor } from '../src/db.js'
 import { hashToken } from '../src/auth/crypto.js'
-import { addPerson, asTableOwner, closeDb, makeOwner, makeProject, uuidv7, withActor } from './helpers.js'
+import { addPerson, asTableOwner, closeDb, makeOwner, makeProject, resetSent, uuidv7, withActor } from './helpers.js'
 
 after(async () => {
   await closeDb()
@@ -691,6 +691,7 @@ test('a password changed, or reset, keeps the calendar link', async () => {
   assert.equal((await feedOf(path)).status, 200)
   /* And reset from the letter. */
   assert.equal((await call('POST', '/auth/password/forgot', null, { email })).status, 200)
+  await resetSent(email)
   const mail = outbox.filter((m) => m.to === email).at(-1)!
   const token = decodeURIComponent(/\/reset\/([^\s"<]+)/.exec(mail.text)![1]!)
   assert.equal((await call('POST', '/auth/password/reset', null, { token, password: 'and-another-one-again' })).status, 200)

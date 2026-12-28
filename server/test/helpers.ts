@@ -251,3 +251,17 @@ export async function makeProject(ctx: AuthContext, workspaceId: string, name: s
   })
   return id
 }
+
+/**
+ * The letter with a new password's link, once it is there: it is written
+ * after `/auth/password/forgot` has answered, whatever the address
+ * (3).
+ */
+export async function resetSent(email: string): Promise<void> {
+  const { outbox } = await import('../src/mail.js')
+  for (let i = 0; i < 250; i++) {
+    if (outbox.some((m) => m.to === email && /\/reset\//.test(m.text ?? ''))) return
+    await new Promise((r) => setTimeout(r, 20))
+  }
+  throw new Error('no reset letter came')
+}

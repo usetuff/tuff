@@ -11,6 +11,7 @@ import { record } from './activity.js'
 import { forbidden, isInProject } from './objects.js'
 import { spendOn } from './limits.js'
 import { notTaking } from '../intake.js'
+import { provedHere } from '../importBase.js'
 
 /**
  * Tasks brought from a spreadsheet.
@@ -87,28 +88,39 @@ csvImport.post('/projects/:projectId/import/tasks', async (c) => {
    * invitation, and the project's door is its members screen, with its
    * rights, its notice and its line in the feed.
    */
-  const peopleIn = (tx: Tx) => tx<{ actor_id: string; name: string; email: string | null; may: boolean }[]>`
-      select m.actor_id, a.name, card.email::text as email,
+  const peopleIn = (tx: Tx) => tx<{ actor_id: string; name: string; may: boolean }[]>`
+      select m.actor_id, a.name,
              (m.role = 'owner' or exists (
                select 1 from project_member pm
                where pm.project_id = ${projectId} and pm.actor_id = m.actor_id and pm.deleted_at is null)) as may
       from membership m join actor a on a.id = m.actor_id
-      left join lateral colleague_card(m.actor_id) card on true
       where m.workspace_id = ${ctx.workspaceId} and m.deleted_at is null and m.joined_at is not null`
   const named = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     if (!(await isInProject(tx, projectId))) return null
-    return { language: asLanguage(await languageOf(tx, ctx.actorId)), people: await peopleIn(tx) }
+    return {
+      language: asLanguage(await languageOf(tx, ctx.actorId)),
+      people: await peopleIn(tx),
+      proved: await provedHere(tx, ctx.workspaceId),
+    }
   })
   if (named === null) return c.json({ error: { code: 'not_found' } }, 404)
-  const { language, people } = named
+  const { language, people, proved } = named
   const here = people.filter((p) => p.may)
-  const byEmail = new Map(here.filter((p) => p.email).map((p) => [p.email!.toLowerCase(), p.actor_id]))
+  /* By an address only when it is proved theirs, as every import (`provedHere`). */
+  const may = new Set(here.map((p) => p.actor_id))
+  const byEmail = new Map(proved.filter((p) => may.has(p.actor_id)).map((p) => [p.email, p.actor_id]))
   const byName = new Map<string, string | null>()
   for (const p of here) {
     const k = p.name.trim().toLowerCase()
     byName.set(k, byName.has(k) ? null : p.actor_id)
   }
-  const who = (said?: string) => (said ? (byEmail.get(said.toLowerCase()) ?? byName.get(said.toLowerCase()) ?? null) : null)
+  /* An address is matched as one and never as a name: anybody here may call
+     themselves by a colleague's address, and would be given their tasks. */
+  const who = (said?: string) => {
+    const k = said?.trim().toLowerCase()
+    if (!k) return null
+    return byEmail.get(k) ?? (k.includes('@') ? null : (byName.get(k) ?? null))
+  }
   const persons = body.data.tasks.map((r) => who(r.assignee))
   const texts = body.data.tasks.map((r, i) => {
     const said = [r.key ? SAID.from[language](r.key) : null, r.assignee && !persons[i] ? SAID.to[language](r.assignee) : null]

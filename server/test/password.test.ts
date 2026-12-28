@@ -4,7 +4,7 @@ import { app } from '../src/http/routes.js'
 import { whoIs } from '../src/http/access.js'
 import { outbox } from '../src/mail.js'
 import { issueApiToken, registerUser, startSession } from '../src/auth/flows.js'
-import { closeDb, stamp as fresh, withActor } from './helpers.js'
+import { closeDb, resetSent, stamp as fresh, withActor } from './helpers.js'
 
 after(async () => {
   await closeDb()
@@ -61,6 +61,7 @@ test('a password is changed with the one there is now, and every other device is
 test('a password link sent before the change stops working', async () => {
   const me = await someone('pwlink')
   assert.equal((await post('/auth/password/forgot', { email: me.email })).status, 200)
+  await resetSent(me.email)
   const reset = /\/reset\/([^\s"<]+)/.exec(outbox.filter((m) => m.to === me.email).at(-1)!.text)![1]!
   assert.equal((await post('/api/me/password', { current: PASSWORD, password: NEXT }, me.access_token)).status, 200)
   const used = await post('/auth/password/reset', { token: decodeURIComponent(reset), password: 'and-another-one-again' })
@@ -100,6 +101,7 @@ test('a reset takes away every Google and Apple sign-in', async () => {
   const made = await whoIs('google', `rg-${s}`, email, true, 'Rae')
   assert.ok(made && made !== 'conflict')
   assert.equal((await post('/auth/password/forgot', { email })).status, 200)
+  await resetSent(email)
   const link = /\/reset\/([^\s"<]+)/.exec(outbox.filter((m) => m.to === email).at(-1)!.text)![1]!
   assert.equal((await post('/auth/password/reset', { token: decodeURIComponent(link), password: NEXT })).status, 200)
   // Google is not asked to vouch: the old sign-in alone no longer opens it.

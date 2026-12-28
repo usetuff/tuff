@@ -4,7 +4,7 @@ import { app } from '../src/http/routes.js'
 import { whoIs } from '../src/http/access.js'
 import { outbox } from '../src/mail.js'
 import { registerUser } from '../src/auth/flows.js'
-import { closeDb } from './helpers.js'
+import { closeDb, resetSent } from './helpers.js'
 import postgres from 'postgres'
 /* The sign-in role's connection: the tickets, links and passwords these
    fixtures make by hand are its definers' alone (migration 308). */
@@ -34,6 +34,7 @@ test('a forgotten password is set again by a link that works once, and signs eve
     false,
   )
   assert.equal((await post('/auth/password/forgot', { email })).status, 200)
+  await resetSent(email)
   const mail = outbox.filter((m) => m.to === email).at(-1)!
   const token = decodeURIComponent(/\/reset\/([^\s"<]+)/.exec(mail.text)![1]!)
 

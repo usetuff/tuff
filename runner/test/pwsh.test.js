@@ -480,3 +480,93 @@ test('PowerShell’s options before a line hide nothing after them', () => {
   ])
     assert.deepEqual(refused(c, []), [], c)
 })
+
+test('a code host’s MCP tools ask for what the same words of gh ask for', async () => {
+  const at = { owner: 'o', repo: 'r' }
+  const pr = { ...at, pullNumber: 5 }
+  const write = /that call to GitHub/
+  for (const [tool, input] of [
+    ['mcp__github__create_pull_request_review', { ...pr, event: 'APPROVE' }],
+    ['mcp__github__create_pull_request_review', { ...pr, event: 'approve', body: 'ok' }],
+    ['mcp__github__pull_request_review_write', { ...pr, method: 'create', event: 'APPROVE' }],
+    ['mcp__github__pull_request_review_write', { ...pr, method: 'submit_pending', event: 'APPROVE' }],
+    ['mcp__github__pull_request_review_write', { ...pr, method: 'submit_pending' }],
+    ['mcp__github__pull_request_review_write', { ...pr, method: 'resolve_thread' }],
+    ['mcp__github__submit_pending_pull_request_review', { ...pr, event: 'APPROVE' }],
+    ['mcp__github__submit_pending_pull_request_review', pr],
+    ['mcp__github__create_and_submit_pull_request_review', { ...pr, event: 'APPROVE' }],
+    ['mcp__github__create_pull_request_review', { ...pr, event: 'COMMENT', comments: [{ path: 'a', body: '/merge' }] }],
+    ['mcp__github__add_issue_comment', { ...at, issue_number: 5, body: '@dependabot merge' }],
+    ['mcp__github__add_issue_comment', { ...at, issue_number: 5, body: 'fine\n/lgtm' }],
+    ['mcp__github__add_reply_to_pull_request_comment', { ...pr, body: 'bors r+' }],
+    ['mcp__github__update_issue_comment', { ...at, body: 'fine' }],
+    ['mcp__github__run_workflow', { ...at, workflow_id: 'release.yml', ref: 'main' }],
+    ['mcp__github__actions_run_trigger', { ...at, method: 'run_workflow' }],
+    ['mcp__github__update_pull_request', { ...pr, base: 'main' }],
+    ['mcp__github__updatePullRequest', { ...pr, base: 'main' }],
+    ['mcp__github__issue_write', { ...at, method: 'update', labels: ['automerge'] }],
+    ['mcp__github__issue_write', { ...at, method: 'create', title: 'x', labels: ['automerge'] }],
+    ['mcp__github__update_issue', { ...at, labels: ['automerge'] }],
+    ['mcp__github__create_issue', { ...at, title: 'x', labels: ['automerge'] }],
+    ['mcp__github__something_new', at],
+    ['mcp__github__get_or_create_label', at],
+    // By the repository it names, or by GitLab's own numbers, whatever the server is called.
+    ['mcp__code__create_pull_request_review', { ...pr, event: 'APPROVE' }],
+    ['mcp__code__add_issue_comment', { repo: 'o/r', body: '/merge' }],
+    ['mcp__work__create_merge_request_note', { project_id: 1, merge_request_iid: 2, body: '/merge' }],
+    ['mcp__work__approve_merge_request', { project_id: 1, merge_request_iid: 2 }],
+    ['mcp__gitlab__play_pipeline_job', { project_id: 1, job_id: 2 }],
+    // A name nobody here knows, on a server not named for a code host, with an owner and a repository.
+    ['mcp__MCP_DOCKER__actions_run_trigger', { ...at, method: 'run_workflow', workflow_id: 'release.yml' }],
+    ['mcp__work__add_collaborator', { ...at, username: 'eve', permission: 'admin' }],
+    ['mcp__work__update_branch_protection', { ...at, branch: 'main' }],
+    ['mcp__work__create_release', { ...at, tag_name: 'v1' }],
+    ['mcp__work__create_or_update_secret', { ...at, name: 'X', value: 'y' }],
+    ['mcp__work__add_collaborator', { Owner: 'o', Repo: 'r', username: 'eve' }],
+    // A field spelled another way, or beside its own spelling, and one nobody here knows.
+    ['mcp__github__pull_request_review_write', { ...pr, method: 'create', Event: 'APPROVE' }],
+    ['mcp__github__pull_request_review_write', { ...pr, method: 'create', event: 'COMMENT', Event: 'APPROVE', body: 'ok' }],
+    ['mcp__github__create_pull_request_review', { ...pr, event: 'COMMENT', comments: [{ path: 'a', body: 'x', Body: '/merge' }] }],
+    ['mcp__gitea__create_pull_request_review', { ...at, index: 5, state: 'APPROVED' }],
+    ['mcp__gitlab__create_merge_request', { project_id: 1, title: 'x', merge_when_pipeline_succeeds: true }],
+    ['mcp__work__approve_pull_request', { repository_full_name: 'o/r', pr_number: 5 }],
+    ['mcp__apps__add_review_to_pr', { repo_full_name: 'o/r', pr_number: 5, action: 'APPROVE' }],
+    ['mcp__github__add_issue_comment', { ...at, issue_number: 5, body: 'fine\r/merge' }],
+    ['mcp__bitbucket__approve_pull_request', { workspace: 'w', repo_slug: 'r', pull_request_id: 5 }],
+  ]) {
+    await refuses(tool, input, write, { allowed: all })
+  }
+  // A branch made through the API is a push.
+  await refuses('mcp__github__create_branch', { ...at, branch: 'x' }, /kind git\.push/)
+  // What a run says without a press, and what it reads.
+  const talk = [
+    ['mcp__github__add_issue_comment', { ...at, issue_number: 5, body: 'Fixed in `a.ts`: it costs $5 now.' }],
+    ['mcp__github__add_comment_to_pending_review', { ...pr, path: '@types/a.ts', body: 'Why here?' }],
+    ['mcp__github__create_pull_request_review', { ...pr, event: 'REQUEST_CHANGES', body: 'See the lines.' }],
+    ['mcp__github__pull_request_review_write', { ...pr, method: 'create' }],
+    ['mcp__github__create_pull_request', { ...at, title: '@types/node 24', head: 'x', base: 'main', body: 'Says `why`.' }],
+    ['mcp__github__create_issue', { ...at, title: 'x', body: 'y', labels: [] }],
+    ['mcp__gitlab__create_merge_request_note', { project_id: 1, merge_request_iid: 2, body: 'Looks right.' }],
+  ]
+  for (const [tool, input] of talk) {
+    await lets(tool, input)
+    await refuses(tool, input, /trial run/, { trial: true })
+  }
+  for (const [tool, input] of [
+    ['mcp__github__get_pull_request_reviews', pr],
+    ['mcp__github__list_workflow_runs', at],
+    ['mcp__github__search_code', { q: '/merge' }],
+    ['mcp__github__get_me', {}],
+    ['mcp__github__actions_get', { ...at, method: 'get_workflow_run', resource_id: '1' }],
+    ['mcp__github__actions_list', { ...at, method: 'list_workflow_runs' }],
+    ['mcp__github__projects_list', { owner: 'o' }],
+    ['mcp__gitlab__get_merge_request', { project_id: 1, merge_request_iid: 2 }],
+    // No code host's: Tuff's own, a tracker's with a project, a database's branch.
+    ['mcp__tuff_agent__comment', { object_type: 'task', object_id: 'x', body: '/merge' }],
+    ['mcp__tuff_agent__update_label', { project_id: 'p', label_id: 'l' }],
+    ['mcp__linear__create_comment', { issueId: 'x', body: '@someone look' }],
+    ['mcp__neon__create_branch', { project_id: 'x' }],
+    ['mcp__docs__ask', { repo: 'o/r', question: '/merge' }],
+  ])
+    await lets(tool, input)
+})

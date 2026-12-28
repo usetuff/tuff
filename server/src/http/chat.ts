@@ -21,6 +21,7 @@ import { used } from './used.js'
 import { listTaker } from './tasks.js'
 import { momentFor, readAsked } from './reminders.js'
 import { connectorOf, mayGive, othersSaid, workFromSaid, type WorkFrom } from '../intake.js'
+import { provedHere } from '../importBase.js'
 
 type Vars = { ctx: AuthContext }
 export const chat = new Hono<{ Variables: Vars }>()
@@ -1182,10 +1183,10 @@ chat.post('/conversations/:id/import', async (c) => {
 
     const emails = [...new Set(body.data.messages.map((m) => m.email?.toLowerCase()).filter(Boolean))] as string[]
     const byEmail = new Map<string, string>()
+    /* By an address only when it is proved theirs, as every import. */
     if (emails.length) {
-      for (const r of await tx<{ email: string; actor_id: string }[]>`
-        select email, actor_id from members_by_email(${emails})`)
-        byEmail.set(r.email, r.actor_id)
+      const said = new Set(emails)
+      for (const r of await provedHere(tx, ctx.workspaceId)) if (said.has(r.email)) byEmail.set(r.email, r.actor_id)
     }
     /*
      * Whose face a line is drawn with. Whoever brings the room across is

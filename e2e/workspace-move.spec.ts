@@ -48,6 +48,48 @@ test('the owner exports the workspace from a window that asks for the password',
   await expect(open).toBeDisabled()
 })
 
+/* The archive opens for the session's bearer and nothing else, so the page
+   asks for it itself: opened as an address, it answered 403. */
+test('Download saves the archive, asked for with the session', async ({ page }) => {
+  const id = randomUUID()
+  let bearer: string | undefined
+  await page.route('**/api/workspace/exports', (r) =>
+    r.fulfill({
+      json: {
+        exports: [
+          {
+            id,
+            state: 'ready',
+            size: 20,
+            counts: {},
+            left_out: [],
+            error: null,
+            created_at: new Date().toISOString(),
+            finished_at: new Date().toISOString(),
+            expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+          },
+        ],
+      },
+    }),
+  )
+  await page.route(`**/api/workspace/exports/${id}/link`, (r) =>
+    r.fulfill({ json: { url: `/api/workspace/exports/${id}/file?token=signed`, expires_in: 600 } }),
+  )
+  await page.route(`**/api/workspace/exports/${id}/file?token=signed`, (r) => {
+    bearer = r.request().headers().authorization
+    return r.fulfill({
+      body: 'PK the whole workspace',
+      headers: { 'content-type': 'application/zip', 'content-disposition': 'attachment; filename="tuff-acme.zip"' },
+    })
+  })
+  await login(page)
+  await openSettings(page, 'export')
+  const section = page.getByTestId('workspace-export')
+  const [saved] = await Promise.all([page.waitForEvent('download'), section.getByTestId('workspace-export-download').click()])
+  expect(saved.suggestedFilename()).toBe('tuff-acme.zip')
+  expect(bearer).toMatch(/^Bearer /)
+})
+
 test('a Tuff archive chosen in Import shows what it adds, and starts only on the press', async ({ page }) => {
   const dir = await mkdtemp(join(tmpdir(), 'tuff-e2e-'))
   try {

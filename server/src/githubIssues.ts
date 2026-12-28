@@ -185,17 +185,20 @@ async function outText(t: Target, body: unknown): Promise<string> {
 const PICTURE_HOSTS =
   /^(github\.com|user-images\.githubusercontent\.com|private-user-images\.githubusercontent\.com|raw\.githubusercontent\.com|objects\.githubusercontent\.com|github-production-user-asset-[a-z0-9]+\.s3\.amazonaws\.com)$/
 
+/** An address a picture may be asked of: GitHub's own hosts, at their own port and with nobody's name in it (9). */
+export function pictureAddress(at: string): URL | null {
+  if (!URL.canParse(at)) return null
+  const u = new URL(at)
+  if (u.protocol !== 'https:' || !PICTURE_HOSTS.test(u.hostname) || u.port || u.username || u.password) return null
+  if (u.hostname === 'github.com' && !u.pathname.startsWith('/user-attachments/')) return null
+  return u
+}
+
 async function fetchPicture(t: Target, url: string): Promise<{ bytes: ArrayBuffer; type: string } | null> {
   let at = url
   for (let hop = 0; hop < 4; hop++) {
-    let u: URL
-    try {
-      u = new URL(at)
-    } catch {
-      return null
-    }
-    if (u.protocol !== 'https:' || !PICTURE_HOSTS.test(u.hostname)) return null
-    if (u.hostname === 'github.com' && !u.pathname.startsWith('/user-attachments/')) return null
+    const u = pictureAddress(at)
+    if (!u) return null
     /* GitHub's own addresses are asked as the installation; a signed one on
        its storage carries its own key and is asked bare. */
     /* Only GitHub's own attachment address is asked as the installation.

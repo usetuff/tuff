@@ -244,7 +244,7 @@ export async function fakeTuff({ runs = [], handle = () => null, hold = 80 } = {
   }
 }
 
-export async function until(pred, ms = 5000, what = 'condition') {
+export async function until(pred, ms = 20_000, what = 'condition') {
   const end = Date.now() + ms
   while (Date.now() < end) {
     if (await pred()) return

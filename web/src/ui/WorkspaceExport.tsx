@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, Refused } from '../data/api.js'
+import { api, apiFile, Refused } from '../data/api.js'
 import { ahead, known } from '../data/ahead.js'
 import { bytesSaid } from '../data/bytes.js'
+import { save } from '../data/download.js'
 import { LOCALE, MORE } from '../data/words.js'
 import { WORKSPACE_EXPORT as W } from '../words/workspaceMove.js'
 import { SETTINGS } from '../words/settings.js'
@@ -64,7 +65,10 @@ export function WorkspaceExport() {
     setSaid(null)
     try {
       const { url } = await api<{ url: string }>(`/workspace/exports/${id}/link`, { method: 'POST' })
-      window.location.assign(url)
+      /* Asked for with the session: a page's own address carries none, and
+         the link alone opens nothing. */
+      const { blob, name } = await apiFile(url.replace(/^\/api/, ''))
+      save(blob, name ?? 'tuff-workspace.zip')
     } catch {
       setSaid(W.couldNotDownload)
     }

@@ -32,7 +32,7 @@ import { homedir } from 'node:os'
 import { dirname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
-import { allowedKinds, GUARDED, guardsPath, namesGuarded, refusal, refused, SHELL_TOOLS, WRITES } from './approvals.js'
+import { allowedKinds, GUARDED, guardsPath, namesGuarded, refusal, refused, SHELL_TOOLS, tellsABot, WRITES } from './approvals.js'
 import { plainPwsh } from './pwsh.js'
 import { uploadWord } from './upload.js'
 
@@ -97,7 +97,7 @@ function commandOf(call, trial, repo) {
     return call.tool_name === 'Monitor' && input.command === undefined && input.ws && typeof input.ws === 'object' ? null : undefined
   }
   const mcp = call.tool_name.startsWith('mcp__')
-  const lines = mcp ? byName(call.tool_name, input, repo) : []
+  const lines = mcp ? byName(call.tool_name, input, repo, trial) : []
   if (!carried(input, mcp && !trial, lines, 0)) return undefined
   return lines.length ? lines.join('\n') : null
 }
@@ -154,9 +154,10 @@ function carried(input, lax, lines, depth) {
  * GitLab's own names for merging, deleting a branch and pushing. Merging a
  * pull request is nothing else; a branch and a file may be a database's or
  * a phone's, so those are git's when the server is named for one or the
- * call names a repository. One called anything else is not known.
+ * call names a repository. Anything else a code host's server does is read
+ * by `onHost`, as `gh`'s own words are.
  */
-function byName(tool, input, own) {
+function byName(tool, input, own, trial = false) {
   const cut = tool.lastIndexOf('__')
   const plain = (s) =>
     s
@@ -165,13 +166,14 @@ function byName(tool, input, own) {
       .toLowerCase()
   const name = plain(tool.slice(cut + 2))
   const server = plain(tool.slice(5, Math.max(5, cut)))
-  const has = (k) => input[k] !== undefined && input[k] !== null && input[k] !== ''
-  const project = has('project_id') || has('projectId')
-  const repos = ['repo', 'repository', 'repo_name', 'repoName'].filter(has).map((k) => input[k])
-  const hub = /git_?(hub|lab)|(^|_)(gh|glab)(_|$)/.test(`${server}_${name.startsWith('github_') ? 'github' : ''}`)
+  const { given, twice } = fieldsOf(input)
+  const has = (k) => given.has(k)
+  const project = has('projectid')
+  const repos = ['repo', 'repository', 'reponame', 'repofullname', 'repositoryfullname'].filter(has).map((k) => given.get(k))
+  const hub = /git_?(hub|lab|ea)|forgejo|bitbucket|(^|_)(gh|glab)(_|$)/.test(`${server}_${name.startsWith('github_') ? 'github' : ''}`)
   const repository = (has('owner') && repos.length > 0) || repos.some((r) => /\w\/\w/.test(String(r)))
   /* Supabase's and Neon's branches are a database's, with an id. */
-  const database = !hub && !repository && (has('branch_id') || has('branchId') || /supabase|neon/.test(server))
+  const database = !hub && !repository && (has('branchid') || /supabase|neon/.test(server))
   const git = hub || repository || (project && !database)
   const does = name.replace(/^github_/, '')
   if (/^(merge_pull_request|enable_(pull_request_)?auto_merge|merge_merge_request|accept_merge_request|merge_pr)$/.test(does))
@@ -179,13 +181,13 @@ function byName(tool, input, own) {
   if (does === 'update_pull_request_branch' || does === 'git_push' || (server === 'git' && does === 'push')) return ['git push origin HEAD']
   if (/^delete_(branch|ref)$/.test(does) && git && !database) {
     /* In this run's repository only when nothing in the call says another: half a name, or a number, is another. */
-    const owner = has('owner') ? `${input.owner}/` : ''
+    const owner = has('owner') ? `${given.get('owner')}/` : ''
     const said = repos.map((r) => (String(r).includes('/') ? String(r) : `${owner}${r}`).toLowerCase())
-    if (owner && !repos.every((r) => !String(r).includes('/') || String(r).toLowerCase().startsWith(owner.toLowerCase())))
+    if (twice || (owner && !repos.every((r) => !String(r).includes('/') || String(r).toLowerCase().startsWith(owner.toLowerCase()))))
       said.push('another')
     const elsewhere = project || (owner && !repos.length) || said.some((r) => r !== String(own ?? '').toLowerCase())
     const where = elsewhere ? 'another/repository' : (own ?? '')
-    const branches = ['branch', 'branch_name', 'branchName', 'ref', 'ref_name', 'refName', 'name'].filter(has).map((k) => input[k])
+    const branches = ['branch', 'branchname', 'ref', 'refname', 'name'].filter(has).map((k) => given.get(k))
     if (!branches.length || !strings(branches)) return ['git push origin --delete "$branch"']
     return branches.map((b) => `gh api -X DELETE ${quoted(`repos/${where}/git/refs/heads/${b.replace(/^(refs\/)?heads\//i, '')}`)}`)
   }
@@ -193,7 +195,109 @@ function byName(tool, input, own) {
   /* A file written through the API is a commit on the branch. */
   if (/^(create_or_update_file|create_file|update_file|delete_file)$/.test(does) && (hub || repository || (project && has('branch'))))
     return ['git push origin HEAD']
-  return hub && does === 'push' ? ['git push origin HEAD'] : []
+  if (hub && does === 'push') return ['git push origin HEAD']
+  /* By a number only a code host gives; Tuff's own tools name a project and none of these. */
+  const numbered = ['mergerequestiid', 'mriid', 'issueiid', 'pullnumber', 'pullrequestnumber', 'pullrequestid', 'prnumber'].some(has)
+  if (!hub && !repository && !numbered) return []
+  /* A branch made through the API is a push, as `gh api …/git/refs` is. */
+  if (does === 'create_branch') return ['git push origin HEAD']
+  /* A name nobody here knows writes on a server named for a code host, and wherever an owner and a repository are named. */
+  const says = onHost(does, given, twice, hub || (has('owner') && repos.length > 0))
+  if (says === 'read') return []
+  /* What it says, let by without a press; a trial run writes nothing, a comment included. */
+  if (says === 'talk') return trial ? ['gh pr comment 1'] : []
+  return ['gh pr edit 1']
+}
+
+/*
+ * A call's fields by their bare names, the empty ones left out: a server
+ * written in Go takes `Event` for `event`, so two spellings of one are said
+ * (`twice`) and neither is believed.
+ */
+function fieldsOf(input) {
+  const given = new Map()
+  let twice = false
+  for (const [k, v] of Object.entries(input)) {
+    if (v === undefined || v === null || v === '' || v === false || (Array.isArray(v) && !v.length)) continue
+    const bare = k.replace(/[^A-Za-z0-9]/g, '').toLowerCase()
+    if (given.has(bare)) twice = true
+    given.set(bare, v)
+  }
+  return { given, twice }
+}
+
+/* A name that only reads. `get_or_create_…` does both. */
+const HOST_READS =
+  /^(get|list|search|read|fetch|download|view|show|find|compare)(_|$)|_(read|get|list)$|^(whoami|me|status|enable_toolset)$/
+/* One that writes, on a server that is not named for a code host. */
+const HOST_WRITES =
+  /approve|vote|(^|_)review(_|$)|label|workflow|pipeline|dispatch|auto_?merge|(^|_)(comment|note|reply)|^(update|edit|close)_(pull_request|merge_request|pr|issue|ref)|(issue|pull_request|merge_request|label)_write$/
+/* Fields whose words are a place or a title, which no bot is told by. */
+const NOT_SAID = new Set(['owner', 'repo', 'repository', 'path', 'title', 'head', 'base', 'branch', 'ref', 'sha', 'commitid'])
+/*
+ * What talk is made of, by bare names: where it goes and what it says. One
+ * called anything else — `labels`, `state`, `merge_when_pipeline_succeeds`
+ * — is not known and makes the call a write, as an unknown field of
+ * `gh api` does.
+ */
+const TALK_FIELDS = new Set(
+  (
+    'owner repo repository reponame reposlug workspace projectid number index iid pullnumber pullrequestnumber pullrequestid prnumber ' +
+    'issuenumber issueid issueiid mergerequestiid mriid commentid noteid discussionid threadid reviewid inreplyto inreplytoid commitid ' +
+    'path line startline side startside subjecttype position body note content comment message text description title comments event ' +
+    'method reaction emoji head base sourcebranch targetbranch draft maintainercanmodify assignee assignees assigneeids reviewers ' +
+    'reviewerids milestone type'
+  ).split(' '),
+)
+const COMMENT_FIELDS = new Set(['path', 'line', 'startline', 'side', 'startside', 'position', 'body', 'subjecttype'])
+/* Everything a call says, at any depth; null past what anybody reads. */
+function saidIn(v, out = [], depth = 0) {
+  if (depth > 6 || out.length > 2000) return null
+  if (typeof v === 'string') out.push(v)
+  else if (v && typeof v === 'object')
+    for (const [k, one] of v instanceof Map ? v : Object.entries(v))
+      if (!NOT_SAID.has(k.toLowerCase().replace(/[_-]/g, '')) && saidIn(one, out, depth + 1) === null) return null
+  return out
+}
+
+/**
+ * What a tool of a code host's server does: `read`, `talk` — what a run may
+ * do through `gh` without a press, its words read — or `write`, which asks
+ * for the approval `gh`'s own would (`github.write`). Approving a review, a
+ * comment that orders a bot, a label, a workflow run and a pull request
+ * edited each let a pull request merge by itself, and each went through
+ * here while the same through `gh` was refused (2). A name nobody
+ * here knows is a write where `strict` — a code host's own server, or a
+ * call that names an owner and a repository — and elsewhere only one that
+ * says so.
+ */
+function onHost(does, given, twice, strict) {
+  if (HOST_READS.test(does) && !/_(or|and)_/.test(does)) return 'read'
+  const said = saidIn(given)
+  const comments = given.get('comments') ?? []
+  const known =
+    !twice &&
+    [...given.keys()].every((k) => TALK_FIELDS.has(k)) &&
+    Array.isArray(comments) &&
+    comments.every((one) => {
+      const its = fieldsOf(one && typeof one === 'object' ? one : { nothing: true })
+      return !its.twice && [...its.given.keys()].every((k) => COMMENT_FIELDS.has(k))
+    })
+  const quiet = known && said !== null && !said.some((w) => tellsABot(w))
+  const method = String(given.get('method') ?? '').toLowerCase()
+  /* A review that comments or asks for changes, or one still being written. */
+  if (/^(create_(and_submit_|pending_)?pull_request_review|submit_pending_pull_request_review|pull_request_review_write)$/.test(does)) {
+    const kind = /^(comment|request_changes)$/i.test(String(given.get('event') ?? ''))
+    const sends = /submit/.test(does) || /submit/.test(method)
+    return quiet && /^(|create|submit_pending)$/.test(method) && (kind || (!given.has('event') && !sends)) ? 'talk' : 'write'
+  }
+  /* A comment, or a reply to one, new: never one edited, which can turn what somebody read into an order. */
+  if (/^(add|create|reply)_(\w+_)?(comment|note|reply)(_to_\w+)?$/.test(does) || /^(add|create)_(\w+_)?reaction$/.test(does))
+    return quiet ? 'talk' : 'write'
+  /* A pull request or an issue opened, with no label on it (`TALK_FIELDS`): a label can merge. */
+  if (/^create_(pull_request|merge_request|issue)$/.test(does) || (does === 'issue_write' && method === 'create'))
+    return quiet ? 'talk' : 'write'
+  return strict || HOST_WRITES.test(does) ? 'write' : 'read'
 }
 
 /**

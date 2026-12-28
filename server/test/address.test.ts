@@ -6,7 +6,7 @@ import { whoIs } from '../src/http/access.js'
 import { outbox } from '../src/mail.js'
 import { issueApiToken, registerUser } from '../src/auth/flows.js'
 import { asAuth } from '../src/db.js'
-import { closeDb, stamp as fresh, withActor } from './helpers.js'
+import { closeDb, resetSent, stamp as fresh, withActor } from './helpers.js'
 
 after(async () => {
   await closeDb()
@@ -125,6 +125,7 @@ test('a password link sent to the old address stops working when the address cha
   const me = await someone(stamp, 'stale')
   const to = `fresh${stamp}@example.com`
   assert.equal((await post('/auth/password/forgot', { email: me.email })).status, 200)
+  await resetSent(me.email)
   const reset = /\/reset\/([^\s"<]+)/.exec(mailTo(me.email).at(-1)!.text)![1]!
   await post('/api/me/email', { email: to, password: PASSWORD }, me.access_token)
   assert.equal((await confirm(linkIn(to), me.access_token)).status, 200)

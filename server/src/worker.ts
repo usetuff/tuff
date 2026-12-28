@@ -103,6 +103,9 @@ async function pushes(): Promise<void> {
 }
 
 async function purge(): Promise<void> {
+  /* Restoring is refused once Tuff Solo's trial has ended, so nothing is
+     cleared for good until there is a licence. */
+  if (env.soloOver) return
   /* Agents' connections nothing refreshed for ninety days: noticed before
      anything is cleared, and told on the next pass of `agentsGone`. */
   try {
@@ -111,9 +114,6 @@ async function purge(): Promise<void> {
   } catch (e) {
     console.error('worker: noticing agents’ connections that ran out failed', e)
   }
-  /* Restoring is refused once Tuff Solo's trial has ended, so nothing is
-     cleared for good until there is a licence. */
-  if (env.soloOver) return
   /* A finished repeating task deleted while it waited for its date makes
      its next one before the clear-out takes it. */
   try {
@@ -384,6 +384,7 @@ async function clock(): Promise<void> {
  * on the five-minute clock; the push follows on the next delivery pass.
  */
 async function chosen(): Promise<void> {
+  if (env.soloOver) return
   try {
     const reminded = await remindChosenDue()
     if (reminded > 0) console.log(`worker: sent ${reminded} chosen reminders`)
@@ -522,6 +523,7 @@ async function settled(): Promise<void> {
  * who connected it.
  */
 async function agentsGone(): Promise<void> {
+  if (env.soloOver) return
   try {
     const told = await tellAgentsGone()
     if (told > 0) console.log(`worker: told of ${told} disconnected agents`)

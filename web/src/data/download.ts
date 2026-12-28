@@ -13,7 +13,7 @@ import { printAsPdf } from './print.js'
 export type DocFormat = 'md' | 'pdf' | 'html'
 
 /** Handed to the browser to save, as a link with `download` is. */
-function save(blob: Blob, name: string): void {
+export function save(blob: Blob, name: string): void {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url

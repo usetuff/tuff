@@ -5,7 +5,7 @@ import { withActor, withoutActor } from '../db.js'
 import { allow, authenticate, type AuthContext } from '../auth/context.js'
 import { asksOf, byInbox, codeFromInbox, emailOf, itIsThem } from '../auth/address.js'
 import { env } from '../env.js'
-import { FILE_COOKIE, open, readFileCookie } from '../storage.js'
+import { open } from '../storage.js'
 import { keyFor, mac, same } from '../auth/keys.js'
 import { forbidden } from './objects.js'
 import { metaOf, reask, spendOn } from './limits.js'
@@ -147,7 +147,8 @@ workspaceExport.get('/workspace/exports', async (c) => {
 /** How long a link to an archive lasts, said exactly: ten minutes from when it was made. */
 export const LINK_SECONDS = 600
 
-const signLink = (id: string, actorId: string, workspaceId: string, expires: number) =>
+/** The signature a link to an export carries; exported for its test. */
+export const signLink = (id: string, actorId: string, workspaceId: string, expires: number) =>
   mac(keyFor('export-link'), `export.${id}.${actorId}.${workspaceId}.${expires}`, 'hex')
 
 /**
@@ -178,9 +179,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
  * The archive's bytes — reached by a link, so before the bearer check
  * (`routes.ts`), and deciding for itself. The signature says which export,
  * for whom, in which workspace and until when; the one asking must be that
- * person — the browser's file cookie, or a bearer from a person's own
- * session, never a tool's token, an import's or an agent's — and must
- * still own the workspace, which `workspace_export_key` asks again.
+ * person, by the bearer of their own session — never a tool's token, an
+ * import's or an agent's, and never the file cookie, which says who and not
+ * where they signed in — and must still own the workspace, which
+ * `workspace_export_key` asks again.
  */
 workspaceExport.get('/workspace/exports/:id/file', async (c) => {
   const id = c.req.param('id')
@@ -200,19 +202,10 @@ workspaceExport.get('/workspace/exports/:id/file', async (c) => {
   ) {
     return c.json(forbidden, 403)
   }
-  const header = c.req.header('authorization')
-  if (header) {
-    const who = await authenticate(header)
-    const aPerson = who && !who.viaMcp && !who.viaImport && !who.viaGithub && !who.agent && who.tokenProjectIds.length === 0
-    if (!aPerson || who.actorId !== actor || who.workspaceId !== ws) return c.json(forbidden, 403)
-  } else {
-    const cookie = (c.req.header('cookie') ?? '')
-      .split(';')
-      .map((p) => p.trim())
-      .find((p) => p.startsWith(`${FILE_COOKIE}=`))
-      ?.slice(FILE_COOKIE.length + 1)
-    if (readFileCookie(cookie)?.actorId !== actor) return c.json(forbidden, 403)
-  }
+  const who = await authenticate(c.req.header('authorization'))
+  const aPerson = who && !who.viaMcp && !who.viaImport && !who.viaGithub && !who.agent && who.tokenProjectIds.length === 0
+  /* Nor a session on a workspace's own domain, which may not ask for an export either (6). */
+  if (!aPerson || who.host || who.actorId !== actor || who.workspaceId !== ws) return c.json(forbidden, 403)
   const [row] = await withActor(
     actor,
     ws,

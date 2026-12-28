@@ -1614,30 +1614,39 @@ access.post('/verify', async (c) => {
 /*
  * A forgotten password. The answer is the same whether or not there is an
  * account, and the link is good for an hour, once.
+ *
+ * And it takes the same time: whether there is one is asked after the
+ * answer has gone, with everything that follows from it. The three queries
+ * and a letter that only a known address had were a few milliseconds, which
+ * enough askings average out of the noise (3). Five askings an hour
+ * about one address, counted alike for both, are what is acted on.
  */
 access.post('/password/forgot', async (c) => {
   const body = z.object({ email: z.email() }).safeParse(await c.req.json().catch(() => ({})))
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
   const email = body.data.email.toLowerCase()
-  const [u] = await asAuth((tx) => tx<{ actor_id: string }[]>`select actor_id from auth_lookup_user(${email})`)
-  if (u) {
-    const [n] = await asAuth((tx) => tx<{ n: number }[]>`select auth_ticket_recent(${u.actor_id}, 'reset') as n`)
-    if ((n?.n ?? 0) < 5) {
-      const token = generateToken('rst')
-      await asAuth((tx) => tx`select auth_ticket_make(${hashToken(token)}, 'reset', ${u.actor_id}, ${null}, interval '1 hour')`)
-      const url = `${origin(c)}/reset/${encodeURIComponent(token)}`
-      /* Sent, not waited for: waiting on the mail service only when there
-         is an account made the answer slower for addresses that have one,
-         which is the very thing the same answer for every address hides.
-         The language is asked first all the same — one more query of our
-         own, not a wait on somebody else's service. */
-      const language = await languageFor(u.actor_id, heard(c))
-      const w = sentIn(language).resetLink
-      void send({ to: email, subject: w.subject, ...letter([w.what, w.then], { label: w.set, url }, language) })
-    }
-  }
+  const [site, language] = [origin(c), heard(c)]
+  if (await spendOn(`forgot:${hashToken(email)}`, 5, 3600))
+    void resetLetter(email, site, language).catch((e: unknown) => console.error('auth: a reset letter was not sent', e))
   return c.json({ ok: true })
 })
+
+/** The letter with the link, when the address has an account — run after the answer. */
+async function resetLetter(email: string, site: string, asked: ReturnType<typeof heard>): Promise<void> {
+  const [u] = await asAuth((tx) => tx<{ actor_id: string }[]>`select actor_id from auth_lookup_user(${email})`)
+  if (!u) return
+  const [n] = await asAuth((tx) => tx<{ n: number }[]>`select auth_ticket_recent(${u.actor_id}, 'reset') as n`)
+  if ((n?.n ?? 0) >= 5) return
+  const token = generateToken('rst')
+  await asAuth((tx) => tx`select auth_ticket_make(${hashToken(token)}, 'reset', ${u.actor_id}, ${null}, interval '1 hour')`)
+  const language = await languageFor(u.actor_id, asked)
+  const w = sentIn(language).resetLink
+  await send({
+    to: email,
+    subject: w.subject,
+    ...letter([w.what, w.then], { label: w.set, url: `${site}/reset/${encodeURIComponent(token)}` }, language),
+  })
+}
 
 /** Whether a workspace the account was in waits for its Join or Leave — `confirming.ts`. */
 async function waitingAnswer(actorId: string): Promise<boolean> {

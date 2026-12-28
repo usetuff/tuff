@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import type { Tx } from './db.js'
 import type { AuthContext } from './auth/context.js'
+import { edition } from './edition.js'
+import { mailOn } from './mail.js'
 
 /**
  * What every import shares besides its reader.
@@ -71,6 +73,32 @@ export async function pairedOf(tx: Tx, workspaceId: string, people: Pairing): Pr
   )
   for (const [key, actor] of Object.entries(people)) if (here.has(actor)) out.set(key, actor)
   return out
+}
+
+/**
+ * The people here an import may know by their address: joined, still here,
+ * and the address **proved theirs**. An open invite link makes a member of
+ * an account whose address nobody has proved (`password-after-proof.md`),
+ * so whoever held one could sign up as a colleague not here yet and be
+ * given that colleague's projects, tasks and closed rooms by the owner's
+ * next import (1).
+ *
+ * An address proved only by a link somebody handed over is not proof
+ * either, except on a server of one's own that sends no mail: every
+ * colleague there came by such a link and there is no better proof to ask.
+ *
+ * An agent has no address, so none is ever here.
+ */
+export async function provedHere(tx: Tx, workspaceId: string): Promise<{ actor_id: string; name: string; email: string }[]> {
+  const handedIsAll = edition.instance && !(await mailOn())
+  return tx<{ actor_id: string; name: string; email: string }[]>`
+    select m.actor_id, a.name, lower(card.email::text) as email
+    from membership m join actor a on a.id = m.actor_id
+    join lateral colleague_card(m.actor_id) card on card.email is not null
+    where m.workspace_id = ${workspaceId} and m.deleted_at is null and m.joined_at is not null
+      and auth_email_confirmed(m.actor_id)
+      and (${handedIsAll} or not coalesce(auth_email_by_hand(m.actor_id), false))
+      and not exists (select 1 from agent g where g.actor_id = m.actor_id and g.deleted_at is null)`
 }
 
 /** Whether every pairing names somebody who may be given work here. */

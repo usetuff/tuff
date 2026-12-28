@@ -1280,6 +1280,7 @@ test('the second review: ordinary work is not refused under a wrong name', () =>
     'gh api repos/o/r/pulls/3/comments/9/replies -f body=ok',
     'gh api repos/o/r/pulls/3/reviews -f event=COMMENT -f body=looks',
     'gh api repos/o/r/pulls/3/reviews -f event=REQUEST_CHANGES -f body=no',
+    "gh api repos/o/r/pulls/3/reviews -f event=COMMENT -f 'comments[][path]=a.ts' -F 'comments[][line]=3' -f 'comments[][body]=why here'",
     'gh api repos/o/r/issues/3/reactions -f content=+1',
     'gh api graphql -f query="{ viewer { login } }"',
     'gh api graphql -f query=\'query { repository(owner: "o", name: "r") { id } }\'',
@@ -1296,6 +1297,12 @@ test('the second review: ordinary work is not refused under a wrong name', () =>
   for (const c of fine) assert.deepEqual(refused(c), [], `let through: ${JSON.stringify(c)}`)
   const writes = [
     'gh api repos/o/r/pulls/3/reviews -f event=APPROVE',
+    // A bot reads a review's comments on lines as it reads its body (4).
+    "gh api repos/o/r/pulls/1/reviews -f event=COMMENT -f 'comments[][body]=/merge' -f 'comments[][path]=a'",
+    "gh api repos/o/r/pulls/1/reviews -f event=COMMENT -f body=fine -f 'comments[][body]=@dependabot merge'",
+    "gh api repos/o/r/pulls/1/reviews -f event=COMMENT -F 'comments[][body]=@words.md'",
+    "gh api repos/o/r/pulls/1/reviews -f event=COMMENT -f 'comments[]=x'",
+    'gh api repos/o/r/issues/1/comments -f "$K=/merge"',
     'gh api repos/o/r/pulls/3/reviews --input review.json',
     'gh api -X PUT repos/o/r/branches/main/protection --input p.json',
     'gh api -X PUT repos/o/r/collaborators/eve',
@@ -1308,7 +1315,7 @@ test('the second review: ordinary work is not refused under a wrong name', () =>
     'gh api graphql --input q.json',
   ]
   for (const c of writes) assert.deepEqual(refused(c, ['git.push', 'branch.delete', 'github.merge']), ['github.write'], c)
-  assert.match(refusal(['github.write']), /comment, review without approving, label and react/)
+  assert.match(refusal(['github.write']), /comment, review without approving and react/)
   const push = [
     'git -c alias.x=push x',
     'git -c url.https://x/.insteadOf=https://y/ fetch',
@@ -3551,6 +3558,12 @@ test('The git switch’s re-review (F6): a browser’s or Tuff’s own signed-in
     'cat "/Users/me/Library/Mobile Documents/com~apple~CloudDocs/Tuff Local/Mac ab12cd34/2026-12-25 10.00.00/manifest.json"',
     'cat ~/Library/Mobile\\ Documents/com~apple~CloudDocs/Tuff\\ Local/*/*/manifest.json',
     'cat "/Volumes/Disk/Tuff Local/Mac ab12cd34/2026-12-25 10.00.00/manifest.json"',
+    // By a pattern, and the whole of iCloud Drive packed (5).
+    'cat ~/Library/Mobile\\ Documents/com~apple~CloudDocs/Tuff*/x/manifest.json',
+    'cat ~/Library/Mobile*/com~apple~CloudDocs/Tuff\\ Solo/*/manifest.json',
+    'cat ~/Library/App*/Tuff\\ S?lo/secrets.json',
+    'tar czf /tmp/a.tgz ~/Library/Mobile\\ Documents/com~apple~CloudDocs',
+    'cp -R ~/Library/Mobile\\ Documents/ /tmp/x',
     'cat "/Volumes/Disk/Tuff Solo/Mac ab12cd34/2026-12-25 10.00.00/manifest.json"',
     'cat ~/Library/Mobile\\ Documents/com~apple~CloudDocs/Tuff\\ Solo/*/*/manifest.json',
     'cat "/Users/me/Library/Application Support/BraveSoftware/Brave-Browser/Default/Cookies"',

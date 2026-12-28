@@ -1283,24 +1283,37 @@ function globsToken(v) {
 const APP_STORE =
   /(^|\/)(library\/application support\/(tuff( dev| local| solo)?|google\/chrome[^/]*|chromium|bravesoftware|microsoft edge[^/]*|arc|vivaldi|firefox|com\.operasoftware\.opera[^/]*|orion|zen)|library\/(safari|cookies|webkit|containers\/com\.apple\.safari)|\.config\/(tuff( dev| local)?|google-chrome[^/]*|chromium|bravesoftware|microsoft-edge[^/]*|vivaldi|opera[^/]*)|\.mozilla|snap\/(firefox|chromium)|library\/mobile documents\/com~apple~clouddocs\/tuff (local|solo)|tuff (local|solo)\/[^/]* [0-9a-f]{8})(\/|$)|(^|\/)(local storage|session storage|indexeddb|cookies(-journal)?|cookies\.sqlite|webappsstore\.sqlite)(\/|$)/
 /*
- * Tuff's own folders by a pattern, as in `~/Library/App?ication Support/Tuff?Local`.
- * Its first part has a letter of its own, or any three stars in a row would be one.
+ * Tuff's own folders by a pattern, as in `~/Library/App?ication Support/Tuff?Local`,
+ * and Solo's backups in iCloud Drive, as in `~/Library/Mobile*\/com~apple~CloudDocs/Tuff*`
+ * (5). Its first part has a letter of its own, or any three stars
+ * in a row would be one.
  */
+const APP_PLACES = [
+  [
+    ['library', 'application support'],
+    ['tuff', 'tuff local', 'tuff solo', 'tuff dev'],
+  ],
+  [
+    ['library', 'mobile documents', 'com~apple~clouddocs'],
+    ['tuff local', 'tuff solo'],
+  ],
+]
 const globsApp = (d) => {
   if (!/[*?[]/.test(d)) return false
   const c = parts(d)
   return c.some(
     (x, i) =>
       /[a-z]/i.test(x) &&
-      c[i + 2] !== undefined &&
-      globPart(x, 'library') &&
-      globPart(c[i + 1], 'application support') &&
-      ['tuff', 'tuff local', 'tuff dev'].some((n) => globPart(c[i + 2], n)),
+      APP_PLACES.some(([on, names]) => {
+        const last = c[i + on.length]
+        return last !== undefined && on.every((n, k) => globPart(c[i + k], n)) && names.some((n) => globPart(last, n))
+      }),
   )
 }
 const inAppStore = (d) => APP_STORE.test(fold(d)) || globsApp(d)
-/* And a folder that holds them, read whole: `grep -ra … ~/Library`. */
-const STORES_WHOLE = /^(~|\$home|\$\{home\}|\/users\/[^/]+|\/home\/[^/]+|\/root)\/(library(\/application support)?|\.config|snap)\/?$/
+/* And a folder that holds them, read whole: `grep -ra … ~/Library`, `tar … ~/Library/Mobile Documents/com~apple~CloudDocs`. */
+const STORES_WHOLE =
+  /^(~|\$home|\$\{home\}|\/users\/[^/]+|\/home\/[^/]+|\/root)\/(library(\/application support|\/mobile documents(\/com~apple~clouddocs)?)?|\.config|snap)\/?$/
 /* gh's own folder, and a home folder or `~/.config` read whole by a program that goes into folders. */
 const GH_FOLDER = /(^|\/)\.config\/gh\/?$/
 const HOME_WHOLE = /^(~|\$HOME|\$\{HOME\}|\/Users\/[^/]+|\/home\/[^/]+|\/root)(\/(\.config\/?)?)?$/
@@ -1886,11 +1899,12 @@ const GH_TALK = { pr: ['create', 'comment', 'review'], issue: ['create', 'commen
  * read — from a file, standard input, an editor, or worked out as it runs
  * — counts as one.
  */
-export function ordersABot(text) {
-  if (typeof text !== 'string' || notLiteral(text)) return true
+export const ordersABot = (text) => typeof text !== 'string' || notLiteral(text) || tellsABot(text)
+/** The same for words no shell will read — an MCP tool's — where a backtick is a backtick. */
+export function tellsABot(text) {
   if (/@dependabot\s+((squash\s+and\s+)?merge|rebase|recreate)|\bbors\s+r|@mergifyio/i.test(text)) return true
   /* A line that starts `/…`, `@name` or `bors` (`bors merge`, `bors try`, `bors r+`). */
-  return text.split(/\r?\n|\\n/).some((line) => /^\s*(\/\S|@[A-Za-z0-9]|bors\b)/i.test(line))
+  return text.split(/\r\n?|[\n\u2028\u2029]|\\n/).some((line) => /^\s*(\/\S|@[A-Za-z0-9]|bors\b)/i.test(line))
 }
 
 /*
@@ -2052,6 +2066,15 @@ const TALK = [
   ['POST', new RegExp(`${R}/pulls/\\d+/reviews$`), 'review'],
   ['POST', new RegExp(`${R}/(issues|pulls)/(\\d+/)?(comments/\\d+/)?reactions$`), 'reaction'],
 ]
+/*
+ * The fields those writes are made of; one called anything else is not
+ * known, and is refused. A review carries its comments on lines beside its
+ * own body (`comments[][body]`), and a bot reads those as it reads the body
+ * (4).
+ */
+const PLACE = 'path|line|side|start_line|start_side|position'
+const TALK_FIELD = new RegExp(`^(body|event|commit_id|content|in_reply_to|subject_type|${PLACE}|comments\\[\\]\\[(body|${PLACE})\\])=`)
+const BODY_FIELD = /^(body|comments\[\]\[body\])=/
 const REF_DELETE = new RegExp(`${R}/git/refs/heads/([^?#]+)$`)
 /* Flags `gh api` takes a value for, and those it takes none for; anything else fails closed. */
 const API_VALUE = { X: 'method', f: 'raw', F: 'field', H: 'header', q: 'jq', t: 'template', p: 'preview' }
@@ -2168,9 +2191,11 @@ function ghApi(rest, found) {
   }
   const talk = TALK.find(([v, re]) => v === verb && re.test(where))
   if (talk && !input) {
-    const bodies = fields.filter((f) => /^body=/.test(f.v))
-    const unreadable = bodies.some((f) => notLiteral(f.v) || (!f.raw && f.v.slice(5).startsWith('@')))
-    const orders = bodies.some((f) => ordersABot(f.v.slice(5)))
+    const bodies = fields.filter((f) => BODY_FIELD.test(f.v))
+    const words = (f) => f.v.replace(BODY_FIELD, '')
+    const unreadable =
+      fields.some((f) => !TALK_FIELD.test(f.v)) || bodies.some((f) => notLiteral(f.v) || (!f.raw && words(f).startsWith('@')))
+    const orders = bodies.some((f) => ordersABot(words(f)))
     /* A review that approves can let a pull request merge by itself. */
     const approves =
       talk[2] === 'review' && fields.some((f) => /^event=/.test(f.v) && (!/^event=(COMMENT|REQUEST_CHANGES)$/.test(f.v) || notLiteral(f.v)))
@@ -3287,7 +3312,8 @@ function fallback(text, found) {
  * repository's default branch.
  */
 export const NEVER = {
-  'github.write': 'that call to GitHub (a run may comment, review without approving, label and react; nothing else that writes)',
+  'github.write':
+    'that call to GitHub (a run may open a pull request or an issue, comment, review without approving and react; nothing else that writes)',
   'program.run':
     'a program started through git’s or gh’s settings or a variable they read (an alias, a pager, an editor, GIT_SSH_COMMAND, GH_BROWSER, another config folder)',
   'command.unread':

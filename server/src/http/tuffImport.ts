@@ -29,7 +29,7 @@ import {
   repeatFits,
 } from '@tracker/shared-schema'
 import { withActor, withoutActor, type Tx } from '../db.js'
-import { inPerson } from '../importBase.js'
+import { inPerson, provedHere } from '../importBase.js'
 import { allow, type AuthContext } from '../auth/context.js'
 import { sealSecret } from '../github.js'
 import { putFile, remove } from '../storage.js'
@@ -211,19 +211,17 @@ export async function previewOf(
      archive could pass its words off as those of whoever brings it. */
   const addressed = people.success ? people.data.filter((p) => p.email) : []
   const alone = addressed.length === 1 && addressed[0]?.email?.toLowerCase() === ALONE
-  const here = new Map(
-    (
-      await withActor(
-        ctx.actorId,
-        ctx.workspaceId,
-        (tx) => tx<{ name: string; email: string | null; me: boolean }[]>`
-        select a.name, card.email::text as email, m.actor_id = ${ctx.actorId} as me
-        from membership m join actor a on a.id = m.actor_id
-        left join lateral colleague_card(m.actor_id) card on true
-        where m.workspace_id = ${ctx.workspaceId} and m.deleted_at is null and m.joined_at is not null`,
-      )
-    ).flatMap((r) => (r.email ? [[r.email.toLowerCase(), r] as const, ...(alone && r.me ? [[ALONE, r] as const] : [])] : [])),
-  )
+  const here = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+    const by = new Map((await provedHere(tx, ctx.workspaceId)).map((r) => [r.email, { name: r.name, email: r.email }]))
+    /* Whoever brings Solo's archive is its one person, by whichever proof. */
+    const [me] = alone
+      ? await tx<{ name: string; email: string }[]>`
+          select a.name, card.email::text as email from actor a
+          join lateral colleague_card(a.id) card on card.email is not null where a.id = ${ctx.actorId}`
+      : []
+    if (me) by.set(ALONE, me)
+    return by
+  })
   let matched = 0
   let unmatched = 0
   /* Those who are not here, by email, with the projects they were on. */
@@ -250,7 +248,7 @@ export async function previewOf(
       if (!who) continue
       joining.set(member.email.toLowerCase(), {
         name: who.name,
-        email: who.email!,
+        email: who.email,
         rights: member.rights.filter((r) => Right.safeParse(r).success),
       })
     }
@@ -266,7 +264,7 @@ export async function previewOf(
           if (typeof e !== 'string') continue
           const who = here.get(e.toLowerCase())
           if (who && !joining.has(e.toLowerCase()))
-            joining.set(e.toLowerCase(), { name: who.name, email: who.email!, rights: [...RIGHTS_ON_JOINING] })
+            joining.set(e.toLowerCase(), { name: who.name, email: who.email, rights: [...RIGHTS_ON_JOINING] })
         }
       }
     }
@@ -633,15 +631,9 @@ const remember = (tx: Tx, ctx: AuthContext, print: string, kind: string, ref: st
   tx`insert into import_origin (workspace_id, origin, kind, object_id) values (${ctx.workspaceId}, ${`tuff:${print}:${ref}`}, ${kind}, ${id})
      on conflict do nothing`
 
-/** The workspace's people by email — only its own, through the one function that reads a colleague's address. */
+/** The workspace's people by the email they have proved theirs — only its own (`provedHere`). */
 async function peopleHere(tx: Tx, ctx: AuthContext, alone: boolean): Promise<Map<string, string>> {
-  const people = new Map<string, string>()
-  for (const r of await tx<{ actor_id: string; email: string | null }[]>`
-    select m.actor_id, card.email::text as email
-    from membership m left join lateral colleague_card(m.actor_id) card on true
-    where m.workspace_id = ${ctx.workspaceId} and m.deleted_at is null and m.joined_at is not null`) {
-    if (r.email) people.set(r.email.toLowerCase(), r.actor_id)
-  }
+  const people = new Map((await provedHere(tx, ctx.workspaceId)).map((r) => [r.email, r.actor_id]))
   /* What somebody did alone in Tuff Solo is theirs who brings it. */
   if (alone) people.set(ALONE, ctx.actorId)
   return people

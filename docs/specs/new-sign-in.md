@@ -47,6 +47,11 @@ none, and remembers it — a live refresh token being as good a proof as the
 password. A refresh showing a key other than the one its session proved
 is not taken at its word.
 
+Except on a workspace's own domain, where a refresh makes no browser known:
+a token taken from there would have made its taker's browser one
+the whole account knows, and their sign-in at usetuff.com would have sent
+no letter.
+
 ## What a session proved
 
 "This browser" is never `x-device` alone. Each session carries, written

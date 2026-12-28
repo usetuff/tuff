@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { app } from '../src/http/routes.js'
 import { registerUser } from '../src/auth/flows.js'
 import { outbox } from '../src/mail.js'
-import { closeDb, stamp, withActor } from './helpers.js'
+import { closeDb, resetSent, stamp, withActor } from './helpers.js'
 
 after(async () => {
   await closeDb()
@@ -158,6 +158,7 @@ test('a reset ends every session and every tool’s token, writes it down and sa
   assert.equal((await me(token)).status, 200)
 
   assert.equal((await post('/auth/password/forgot', { email: who.email })).status, 200)
+  await resetSent(who.email)
   const link = /\/reset\/([^\s"<]+)/.exec(outbox.filter((m) => m.to === who.email).at(-1)!.text)![1]!
   assert.equal((await post('/auth/password/reset', { token: decodeURIComponent(link), password: 'a-new-one-entirely' })).status, 200)
 

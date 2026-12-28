@@ -736,7 +736,10 @@ async function tradeFor(
   if (!workspaceId) return null
   /* A refresh rotating, every quarter of an hour: nobody signed in. */
   await writeSession(tx, { ...next, workspaceId })
-  await remember(tx, row.actor_id, sid, meta)
+  /* Not on a workspace's own domain: a refresh token taken from there would
+     make its taker's browser one the whole account knows, and their sign-in
+     at usetuff.com afterwards would send no letter (7). */
+  if (!host) await remember(tx, row.actor_id, sid, meta)
   return sessionAnswer(row.actor_id, workspaceId, sid, refreshToken, host)
 }
 

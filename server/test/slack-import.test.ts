@@ -88,7 +88,7 @@ test('a line carries a colleague’s face only for whoever may speak for them, a
   const email = (id: string) => `p-${id}@example.com`
   await asTableOwner().begin(async (tx) => {
     for (const p of [mallory, sam]) {
-      await tx`insert into app_user (actor_id, email, password_hash, timezone) values (${p.actorId}, ${email(p.actorId)}, 'x', 'UTC')`
+      await tx`insert into app_user (actor_id, email, password_hash, timezone, email_verified_at) values (${p.actorId}, ${email(p.actorId)}, 'x', 'UTC', now())`
     }
   })
   const [owner] = await withActor(ctx.actorId, (tx) => tx<{ email: string }[]>`select email from app_user where actor_id = ${ctx.actorId}`)
