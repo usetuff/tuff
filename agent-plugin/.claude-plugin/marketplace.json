@@ -12,7 +12,7 @@
       "name": "tuff",
       "source": "./claude",
       "description": "Tuff for an agent you start yourself: Tuff's MCP server as the agent, the steps it takes shown on its task, and a Stop that holds.",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "category": "productivity"
     }
   ]

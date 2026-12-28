@@ -660,6 +660,16 @@ agent is not set to be reached by a runner on its page.
 
 ## Changes
 
+- **0.9.2** — Under Claude Code, an MCP server for GitHub, GitLab, Gitea,
+  Forgejo or Bitbucket is held to what `gh` may do: a run reads, opens a
+  pull request or an issue, comments, reacts, and reviews without
+  approving. Approving a review, adding a label, editing a pull request,
+  starting a workflow, changing a setting or a secret, and any tool the
+  runner does not know are refused, and no approval opens them. A trial
+  run writes nothing there. `gh api` is read field by field, the comments
+  inside a review included. Tuff Solo's data and its backups, which hold
+  its keys, are guarded as the desktop app's data is, and a file named by
+  a very long path is judged whole.
 - **0.9.1** — A runner that is stopping or draining starts nothing: a run
   it was handed and had not started goes back in the queue. A message
   handed to a run whose CLI has not answered yet is not said to be read,

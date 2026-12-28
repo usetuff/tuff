@@ -1,7 +1,7 @@
 {
   "name": "tuff",
   "displayName": "Tuff",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Tuff for an agent you start yourself: Tuff's MCP server as the agent, the steps it takes shown on its task, and a Stop that holds.",
   "author": {
     "name": "Tuff",

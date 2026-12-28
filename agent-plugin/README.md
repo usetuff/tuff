@@ -10,7 +10,8 @@ gives it:
   not what they printed, not what a file holds, not your prompts;
 - **a Stop that holds**: once somebody presses Stop in Tuff, every tool is
   refused but Tuff's `comment`, `send_message` and `set_status`, so the
-  agent can say where it got to and nothing else.
+  agent can say where it got to and nothing else. While every agent in
+  the workspace is stopped, those three are refused too.
 
 An agent a runner starts (`npx @usetuff/runner`) does not need it: the
 runner already does all of this, and the plugin stays quiet in its runs.
