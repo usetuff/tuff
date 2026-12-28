@@ -580,6 +580,12 @@ export const ERRORS_TR: ErrorWords = {
     'Only whoever connected this agent can give it full access.': 'Tam erişimi yalnızca bu ajanı bağlayan kişi verebilir.',
     'Your trial has ended. You can still read and export everything.':
       'Deneme süreniz sona erdi. Her şeyi okumaya ve dışa aktarmaya devam edebilirsiniz.',
+    /* Every agent stopped. */
+    'Agents are stopped in this workspace. Nothing you change is saved until the owner turns them back on. You can still read.':
+      'Bu çalışma alanında ajanlar durduruldu. Çalışma alanının sahibi onları yeniden açana kadar yaptığınız değişiklikler kaydedilmez. Okumaya devam edebilirsiniz.',
+    'Only the owner can stop agents or turn them back on.': 'Ajanları yalnızca çalışma alanının sahibi durdurabilir veya yeniden açabilir.',
+    'Agents are stopped, but something one of them began is still being saved. Try again in a moment.':
+      'Ajanlar durduruldu, ancak birinin başlattığı bir işlem hâlâ kaydediliyor. Birazdan tekrar deneyin.',
     'This connection can only read. Whoever connected it can give it full access.':
       'Bu bağlantı yalnızca okuyabilir. Tam erişimi onu bağlayan kişi verebilir.',
     'A session can’t start with “run:”. Those lines are written by the runner.':

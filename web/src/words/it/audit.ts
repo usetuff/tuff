@@ -64,6 +64,8 @@ export const AUDIT: Words<typeof en.AUDIT> = {
     `${who} ha permesso a ${what} di fare push, merge ed eliminare branch senza chiedere`,
   agentGitWithoutAskingOff: (who: string, what: string) =>
     `${who} ha fatto sì che ${what} chieda prima di fare push, merge o eliminare branch`,
+  agentsHeld: (who: string) => `${who} ha fermato tutti gli agenti`,
+  agentsReleased: (who: string) => `${who} ha riattivato gli agenti`,
   webhookChanged: (who: string, host: string) => `${who} ha modificato un webhook verso ${host}`,
   calendarLinkOn: (who: string) => `${who} ha attivato un link del calendario`,
   calendarLinkOff: (who: string) => `${who} ha disattivato un link del calendario`,

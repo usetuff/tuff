@@ -8,6 +8,7 @@ import * as admin from './admin.js'
 import * as agentMessages from './agentMessages.js'
 import * as agentWeek from './agentWeek.js'
 import * as agents from './agents.js'
+import * as agentsHold from './agentsHold.js'
 import * as api from './api.js'
 import * as app from './app.js'
 import * as audit from './audit.js'
@@ -108,6 +109,7 @@ const words: Dictionary = {
   agentMessages,
   agentWeek,
   agents,
+  agentsHold,
   api,
   app,
   audit,

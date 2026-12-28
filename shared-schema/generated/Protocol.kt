@@ -78,6 +78,12 @@ data class Contract (
     @SerialName("AgentRow")
     val agentRow: AgentRow? = null,
 
+    @SerialName("AgentsHeld")
+    val agentsHeld: AgentsHeld? = null,
+
+    @SerialName("AgentsHold")
+    val agentsHold: AgentsHold? = null,
+
     @SerialName("AgentStatus")
     val agentStatus: AgentStatus? = null,
 
@@ -1760,6 +1766,26 @@ data class AgentWorkTasks (
     val nextCursor: String? = null,
 
     val tasks: List<AgentWorkTask>
+)
+
+@Serializable
+data class AgentsHeld (
+    @SerialName("agents_hold")
+    val agentsHold: AgentsHold? = null,
+
+    val ok: Boolean,
+    val stopped: Long
+)
+
+@Serializable
+data class AgentsHold (
+    val at: String,
+
+    @SerialName("by_id")
+    val byID: String? = null,
+
+    @SerialName("by_name")
+    val byName: String? = null
 )
 
 @Serializable
@@ -3505,6 +3531,7 @@ data class HomeTasks (
 
 @Serializable
 data class HookAnswer (
+    val all: Boolean? = null,
     val at: String? = null,
 
     @SerialName("by_name")
@@ -4211,6 +4238,10 @@ data class ListsInProject (
 data class Me (
     val actor: MeActor,
     val agent: MeAgent? = null,
+
+    @SerialName("agents_hold")
+    val agentsHold: AgentsHold? = null,
+
     val can: List<String>,
 
     @SerialName("can_off_host")

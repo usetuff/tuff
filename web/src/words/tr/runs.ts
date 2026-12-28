@@ -6,6 +6,7 @@ export const RUNS: Words<typeof en.RUNS> = {
   head: 'Çalıştırmalar',
   queued: 'Runner’ı bekleniyor',
   heldBudget: 'Bekliyor: bu projenin aylık yapay zekâ bütçesi doldu',
+  heldAgents: 'Bekliyor: ajanlar durduruldu',
   running: (time: string) => `Çalışıyor · ${time}`,
   stopping: 'Durduruluyor…',
   done: (time: string) => `${time} içinde bitti`,

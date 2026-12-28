@@ -325,6 +325,14 @@ export const Action = z.enum([
   'agent.git_without_asking',
   'agent.git_without_asking.off',
   /*
+   * Every agent in the workspace stopped by one press, and turned back on
+   * by another. The owner, in
+   * person, either way: never an agent, never through a token of any kind,
+   * never GitHub or an import acting as somebody, never on a workspace's
+   * own domain and never at an unproved address.
+   */
+  'agents.hold',
+  /*
    * Merging a task's pull request from Tuff — Approve & merge,
    * Whoever may change anybody's task on the
    * project: the owner, `manage` or `edit.any` there. In person: never an
@@ -938,6 +946,8 @@ export const NEVER_VIA_MCP: readonly Action[] = [
      asking, either way — the same press. */
   'agent.git_without_asking',
   'agent.git_without_asking.off',
+  /* And every agent stopped, or turned back on. */
+  'agents.hold',
   /* And a merge, which lets code into a repository. */
   'pull.merge',
   /* Who takes a list's new tasks. */
@@ -980,7 +990,7 @@ const NEVER_AN_AGENT: readonly Action[] = [
   'channel.create', 'channel.create.workspace', 'channel.delete', 'task.delete', 'file.delete', 'event.delete', 'file.share', 'file.editors', 'post.publish', 'time.any', 'feedback.manage',
   'instance', 'task.remind', 'message.remind', 'post.remind', 'post.seen', 'file.seen', 'message.schedule', 'task.schedule', 'hook.manage', 'question.answer', 'workspace.leave', 'channel.leave', 'list.agent',
   'file.for_agents', 'approval.answer', 'approval.take_back', 'pull.merge', 'agent.stop', 'agent.restart',
-  'agent.git_without_asking', 'agent.git_without_asking.off',
+  'agent.git_without_asking', 'agent.git_without_asking.off', 'agents.hold',
   'message.unschedule',
   'agent.pause',
   /* A calendar is a person's. */
@@ -1001,7 +1011,7 @@ const NEVER_A_LIMITED_TOKEN: readonly Action[] = [
   'people.invite', 'people.role', 'members.read', 'reports.read',
   'project.create', 'channel.create.workspace',
   'agent.connect', 'agent.manage', 'agent.remove', 'agent.work.read',
-  'agent.git_without_asking', 'agent.git_without_asking.off',
+  'agent.git_without_asking', 'agent.git_without_asking.off', 'agents.hold',
   'token.issue.own', 'token.revoke.any', 'audit.read', 'operator', 'instance', 'hook.manage',
   'calendar.feed',
 ]
@@ -1097,6 +1107,8 @@ export const NEVER_UNPROVED: readonly Action[] = [
   /* And an agent's standing leave to push, merge and delete branches, for
      the same reason. Turning it off stays open: it only narrows. */
   'agent.git_without_asking',
+  /* And everybody's agents stopped or started. */
+  'agents.hold',
 ]
 
 /*
@@ -1156,6 +1168,9 @@ export const NEVER_ON_A_HOST: readonly Action[] = [
   /* And an agent's standing leave to push, merge and delete branches with
      that machine's GitHub. Turning it off stays open: it only narrows. */
   'agent.git_without_asking',
+  /* And every agent stopped, or turned back on: both are everybody's work
+     and outlive the session. */
+  'agents.hold',
   /* And what every agent on the project is told before it starts: the mark
      on a document, on or off. Changing such a document, or an agent's
      memory, is refused below (`TOLD_TO_AGENTS`). */
@@ -1279,6 +1294,15 @@ export function can(action: Action, input: PermissionInput): boolean {
     if (role !== 'owner' && role !== 'member') return false
     if (input.agent === true || input.viaMcp === true || input.viaTool === true || input.tokenLimited === true) return false
     return role === 'owner' || input.connectedIt === true
+  }
+  /*
+   * Every agent stopped, or turned back on: the owner, in person, whatever
+   * the plan. Nobody holds it by a right on a project, since it reaches
+   * every project. The agents hold spec.
+   */
+  if (action === 'agents.hold') {
+    if (input.agent === true || input.viaMcp === true || input.viaTool === true || input.tokenLimited === true) return false
+    return role === 'owner'
   }
   /*
    * A pull request merged from its task: whoever may change anybody's task

@@ -5,6 +5,7 @@ export const RUNS: Words<typeof en.RUNS> = {
   head: 'Գործարկումներ',
   queued: 'Սպասում է իր runner-ին',
   heldBudget: 'Սպասման մեջ է․ այս նախագծի ամսական ԱԲ բյուջեն սպառվել է',
+  heldAgents: 'Սպասման մեջ է․ գործակալները կանգնեցված են',
   running: (time: string) => `Աշխատում է · ${time}`,
   stopping: 'Կանգնեցվում է…',
   done: (time: string) => `Ավարտվեց · ${time}`,

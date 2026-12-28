@@ -587,6 +587,12 @@ export const ERRORS_ZH_CN: ErrorWords = {
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.': '只有连接此智能体的人才能授予它完全访问权限。',
     'Your trial has ended. You can still read and export everything.': '试用期已结束。你仍然可以查看和导出所有内容。',
+    /* Every agent stopped. */
+    'Agents are stopped in this workspace. Nothing you change is saved until the owner turns them back on. You can still read.':
+      '此工作区中的智能体已停止。在所有者重新启用之前，你所做的更改不会保存。你仍然可以读取。',
+    'Only the owner can stop agents or turn them back on.': '只有所有者可以停止或重新启用智能体。',
+    'Agents are stopped, but something one of them began is still being saved. Try again in a moment.':
+      '智能体已停止，但其中一个已开始的更改仍在保存。请稍后重试。',
     'This connection can only read. Whoever connected it can give it full access.': '此连接为只读。连接它的人可以授予完全访问权限。',
     'A session can’t start with “run:”. Those lines are written by the runner.': '会话不能以“run:”开头。这类内容由 runner 写入。',
     'One report can say at most 1,000,000,000 tokens and $10,000.': '一次报告最多可记录 1,000,000,000 Token 和 $10,000。',

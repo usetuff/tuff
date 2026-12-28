@@ -49,6 +49,10 @@ export function sectionOpen(s: SettingsSection, can: readonly string[]): boolean
     case 'plan':
     case 'permissions':
       return can.includes('workspace.billing')
+    /* Its owner's, in a session of their own, on a plan that has agents to
+       stop. */
+    case 'agents':
+      return can.includes('agents.hold') && can.includes('agent.use')
     /* Not in Tuff Solo once its trial has ended: it writes. */
     case 'import':
       return can.includes('audit.read') && (!solo || can.includes('content.create'))

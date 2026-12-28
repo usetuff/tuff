@@ -33,6 +33,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   planAbout: 'Il tuo piano, le persone e lo spazio che include, e la fatturazione.',
   permissions: 'Autorizzazioni',
   permissionsAbout: 'Cosa possono fare i membri nell’area di lavoro.',
+  agents: 'Agenti AI',
+  agentsAbout: 'Ferma tutti gli agenti di quest’area di lavoro e riattivali.',
   integrations: 'Integrazioni',
   integrationsAbout: 'GitHub, Slack e webhook.',
   import: 'Importa',

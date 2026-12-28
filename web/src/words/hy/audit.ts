@@ -63,6 +63,8 @@ export const AUDIT: Words<typeof en.AUDIT> = {
     `${who} թույլ տվեց ${what}-ին push անել, միաձուլել և ջնջել ճյուղեր առանց հարցնելու`,
   agentGitWithoutAskingOff: (who: string, what: string) =>
     `${who} պահանջեց, որ ${what}-ը հարցնի push անելուց, միաձուլելուց կամ ճյուղ ջնջելուց առաջ`,
+  agentsHeld: (who: string) => `${who} կանգնեցրեց բոլոր գործակալներին`,
+  agentsReleased: (who: string) => `${who} նորից միացրեց գործակալներին`,
   webhookChanged: (who: string, host: string) => `${who} փոխեց webhook՝ ${host}`,
   calendarLinkOn: (who: string) => `${who} միացրեց օրացույցի հղում`,
   calendarLinkOff: (who: string) => `${who} անջատեց օրացույցի հղում`,

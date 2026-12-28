@@ -5,6 +5,7 @@ export const RUNS: Words<typeof en.RUNS> = {
   head: '运行记录',
   queued: '等待它的 runner',
   heldBudget: '已暂缓：此项目本月的 AI 预算已用完',
+  heldAgents: '等待中：智能体已停止',
   running: (time: string) => `处理中 · ${time}`,
   stopping: '正在停止…',
   done: (time: string) => `用时 ${time} 完成`,

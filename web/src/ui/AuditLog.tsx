@@ -164,6 +164,11 @@ export function sentence(e: AuditEvent): string {
     /* Its switch to push, merge and delete branches without asking, either way. */
     case 'agent.git_without_asking':
       return (e.meta?.on === true ? W.agentGitWithoutAskingOn : W.agentGitWithoutAskingOff)(who, said('name') || W.anAgent)
+    /* Every agent stopped, and turned back on. */
+    case 'agents.hold':
+      return W.agentsHeld(who)
+    case 'agents.release':
+      return W.agentsReleased(who)
     case 'agent_linked':
       return W.linkedAs(who, said('client') || W.anAgent, e.subject_name || W.anAgent)
     case 'agent_unlinked':

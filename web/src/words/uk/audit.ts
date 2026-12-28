@@ -78,6 +78,8 @@ export const AUDIT: Words<typeof en.AUDIT> = {
     `${who} дозволив(-ла) push, злиття і видалення гілок без запиту для ${ofAgent(what)}`,
   agentGitWithoutAskingOff: (who: string, what: string) =>
     `${who} увімкнув(-ла) запит перед push, злиттям і видаленням гілок для ${ofAgent(what)}`,
+  agentsHeld: (who: string) => `${who} зупинив(-ла) всіх агентів`,
+  agentsReleased: (who: string) => `${who} знову ввімкнув(-ла) агентів`,
   webhookChanged: (who: string, host: string) => `${who} змінив(-ла) вебхук${to(host)}`,
   calendarLinkOn: (who: string) => `${who} увімкнув(-ла) посилання на календар`,
   calendarLinkOff: (who: string) => `${who} вимкнув(-ла) посилання на календар`,

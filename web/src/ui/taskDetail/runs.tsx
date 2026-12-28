@@ -94,9 +94,9 @@ export function stateSaid(r: Run, now: number): string {
   if (r.paused) return R.paused
   switch (r.state) {
     case 'queued':
-      /* Held by its project's AI budget, said rather than left to look
-         stuck. */
-      return r.held === 'budget' ? R.heldBudget : R.queued
+      /* Held with every agent in the workspace, or by its project's AI
+         budget, said rather than left to look stuck. */
+      return r.held === 'agents' ? R.heldAgents : r.held === 'budget' ? R.heldBudget : R.queued
     case 'running':
       return r.stop_asked ? R.stopping : R.running(took(now - Date.parse(r.started_at ?? r.queued_at)))
     case 'done':

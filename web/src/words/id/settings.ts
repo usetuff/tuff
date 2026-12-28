@@ -33,6 +33,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   planAbout: 'Paket Anda, jumlah orang dan penyimpanan di dalamnya, serta penagihan.',
   permissions: 'Izin',
   permissionsAbout: 'Apa yang bisa dilakukan anggota di ruang kerja.',
+  agents: 'Agen AI',
+  agentsAbout: 'Hentikan semua agen di ruang kerja ini, dan aktifkan lagi.',
   integrations: 'Integrasi',
   integrationsAbout: 'GitHub, Slack, dan webhook.',
   import: 'Impor',

@@ -6,7 +6,7 @@ import { type Room, levelOf } from '../Sidebar.jsx'
 import { keepOpen } from '../../data/socket.js'
 import { watching, chime, readyChime } from '../../data/chime.js'
 import { warmRoom } from '../../data/warm.js'
-import { type Unread } from './model.js'
+import { type Me, type Unread } from './model.js'
 import { type Note } from './notes.jsx'
 import { setQuestions, type Question } from '../../data/needsYou.js'
 import { type AppState } from './useAppState.js'
@@ -18,6 +18,7 @@ import { type AppLoad } from './useAppLoad.js'
  */
 export function useAppEvents({
   me,
+  setMe,
   projects,
   route,
   replace,
@@ -36,6 +37,7 @@ export function useAppEvents({
 }: Pick<
   AppState,
   | 'me'
+  | 'setMe'
   | 'projects'
   | 'route'
   | 'replace'
@@ -241,6 +243,13 @@ export function useAppEvents({
         soon(reason === 'mentioned' ? 'both' : 'notes')
         return
       }
+      /* Every agent stopped, or turned back on: the band on this window goes
+         by what the word carries, not by a read of its own. */
+      if (word === 'agents.hold') {
+        const held = payload as { workspace_id?: string; agents_hold?: Me['agents_hold'] } | undefined
+        setMe((prev) => (prev && prev.workspace.id === held?.workspace_id ? { ...prev, agents_hold: held.agents_hold ?? null } : prev))
+        return
+      }
       /* Being read is one word and not a burst — and the one the badges
          are waiting on: the hand already pressed the row. */
       if (word === 'read') void readBoth()
@@ -304,7 +313,15 @@ export function useAppEvents({
       window.removeEventListener('focus', freshen)
       socket.stop()
     }
-  }, [signedIn, load, shelve, roomsNow, setNotes, setUnread, setRooms])
+  }, [signedIn, load, shelve, roomsNow, setMe, setNotes, setUnread, setRooms])
+
+  /* And kept on the device with the rest of the shell, so the next window
+     opens with the band as it is and nothing moves when the server answers. */
+  const held = me?.agents_hold ?? null
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when this changes; the rest of the shell is kept by `load`
+  useEffect(() => {
+    if (me) shelve({ me })
+  }, [held])
 
   /*
    * A bare /p with no project resolves to the first one, said again more

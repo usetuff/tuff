@@ -124,7 +124,7 @@ test('a member is offered only their own sections, and a workspace section’s a
     for (const s of ['profile', 'preferences', 'notifications', 'security', 'tokens', 'leave']) {
       await expect(column.getByTestId(`settings-section-${s}`)).toBeVisible()
     }
-    for (const s of ['plan', 'general', 'permissions', 'integrations', 'import', 'audit']) {
+    for (const s of ['plan', 'general', 'permissions', 'agents', 'integrations', 'import', 'audit']) {
       await expect(column.getByTestId(`settings-section-${s}`)).toHaveCount(0)
     }
     await expect(column).not.toContainText('Workspace')

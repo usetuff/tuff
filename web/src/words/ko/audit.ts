@@ -64,6 +64,8 @@ export const AUDIT: Words<typeof en.AUDIT> = {
   agentGitWithoutAskingOn: (who: string, what: string) =>
     `${josa(who, '이')} ${what}에게 묻지 않고 푸시, 병합, 브랜치 삭제를 하도록 허용했어요`,
   agentGitWithoutAskingOff: (who: string, what: string) => `${josa(who, '이')} ${what}에게 푸시, 병합, 브랜치 삭제 전에 묻도록 했어요`,
+  agentsHeld: (who: string) => `${josa(who, '이')} 모든 에이전트를 중지했어요`,
+  agentsReleased: (who: string) => `${josa(who, '이')} 에이전트를 다시 켰어요`,
   webhookChanged: (who: string, host: string) => `${josa(who, '이')} ${host}(으)로 가는 웹훅을 변경했어요`,
   calendarLinkOn: (who: string) => `${josa(who, '이')} 캘린더 링크를 켰어요`,
   calendarLinkOff: (who: string) => `${josa(who, '이')} 캘린더 링크를 껐어요`,

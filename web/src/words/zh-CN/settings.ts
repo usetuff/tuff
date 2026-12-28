@@ -33,6 +33,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   planAbout: '你的套餐、包含的人数和存储空间，以及账单。',
   permissions: '权限',
   permissionsAbout: '成员在工作区中可以做什么。',
+  agents: 'AI 智能体',
+  agentsAbout: '停止此工作区中的所有智能体，以及重新启用它们。',
   integrations: '集成',
   integrationsAbout: 'GitHub、Slack 和 Webhook。',
   import: '导入',

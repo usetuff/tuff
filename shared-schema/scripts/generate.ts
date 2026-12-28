@@ -105,6 +105,9 @@ const RESPONSES: Record<string, z.ZodType> = {
   MeActor: S.MeActor,
   MeWorkspace: S.MeWorkspace,
   Me: S.Me,
+  // Every agent in a workspace stopped.
+  AgentsHold: S.AgentsHold,
+  AgentsHeld: S.AgentsHeld,
   ProjectPage: S.ProjectPage,
   ListInProject: S.ListInProject,
   ListsInProject: S.ListsInProject,

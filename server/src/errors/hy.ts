@@ -640,6 +640,12 @@ export const ERRORS_HY: ErrorWords = {
     'Only whoever connected this agent can give it full access.': 'Միայն նա, ով միացրել է այս գործակալին, կարող է նրան լիարժեք մուտք տալ։',
     'Your trial has ended. You can still read and export everything.':
       'Փորձաշրջանն ավարտվել է։ Դուք դեռ կարող եք կարդալ և արտահանել ամեն ինչ։',
+    /* Every agent stopped. */
+    'Agents are stopped in this workspace. Nothing you change is saved until the owner turns them back on. You can still read.':
+      'Այս աշխատանքային տարածքում գործակալները կանգնեցված են։ Ձեր փոփոխությունները չեն պահվում, մինչև սեփականատերը նորից չմիացնի նրանց։ Կարդալ դեռ կարող եք։',
+    'Only the owner can stop agents or turn them back on.': 'Միայն սեփականատերը կարող է կանգնեցնել կամ նորից միացնել գործակալներին։',
+    'Agents are stopped, but something one of them began is still being saved. Try again in a moment.':
+      'Գործակալները կանգնեցված են, բայց նրանցից մեկի սկսած փոփոխությունը դեռ պահվում է։ Քիչ անց նորից փորձեք։',
     'This connection can only read. Whoever connected it can give it full access.':
       'Այս կապը կարող է միայն կարդալ։ Այն միացրածը կարող է տալ լիարժեք մուտք։',
     'A session can’t start with “run:”. Those lines are written by the runner.':

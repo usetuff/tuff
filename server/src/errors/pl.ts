@@ -653,6 +653,12 @@ export const ERRORS_PL: ErrorWords = {
     'Only whoever connected this agent can give it full access.': 'Pełny dostęp może nadać temu agentowi tylko osoba, która go podłączyła.',
     'Your trial has ended. You can still read and export everything.':
       'Okres próbny się skończył. Nadal możesz wszystko czytać i eksportować.',
+    /* Every agent stopped. */
+    'Agents are stopped in this workspace. Nothing you change is saved until the owner turns them back on. You can still read.':
+      'Agenci w tej przestrzeni roboczej są zatrzymani. Twoje zmiany nie są zapisywane, dopóki właściciel nie włączy ich ponownie. Nadal możesz czytać.',
+    'Only the owner can stop agents or turn them back on.': 'Tylko właściciel może zatrzymać agentów lub włączyć ich ponownie.',
+    'Agents are stopped, but something one of them began is still being saved. Try again in a moment.':
+      'Agenci są zatrzymani, ale zmiana rozpoczęta przez jednego z nich jest jeszcze zapisywana. Spróbuj ponownie za chwilę.',
     'This connection can only read. Whoever connected it can give it full access.':
       'To połączenie ma dostęp tylko do odczytu. Pełny dostęp może nadać osoba, która je utworzyła.',
     'A session can’t start with “run:”. Those lines are written by the runner.':

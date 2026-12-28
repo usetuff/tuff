@@ -63,6 +63,8 @@ export const AUDIT: Words<typeof en.AUDIT> = {
   agentGitWithoutAskingOn: (who: string, what: string) => `${who} permitió que ${what} haga push, fusione y elimine ramas sin preguntar`,
   agentGitWithoutAskingOff: (who: string, what: string) =>
     `${who} hizo que ${what} pregunte antes de hacer push, fusionar o eliminar ramas`,
+  agentsHeld: (who: string) => `${who} detuvo todos los agentes`,
+  agentsReleased: (who: string) => `${who} volvió a activar los agentes`,
   webhookChanged: (who: string, host: string) => `${who} cambió un webhook a ${host}`,
   calendarLinkOn: (who: string) => `${who} activó un enlace de calendario`,
   calendarLinkOff: (who: string) => `${who} desactivó un enlace de calendario`,

@@ -651,6 +651,9 @@ export function feedLines(
         }
         -- "Copied to …" on the original, only to whoever can see the copy.
         and (e.action <> 'task.copied' or (e.meta->>'to_project_id')::uuid in (select visible_projects()))
+        -- Every agent stopped is one line in each project's Activity, and in
+        -- a feed across projects none of them:
+        ${projectId ? tx`` : tx`and e.action not like 'project.agents.%'`}
         ${where ? tx`and e.action like any(${where})` : tx``}
         ${where && o.settings ? tx`and e.action not in ('project.create', 'project.copy', 'project.import')` : tx``}
         ${actorId ? tx`and e.actor_id = ${actorId}` : tx``}

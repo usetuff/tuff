@@ -17,6 +17,7 @@ import {
 import { HEADS, MORE } from '../../data/words.js'
 import { APP as W } from '../../words/app.js'
 import { SETTINGS as S } from '../../words/settings.js'
+import { AGENTS_HOLD } from '../../words/agentsHold.js'
 import { TOP_BAR } from '../../words/topBar.js'
 import { ACCOUNT as A } from '../../words/account.jsx'
 import { GITHUB } from '../../words/github.js'
@@ -27,6 +28,7 @@ import { api } from '../../data/api.js'
 import { Empty, Fluid, Hairline, PageTitle, Panel, SectionHeadsShown, findField } from '../kit.jsx'
 import { Icon, type IconName } from '../glyphs.jsx'
 import { Webhooks } from '../Admin.jsx'
+import { AgentsHoldPart } from '../AgentsHold.jsx'
 import { AUDIT_PEOPLE, AuditLog, auditPath } from '../AuditLog.jsx'
 import { GithubAccount, GithubSection } from '../Github.jsx'
 import { SlackSection } from '../Slack.jsx'
@@ -65,6 +67,7 @@ const ICON: Record<SettingsSection, IconName> = {
   general: 'gear',
   plan: 'chart',
   permissions: 'people',
+  agents: 'spark',
   integrations: 'link',
   import: 'download',
   export: 'upload',
@@ -108,6 +111,8 @@ const finds = (s: SettingsSection): string[] => {
       return [WS.workspaceName, WS.handOver, WS.deleteWorkspace]
     case 'permissions':
       return [WS.creatingProjects, WS.invitingPeople, WS.editingOthers, WS.membersPage]
+    case 'agents':
+      return [AGENTS_HOLD.stopAll, AGENTS_HOLD.turnOn]
     case 'integrations':
       return ['GitHub', 'Slack', HEADS.webhooks]
     case 'import':
@@ -131,6 +136,7 @@ const ONE_PART: ReadonlySet<SettingsSection> = new Set([
   'tokens',
   'plan',
   'permissions',
+  'agents',
   'import',
   'export',
   'audit',
@@ -540,6 +546,11 @@ function Body({
             }
           }}
         />
+      )
+    case 'agents':
+      /* Every agent in it stopped and turned back on. */
+      return (
+        <AgentsHoldPart hold={me.agents_hold ?? null} onHeld={(agents_hold) => setMe((prev) => (prev ? { ...prev, agents_hold } : prev))} />
       )
     case 'integrations':
       return (

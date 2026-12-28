@@ -33,6 +33,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   planAbout: 'Ваш тариф, скільки людей і місця він містить, і оплата.',
   permissions: 'Права',
   permissionsAbout: 'Що учасники можуть робити в робочому просторі.',
+  agents: 'ШІ-агенти',
+  agentsAbout: 'Зупинення всіх агентів у цьому робочому просторі та їх увімкнення.',
   integrations: 'Інтеграції',
   integrationsAbout: 'GitHub, Slack і вебхуки.',
   import: 'Імпорт',

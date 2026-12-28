@@ -38,6 +38,7 @@ import { lookAtNewSignIns } from './account/sessions.jsx'
 import { SignIn } from './app/signIn.jsx'
 import { RoomBar } from './app/shell.jsx'
 import { SettingsScreen } from './app/settingsScreen.jsx'
+import { AgentsHoldBand } from './AgentsHold.jsx'
 import { doorSection } from '../data/settings.js'
 import { membersScreen } from './app/membersScreen.jsx'
 import { projectsScreen } from './app/projectsScreen.jsx'
@@ -137,6 +138,7 @@ export function App() {
   })
   useAppEvents({
     me,
+    setMe,
     projects,
     route,
     replace,
@@ -433,6 +435,18 @@ export function App() {
                     location.replace('/signin')
                   })
                 }
+              />
+            )}
+            {/* Every agent in the workspace stopped, said to everybody on
+                whatever screen they are on.
+                Its state comes with `me`, so it is there from the first
+                frame and pushes nothing down after it. */}
+            {me.agents_hold && (
+              <AgentsHoldBand
+                hold={me.agents_hold}
+                may={me.can.includes('agents.hold')}
+                first={phone && view === 'chat' && Boolean(room)}
+                onHeld={(agents_hold) => setMe((prev) => (prev ? { ...prev, agents_hold } : prev))}
               />
             )}
             {/*

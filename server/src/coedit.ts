@@ -92,7 +92,8 @@ export class Refused extends Error {
 const proved = (tx: Tx, fileId: string) => tx`select set_config('app.may_edit_file', ${fileId}, true)`
 
 /** As the person, held to their token's projects when it has some. */
-const as = <T>(ctx: AuthContext, fn: (tx: Tx) => Promise<T>): Promise<T> => bounded(ctx, () => withActor(ctx.actorId, ctx.workspaceId, fn))
+const as = <T>(ctx: AuthContext & { writesAsAgent?: boolean }, fn: (tx: Tx) => Promise<T>): Promise<T> =>
+  bounded(ctx, () => withActor(ctx.actorId, ctx.workspaceId, fn))
 
 /** One writer of a document's state at a time: making it, folding it, merging into it. */
 const lock = (tx: Tx, fileId: string) => tx`select pg_advisory_xact_lock(hashtextextended(${`doc:${fileId}`}, 0))`
@@ -268,7 +269,9 @@ export async function ensureState(ctx: AuthContext, fileId: string): Promise<{ s
 
 /** An accepted update, kept and said — in one transaction, so it is heard when it can be read. */
 async function keep(ctx: AuthContext, fileId: string, u: Uint8Array): Promise<void> {
-  await as(ctx, async (tx) => {
+  /* From an agent's seat or a token's, not while every agent here is
+     stopped. */
+  await as({ ...ctx, writesAsAgent: ctx.agent || ctx.viaMcp }, async (tx) => {
     /* Not into a deleted document: a socket opened before the delete would
        otherwise go on writing to it until it next asked who may.
        Refused, the room is told not found. */

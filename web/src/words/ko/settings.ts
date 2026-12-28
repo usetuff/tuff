@@ -33,6 +33,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   planAbout: '요금제, 포함된 인원과 저장 공간, 결제.',
   permissions: '권한',
   permissionsAbout: '멤버가 워크스페이스에서 할 수 있는 일.',
+  agents: 'AI 에이전트',
+  agentsAbout: '이 워크스페이스의 모든 에이전트를 중지하고 다시 켜요.',
   integrations: '연동',
   integrationsAbout: 'GitHub, Slack, 웹후크.',
   import: '가져오기',

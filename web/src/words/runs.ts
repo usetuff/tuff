@@ -7,6 +7,7 @@ export const RUNS = say('runs', 'RUNS', {
   /* What the run is doing now, at the head of the block. */
   queued: 'Waiting for its runner',
   heldBudget: 'Waiting: this project’s AI budget for the month is used up',
+  heldAgents: 'Waiting: agents are stopped',
   running: (time: string) => `Working · ${time}`,
   stopping: 'Stopping…',
   done: (time: string) => `Done in ${time}`,

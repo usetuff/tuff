@@ -5,6 +5,7 @@ export const RUNS: Words<typeof en.RUNS> = {
   head: 'Run',
   queued: 'Menunggu runner-nya',
   heldBudget: 'Menunggu: anggaran AI proyek ini untuk bulan ini sudah habis',
+  heldAgents: 'Menunggu: agen dihentikan',
   running: (time: string) => `Bekerja · ${time}`,
   stopping: 'Menghentikan…',
   done: (time: string) => `Selesai dalam ${time}`,

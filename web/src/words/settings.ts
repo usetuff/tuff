@@ -33,6 +33,8 @@ export const SETTINGS = say('settings', 'SETTINGS', {
   planAbout: 'Your plan, the people and storage it holds, and billing.',
   permissions: 'Permissions',
   permissionsAbout: 'What members can do across the workspace.',
+  agents: 'AI Agents',
+  agentsAbout: 'Stop every agent in this workspace, and turn them back on.',
   integrations: 'Integrations',
   integrationsAbout: 'GitHub, Slack and webhooks.',
   import: 'Import',

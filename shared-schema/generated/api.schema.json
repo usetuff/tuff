@@ -2962,6 +2962,7 @@
                   "approval.take_back",
                   "agent.git_without_asking",
                   "agent.git_without_asking.off",
+                  "agents.hold",
                   "pull.merge",
                   "agent.status",
                   "agent.remember",
@@ -5614,6 +5615,16 @@
             "null"
           ]
         },
+        "agents_hold": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgentsHold"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "can_off_host": {
           "type": "array",
           "items": {
@@ -5694,6 +5705,68 @@
         "workspace",
         "role",
         "can"
+      ]
+    },
+    "AgentsHold": {
+      "title": "AgentsHold",
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "by_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "by_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "at",
+        "by_id",
+        "by_name"
+      ]
+    },
+    "AgentsHeld": {
+      "title": "AgentsHeld",
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "const": true
+        },
+        "agents_hold": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgentsHold"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stopped": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "ok",
+        "agents_hold",
+        "stopped"
       ]
     },
     "ProjectPage": {
@@ -16219,6 +16292,9 @@
         "stop": {
           "type": "boolean"
         },
+        "all": {
+          "type": "boolean"
+        },
         "by_name": {
           "type": [
             "string",
@@ -20474,6 +20550,7 @@
     "approval.take_back",
     "agent.git_without_asking",
     "agent.git_without_asking.off",
+    "agents.hold",
     "pull.merge",
     "agent.status",
     "agent.remember",
@@ -20546,6 +20623,7 @@
     "approval.take_back",
     "agent.git_without_asking",
     "agent.git_without_asking.off",
+    "agents.hold",
     "pull.merge",
     "list.agent",
     "post.seen",

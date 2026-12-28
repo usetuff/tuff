@@ -830,6 +830,12 @@ export const ERRORS_FR: Record<string, string> = {
     'Seule la personne qui a connecté cet agent peut lui donner un accès complet.',
   'Your trial has ended. You can still read and export everything.':
     'Votre essai est terminé. Vous pouvez toujours tout lire et tout exporter.',
+  /* Every agent stopped. */
+  'Agents are stopped in this workspace. Nothing you change is saved until the owner turns them back on. You can still read.':
+    'Les agents sont arrêtés dans cet espace de travail. Aucune modification n’est enregistrée tant que le propriétaire ne les a pas réactivés. Vous pouvez toujours lire.',
+  'Only the owner can stop agents or turn them back on.': 'Seul le propriétaire peut arrêter les agents ou les réactiver.',
+  'Agents are stopped, but something one of them began is still being saved. Try again in a moment.':
+    'Les agents sont arrêtés, mais une modification commencée par l’un d’eux est encore en cours d’enregistrement. Réessayez dans un instant.',
   'This connection can only read. Whoever connected it can give it full access.':
     'Cette connexion peut seulement lire. La personne qui l’a connectée peut lui donner un accès complet.',
   'A session can’t start with “run:”. Those lines are written by the runner.':
@@ -1469,6 +1475,12 @@ export const ERRORS_PT: Record<string, string> = {
   /* Read only, and a project's AI budget. */
   'Only whoever connected this agent can give it full access.': 'Só quem conectou este agente pode dar acesso total a ele.',
   'Your trial has ended. You can still read and export everything.': 'Seu período de teste terminou. Você ainda pode ler e exportar tudo.',
+  /* Every agent stopped. */
+  'Agents are stopped in this workspace. Nothing you change is saved until the owner turns them back on. You can still read.':
+    'Os agentes estão parados neste espaço de trabalho. Nada do que você alterar será salvo até o proprietário ativá-los de novo. Você ainda pode ler.',
+  'Only the owner can stop agents or turn them back on.': 'Só o proprietário pode parar os agentes ou ativá-los de novo.',
+  'Agents are stopped, but something one of them began is still being saved. Try again in a moment.':
+    'Os agentes estão parados, mas algo que um deles começou ainda está sendo salvo. Tente novamente em instantes.',
   'This connection can only read. Whoever connected it can give it full access.':
     'Esta conexão só pode ler. Quem a conectou pode dar acesso total a ela.',
   'A session can’t start with “run:”. Those lines are written by the runner.':

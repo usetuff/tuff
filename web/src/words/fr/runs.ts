@@ -6,6 +6,7 @@ export const RUNS: Words<typeof en.RUNS> = {
   head: 'Exécutions',
   queued: 'En attente de son runner',
   heldBudget: 'En attente : le budget IA du projet pour ce mois est épuisé',
+  heldAgents: 'En attente : les agents sont arrêtés',
   running: (time: string) => `Au travail · ${time}`,
   stopping: 'Arrêt en cours…',
   done: (time: string) => `Terminé en ${time}`,

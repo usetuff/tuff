@@ -28,6 +28,8 @@ export const SETTINGS_SECTIONS = [
   'plan',
   'general',
   'permissions',
+  /* Every agent stopped by one press. */
+  'agents',
   'integrations',
   'import',
   'export',

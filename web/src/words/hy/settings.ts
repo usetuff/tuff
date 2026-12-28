@@ -33,6 +33,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   planAbout: 'Ձեր պլանը, դրանում ներառված մարդիկ և պահոցը, և վճարումները։',
   permissions: 'Իրավունքներ',
   permissionsAbout: 'Ինչ կարող են անել անդամներն աշխատանքային տարածքում։',
+  agents: 'ԱԲ գործակալներ',
+  agentsAbout: 'Կանգնեցնել այս աշխատանքային տարածքի բոլոր գործակալներին և նորից միացնել նրանց։',
   integrations: 'Ինտեգրումներ',
   integrationsAbout: 'GitHub, Slack և webhook-ներ։',
   import: 'Ներմուծել',

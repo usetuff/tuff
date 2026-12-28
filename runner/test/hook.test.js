@@ -21,6 +21,7 @@ import {
   ownTool,
   patchFiles,
   REFUSALS,
+  ALL_STOPPED_WORDS,
   STOP_WORDS,
   stateDir,
   stateFile,
@@ -459,6 +460,17 @@ test('before a tool: asks Tuff only when its last answer is older than twenty se
   t.tick(2000)
   await pre()
   assert.equal(t.calls.length, 2)
+})
+
+test('every agent stopped: no report is let through, and the words ask for none', async () => {
+  const t = setup({ answer: { ...STOP, all: true } })
+  const pre = (tool_name) => handle(claude(t.cwd, { hook_event_name: 'PreToolUse', tool_name, tool_input: {}, tool_use_id: 'p' }), t.ctx())
+  for (const tool of ['mcp__plugin_tuff_tuff__comment', 'Bash']) {
+    const deny = await pre(tool)
+    assert.equal(deny.hookSpecificOutput.permissionDecision, 'deny', tool)
+    assert.equal(deny.hookSpecificOutput.permissionDecisionReason, ALL_STOPPED_WORDS)
+  }
+  assert.doesNotMatch(ALL_STOPPED_WORDS, /comment/)
 })
 
 test('Claude Code after a Stop: every tool refused but Tuff’s report tools and ToolSearch; the turn ends after the report, or the third refusal', async () => {

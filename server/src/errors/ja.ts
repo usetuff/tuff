@@ -647,6 +647,12 @@ export const ERRORS_JA: ErrorWords = {
     'Only whoever connected this agent can give it full access.': 'フルアクセスを与えられるのは、このエージェントを接続した人だけです。',
     'Your trial has ended. You can still read and export everything.':
       '試用期間が終了しました。すべての内容を引き続き閲覧、エクスポートできます。',
+    /* Every agent stopped. */
+    'Agents are stopped in this workspace. Nothing you change is saved until the owner turns them back on. You can still read.':
+      'このワークスペースのエージェントは停止中です。オーナーが再開するまで、変更は保存されません。読み取りは引き続きできます。',
+    'Only the owner can stop agents or turn them back on.': 'エージェントを停止、再開できるのはオーナーだけです。',
+    'Agents are stopped, but something one of them began is still being saved. Try again in a moment.':
+      'エージェントは停止しましたが、そのうちの1つが始めた変更をまだ保存しています。少し待ってからもう一度お試しください。',
     'This connection can only read. Whoever connected it can give it full access.':
       'この接続は読み取り専用です。接続した人がフルアクセスを与えられます。',
     'A session can’t start with “run:”. Those lines are written by the runner.':

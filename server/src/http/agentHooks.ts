@@ -4,6 +4,7 @@ import { withActor, type Tx } from '../db.js'
 import { allow, type AuthContext } from '../auth/context.js'
 import { STOP_WORDS, stoppedOn } from '../doing.js'
 import { RunnerCliName, SPEND_COST_MOST, SPEND_TOKENS_MOST } from '@tracker/shared-schema'
+import { agentsHoldOf, agentsStoppedIn } from '../agentsHold.js'
 import { STEPS_KEPT, StepIn, keptStep, reachedByRunner, spendLine, told } from './runner.js'
 
 type Vars = { ctx: AuthContext }
@@ -28,6 +29,11 @@ type Vars = { ctx: AuthContext }
 export const agentHooks = new Hono<{ Variables: Vars }>()
 
 const forbidden = { error: { code: 'forbidden' } }
+
+/** What a stopped agent's CLI is told while every agent here is: `STOP_WORDS`
+    asks for a comment, which would be refused. */
+const ALL_STOPPED_WORDS =
+  'Agents are stopped in this workspace. Stop now and end your turn. Nothing you write in Tuff is saved until the owner turns agents back on.'
 
 /** The CLI's own session id: words a shell or a path would read as no more. */
 const Session = z.string().regex(/^[A-Za-z0-9._:-]{1,200}$/)
@@ -114,6 +120,9 @@ async function sessionTask(tx: Tx, ctx: AuthContext, session: string): Promise<s
  * parent's, and a Stop that let it go on would hold nothing.
  */
 async function stopAnswer(tx: Tx, ctx: AuthContext, session: string, taskId: string | null) {
+  /* Every agent here is stopped, this one whatever its task. */
+  const all = await agentsHoldOf(tx, ctx.workspaceId)
+  if (all) return { stop: true, all: true, by_name: all.by_name, at: all.at, words: ALL_STOPPED_WORDS }
   const cut = session.indexOf(':')
   const parent = cut > 0 ? await sessionTask(tx, ctx, session.slice(0, cut)) : null
   let stopped = taskId ? await stoppedOn(tx, ctx.actorId, taskId) : null
@@ -139,7 +148,11 @@ agentHooks.post('/hooks/steps', async (c) => {
   const cost = b.usage?.cost_usd == null ? null : Math.round(b.usage.cost_usd * 1e6) / 1e6
   const usage = b.usage ? { ...b.usage, cost_usd: cost } : null
   const answer = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
-    const bind = b.bind ? await taskSeen(tx, ctx, b.bind) : null
+    /* Every agent here is stopped: no run is opened and no step kept. What
+       a turn already spent and the session's end are taken as ever. */
+    const stopped = await agentsStoppedIn(tx, ctx.workspaceId)
+    if (stopped) steps.length = 0
+    const bind = b.bind && !stopped ? await taskSeen(tx, ctx, b.bind) : null
     const [h] = await tx<{ task_id: string | null; run_id: string | null; changed: string[]; counted: string | null }[]>`
       select * from agent_hook_heard(${b.session}, ${b.machine}, ${b.cli}, ${b.cli_version ?? null}, ${b.model ?? null},
                                      ${bind}, ${tx.json(steps as never)}, ${usage ? tx.json(usage as never) : null},

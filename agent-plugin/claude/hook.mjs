@@ -1369,6 +1369,10 @@ const SUBS_MAX = 50
 const STOP_WORDS =
   'A person asked you to stop working on this. Stop now, say in a comment or a message what you did so far, and leave it until somebody mentions you there or gives it to you again.'
 
+/** The same while every agent in the workspace is stopped, when Tuff takes no report either. */
+const ALL_STOPPED_WORDS =
+  'Agents are stopped in this workspace. Stop now and end your turn. Nothing you write in Tuff is saved until the owner turns agents back on.'
+
 /** Tuff's own tools the agent may still call after a Stop, to say where it got to. */
 const REPORT_TOOLS = ['comment', 'send_message', 'set_status']
 /* The CLI's own tool that loads another tool's description before it can
@@ -1531,6 +1535,7 @@ function answerOf(o) {
   if (!o.stop) return { stop: false }
   return {
     stop: true,
+    ...(o.all === true ? { all: true } : {}),
     by_name: flat(o.by_name, 100),
     at: typeof o.at === 'string' && o.at.length <= 40 ? o.at : null,
   }
@@ -2191,7 +2196,8 @@ async function afterTool(ctx, input) {
      not — there it puts the words in place of the tool's result and goes
      on, so it is left alone and the refusals hold. */
   const stop = answer && !answer.off ? kept : prepared.stop
-  if (prepared.reported && ctx.cli === 'claude' && stop?.stop) return endTurn(ctx, input, { continue: false, stopReason: STOP_WORDS })
+  if (prepared.reported && ctx.cli === 'claude' && stop?.stop)
+    return endTurn(ctx, input, { continue: false, stopReason: stop.all ? ALL_STOPPED_WORDS : STOP_WORDS })
   return null
 }
 
@@ -2246,8 +2252,8 @@ async function beforeTool(ctx, input) {
   if (answer?.stop !== true) return null
   const tool = typeof input.tool_name === 'string' ? input.tool_name : null
   const own = ownTool(tool, ctx.names)
-  const words = STOP_WORDS
-  if (own && REPORT_TOOLS.includes(own)) {
+  const words = answer.all ? ALL_STOPPED_WORDS : STOP_WORDS
+  if (own && REPORT_TOOLS.includes(own) && !answer.all) {
     if (typeof input.tool_use_id === 'string') update(ctx.home, ctx.session, (s) => void (s.report = input.tool_use_id.slice(0, 200)))
     return null
   }
@@ -2463,5 +2469,5 @@ try {
   entry = !!process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 } catch {}
 if (entry) main()
-return { FRESH_MS, TIMEOUT_MS, STEPS_MAX, REFUSALS, STOP_WORDS, REPORT_TOOLS, PLUGIN_MCP, configDir, stateDir, stateFile, sessionKey, transcriptOf, taskRef, serverOf, cliOf, tuffNames, ownTool, patchFiles, answerOf, openOwn, tokenFile, tokenOf, homeOf, homeArg, tokenServer, mayCarry, inRun, headers, uploadTarget, uploadSaid, sendsSteps, sweep, readLines, readTranscript, waitingWords, headersHint, handle }
+return { FRESH_MS, TIMEOUT_MS, STEPS_MAX, REFUSALS, STOP_WORDS, ALL_STOPPED_WORDS, REPORT_TOOLS, PLUGIN_MCP, configDir, stateDir, stateFile, sessionKey, transcriptOf, taskRef, serverOf, cliOf, tuffNames, ownTool, patchFiles, answerOf, openOwn, tokenFile, tokenOf, homeOf, homeArg, tokenServer, mayCarry, inRun, headers, uploadTarget, uploadSaid, sendsSteps, sweep, readLines, readTranscript, waitingWords, headersHint, handle }
 })()

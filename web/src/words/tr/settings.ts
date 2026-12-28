@@ -33,6 +33,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
   planAbout: 'Planınız, içerdiği kişi ve depolama alanı, ve faturalandırma.',
   permissions: 'İzinler',
   permissionsAbout: 'Üyelerin çalışma alanında neler yapabileceği.',
+  agents: 'Yapay zekâ ajanları',
+  agentsAbout: 'Bu çalışma alanındaki tüm ajanları durdurun ve yeniden açın.',
   integrations: 'Entegrasyonlar',
   integrationsAbout: 'GitHub, Slack ve webhook’lar.',
   import: 'İçe aktar',

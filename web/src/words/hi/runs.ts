@@ -5,6 +5,7 @@ export const RUNS: Words<typeof en.RUNS> = {
   head: 'रन',
   queued: 'अपने रनर का इंतज़ार',
   heldBudget: 'इंतज़ार: इस प्रोजेक्ट का इस महीने का AI बजट खत्म हो गया है',
+  heldAgents: 'इंतज़ार: एजेंट रोक दिए गए हैं',
   running: (time: string) => `काम कर रहा है · ${time}`,
   stopping: 'रुक रहा है…',
   done: (time: string) => `${time} में पूरा हुआ`,

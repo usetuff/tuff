@@ -593,6 +593,12 @@ export const ERRORS_ZH_TW: ErrorWords = {
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.': '只有連結這個代理程式的人才能授予它完整存取權。',
     'Your trial has ended. You can still read and export everything.': '試用期已結束。你仍然可以檢視和匯出所有內容。',
+    /* Every agent stopped. */
+    'Agents are stopped in this workspace. Nothing you change is saved until the owner turns them back on. You can still read.':
+      '這個工作區中的代理程式已停止。在擁有者重新啟用之前，你所做的變更不會儲存。你仍然可以讀取。',
+    'Only the owner can stop agents or turn them back on.': '只有擁有者可以停止或重新啟用代理程式。',
+    'Agents are stopped, but something one of them began is still being saved. Try again in a moment.':
+      '代理程式已停止，但其中一個已開始的變更仍在儲存。請稍後再試。',
     'This connection can only read. Whoever connected it can give it full access.': '這個連結為唯讀。連結它的人可以授予完整存取權。',
     'A session can’t start with “run:”. Those lines are written by the runner.': '工作階段不能以「run:」開頭。這類內容由 runner 寫入。',
     'One report can say at most 1,000,000,000 tokens and $10,000.': '一次回報最多可記錄 1,000,000,000 個 Token 和 $10,000。',

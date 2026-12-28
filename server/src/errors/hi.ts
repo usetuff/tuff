@@ -608,6 +608,12 @@ export const ERRORS_HI: ErrorWords = {
     'Only whoever connected this agent can give it full access.': 'इस एजेंट को पूरा ऐक्सेस सिर्फ़ इसे कनेक्ट करने वाले ही दे सकते हैं।',
     'Your trial has ended. You can still read and export everything.':
       'आपकी ट्रायल अवधि समाप्त हो गई है। आप अब भी सब कुछ पढ़ और एक्सपोर्ट कर सकते हैं।',
+    /* Every agent stopped. */
+    'Agents are stopped in this workspace. Nothing you change is saved until the owner turns them back on. You can still read.':
+      'इस वर्कस्पेस में एजेंट रोक दिए गए हैं। जब तक मालिक उन्हें फिर से चालू नहीं करते, आपके बदलाव सेव नहीं होते। आप अब भी पढ़ सकते हैं।',
+    'Only the owner can stop agents or turn them back on.': 'सिर्फ़ मालिक ही एजेंट रोक सकते हैं या फिर से चालू कर सकते हैं।',
+    'Agents are stopped, but something one of them began is still being saved. Try again in a moment.':
+      'एजेंट रोक दिए गए हैं, लेकिन उनमें से एक का शुरू किया बदलाव अभी सेव हो रहा है। थोड़ी देर में फिर से कोशिश करें।',
     'This connection can only read. Whoever connected it can give it full access.':
       'यह कनेक्शन सिर्फ़ पढ़ सकता है। इसे कनेक्ट करने वाले इसे पूरा ऐक्सेस दे सकते हैं।',
     'A session can’t start with “run:”. Those lines are written by the runner.': 'सेशन “run:” से शुरू नहीं हो सकता। ये पंक्तियां runner लिखता है।',

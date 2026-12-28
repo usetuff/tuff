@@ -66,6 +66,8 @@ export const AUDIT: Words<typeof en.AUDIT> = {
     `${who}, ${what} için sormadan göndermeye, birleştirmeye ve dal silmeye izin verdi`,
   agentGitWithoutAskingOff: (who: string, what: string) =>
     `${who}, ${what} için göndermeden, birleştirmeden veya dal silmeden önce sorulmasını sağladı`,
+  agentsHeld: (who: string) => `${who} tüm ajanları durdurdu`,
+  agentsReleased: (who: string) => `${who} ajanları yeniden açtı`,
   webhookChanged: (who: string, host: string) => `${who} webhook’u değiştirdi: ${host}`,
   calendarLinkOn: (who: string) => `${who} bir takvim bağlantısını açtı`,
   calendarLinkOff: (who: string) => `${who} bir takvim bağlantısını kapattı`,

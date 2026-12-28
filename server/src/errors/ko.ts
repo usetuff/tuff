@@ -619,6 +619,12 @@ export const ERRORS_KO: ErrorWords = {
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.': '이 에이전트를 연결한 사람만 전체 권한을 줄 수 있어요.',
     'Your trial has ended. You can still read and export everything.': '체험 기간이 끝났습니다. 모든 내용을 계속 읽고 내보낼 수 있습니다.',
+    /* Every agent stopped. */
+    'Agents are stopped in this workspace. Nothing you change is saved until the owner turns them back on. You can still read.':
+      '이 워크스페이스의 에이전트가 중지되었어요. 소유자가 다시 켤 때까지 변경한 내용은 저장되지 않아요. 읽기는 계속할 수 있어요.',
+    'Only the owner can stop agents or turn them back on.': '소유자만 에이전트를 중지하거나 다시 켤 수 있어요.',
+    'Agents are stopped, but something one of them began is still being saved. Try again in a moment.':
+      '에이전트는 중지되었지만 그중 하나가 시작한 변경이 아직 저장되고 있어요. 잠시 후 다시 시도해 주세요.',
     'This connection can only read. Whoever connected it can give it full access.':
       '이 연결은 읽기만 할 수 있어요. 연결한 사람이 전체 권한을 줄 수 있어요.',
     'A session can’t start with “run:”. Those lines are written by the runner.':

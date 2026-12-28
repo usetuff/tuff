@@ -14,6 +14,7 @@ import { zoneOf } from './day.js'
 import { LINES, notify, tellScheduleStopped } from './notify.js'
 import { notTaking, type NotTaken } from './intake.js'
 import { publish } from './realtime.js'
+import { agentsStoppedIn } from './agentsHold.js'
 
 /**
  * A time on a task's repeat, which wakes the agents on it by itself.
@@ -311,6 +312,9 @@ export async function scheduleDue(limit = 50): Promise<number> {
             const [t] = await tx<{ id: string; assignee_ids: string[] }[]>`
               select id, assignee_ids from task where id = ${d.id} and deleted_at is null`
             if (!t) return null
+            /* Every agent here is stopped: this time is let go, and the
+               task goes on to its next one. */
+            if (await agentsStoppedIn(tx, ctx.workspaceId)) return 0
             const [took] = await tx<{ ok: boolean }[]>`select task_schedule_take(${d.id}, ${d.lease}) as ok`
             if (!took?.ok) return 0
             wokeAt = new Date()

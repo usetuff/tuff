@@ -7,6 +7,7 @@ import { memory } from './memory.js'
 import { agentWork } from './agentWork.js'
 import { reachedByRunner, runner } from './runner.js'
 import { agentHooks } from './agentHooks.js'
+import { agentsHold } from './agentsHold.js'
 import { password } from './password.js'
 import { ownership } from './ownership.js'
 import { Hono, type Context } from 'hono'
@@ -26,6 +27,7 @@ import { cookieHeaders, faced, linkFor, FILE_COOKIE, fileCookie, put, readFileCo
 import { brandHere } from '../brand.js'
 import { UNPROVED, authenticate, allow, allowedActions, offHostActions, planSaid, type AuthContext } from '../auth/context.js'
 import { agentsHeld } from '../ceilings.js'
+import { AGENTS_STOPPED, agentsHoldOf, agentsStopped, writesAsAgent } from '../agentsHold.js'
 import {
   emailTaken,
   signUp,
@@ -163,6 +165,9 @@ export const answerError = (e: Error, c: Context) => {
   /* Several people on a task of a project that keeps it to one, from a
      path that did not ask first — migration 356. */
   if (code === 'P0001' && (e as Error).message === 'one_assignee') return c.json(oneAssignee, 422)
+  /* Written as an agent or through a token while every agent here is
+     stopped — migration 536. */
+  if (code === 'P0001' && (e as Error).message === 'agents_held') return c.json(AGENTS_STOPPED, 423)
   /* An account, or the confirmation of an address, refused on your own
      server with sign-up closed — migration 202.
      Wherever it came from: the database decides, not the route. */
@@ -790,12 +795,18 @@ app.use('/api/*', async (c, next) => {
     !allow(ctx, 'write')
   )
     return c.json(ctx.soloOver ? TRIAL_OVER : READ_ONLY, 403)
+  /* Nor does anything written as an agent or through a token, while every
+     agent here is stopped: said before a handler does anything, and asked
+     again in each transaction the request makes (`bounded`), which is what
+     decides. The one place it is asked. */
+  const asAgent = writesAsAgent(ctx, c.req.method, c.req.path)
+  if (asAgent && (await agentsStopped(ctx.workspaceId))) return c.json(AGENTS_STOPPED, 423)
   /* Kept short: it travels inside an 8 kB NOTIFY payload with the event. */
   const tab = c.req.header('x-tab')
   c.set('ctx', tab ? { ...ctx, tab: tab.slice(0, 32) } : ctx)
   /* A token made for some projects keeps to them in every transaction this
      request makes as its person. */
-  await bounded(ctx, next)
+  await bounded({ ...ctx, writesAsAgent: asAgent }, next)
 })
 
 /* What a read-only connection may still send — each about the caller
@@ -1016,6 +1027,8 @@ app.get('/api/me', async (c) => {
     return {
       actor: actor ? faced(actor) : actor,
       workspace,
+      /* Every agent here stopped: since when, by whom. */
+      agents_hold: await agentsHoldOf(tx, ctx.workspaceId),
       ...(takes ? { works_for: { takes_from: takes.takes_work_from, people: takes.takes_work_from === 'people' ? takes.people : 0 } } : {}),
       ...(instructed ? { agent: { instructions: instructed.instructions, memory: remembered } } : {}),
     }
@@ -1507,6 +1520,8 @@ app.route('/api', agentWork)
 app.route('/api', runner)
 /* An MCP agent's own CLI hooks. */
 app.route('/api', agentHooks)
+/* Every agent stopped, and turned back on. */
+app.route('/api', agentsHold)
 app.route('/api', password)
 app.route('/api', ownership)
 app.route('/api', oauthApi)

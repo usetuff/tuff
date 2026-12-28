@@ -71,6 +71,8 @@ type Bound = {
   tokenId: string | null
   viaTool: boolean
   onAHost: boolean
+  /** The workspace a request writes in as an agent or through a token, or null. */
+  agentsIn: string | null
 }
 const scope = new AsyncLocalStorage<Bound>()
 
@@ -90,6 +92,9 @@ export function bounded<T>(
     viaImport?: string | undefined
     agent?: boolean | undefined
     host?: string | undefined
+    workspaceId?: string | undefined
+    /** It writes as an agent or through a token — `writesAsAgent`, `agentsHold.ts`. */
+    writesAsAgent?: boolean | undefined
   },
   fn: () => T,
 ): T {
@@ -106,6 +111,7 @@ export function bounded<T>(
       /* A session made on a workspace's own domain: `on_a_host()`,
          migration 517. */
       onAHost: Boolean(who.host),
+      agentsIn: who.writesAsAgent && who.workspaceId ? who.workspaceId : null,
     },
     fn,
   )
@@ -151,6 +157,18 @@ function stillIn(): [string | null, string | null, string | null] {
 }
 
 /**
+ * The workspace whose agents must not be stopped for this transaction to
+ * write, or null: a request made as an agent or through a token, whoever
+ * the transaction is as. `agents_may_write` (migration 536) refuses it
+ * (`agents_held`, answered 423) while they are, and otherwise holds the
+ * press off until the transaction has ended — so what a stopped agent was
+ * writing lands before the press answers or not at all.
+ */
+function agentsFor(): string | null {
+  return scope.getStore()?.agentsIn ?? null
+}
+
+/**
  * Runs `fn` as outside any request: its transactions ask nothing. For the
  * one request that may put its own account's previous holder out — a new
  * address confirmed from an unproved account's own session — whose next
@@ -164,9 +182,10 @@ export function outsideRequest<T>(fn: () => T): T {
 /** The same question, sent first in a transaction that sets nothing else. */
 function asking<T>(pool: Sql, fn: (tx: Tx) => Promise<T>): Promise<T> {
   const [who, sid, tid] = stillIn()
-  if (!who) return pool.begin(fn) as Promise<T>
+  const agentsIn = agentsFor()
+  if (!who && !agentsIn) return pool.begin(fn) as Promise<T>
   return pool.begin(async (tx) => {
-    const asked = tx`select auth_still_in(${who}, ${sid}::uuid, ${tid}::uuid)`.execute()
+    const asked = tx`select auth_still_in(${who}::uuid, ${sid}::uuid, ${tid}::uuid), agents_may_write(${agentsIn}::uuid)`.execute()
     const [, out] = await Promise.all([asked, fn(tx)])
     return out
   }) as Promise<T>
@@ -199,6 +218,7 @@ function actorOn<T>(pool: Sql, actorId: string, workspaceId: string, fn: (tx: Tx
   const [tokenActor, tokenProjects] = limitFor(actorId)
   const [who, sid, tid] = stillIn()
   const onAHost = hostFor()
+  const agentsIn = agentsFor()
   return pool.begin(async (tx) => {
     /*
      * One statement for both, and not waited for.
@@ -225,7 +245,8 @@ function actorOn<T>(pool: Sql, actorId: string, workspaceId: string, fn: (tx: Tx
                           set_config('app.token_projects', ${tokenProjects}, true),
                           set_config('app.via_tool', ${toolFor(actorId)}, true),
                           set_config('app.on_a_host', ${onAHost}, true),
-                          auth_still_in(${who}::uuid, ${sid}::uuid, ${tid}::uuid)`.execute()
+                          auth_still_in(${who}::uuid, ${sid}::uuid, ${tid}::uuid),
+                          agents_may_write(${agentsIn}::uuid)`.execute()
     const [, out] = await Promise.all([set, fn(tx)])
     return out
   }) as Promise<T>
@@ -253,6 +274,7 @@ function everywhereOn<T>(pool: Sql, actorId: string, fn: (tx: Tx) => Promise<T>)
   const [tokenActor, tokenProjects] = limitFor(actorId)
   const [who, sid, tid] = stillIn()
   const onAHost = hostFor()
+  const agentsIn = agentsFor()
   return pool.begin(async (tx) => {
     // Sent ahead of the handler's queries, as `withActor` does, and asking the same.
     const set = tx`select set_config('app.actor_id', ${actorId}, true),
@@ -260,7 +282,8 @@ function everywhereOn<T>(pool: Sql, actorId: string, fn: (tx: Tx) => Promise<T>)
                           set_config('app.token_projects', ${tokenProjects}, true),
                           set_config('app.via_tool', ${toolFor(actorId)}, true),
                           set_config('app.on_a_host', ${onAHost}, true),
-                          auth_still_in(${who}::uuid, ${sid}::uuid, ${tid}::uuid)`.execute()
+                          auth_still_in(${who}::uuid, ${sid}::uuid, ${tid}::uuid),
+                          agents_may_write(${agentsIn}::uuid)`.execute()
     const [, out] = await Promise.all([set, fn(tx)])
     return out
   }) as Promise<T>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { whenRead, known as knownRead } from '../../data/ahead.js'
-import { type Brand, type ServerVersion, type ProjectInList } from '@tracker/shared-schema'
+import { type AgentsHold, type Brand, type ServerVersion, type ProjectInList } from '@tracker/shared-schema'
 
 export type Me = {
   /** `presence` is what everybody sees; `chosen` is which of the three was
@@ -37,6 +37,10 @@ export type Me = {
   /** On a workspace's own domain, what the role allows at usetuff.com and
       the host refuses — the server's answer, for links there. */
   can_off_host?: string[]
+  /** Every agent in the workspace stopped: when and by whom, null while they
+      work. Optional: a shell kept from before
+      has none. */
+  agents_hold?: AgentsHold | null
   /** Your own server's version, to its owners only. */
   server?: ServerVersion
 }

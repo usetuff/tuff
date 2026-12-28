@@ -10,6 +10,7 @@ import { facedAs } from '../storage.js'
 import { NO_SIDE, connectorOf, mayStopAgent, type Side, type WorkFrom } from '../intake.js'
 import { agentGone } from '../presence.js'
 import { aiBudgetCrossed } from '../notify.js'
+import { agentsHoldOf, agentsStoppedIn } from '../agentsHold.js'
 import { record } from './activity.js'
 import { fromHookOf, type FromHook } from '../hookTasks.js'
 import { pageSize, timeCursor } from './limits.js'
@@ -368,7 +369,11 @@ runner.post('/runner/hello', async (c) => {
     const stop = await tx<{ id: string }[]>`
       select id from agent_run
       where agent_id = ${ctx.actorId} and workspace_id = ${ctx.workspaceId}
-        and ((state = 'running' and stop_asked_at is not null)
+        and ((state = 'running'
+              /* Every agent here is stopped: told by that alone, whether or
+                 not the press got as far as this run. */
+              and (stop_asked_at is not null
+                   or exists (select 1 from workspace w where w.id = ${ctx.workspaceId} and w.agents_held_at is not null)))
              or (id = any(${running}::uuid[]) and state <> 'running'))
       order by queued_at`
     /* The agent's switch as it is now: a run that started with it on is held again once it is off. */
@@ -545,6 +550,9 @@ function whenCutOff(c: { env: unknown }, fn: () => void) {
 function takeRun(ctx: AuthContext, b: z.infer<typeof Claim>): Promise<Taken | null> {
   return withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     await tx`select pg_advisory_xact_lock(hashtextextended(${`agent_claim:${ctx.actorId}`}, 0))`
+    /* Nothing is taken while every agent here is stopped; asked on every
+       try, so what waited goes as soon as they are on. */
+    if (await agentsStoppedIn(tx, ctx.workspaceId)) return null
     const [r] = await tx<Taken[]>`
       with me as (
         select g.cli, g.model, g.thinking, g.concurrency, g.git_without_asking from agent g
@@ -986,7 +994,7 @@ runner.post('/runner/runs/:id/steps', async (c) => {
       where run_id = ${run.id} and seq < (
         select s.seq from agent_run_step s where s.run_id = ${run.id} order by s.seq desc offset ${STEPS_KEPT - 1} limit 1)`
     await told(tx, run, { steps: true })
-    return { stop: run.stop_asked }
+    return { stop: run.stop_asked || (await agentsHoldOf(tx, ctx.workspaceId)) !== null }
   })
   if (done === 'missing') return c.json(missing, 404)
   if (done === 'finished') return c.json({ error: { code: 'conflict', message: 'This run is not running.' } }, 409)
@@ -1195,7 +1203,7 @@ type Row = {
   error_code: string | null
   stopped_by_name: string | null
   stop_asked: boolean
-  /* Queued and not taken, and why: `budget`. */
+  /* Queued and not taken, and why: `agents` or `budget`. */
   held: string | null
   place: number | null
   takes_work_from: WorkFrom | null
@@ -1246,7 +1254,10 @@ function runRows(tx: Tx, which: Which, cursor: { at: string; id: string | null }
            r.cost_usd::float8 as cost_usd, r.error_code, sb.name as stopped_by_name,
            r.stop_asked_at is not null as stop_asked,
            r.state = 'running' and r.listening as listening,
-           case when r.state = 'queued' and r.project_id is not null and ai_budget_spent(r.project_id)
+           case when r.state = 'queued'
+                     and exists (select 1 from workspace w where w.id = r.workspace_id and w.agents_held_at is not null)
+                then 'agents'
+                when r.state = 'queued' and r.project_id is not null and ai_budget_spent(r.project_id)
                 then 'budget' end as held,
            g.takes_work_from, g.created_by,
            /* Waiting behind as many runs as its agent may run at once: its

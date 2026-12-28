@@ -972,6 +972,22 @@ export const MeWorkspace = z.object({
       connected again nor removed. The dot on the way to Settings. */
   domain_stopped: z.boolean().optional(),
 })
+/** Every agent in the workspace stopped by one press.
+    `by_name` is null once whoever pressed it is no longer there to name. */
+export const AgentsHold = z.object({
+  at: z.string(),
+  by_id: Uuid.nullable(),
+  by_name: z.string().nullable(),
+})
+/** `POST /api/workspace/agents/stop` and `/start`: how they stand after the
+    press, and how many runs going it told to stop. */
+export const AgentsHeld = z.object({
+  ok: z.literal(true),
+  agents_hold: AgentsHold.nullable(),
+  stopped: z.number().int(),
+})
+export type AgentsHold = z.infer<typeof AgentsHold>
+export type AgentsHeld = z.infer<typeof AgentsHeld>
 export const Me = z.object({
   actor: MeActor,
   workspace: MeWorkspace,
@@ -986,6 +1002,9 @@ export const Me = z.object({
   /** The workspace's own domain this session was made on, when it was.
       Such a session sees this workspace only. */
   host: z.string().nullable().optional(),
+  /** Every agent here is stopped: since when and by whom — null while they
+      are on, absent from a server before migration 536. */
+  agents_hold: AgentsHold.nullable().optional(),
   /** On such a session, what the person's role allows at usetuff.com that
       the host refuses (`NEVER_ON_A_HOST`), so a client can point there
       instead of hiding it. Strings, as `can` is. */
@@ -1634,8 +1653,10 @@ export const RunRow = z.object({
   error_code: z.string().nullable().optional(),
   /**
    * Queued and not taken, and why: `budget` while its project's AI budget
-   * for the month is spent. Null otherwise;
-   * absent from a server from before it.
+   * for the month is spent, `agents` while
+   * every agent in the workspace is stopped,
+   * which is said first. Null otherwise; absent from a server from before
+   * it. Another word later is a wait for a reason a client does not know.
    */
   held: z.string().nullable().optional(),
   /** Who pressed Stop, once somebody did. */
@@ -1941,10 +1962,12 @@ export const RunnerStepsAnswer = z.object({ ok: z.literal(true), stop: z.boolean
  * Stop on the task the hooked session said it is at.
  * `stop` alone while nobody did; with it,
  * who and when, and `words`: what the agent is told, which the hook says
- * as it refuses a tool.
+ * as it refuses a tool. `all` when it is every agent in the workspace that
+ * is stopped, whose report would be refused.
  */
 export const HookAnswer = z.object({
   stop: z.boolean(),
+  all: z.boolean().optional(),
   by_name: z.string().nullable().optional(),
   at: z.string().optional(),
   words: z.string().optional(),
@@ -3584,6 +3607,8 @@ export const AUDIT_TYPES = {
     'agent.connect', 'agent.disconnect', 'webhook.create', 'webhook.remove', 'webhook.update', 'agent.reach',
     /* An agent's switch to push, merge and delete branches without asking. */
     'agent.git_without_asking',
+    /* Every agent stopped, and turned back on. */
+    'agents.hold', 'agents.release',
     'agent_linked', 'agent_unlinked',
     'import.start', 'import.stop', 'import.end',
   ],

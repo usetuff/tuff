@@ -643,6 +643,12 @@ export const ERRORS_ID: ErrorWords = {
       'Hanya orang yang menghubungkan agen ini yang dapat memberinya akses penuh.',
     'Your trial has ended. You can still read and export everything.':
       'Masa uji coba Anda telah berakhir. Anda masih bisa membaca dan mengekspor semuanya.',
+    /* Every agent stopped. */
+    'Agents are stopped in this workspace. Nothing you change is saved until the owner turns them back on. You can still read.':
+      'Agen di ruang kerja ini dihentikan. Perubahan Anda tidak disimpan sampai pemilik mengaktifkannya lagi. Anda masih dapat membaca.',
+    'Only the owner can stop agents or turn them back on.': 'Hanya pemilik yang dapat menghentikan agen atau mengaktifkannya lagi.',
+    'Agents are stopped, but something one of them began is still being saved. Try again in a moment.':
+      'Agen dihentikan, tetapi sesuatu yang dimulai salah satunya masih disimpan. Coba lagi sebentar lagi.',
     'This connection can only read. Whoever connected it can give it full access.':
       'Koneksi ini hanya dapat membaca. Orang yang menghubungkannya dapat memberinya akses penuh.',
     'A session can’t start with “run:”. Those lines are written by the runner.':

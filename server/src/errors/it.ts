@@ -641,6 +641,12 @@ export const ERRORS_IT: ErrorWords = {
     /* Read only, and a project's AI budget. */
     'Only whoever connected this agent can give it full access.': 'Solo chi ha collegato questo agente può dargli accesso completo.',
     'Your trial has ended. You can still read and export everything.': 'La prova è terminata. Puoi ancora leggere ed esportare tutto.',
+    /* Every agent stopped. */
+    'Agents are stopped in this workspace. Nothing you change is saved until the owner turns them back on. You can still read.':
+      'Gli agenti sono fermi in quest’area di lavoro. Le tue modifiche non vengono salvate finché il proprietario non li riattiva. Puoi ancora leggere.',
+    'Only the owner can stop agents or turn them back on.': 'Solo il proprietario può fermare gli agenti o riattivarli.',
+    'Agents are stopped, but something one of them began is still being saved. Try again in a moment.':
+      'Gli agenti sono fermi, ma qualcosa che uno di loro aveva iniziato è ancora in fase di salvataggio. Riprova tra un attimo.',
     'This connection can only read. Whoever connected it can give it full access.':
       'Questo collegamento può solo leggere. Chi l’ha collegato può dargli accesso completo.',
     'A session can’t start with “run:”. Those lines are written by the runner.':
