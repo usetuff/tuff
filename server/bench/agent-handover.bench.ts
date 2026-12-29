@@ -29,7 +29,7 @@ const send = (method: string, path: string, token: string, body?: unknown) =>
   })
 
 /** An agent with as many tasks as one press gives, over so many projects, so many of them on a schedule; and who takes them. */
-async function place(projects: number, timed: number) {
+async function place(projects: number, timed: number, tasks = AGENT_HANDOVER_MOST) {
   const { ctx, workspaceId: ws } = await makeOwner()
   const token = (await startSession(ctx.actorId, ws, {}, null)).access_token
   const ids: string[] = []
@@ -55,7 +55,7 @@ async function place(projects: number, timed: number) {
       insert into task (id, workspace_id, project_id, author_id, title, sort_key, assignee_ids)
       select gen_random_uuid(), ${ws}, (${ids}::uuid[])[1 + i % ${projects}::int], ${ctx.actorId}, 'Task ' || i,
              'a' || lpad(i::text, 4, '0'), array[${from}]::uuid[]
-      from generate_series(1, ${AGENT_HANDOVER_MOST - timed}::int) i`
+      from generate_series(1, ${tasks - timed}::int) i`
   })
   const [first] = await owner()<{ id: string }[]>`
     select id from task where assignee_ids @> array[${from}]::uuid[] order by id limit 1`
@@ -63,7 +63,7 @@ async function place(projects: number, timed: number) {
     const r = await send('DELETE', `/api/agents/${from}`, token, { hand_to: to })
     assert.deepEqual([r.status, await r.json()], [200, { ok: true, handed: AGENT_HANDOVER_MOST, not_handed: 0 }])
   }
-  return { token, first: first!.id, give }
+  return { token, first: first!.id, give, from, to }
 }
 
 /** How long somebody else could not have had this task while `work` went. */
@@ -134,4 +134,41 @@ test('somebody in another workspace is answered while forty requests wait for a 
   t.diagnostic(`the longest answer: ${took.map((ms) => Math.round(ms)).join(', ')} ms`)
   const best = Math.min(...took)
   assert.ok(best < 1500, `${Math.round(best)} ms`)
+})
+
+test('an agent with ten thousand tasks is counted, and refused, a hundred times at once without holding up the server', async (t) => {
+  const p = await place(1, 0, 10_000)
+  const other = await makeOwner()
+  const elsewhere = (await startSession(other.ctx.actorId, other.workspaceId, {}, null)).access_token
+  for (const [what, ask, said] of [
+    ['counted', () => send('GET', `/api/agents/${p.from}/handover`, p.token), { tasks: 10_000, scheduled: 0 }],
+    ['refused', () => send('DELETE', `/api/agents/${p.from}`, p.token, { hand_to: p.to }), 'too_many'],
+  ] as const) {
+    const took: number[] = []
+    let most = 0
+    for (let i = 0; i < 3; i++) {
+      let going = true
+      const asking = (async () => {
+        while (going) {
+          const from = performance.now()
+          assert.equal((await send('GET', '/api/me', elsewhere)).status, 200)
+          most = Math.max(most, performance.now() - from)
+        }
+      })()
+      const from = performance.now()
+      const all = await Promise.all(Array.from({ length: 100 }, ask))
+      took.push(performance.now() - from)
+      going = false
+      await asking
+      for (const r of all) {
+        const body = (await r.json()) as { error?: { code: string } }
+        assert.deepEqual(body.error?.code ?? body, said)
+      }
+    }
+    const best = Math.min(...took)
+    t.diagnostic(
+      `${what}: a hundred in ${took.map((ms) => Math.round(ms)).join(', ')} ms, /api/me elsewhere waited ${Math.round(most)} ms at most`,
+    )
+    assert.ok(best < 1500, `${Math.round(best)} ms`)
+  }
 })

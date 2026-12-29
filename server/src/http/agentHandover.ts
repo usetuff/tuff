@@ -73,26 +73,38 @@ async function openWork(tx: Tx, ctx: AuthContext, agentId: string): Promise<Open
   const rows = await tx<Open[]>`
     select t.id, t.author_id, t.project_id, t.assignee_ids, t.due_on::text as due_on,
            t.repeat_at is not null as timed, t.updated_at
-    from task t join project p on p.id = t.project_id and p.archived_at is null and p.deleted_at is null
-    where t.workspace_id = ${ctx.workspaceId} and t.assignee_ids @> array[${agentId}]::uuid[]
-      and t.completed_at is null and t.deleted_at is null
+    ${openOf(tx, ctx, agentId)}
     order by t.id`
   return rows.filter((t) => mayEdit(ctx, t.author_id, t.project_id))
 }
 
+const openOf = (tx: Tx, ctx: AuthContext, agentId: string) => tx`
+    from task t join project p on p.id = t.project_id and p.archived_at is null and p.deleted_at is null
+    where t.workspace_id = ${ctx.workspaceId} and t.assignee_ids @> array[${agentId}]::uuid[]
+      and t.completed_at is null and t.deleted_at is null`
+
 /**
- * Whether there is more than one press gives. Asked before one begins, so
- * that reading an agent's ten thousand tasks to refuse them is done with no
- * handover's place on the server taken.
+ * What there is to hand over, for the window that asks: how many, and how
+ * many have a time. Counted by the database, by what `mayEdit` looks at: an
+ * agent may have ten thousand, and read here one by one they kept every other
+ * request on the server waiting.
  */
-export async function tooMany(tx: Tx, ctx: AuthContext, agentId: string): Promise<boolean> {
-  return (await openWork(tx, ctx, agentId)).length > AGENT_HANDOVER_MOST
+export async function toHandOver(tx: Tx, ctx: AuthContext, agentId: string): Promise<{ tasks: number; scheduled: number }> {
+  const groups = await tx<{ author_id: string; project_id: string; tasks: number; scheduled: number }[]>`
+    select t.author_id, t.project_id, count(*)::int as tasks, count(t.repeat_at)::int as scheduled
+    ${openOf(tx, ctx, agentId)}
+    group by t.author_id, t.project_id`
+  const mine = groups.filter((g) => mayEdit(ctx, g.author_id, g.project_id))
+  return { tasks: mine.reduce((n, g) => n + g.tasks, 0), scheduled: mine.reduce((n, g) => n + g.scheduled, 0) }
 }
 
-/** What there is to hand over, for the window that asks: how many, and how many have a time. */
-export async function toHandOver(tx: Tx, ctx: AuthContext, agentId: string): Promise<{ tasks: number; scheduled: number }> {
-  const rows = await openWork(tx, ctx, agentId)
-  return { tasks: rows.length, scheduled: rows.filter((t) => t.timed).length }
+/**
+ * Whether there is more than one press gives. Asked before one begins, so
+ * that an agent with thousands is refused with no handover's place on the
+ * server taken, and none of them read.
+ */
+export async function tooMany(tx: Tx, ctx: AuthContext, agentId: string): Promise<boolean> {
+  return (await toHandOver(tx, ctx, agentId)).tasks > AGENT_HANDOVER_MOST
 }
 
 /** Who takes the tasks, once they are known to be somebody who may. */
