@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { monthStart, todayDay } from './timeline/scale.js'
 import { WEEKS, gridOf, stepped, weekStartOf, type CalScale } from './calendar/month.js'
+import { keepHere } from '../../data/device.js'
 
 /** Where each calendar stood, per project or per My Tasks' tab, for
     coming back from a task: the month named in its head. For this visit
@@ -66,7 +67,7 @@ export function useCalendar(key: string, starts: number, phone = false, firstSho
     (next: CalView) => {
       setChosen(next)
       try {
-        localStorage.setItem(kept, next)
+        keepHere(kept, next)
       } catch {
         /* Kept for this visit only. */
       }
@@ -90,7 +91,7 @@ export function useCalendar(key: string, starts: number, phone = false, firstSho
     (next: CalShow) => {
       setShowState(next)
       try {
-        localStorage.setItem(keptShow, next)
+        keepHere(keptShow, next)
       } catch {
         /* Kept for this visit only. */
       }

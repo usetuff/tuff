@@ -2,6 +2,7 @@ import type { Brand } from '@tracker/shared-schema'
 import { glyphMarkup, type IconName } from '../ui/glyphs.jsx'
 import { faviconWorn } from './favicon.js'
 import { setOwnName } from './title.js'
+import { keepHere } from './device.js'
 
 /**
  * A branded workspace's name and mark, worn by the window while it is open.
@@ -43,7 +44,7 @@ function readKept(): Kept | null {
 
 function keep(k: Kept | null): void {
   try {
-    if (k) localStorage.setItem(KEY, JSON.stringify(k))
+    if (k) keepHere(KEY, JSON.stringify(k))
     else localStorage.removeItem(KEY)
   } catch {
     // Not kept: the next start shows Tuff's icon until the server answers.

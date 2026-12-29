@@ -14,6 +14,7 @@ import { letGo, ARRIVAL_CAP, inboxCount } from './model.js'
 import { leftRoom, levelOf } from '../Sidebar.jsx'
 import { type AppState } from './useAppState.js'
 import { type AppLoad } from './useAppLoad.js'
+import { keepHere } from '../../data/device.js'
 
 /**
  * Where in the workspace the window is, what it is looking at, and what
@@ -117,7 +118,7 @@ export function useAppPlace({
   useEffect(() => {
     if (!phone || !lastProjectKey || !onProject?.projectId) return
     try {
-      localStorage.setItem(lastProjectKey, JSON.stringify({ projectId: onProject.projectId, tool: onProject.tool ?? null }))
+      keepHere(lastProjectKey, JSON.stringify({ projectId: onProject.projectId, tool: onProject.tool ?? null }))
     } catch {
       /* Without storage the tab opens on the list, as it did. */
     }

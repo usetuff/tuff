@@ -11,6 +11,7 @@ import { type BoardMoves } from './useBoardMoves.js'
 import { type TaskActions } from './useTaskActions.js'
 import { type ListShape } from './useListShape.js'
 import { type CardRenderer } from './cardRenderer.jsx'
+import { keepHere } from '../../data/device.js'
 
 /**
  * What a board card reads, the keys on the list — taking, and the letters
@@ -291,7 +292,7 @@ export function useTaskKeys({
     setFoldsState(next)
     setAt(-1)
     try {
-      localStorage.setItem(FOLDS_KEY, JSON.stringify([...next]))
+      keepHere(FOLDS_KEY, JSON.stringify([...next]))
     } catch {
       // Nothing to do and nothing to say: the band still moved.
     }

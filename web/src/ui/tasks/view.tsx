@@ -26,6 +26,7 @@ import { Glass } from '../Glass.jsx'
 import { ShowSwitches } from './calendarShow.jsx'
 import { daysAfter } from '../../data/calendar.js'
 import { onASharedBoard } from '../../data/sharedBoard.js'
+import { keepHere } from '../../data/device.js'
 
 /* ------------------------------------------------------------- the view */
 
@@ -253,7 +254,7 @@ export function keepPartsFold(projectId: string, fold: PartsFold): void {
         ...(fold.turned.size ? { bands: [...fold.turned] } : {}),
         ...(fold.flipped.size ? { flipped: [...fold.flipped] } : {}),
       }
-    localStorage.setItem(PARTS_KEY, JSON.stringify(all))
+    keepHere(PARTS_KEY, JSON.stringify(all))
   } catch {
     // Nothing to do and nothing to say: the rows still moved.
   }

@@ -6,6 +6,7 @@ import { ProjectMark } from './icons.jsx'
 import { Looks, MadeBy } from './PublicDoc.jsx'
 import { wearBrand } from '../data/brand.js'
 import { notALogin } from './kit.jsx'
+import { keepHere } from '../data/device.js'
 
 /**
  * A project's feedback page, phase 1: asking.
@@ -30,7 +31,7 @@ function readKey(slug: string): string | null {
 }
 function writeKey(slug: string, key: string | null): void {
   try {
-    if (key) localStorage.setItem(keyName(slug), key)
+    if (key) keepHere(keyName(slug), key)
     else localStorage.removeItem(keyName(slug))
   } catch {
     // Not kept: the next request asks for an address again.

@@ -72,10 +72,12 @@ function LeaveWorkspaceDialog({ name, onClose }: { name: string; onClose: () => 
     try {
       const r = await api<Left>('/me/leave', { method: 'POST' })
       /* What this browser kept of the workspace left goes before the next
-         one is drawn — `docs/specs/offline.md`. The last one left lands on
-         No workspaces, which `/` is for a session in none. */
-      await wipe()
+         one is drawn — `docs/specs/offline.md`. After the session and not
+         before it: a session set is somebody arriving, and what this page
+         was still being told would be kept again. The last one left lands
+         on No workspaces, which `/` is for a session in none. */
       setSession(r.session)
+      await wipe()
       location.assign(r.workspace ? `/${r.workspace.slug}` : '/')
     } catch (e) {
       setSaid((e as Error).message && (e as Error).message !== 'unauthorized' ? (e as Error).message : W.couldntLeave)

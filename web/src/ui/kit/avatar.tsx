@@ -6,6 +6,7 @@ import { agentFaceWorn } from '../../data/agentFaces.js'
 import { useFace } from '../../data/faces.js'
 import { AgentFaceMark } from './marks.jsx'
 import type { Mood as FaceMood } from './faceLife.js'
+import { keepHere } from '../../data/device.js'
 
 /** Somebody, at the size a name needs when there is no picture of them. */
 /** Here, away or busy — `docs/specs/presence.md`. */
@@ -41,7 +42,7 @@ const pictureOnScreen = new Map<string, string>(
 function keepPicture(picture: string, url: string) {
   pictureOnScreen.set(picture, url)
   try {
-    localStorage.setItem(FACES_KEPT, JSON.stringify(Object.fromEntries([...pictureOnScreen].slice(-200))))
+    keepHere(FACES_KEPT, JSON.stringify(Object.fromEntries([...pictureOnScreen].slice(-200))))
   } catch {
     // A browser that keeps nothing reloads the picture, as it always did.
   }

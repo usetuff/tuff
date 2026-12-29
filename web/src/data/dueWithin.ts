@@ -1,5 +1,6 @@
 import { daysAfter, onCalendar } from './calendar.js'
 import { PLAIN_WEEK, isoDayOf, type Week } from './week.js'
+import { keepHere } from './device.js'
 
 /**
  * How far ahead My Tasks looks.
@@ -49,7 +50,7 @@ export function readDueWithin(me: string): DueWithin {
 export function keepDueWithin(me: string, range: DueWithin): void {
   try {
     if (range === 'all') localStorage.removeItem(KEY(me))
-    else localStorage.setItem(KEY(me), range)
+    else keepHere(KEY(me), range)
   } catch {
     // Kept for this visit only.
   }

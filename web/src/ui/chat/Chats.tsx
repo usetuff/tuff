@@ -8,6 +8,7 @@ import { levelOf, RoomMark, roomCount, roomName, type Room } from '../Sidebar.js
 import { SCHEDULED as WS } from '../../words/scheduled.js'
 import { useScheduled } from '../../data/scheduled.js'
 import { ScheduledRow, unsentWhy } from './scheduledRows.jsx'
+import { keepHere } from '../../data/device.js'
 
 /** Whether the list shows only rooms with something new — on this device. */
 const ONLY_KEY = 'tracker:chats-unread-only'
@@ -66,7 +67,7 @@ export function Chats({
     kept.current = new Set()
     setOnlyNow(to)
     try {
-      localStorage.setItem(ONLY_KEY, to ? '1' : '0')
+      keepHere(ONLY_KEY, to ? '1' : '0')
     } catch {
       /* Storage refused: the filter lasts as long as the page. */
     }

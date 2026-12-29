@@ -50,8 +50,8 @@ Signing out deletes them — which it said and did not do: `forget()` was
 written for it and called by nothing, so the next person on a shared
 machine was drawn the last one's sidebar, inbox and searches, and IndexedDB
 kept what they had read. Signing out, or a session ended from elsewhere,
-now waits for the copy to be cleared, removes the drafts and rooms kept
-under `tracker:`, drops this device's push subscription, asks the browser
+now waits for the copy to be cleared, removes everything else kept
+about them ("What goes when somebody leaves", below), drops this device's push subscription, asks the browser
 to drop the files it cached (`Clear-Site-Data: "cache"` on `/auth/logout`),
 and starts the page again at `/signin`. Removed from the workspace, the
 same happens and the sign-in says why — `removing-someone.md`, "On their
@@ -80,6 +80,31 @@ connection is back.
 **Coming back.** The browser's `online` event, or any request that gets an
 answer, clears the indicator, reloads the frame and asks every screen
 again — the same refetch a reload does.
+
+## What goes when somebody leaves
+
+Everything about them, by every way out: signing out, the account deleted,
+a workspace left, a session ended or somebody removed from elsewhere. One
+clear-out does it (`wipe` in `data/api.ts`), and deleting an account did not
+call it: the session went and every task, message and draft read there
+stayed on the disk. Deleting signs out as the button does now.
+
+- **What stays is listed, not what goes** (`data/device.ts`). The list is how
+  the window is set up — the theme, the language, the sound, the widths,
+  which columns a list draws — and the browser's own name for itself. All
+  the rest goes, a key nobody thought about included. It was what began with
+  `tracker:`, and a dozen keys did not: how each project was last looked at,
+  which of its columns were folded, whose documents were shown, the emoji
+  somebody used most.
+- **Nothing is written after it.** The page lives on for a moment: `/me`
+  answers late, the numbers waiting their half second come due, a screen
+  draws once more, and each put a little back. Whatever is about a person is
+  written through `keepHere`, which writes nothing from the clear-out until
+  the page is loaded again or somebody signs in on it. A renewal of the
+  session is not somebody signing in. A test names the files that may write
+  past it.
+- Leaving a workspace, the next one's session is set first and the clear-out
+  is last, for the same reason.
 
 ## What is not kept
 

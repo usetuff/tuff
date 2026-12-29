@@ -257,3 +257,69 @@ test('leaving the last workspace lands on No workspaces, where an invitation is 
   await them.getByTestId('nowhere-join').click()
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
 })
+
+/*
+ * An account deleted leaves nothing of the person in the browser it was
+ * deleted from — `docs/specs/offline.md`, "What goes when somebody leaves".
+ * It took the session alone, and every task and message they had read, and
+ * a half-written one, stayed on the disk.
+ */
+test('deleting an account takes what this browser kept of it', async ({ page, browser }) => {
+  await login(page)
+  const h = await asked(page)
+  const stamp = Date.now() % 1_000_000
+  const link = await page.evaluate(async (h) => {
+    const projects = (await (await fetch('/api/projects', { headers: h })).json()) as { projects: { id: string }[] }
+    const r = await fetch('/api/invites', {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({ role: 'member', project_ids: projects.projects.slice(0, 1).map((p) => p.id), rights: [] }),
+    })
+    return ((await r.json()) as { token: string }).token
+  }, h)
+  const them = await (await browser.newContext()).newPage()
+  await them.goto(`/invite/${link}`)
+  await them.getByTestId('join-name').fill(`Goner ${stamp}`)
+  await them.getByTestId('join-email').fill(`goner${stamp}@example.com`)
+  await them.getByTestId('join-password').fill(PASSWORD)
+  await them.getByTestId('join').click()
+  await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
+
+  const onDisk = () =>
+    them.evaluate(
+      () =>
+        new Promise<number>((done) => {
+          const open = indexedDB.open('tracker-memory', 1)
+          open.onupgradeneeded = () => open.result.createObjectStore('answers')
+          open.onerror = () => done(-1)
+          open.onsuccess = () => {
+            const count = open.result.transaction('answers').objectStore('answers').count()
+            count.onsuccess = () => {
+              open.result.close()
+              done(count.result)
+            }
+            count.onerror = () => done(-1)
+          }
+        }),
+    )
+  await expect.poll(onDisk, { timeout: 15_000 }).toBeGreaterThan(0)
+  await them.evaluate(() => {
+    localStorage.setItem('tracker:draft:some-room', '{"type":"doc"}')
+    localStorage.setItem('theme', 'dark')
+  })
+
+  await them.getByTestId('nav-settings').click()
+  await them.getByTestId('settings-section-leave').click()
+  await them.getByTestId('data-delete').click()
+  await them.getByTestId('data-delete-password').fill(PASSWORD)
+  const gone = them.waitForResponse((r) => r.url().endsWith('/api/me/delete'))
+  await them.getByTestId('data-delete-yes').click()
+  expect((await gone).status()).toBe(200)
+  await them.waitForURL((u) => !u.pathname.includes('/settings'), { timeout: 15_000 })
+  await them.waitForLoadState('load')
+
+  expect(await onDisk()).toBe(0)
+  const left = await them.evaluate(() => Object.keys(localStorage))
+  expect(left.filter((k) => k === 'session' || k.startsWith('tracker') || k.startsWith('memory-') || k === 'faces-on-screen')).toEqual([])
+  expect(left).toContain('theme')
+})

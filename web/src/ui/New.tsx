@@ -55,6 +55,7 @@ import {
   type Priority,
   notALogin,
 } from './kit.jsx'
+import { keepHere } from '../data/device.js'
 
 /**
  * Making the three things that have more than a name to say.
@@ -415,7 +416,7 @@ function useCreateMore(): [boolean, (on: boolean) => void] {
   const set = useCallback((next: boolean) => {
     setOn(next)
     try {
-      if (next) localStorage.setItem(MORE_KEY, '1')
+      if (next) keepHere(MORE_KEY, '1')
       else localStorage.removeItem(MORE_KEY)
     } catch {
       /* Storage refused: on for as long as the page is. */

@@ -18,6 +18,7 @@ import { DOC_TEMPLATE } from '../words/docTemplates.js'
 import { FILE_DETAIL } from '../words/fileDetail.js'
 import { type DragKit, DRAGGED_FILE, Grip } from './filesDrag.jsx'
 import { Picture } from './pictureMark.jsx'
+import { keepHere } from '../data/device.js'
 
 /**
  * A project's Docs, as a list somebody works from — `docs/specs/docs.md`.
@@ -197,8 +198,8 @@ export function readDocsView(me: string): { whose: DocsWhose; source: DocsSource
 }
 export function keepDocsView(me: string, view: { whose?: DocsWhose; source?: DocsSource }): void {
   try {
-    if (view.whose) localStorage.setItem(WHOSE_KEY(me), view.whose)
-    if (view.source) localStorage.setItem(SOURCE_KEY(me), view.source)
+    if (view.whose) keepHere(WHOSE_KEY(me), view.whose)
+    if (view.source) keepHere(SOURCE_KEY(me), view.source)
   } catch {
     // Kept for this visit only.
   }

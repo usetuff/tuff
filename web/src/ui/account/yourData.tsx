@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { now } from '../../data/words.js'
 import { ACCOUNT as W } from '../../words/account.jsx'
-import { stored, api, setSession } from '../../data/api.js'
+import { stored, api, signOut } from '../../data/api.js'
 import { SectionHead, Panel, Button, Hairline, InboxCode } from '../kit.jsx'
 import { type Erasure, field, fieldStyle } from '../Account.jsx'
 import { edition } from '../../edition.jsx'
@@ -64,8 +64,9 @@ export function YourData({ deleteOnly = false }: { deleteOnly?: boolean } = {}) 
         method: 'POST',
         body: JSON.stringify(asking?.asks === 'email' ? { code: code.trim() } : { password, ...(code ? { code } : {}) }),
       })
-      /* Gone, and signed out everywhere: back to the front door. */
-      setSession(null)
+      /* Gone, and signed out everywhere: this browser too, with everything
+         it kept of them, and back to the front door. */
+      await signOut()
       location.assign('/welcome')
     } catch (e) {
       setSaid((e as Error).message || W.couldntDelete)

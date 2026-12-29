@@ -1,3 +1,5 @@
+import { keepHere } from './device.js'
+
 /**
  * The emoji this person reacts with most, on this device — `docs/specs/chat-threads.md`.
  *
@@ -32,8 +34,8 @@ export function used(emoji: string): void {
   try {
     const c = counts()
     c[emoji] = (c[emoji] ?? 0) + 1
-    localStorage.setItem(KEY, JSON.stringify(c))
-    localStorage.setItem(RECENT, JSON.stringify([emoji, ...recentOnly().filter((e) => e !== emoji)].slice(0, 40)))
+    keepHere(KEY, JSON.stringify(c))
+    keepHere(RECENT, JSON.stringify([emoji, ...recentOnly().filter((e) => e !== emoji)].slice(0, 40)))
   } catch {
     // Private window, blocked storage: the starting three stay.
   }

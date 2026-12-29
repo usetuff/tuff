@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { bodyWords, secretsIn } from '@tracker/shared-schema'
+import { keepHere } from './device.js'
 
 /**
  * Keys in what somebody is writing. The
@@ -106,7 +107,7 @@ export function keysNotKept(taskId: string, keys: readonly string[]): string[] {
 }
 export function keepKeys(taskId: string, keys: readonly string[]): void {
   try {
-    localStorage.setItem(KEPT, JSON.stringify([...new Set([...kept(), ...keys.map((k) => mark(taskId, k))])].slice(-200)))
+    keepHere(KEPT, JSON.stringify([...new Set([...kept(), ...keys.map((k) => mark(taskId, k))])].slice(-200)))
   } catch {
     /* Storage refused: asked again the next time the task is opened. */
   }

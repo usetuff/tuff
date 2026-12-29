@@ -21,6 +21,7 @@ import { SCHEDULED as WS } from '../words/scheduled.js'
 import { ShortPick } from './agentMessages.jsx'
 import { KeyLine } from './KeyLine.jsx'
 import { cutKeysFrom } from './editor/cutKeys.js'
+import { keepHere } from '../data/device.js'
 
 /**
  * The line a message is written on, with what a chat needs — TRA-97,
@@ -339,7 +340,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
     if (!draftKey) return
     try {
       if (bare(e)) localStorage.removeItem(draftKey)
-      else localStorage.setItem(draftKey, JSON.stringify(e.getJSON()))
+      else keepHere(draftKey, JSON.stringify(e.getJSON()))
     } catch {
       /* Storage refused: the draft lives as long as the screen, as before. */
     }

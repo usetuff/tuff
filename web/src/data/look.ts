@@ -1,3 +1,5 @@
+import { keepHere } from './device.js'
+
 /**
  * How a project was last looked at, on this machine.
  *
@@ -66,7 +68,7 @@ export function rememberLook(projectId: string, look: Look): void {
     const was = all()
     if (Object.keys(kept).length === 0) delete was[projectId]
     else was[projectId] = kept
-    localStorage.setItem(KEY, JSON.stringify(was))
+    keepHere(KEY, JSON.stringify(was))
   } catch {
     // Nothing to do and nothing to say: the screen is still right.
   }

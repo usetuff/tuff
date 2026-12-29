@@ -17,6 +17,7 @@ import { type TasksProps } from '../Tasks.jsx'
 import { firstWeeks } from './calendarBar.jsx'
 import { eventsAhead } from '../../data/events.js'
 import { weekIn } from '../../data/week.js'
+import { keepHere } from '../../data/device.js'
 
 /* ------------------------------------------------ a project's calendar weeks */
 
@@ -275,8 +276,8 @@ export function useTaskData({
     setShutCols(next)
     setOpenCols(opened)
     try {
-      localStorage.setItem(SHUT_KEY, JSON.stringify([...next]))
-      localStorage.setItem(OPEN_KEY, JSON.stringify([...opened]))
+      keepHere(SHUT_KEY, JSON.stringify([...next]))
+      keepHere(OPEN_KEY, JSON.stringify([...opened]))
     } catch {
       // Nothing to do and nothing to say: the column still moved.
     }

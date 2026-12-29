@@ -13,6 +13,7 @@ import { type Me, type Project, useWhole, type Unread, type Invitation, keptCoun
 import { Person } from './person.jsx'
 import { type Note, readable } from './notes.jsx'
 import { readShutGroups, SHUT_GROUPS } from './members.jsx'
+import { keepHere } from '../../data/device.js'
 
 /**
  * What the shell holds: who is signed in, the projects, people and rooms,
@@ -245,7 +246,7 @@ export function useAppState() {
     setShutGroups((had) => {
       const next = had.includes(g) ? had.filter((x) => x !== g) : [...had, g]
       try {
-        localStorage.setItem(SHUT_GROUPS, JSON.stringify(next))
+        keepHere(SHUT_GROUPS, JSON.stringify(next))
       } catch {
         /* A private window: folded until the page goes. */
       }

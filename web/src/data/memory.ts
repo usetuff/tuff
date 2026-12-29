@@ -1,3 +1,5 @@
+import { hasLeft, keepHere } from './device.js'
+
 /**
  * The last answer to a question, kept until it is asked again.
  *
@@ -151,7 +153,7 @@ function recent(): string[] {
 }
 function setRecent(keys: string[]): void {
   try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify(keys))
+    keepHere(RECENT_KEY, JSON.stringify(keys))
   } catch {
     // Not kept: the disk is pruned at the next start instead.
   }
@@ -171,9 +173,11 @@ let scope: string | null = null
 let shelf: string | null = null
 
 export function scopeTo(next: string): void {
+  /* An answer that was on its way when they left — `data/device.ts`. */
+  if (hasLeft()) return
   scope = next
   try {
-    localStorage.setItem(SCOPE_KEY, next)
+    keepHere(SCOPE_KEY, next)
   } catch {
     // Kept for this tab only, which is what it was before.
   }
@@ -211,7 +215,7 @@ const due = new Map<string, unknown>()
 // biome-ignore lint/correctness/noUnusedVariables: read by the `??=` below, which is what keeps it to one flush in flight
 let flushing: ReturnType<typeof setTimeout> | null = null
 function keep(key: string, value: unknown): void {
-  if (!scope || typeof indexedDB === 'undefined') return
+  if (hasLeft() || !scope || typeof indexedDB === 'undefined') return
   due.set(`${scope}|${key}`, value)
   flushing ??= setTimeout(flush, 1000)
 }

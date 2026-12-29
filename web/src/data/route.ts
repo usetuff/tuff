@@ -2,6 +2,7 @@ import { askedOf, type Asked } from './newTaskLink.js'
 import { useCallback, useEffect, useState } from 'react'
 import { leaveFor } from './host.js'
 import { commentOfHash, hashOfComment } from './commentLinks.js'
+import { keepHere } from './device.js'
 
 /**
  * The sections of Settings.
@@ -327,7 +328,7 @@ type ProjectRoute = Extract<Route, { view: 'projects' }>
 function noteMode(r: Route): void {
   if (r.view !== 'projects' || r.tool !== 'tasks' || !r.projectId || r.objectId) return
   try {
-    localStorage.setItem(modeKey(r.projectId), (r as ProjectRoute).mode ?? 'list')
+    keepHere(modeKey(r.projectId), (r as ProjectRoute).mode ?? 'list')
   } catch {
     /* Kept for this visit only. */
   }
@@ -745,7 +746,7 @@ function keep(): void {
   keeping = setTimeout(() => {
     keeping = 0
     try {
-      localStorage.setItem(KEPT, JSON.stringify([...idAt].slice(-2000)))
+      keepHere(KEPT, JSON.stringify([...idAt].slice(-2000)))
     } catch {
       // Private window or full storage: the server is asked, as before.
     }

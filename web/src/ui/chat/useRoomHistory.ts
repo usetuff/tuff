@@ -13,6 +13,7 @@ import { sending } from './thread.jsx'
 import { useAgentsWorking, useSayTyping, useTypists } from './typing.jsx'
 import { useRoomRuns } from './roomRuns.jsx'
 import { type ChatProps } from '../Chat.jsx'
+import { keepHere } from '../../data/device.js'
 
 /* What this machine kept of a room the server no longer shows this reader. */
 function forgetRoom(roomId: string): void {
@@ -57,7 +58,7 @@ export function useRoomHistory({
   const setPicked = (id: string | null) => {
     setPickedNow(id)
     try {
-      if (keptAs && id) localStorage.setItem(keptAs, id)
+      if (keptAs && id) keepHere(keptAs, id)
     } catch {
       /* Storage refused: it opens on the first room, as before. */
     }

@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import type { Scale } from './timeline/scale.js'
+import { keepHere } from '../../data/device.js'
 
 /**
  * The timeline's scale and the way back to today.
@@ -21,7 +22,7 @@ export function useTimeline(projectId: string) {
     (next: Scale) => {
       setScaleState(next)
       try {
-        localStorage.setItem(key, next)
+        keepHere(key, next)
       } catch {
         /* Kept for this visit only. */
       }

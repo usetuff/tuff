@@ -1,3 +1,4 @@
+import { keepHere } from '../../data/device.js'
 import { useState, useEffect, useCallback, useRef } from 'react'
 
 /**
@@ -97,7 +98,7 @@ export function useWidth(key: string, initial: number, min: number, max: number)
       const held = Math.min(max, Math.max(min, Math.round(next)))
       setWidth(held)
       try {
-        localStorage.setItem(key, String(held))
+        keepHere(key, String(held))
       } catch {
         // Nothing to do and nothing to say: the column still moved.
       }
@@ -109,7 +110,7 @@ export function useWidth(key: string, initial: number, min: number, max: number)
   const keep = useCallback(
     (next: number) => {
       try {
-        localStorage.setItem(key, String(Math.min(max, Math.max(min, Math.round(next)))))
+        keepHere(key, String(Math.min(max, Math.max(min, Math.round(next)))))
       } catch {
         // As above.
       }

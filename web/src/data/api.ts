@@ -1,6 +1,7 @@
 import type { InvitePreview } from '@tracker/shared-schema'
 import { now } from './words.js'
 import { API as W } from '../words/api.js'
+import { arrived, clearHere, leaving } from './device.js'
 import { forget } from './memory.js'
 import { boardAsProjects, boardPath, boardSecret } from './boardApi.js'
 import { onASharedBoard, SharedRefused, sharedRead } from './sharedBoard.js'
@@ -107,7 +108,14 @@ let onSignedOut: (() => void) | null = null
 /* Renewed ahead of the token's end — made below, once `renewOnce` is. */
 let ahead: Ahead | null = null
 
+/** Signed in, or out. A renewal is neither, and puts its own (`put`): it can
+    land after the clear-out of somebody leaving, and must not open the
+    writing again. */
 export function setSession(given: Session | null): void {
+  if (given) arrived()
+  put(given)
+}
+function put(given: Session | null): void {
   const s = given ? stamped(given) : null
   session = s
   remember(s)
@@ -258,7 +266,7 @@ async function renew(): Promise<boolean> {
         handOn(fresh)
         return true
       }
-      setSession(fresh)
+      put(fresh)
       return true
     }
     if (r.status === 401 || r.status === 400) {
@@ -662,14 +670,16 @@ export async function acceptInvite(
  * a shared machine was drawn the last one's sidebar, inbox and searches
  * until their own answers came, their unsent words were in the composer,
  * and their notifications kept arriving.
+ *
+ * And nothing of theirs is written after it, until the page is loaded again
+ * or somebody signs in on it — `data/device.ts`. So it is the last step
+ * before the page goes: a session set after it (`setSession`) opens the
+ * writing again.
  */
 export async function wipe(): Promise<void> {
+  leaving()
   await forget()
-  try {
-    for (const k of Object.keys(localStorage)) if (k.startsWith('tracker:')) localStorage.removeItem(k)
-  } catch {
-    // Storage refused: nothing was kept there either.
-  }
+  clearHere()
 }
 
 /** This device's push subscription, dropped here only — the server's row
