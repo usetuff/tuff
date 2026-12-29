@@ -241,6 +241,17 @@ test('a move is kept: after a reload the calendar and the window say the new day
   await scale(page, s.project, 'month')
   await page.goto(`/${s.ws}/${s.slug}/calendar`)
   const drag = async (id: string, to: string) => {
+    /* The day's week in the middle of the grid: at the end of a month it is the
+       bottom row, and a drag let go low in it scrolls a week on. */
+    const top = () => page.locator('[data-calendar-grid]').evaluate((g) => g.scrollTop)
+    await page.locator(`[data-cal-day="${to}"]`).evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await expect
+      .poll(async () => {
+        const was = await top()
+        await page.waitForTimeout(200)
+        return (await top()) === was
+      })
+      .toBe(true)
     /* Read ahead under the pointer first, as a hand on its way to it does. */
     const bar = page.locator(`[data-cal-event="${id}"]`).first()
     await bar.hover()

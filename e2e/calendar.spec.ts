@@ -1123,6 +1123,7 @@ test('the month scrolls by whole weeks: the head names the month that fills the 
   await page.mouse.move(grid.x + grid.width / 2, grid.y + grid.height / 2)
   await page.mouse.wheel(0, row)
   await rested(page, '[data-calendar-grid]')
+  await inTheMiddle(page, plus(s.today, 13))
   const { copy } = s.tasks
   const sent = patchesOf(page, copy.id)
   const bar = page.locator(`[data-cal-task="${copy.id}"]`).first()

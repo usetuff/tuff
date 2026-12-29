@@ -238,8 +238,9 @@ test('a thread on a document’s words opens beside them, settled too; with its 
   /* A comment on "Monday", as somebody makes one. */
   const line = page.getByTestId('file-body').locator('p').filter({ hasText: 'The launch is on Monday.' })
   await line.scrollIntoViewIfNeeded()
+  /* Past the words, so the caret is after the last of them. No End: on a Mac it
+     scrolls the document to its foot, at times after the words are chosen. */
   await line.click()
-  await page.keyboard.press('End')
   await page.keyboard.press('ArrowLeft')
   for (let i = 0; i < 'Monday'.length; i++) await page.keyboard.press('Shift+ArrowLeft')
   await page.getByTestId('comment-on-words').click()
@@ -290,7 +291,11 @@ test('a thread on a document’s words opens beside them, settled too; with its 
       top,
     )
   expect(await tint()).not.toBe('rgba(0, 0, 0, 0)')
-  await settled.locator('[data-words-card]').getByTestId('reopen-thread').click()
+  /* The second press after the first is answered: sent together, either may arrive first. */
+  await Promise.all([
+    settled.waitForResponse((r) => r.request().method() === 'PUT' && r.url().endsWith(`/comments/${top}/resolved`)),
+    settled.locator('[data-words-card]').getByTestId('reopen-thread').click(),
+  ])
   await settled.locator('[data-words-card]').getByTestId('resolve-thread').click()
   await expect.poll(tint).toBe('rgba(0, 0, 0, 0)')
   await expect(settled.locator(`[data-discussion] [data-thread="${top}"][data-resolved]`)).toBeAttached()
