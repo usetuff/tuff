@@ -9,19 +9,7 @@ import { SETTLE } from '../src/notify.js'
 import { closeRealtime } from '../src/realtime.js'
 import { issueApiToken, startSession } from '../src/auth/flows.js'
 import { scheduleDue } from '../src/schedule.js'
-import {
-  addPerson,
-  asTableOwner,
-  closeDb,
-  held,
-  inWorkspace,
-  makeOwner,
-  makeProject,
-  severalOn,
-  theClock,
-  uuidv7,
-  withActor,
-} from './helpers.js'
+import { addPerson, asTableOwner, closeDb, held, inWorkspace, makeOwner, makeProject, severalOn, theClock, uuidv7 } from './helpers.js'
 
 /*
  * An agent disconnected, and its open tasks left to somebody by the same
@@ -713,7 +701,7 @@ test('past its deadline a handover is taken back whole, and the answer says noth
   await refused(await within(0, () => drop(bossT, old.id, { hand_to: sam.actorId })))
   /* A task somebody else is changing. */
   {
-    await using busy = await held((tx) => tx`select 1 from task where id = ${tasks[1]!} for update`)
+    await using _busy = await held((tx) => tx`select 1 from task where id = ${tasks[1]!} for update`)
     await refused(await within(200, () => drop(bossT, old.id, { hand_to: sam.actorId })))
   }
   /* Every task written, and the agent's queue somebody else's. */
@@ -798,7 +786,7 @@ test('the time a handover had stays with it: every connection goes back to the p
   const own = await limits()
   assert.equal(own.length, 1)
   {
-    await using busy = await held((tx) => tx`select 1 from task where id = ${one} for update`)
+    await using _busy = await held((tx) => tx`select 1 from task where id = ${one} for update`)
     assert.equal((await within(200, () => drop(bossT, old.id, { hand_to: next.id }))).status, 503)
   }
   assert.deepEqual(await limits(), own, 'given up')
@@ -1260,7 +1248,11 @@ test('people making tasks that call in the one who takes over, all through hando
     assert.equal(press.status, 200, `round ${round}: ${JSON.stringify(press.body)}`)
     assert.equal(await holds(old.id), 0, `round ${round}`)
   }
-  assert.deepEqual([...new Set(said)].filter((x) => x !== 201 && x !== 400), [], `${said.length} made`)
+  assert.deepEqual(
+    [...new Set(said)].filter((x) => x !== 201 && x !== 400),
+    [],
+    `${said.length} made`,
+  )
 })
 
 test('a copy, the next of a series and a message made a task, as the agent on them leaves: nobody is told', async () => {
@@ -1286,9 +1278,18 @@ test('a copy, the next of a series and a message made a task, as the agent on th
   const made = await owner()<{ id: string; assignee_ids: string[] }[]>`
     select id, assignee_ids from task where project_id = ${site} and id not in (${first}, ${weekly})`
   assert.equal(made.length, 3)
-  assert.deepEqual(made.flatMap((t) => t.assignee_ids), [])
-  assert.deepEqual((await notesOf(old.id)).filter((n) => !had.has(n.object_id)), [])
-  assert.deepEqual((await runsOf(old.id)).filter((x) => made.some((t) => t.id === x.object_id)), [])
+  assert.deepEqual(
+    made.flatMap((t) => t.assignee_ids),
+    [],
+  )
+  assert.deepEqual(
+    (await notesOf(old.id)).filter((n) => !had.has(n.object_id)),
+    [],
+  )
+  assert.deepEqual(
+    (await runsOf(old.id)).filter((x) => made.some((t) => t.id === x.object_id)),
+    [],
+  )
   await leaving.commit()
 })
 

@@ -3470,9 +3470,7 @@ async function copyTask(
   const who = await doer(tx, ctx.actorId)
   for (const [t, newId] of [[from, madeId], ...parts.map((p, i) => [p, madeParts[i]!] as const)] as [Row, string][]) {
     /* As it was written: whoever left meanwhile is not on it — migration 542. */
-    const given = keepOn(t.assignee_ids).some((a) => a !== ctx.actorId)
-      ? (await onTask(tx, newId)).filter((a) => a !== ctx.actorId)
-      : []
+    const given = keepOn(t.assignee_ids).some((a) => a !== ctx.actorId) ? (await onTask(tx, newId)).filter((a) => a !== ctx.actorId) : []
     if (given.length) {
       await notify(tx, ctx, {
         objectType: 'task',
