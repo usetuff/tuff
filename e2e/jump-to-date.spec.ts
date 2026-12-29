@@ -139,6 +139,37 @@ test('the day’s menu stays open while older messages of that day arrive above 
   await expect(line(1)).toHaveCount(1, { timeout: 15_000 })
   await expect(page.locator('[data-history] [data-day-break]')).toHaveCount(1)
   await expect(page.getByTestId('day-today')).toBeVisible()
-  await page.getByTestId('day-today').click()
-  await expect(line(1)).toBeInViewport({ timeout: 15_000 })
+
+  /* The line went up out of the room with the page that came above it, or
+     down: the month opens where the menu stood, all of it in the window. */
+  await page.locator('[data-history]').evaluate((box) => (box.scrollTop = box.scrollHeight))
+  await page.getByTestId('day-pick').click()
+  const month = page.locator('[data-due-menu]')
+  await expect(month).toBeInViewport({ ratio: 1 })
+  await page.keyboard.press('Escape')
+  await expect(month).toHaveCount(0)
+})
+
+/* Two rooms have the same days: a menu open on a day in one is not a menu on
+   the same day in the other. */
+test('a day’s menu does not follow somebody into another room', async ({ page }) => {
+  await login(page)
+  await page.locator('aside [data-project]').first().waitFor({ timeout: 30_000 })
+  const ws = new URL(page.url()).pathname.split('/')[1]!
+  const stamp = Date.now()
+  const rooms: string[] = []
+  for (const n of ['one', 'two']) {
+    const { id } = await asMe<{ id: string }>(page, '/conversations/channels', { method: 'POST', body: { name: `${n}-${stamp % 100000}` } })
+    await asMe(page, `/conversations/${id}/messages`, { method: 'POST', body: said(`Said in ${n} ${stamp}`) })
+    rooms.push(id)
+  }
+  await page.goto(`/${ws}/chat/${rooms[0]}`)
+  await expect(page.locator('[data-history]').getByText(`Said in one ${stamp}`)).toBeVisible({ timeout: 15_000 })
+  await page.locator(`aside [data-room][data-order="${rooms[1]}"]`).click()
+  await expect(page.locator('[data-history]').getByText(`Said in two ${stamp}`)).toBeVisible({ timeout: 15_000 })
+  await page.locator('[data-history] [data-day-break]').first().getByTestId('day-jump').click()
+  await expect(page.getByTestId('day-today')).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('[data-history]').getByText(`Said in one ${stamp}`)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByTestId('day-today')).toHaveCount(0)
 })

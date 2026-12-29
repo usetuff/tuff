@@ -13,7 +13,7 @@ import { dayLabel } from './lines.jsx'
  */
 export function DayPill({ iso, onDay }: { iso: string; onDay: (day: string) => void }) {
   const [cal, setCal] = useState<{ x: number; y: number; r: number } | null>(null)
-  const face = useRef<HTMLSpanElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
   const back = (days: number, months = 0) => {
     const d = new Date()
     d.setMonth(d.getMonth() - months)
@@ -42,7 +42,6 @@ export function DayPill({ iso, onDay }: { iso: string; onDay: (day: string) => v
         sheet={false}
         label={
           <span
-            ref={face}
             className="px-3 py-1 text-base bg-line text-ink-2 transition-colors mouse:hover:text-ink"
             style={{ borderRadius: 'var(--r-field)' }}
           >
@@ -51,15 +50,17 @@ export function DayPill({ iso, onDay }: { iso: string; onDay: (day: string) => v
         }
       >
         {(close) => (
-          <div data-menu className="py-1">
+          <div ref={menu} data-menu className="py-1">
             {row('day-today', W.today, () => (close(), onDay(back(0))))}
             {row('day-yesterday', W.yesterday, () => (close(), onDay(back(1))))}
             {row('day-week-ago', W.weekAgo, () => (close(), onDay(back(7))))}
             {row('day-month-ago', W.monthAgo, () => (close(), onDay(back(0, 1))))}
             {row('day-pick', W.pickDate, () => {
+              /* Where the menu stands, not the line: older messages may have
+                 arrived above and carried the line away since. */
+              const box = menu.current?.getBoundingClientRect()
               close()
-              const box = face.current?.getBoundingClientRect()
-              if (box) setCal({ x: box.left, y: box.bottom, r: box.right })
+              if (box) setCal({ x: box.left, y: box.top - 8, r: box.right })
             })}
           </div>
         )}

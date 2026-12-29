@@ -122,6 +122,8 @@ export function roomView({
   const typing = (wakes: string) => (
     <TypingLine typists={typists} thread={null} people={members} meId={meId} working={working} runs={runs} mine={wakes} />
   )
+  /* The days whose line is drawn already, as this pass goes down the room. */
+  const daysDrawn = new Set<string>()
   return (
     room && (
       <>
@@ -243,8 +245,12 @@ export function roomView({
                    * their own. A day's line was drawn inside the first message
                    * loaded of that day, so older ones arriving above made it
                    * anew over another — and the menu open on it shut by itself.
+                   * Named by the room too: two rooms have the same days, and
+                   * a menu left open stood over the next one.
                    */
                   const on = day(m.created_at)
+                  const first = newDay && !daysDrawn.has(on)
+                  daysDrawn.add(on)
                   return [
                     opens && (
                       /*
@@ -272,7 +278,7 @@ export function roomView({
                        line the full width of the room reads as a divider
                        between two conversations; the day is a label on one. */
                       <div
-                        key={top.findIndex((x) => day(x.created_at) === on) === i ? on : `${on} ${m.id}`}
+                        key={first ? `${roomId} ${on}` : `${roomId} ${on} ${m.id}`}
                         className="flex items-start justify-center pb-2"
                         data-day-break
                       >

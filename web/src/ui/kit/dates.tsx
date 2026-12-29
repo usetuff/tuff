@@ -165,6 +165,10 @@ export function CalendarMenu({
   const tall = repeat ? 360 : 320
   const left = inWindow(at.x, 264, at.r)
   const below = at.y + 8 + tall <= window.innerHeight
+  /* Kept in the window whatever it was opened from: a line pressed can have
+     been carried past an edge by what arrived above it while its menu was
+     open, and the month followed it out of sight. */
+  const inside = (v: number) => Math.max(8, Math.min(v, window.innerHeight - tall - 8))
   /* The repeat panel beside the month, on whichever side has room; over it
      when neither does, which is a phone. */
   const room = window.innerWidth - 8
@@ -195,8 +199,8 @@ export function CalendarMenu({
           /* Above the cell when there is no room under it: a month is
                tall, and a row near the foot of a long list is where this
                is pressed most. */
-          top: below ? at.y + 8 : undefined,
-          bottom: below ? undefined : window.innerHeight - at.y + 28,
+          top: below ? inside(at.y + 8) : undefined,
+          bottom: below ? undefined : inside(window.innerHeight - at.y + 28),
           width: 264,
         }}
       >
