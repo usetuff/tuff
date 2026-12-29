@@ -63,6 +63,20 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   disconnect: 'Desconectar',
   disconnectName: (name: string) => `¿Desconectar a ${name}?`,
   disconnectSays: 'Sale de sus tareas abiertas al momento, y su token y su webhook dejan de funcionar.',
+  openTasks: (n: number, timed: number) =>
+    `${n} ${one(n) ? 'tarea abierta' : 'tareas abiertas'}${timed ? `, ${timed} ${one(timed) ? 'programada' : 'programadas'}` : ''}`,
+  openTasksUnread: 'Sus tareas abiertas',
+  giveThemTo: 'Asignarlas a',
+  giveThemLeft: 'Una tarea de un proyecto en el que esa persona o ese agente no participa se queda sin asignar.',
+  giveThemTimed: 'Una tarea programada solo se ejecuta mientras esté asignada a un agente.',
+  giveThemStarts: 'El agente empieza a trabajar en ellas.',
+  tooManyToGive: (most: number) =>
+    `Puedes asignar hasta ${most} tareas a la vez. Asigna primero algunas desde el tablero. Si lo desconectas ahora, todas se quedarán sin asignar.`,
+  tasksGiven: (n: number, who: string) => `${n} ${one(n) ? 'tarea asignada' : 'tareas asignadas'} a ${who}.`,
+  tasksNotGiven: (n: number, who: string) =>
+    one(n)
+      ? `No se pudo asignar ${n} tarea a ${who}. Asígnala a otra persona.`
+      : `No se pudieron asignar ${n} tareas a ${who}. Asígnalas a otra persona.`,
   noneYet: 'Aún no hay agentes.',
   ready: (name: string) => `${name} está conectado`,
   copyBoth:

@@ -65,7 +65,12 @@ export async function alone<T>(queue: string, work: () => Promise<T>): Promise<T
   }) as Promise<T>
 }
 
-type Held = AsyncDisposable & { waitedOnBy: (n: number) => Promise<void>; commit: () => Promise<void> }
+type Held = AsyncDisposable & {
+  waitedOnBy: (n: number) => Promise<void>
+  /** More of its work, once somebody waits on it: the second half of two that cross. */
+  and: (work: (tx: postgres.Sql) => Promise<unknown>) => Promise<unknown>
+  commit: () => Promise<void>
+}
 
 /**
  * Work of the tables' owner in a transaction not yet committed, so what it
@@ -108,6 +113,7 @@ export async function held(work: (tx: postgres.Sql) => Promise<unknown>): Promis
         }
         throw new Error(`fewer than ${n} waited`)
       },
+      and: (more) => more(tx),
       commit: () => end('commit'),
       [Symbol.asyncDispose]: () => end('rollback'),
     }

@@ -63,6 +63,18 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   disconnect: 'Desconectar',
   disconnectName: (name: string) => `Desconectar ${name}?`,
   disconnectSays: 'Ele sai das tarefas abertas na hora, e o token e o webhook dele param de funcionar.',
+  openTasks: (n: number, timed: number) =>
+    `${n} ${one(n) ? 'tarefa aberta' : 'tarefas abertas'}${timed ? `, ${timed} ${one(timed) ? 'agendada' : 'agendadas'}` : ''}`,
+  openTasksUnread: 'As tarefas abertas dele',
+  giveThemTo: 'Atribuir a',
+  giveThemLeft: 'Uma tarefa de um projeto do qual essa pessoa ou esse agente não participa fica sem responsável.',
+  giveThemTimed: 'Uma tarefa agendada só é executada enquanto estiver atribuída a um agente.',
+  giveThemStarts: 'O agente começa a trabalhar nelas.',
+  tooManyToGive: (most: number) =>
+    `Você pode atribuir até ${most} tarefas de uma vez. Atribua algumas pelo quadro primeiro. Se você desconectar agora, todas ficarão sem responsável.`,
+  tasksGiven: (n: number, who: string) => `${n} ${one(n) ? 'tarefa atribuída' : 'tarefas atribuídas'} a ${who}.`,
+  tasksNotGiven: (n: number, who: string) =>
+    `Não foi possível atribuir ${n} ${one(n) ? 'tarefa' : 'tarefas'} a ${who}. Atribua ${one(n) ? 'a tarefa' : 'as tarefas'} a outra pessoa.`,
   noneYet: 'Nenhum agente ainda.',
   ready: (name: string) => `${name} está conectado`,
   copyBoth:

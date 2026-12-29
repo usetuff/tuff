@@ -63,6 +63,18 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   disconnect: 'Отключить',
   disconnectName: (name: string) => `Отключить агента ${name}?`,
   disconnectSays: 'Он сразу снимается со своих открытых задач, а его токен и вебхук перестают работать.',
+  openTasks: (n: number, timed: number) =>
+    `${count(n)} ${plural(n, { one: 'открытая задача', few: 'открытые задачи', many: 'открытых задач', other: 'открытой задачи' })}${timed ? `, по расписанию: ${count(timed)}` : ''}`,
+  openTasksUnread: 'Его открытые задачи',
+  giveThemTo: 'Передать их',
+  giveThemLeft: 'Если нового исполнителя нет в проекте, задача останется без исполнителя.',
+  giveThemTimed: 'Задача с расписанием запускается, только пока на ней есть агент.',
+  giveThemStarts: 'Агент начнёт над ними работать.',
+  tooManyToGive: (most: number) =>
+    `За один раз можно передать до ${most} задач. Сначала передайте часть задач на доске. Если отключить агента сейчас, все они останутся без исполнителя.`,
+  tasksGiven: (n: number, who: string) => `Передано задач: ${count(n)}. Исполнитель: ${who}.`,
+  tasksNotGiven: (n: number, who: string) =>
+    `Исполнителю ${who} не удалось передать ${count(n)} ${plural(n, { one: 'задачу', few: 'задачи', many: 'задач', other: 'задачи' })}. Назначьте ${n === 1 ? 'её' : 'их'} кому-нибудь другому.`,
   noneYet: 'Агентов пока нет.',
   ready: (name: string) => `Агент ${name} подключён`,
   copyBoth:

@@ -163,6 +163,8 @@ export const SENT_RU: Sent = {
     posted: (who: string) => `${who} опубликовал(а) объявление`,
     replied: (who: string) => `${who} ответил(а) в ветке`,
     gaveYou: (who: string) => `${who} назначил(а) вам задачу`,
+    gaveYouMore: (who: string, n: number) =>
+      `${who} назначил(а) вам эту и ещё ${n} ${plural(n, 'ru', { one: 'задачу', few: 'задачи', many: 'задач', other: 'задачи' })}`,
     hookGaveYou: (hook: string) => `Вебхук ${hook} назначил вам задачу`,
     finished: (who: string) => `${who} выполнил(а) задачу`,
     reopened: (who: string) => `${who} снова открыл(а) задачу`,

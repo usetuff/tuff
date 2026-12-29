@@ -63,6 +63,18 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   disconnect: 'Scollega',
   disconnectName: (name: string) => `Scollegare ${name}?`,
   disconnectSays: 'Viene tolto subito dalle sue attività aperte e il suo token e il suo webhook smettono di funzionare.',
+  openTasks: (n: number, timed: number) =>
+    `${n} attività ${one(n) ? 'aperta' : 'aperte'}${timed ? `, ${timed} ${one(timed) ? 'pianificata' : 'pianificate'}` : ''}`,
+  openTasksUnread: 'Le sue attività aperte',
+  giveThemTo: 'Assegnale a',
+  giveThemLeft: 'Un’attività di un progetto di cui la persona o l’agente non fa parte resta senza assegnatario.',
+  giveThemTimed: 'Un’attività pianificata parte solo finché è assegnata a un agente.',
+  giveThemStarts: 'L’agente inizia a lavorarci.',
+  tooManyToGive: (most: number) =>
+    `Puoi assegnare fino a ${most} attività alla volta. Assegnane prima alcune dalla bacheca. Se lo scolleghi adesso, resteranno tutte senza assegnatario.`,
+  tasksGiven: (n: number, who: string) => `${n} attività ${one(n) ? 'assegnata' : 'assegnate'} a ${who}.`,
+  tasksNotGiven: (n: number, who: string) =>
+    `Non è stato possibile assegnare ${n} attività a ${who}. ${one(n) ? 'Assegnala' : 'Assegnale'} a qualcun altro.`,
   noneYet: 'Ancora nessun agente.',
   ready: (name: string) => `${name} è collegato`,
   copyBoth:

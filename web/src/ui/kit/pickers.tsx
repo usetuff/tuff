@@ -120,9 +120,9 @@ export function WhoPick({
   /* The other agents that have the task: two at once each work on their
      own, so an agent's row says so before it is picked — in its second
      line, so no row changes height. Not for several tasks at
-     once, where a pick is the whole answer. */
+     once, nor where one at most is chosen: a pick is the whole answer. */
   const besides = (p: PersonInWorkspace | null): string[] =>
-    p?.agent && !one
+    p?.agent && !one && !single
       ? on
           .filter((id) => id !== p.actor_id)
           .flatMap((id) => {

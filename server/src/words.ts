@@ -391,6 +391,13 @@ export const ERRORS_FR: Record<string, string> = {
   'An agent can only join projects the person who connected it is on.':
     'Un agent ne peut rejoindre que les projets dont fait partie la personne qui l’a connecté.',
   'Choose projects you are on.': 'Choisissez des projets dont vous faites partie.',
+  'Choose someone in this workspace.': 'Choisissez quelqu’un de cet espace de travail.',
+  'You can give up to 100 tasks at once. Give some away on the board first.':
+    'Vous pouvez attribuer jusqu’à 100 tâches à la fois. Attribuez-en d’abord une partie depuis le tableau.',
+  'Another agent’s tasks are being given away. Try again in a moment.':
+    'Les tâches d’un autre agent sont en cours d’attribution. Réessayez dans un instant.',
+  'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
+    'L’opération a pris trop de temps et rien n’a été modifié. Réessayez ou attribuez d’abord une partie des tâches depuis le tableau.',
   'They’re no longer in this workspace.': 'Cette personne ne fait plus partie de cet espace de travail.',
   'You are no longer in this workspace.': 'Vous ne faites plus partie de cet espace de travail.',
   'Connected tools can’t change how you sign in.': 'Les outils connectés ne peuvent pas changer votre façon de vous connecter.',
@@ -1046,6 +1053,13 @@ export const ERRORS_PT: Record<string, string> = {
   'An agent can only join projects the person who connected it is on.':
     'Um agente só pode entrar em projetos dos quais a pessoa que o conectou participa.',
   'Choose projects you are on.': 'Escolha projetos dos quais você participa.',
+  'Choose someone in this workspace.': 'Escolha alguém deste espaço de trabalho.',
+  'You can give up to 100 tasks at once. Give some away on the board first.':
+    'Você pode atribuir até 100 tarefas de uma vez. Atribua algumas pelo quadro primeiro.',
+  'Another agent’s tasks are being given away. Try again in a moment.':
+    'As tarefas de outro agente estão sendo atribuídas. Tente novamente em instantes.',
+  'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
+    'Isso demorou demais, e nada foi alterado. Tente novamente ou atribua algumas tarefas pelo quadro primeiro.',
   'They’re no longer in this workspace.': 'Essa pessoa não está mais neste espaço de trabalho.',
   'You are no longer in this workspace.': 'Você não está mais neste espaço de trabalho.',
   'Connected tools can’t change how you sign in.': 'Ferramentas conectadas não podem mudar a forma como você entra.',

@@ -177,6 +177,8 @@ export const AGENT_MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/
 
 /** How many runs an agent takes at once: 1 to 8, 8 unless its manager says fewer. */
 export const AGENT_CONCURRENCY_MOST = 8
+/** How many of an agent's open tasks one press leaves to somebody as it is disconnected. */
+export const AGENT_HANDOVER_MOST = 100
 /** The longest an agent's own instructions may be, in characters — a role, not a manual: longer guidance is a project's skill. */
 export const AGENT_INSTRUCTIONS_MOST = 4000
 /**

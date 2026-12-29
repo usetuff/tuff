@@ -67,6 +67,24 @@ export const AGENTS = say('agents', 'AGENTS', {
   disconnect: 'Disconnect',
   disconnectName: (name: string) => `Disconnect ${name}?`,
   disconnectSays: 'It comes off its open tasks right away, and its token and webhook stop working.',
+  /* Its open tasks left to somebody by the same press. */
+  openTasks: (n: number, timed: number) => `${n} open ${one(n) ? 'task' : 'tasks'}${timed ? `, ${timed} on a schedule` : ''}`,
+  /** In their place, where the number is not read yet. */
+  openTasksUnread: 'Its open tasks',
+  giveThemTo: 'Give them to',
+  giveThemLeft: 'A task in a project they’re not on is left with no one.',
+  giveThemTimed: 'A scheduled task runs only while an agent is on it.',
+  /** In its place, once an agent is chosen. */
+  giveThemStarts: 'The agent starts work on them.',
+  /** In place of the choice, where one press cannot give them all. */
+  tooManyToGive: (most: number) =>
+    `You can give up to ${most} tasks at once. Give some away on the board first. If you disconnect now, they’re all left with no one.`,
+  /* After it, when some of them could not be. */
+  tasksGiven: (n: number, who: string) => `${n} ${one(n) ? 'task' : 'tasks'} given to ${who}.`,
+  tasksNotGiven: (n: number, who: string) =>
+    one(n)
+      ? `${n} task couldn’t be given to ${who}. Give it to someone else.`
+      : `${n} tasks couldn’t be given to ${who}. Give them to someone else.`,
   noneYet: 'No agents yet.',
   ready: (name: string) => `${name} is connected`,
   copyBoth:

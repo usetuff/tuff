@@ -208,6 +208,12 @@ export const ERRORS_ID: ErrorWords = {
     'An agent can only join projects the person who connected it is on.':
       'Agen hanya dapat bergabung ke proyek tempat orang yang menghubungkannya berada.',
     'Choose projects you are on.': 'Pilih proyek tempat Anda berada.',
+    'Choose someone in this workspace.': 'Pilih seseorang di ruang kerja ini.',
+    'You can give up to 100 tasks at once. Give some away on the board first.':
+      'Anda dapat memberikan hingga 100 tugas sekaligus. Berikan sebagian lewat papan terlebih dahulu.',
+    'Another agent’s tasks are being given away. Try again in a moment.': 'Tugas agen lain sedang diberikan. Coba lagi sebentar lagi.',
+    'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
+      'Prosesnya terlalu lama, jadi tidak ada yang diubah. Coba lagi, atau berikan sebagian tugas lewat papan terlebih dahulu.',
     'They’re no longer in this workspace.': 'Orang ini sudah tidak ada di ruang kerja ini.',
     'You are no longer in this workspace.': 'Anda sudah tidak ada di ruang kerja ini.',
     'Connected tools can’t change how you sign in.': 'Alat yang terhubung tidak dapat mengubah cara Anda masuk.',

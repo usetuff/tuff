@@ -45,8 +45,14 @@ data class Contract (
     @SerialName("AgentDeliveryMode")
     val agentDeliveryMode: AgentDeliveryMode? = null,
 
+    @SerialName("AgentDisconnected")
+    val agentDisconnected: AgentDisconnected? = null,
+
     @SerialName("AgentFacePick")
     val agentFacePick: AgentFacePick? = null,
+
+    @SerialName("AgentHandover")
+    val agentHandover: AgentHandover? = null,
 
     @SerialName("AgentInRoom")
     val agentInRoom: AgentInRoom? = null,
@@ -1258,6 +1264,16 @@ enum class AgentDeliveryMode(val value: String) {
 }
 
 @Serializable
+data class AgentDisconnected (
+    val handed: Long? = null,
+
+    @SerialName("not_handed")
+    val notHanded: Long? = null,
+
+    val ok: Boolean
+)
+
+@Serializable
 data class AgentFacePick (
     val preset: Preset,
     val tint: Tint? = null
@@ -1300,6 +1316,12 @@ enum class Tint(val value: String) {
     @SerialName("teal") Teal("teal"),
     @SerialName("yellow") Yellow("yellow");
 }
+
+@Serializable
+data class AgentHandover (
+    val scheduled: Long,
+    val tasks: Long
+)
 
 @Serializable
 data class AgentInRoom (

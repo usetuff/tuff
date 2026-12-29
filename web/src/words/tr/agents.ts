@@ -62,6 +62,16 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   disconnect: 'Bağlantıyı kes',
   disconnectName: (name: string) => `${name} bağlantısı kesilsin mi?`,
   disconnectSays: 'Açık görevlerinden hemen çıkarılır; token’ı ve webhook’u çalışmayı bırakır.',
+  openTasks: (n: number, timed: number) => `${count(n)} açık görev${timed ? `, ${count(timed)} tanesi zamanlanmış` : ''}`,
+  openTasksUnread: 'Açık görevleri',
+  giveThemTo: 'Kime devredilsin',
+  giveThemLeft: 'Yeni atananın yer almadığı bir projedeki görev atanmamış kalır.',
+  giveThemTimed: 'Zamanlanmış bir görev yalnızca bir ajana atanmışken çalışır.',
+  giveThemStarts: 'Ajan bu görevler üzerinde çalışmaya başlar.',
+  tooManyToGive: (most: number) =>
+    `Tek seferde en fazla ${most} görev devredebilirsiniz. Önce bir kısmını panodan başkalarına atayın. Bağlantıyı şimdi keserseniz hepsi atanmamış kalır.`,
+  tasksGiven: (n: number, who: string) => `${count(n)} görev devredildi. Atanan: ${who}.`,
+  tasksNotGiven: (n: number, who: string) => `${count(n)} görev ${who} için atanamadı. Başka birine atayın.`,
   noneYet: 'Henüz ajan yok.',
   ready: (name: string) => `${name} bağlandı`,
   copyBoth:

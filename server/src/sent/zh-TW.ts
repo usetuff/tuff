@@ -154,6 +154,7 @@ export const SENT_ZH_TW: Sent = {
     posted: (who: string) => `${who} 發布了公告`,
     replied: (who: string) => `${who} 在討論串中回覆了`,
     gaveYou: (who: string) => `${who} 將任務指派給你`,
+    gaveYouMore: (who: string, n: number) => `${who} 將此任務和另外 ${n} 個任務指派給你`,
     hookGaveYou: (hook: string) => `webhook ${hook} 將任務指派給你`,
     finished: (who: string) => `${who} 完成了任務`,
     reopened: (who: string) => `${who} 重新開啟了任務`,

@@ -161,6 +161,7 @@ export const SENT_TR: Sent = {
     posted: (who: string) => `${who} bir duyuru yayınladı`,
     replied: (who: string) => `${who} ileti dizisinde yanıt verdi`,
     gaveYou: (who: string) => `${who} görevi size atadı`,
+    gaveYouMore: (who: string, n: number) => `${who} size bu görevi ve ${n} görevi daha atadı`,
     hookGaveYou: (hook: string) => `${hook} webhook’u görevi size atadı`,
     finished: (who: string) => `${who} görevi tamamladı`,
     reopened: (who: string) => `${who} görevi yeniden açtı`,

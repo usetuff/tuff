@@ -353,6 +353,9 @@
       "lines.gaveYou": [
         "⟨a⟩ gave it to you"
       ],
+      "lines.gaveYouMore": [
+        "⟨a⟩ gave you this and ⟨b⟩ more tasks"
+      ],
       "lines.hookGaveYou": [
         "Webhook ⟨a⟩ gave it to you"
       ],
@@ -951,6 +954,9 @@
       "lines.gaveYou": [
         "⟨a⟩ vous l’a attribuée"
       ],
+      "lines.gaveYouMore": [
+        "⟨a⟩ vous l’a attribuée avec ⟨b⟩ autres tâches"
+      ],
       "lines.hookGaveYou": [
         "Le webhook ⟨a⟩ vous l’a attribuée"
       ],
@@ -1548,6 +1554,9 @@
       ],
       "lines.gaveYou": [
         "⟨a⟩ atribuiu a tarefa a você"
+      ],
+      "lines.gaveYouMore": [
+        "⟨a⟩ atribuiu a você esta e mais ⟨b⟩ tarefas"
       ],
       "lines.hookGaveYou": [
         "O webhook ⟨a⟩ atribuiu a tarefa a você"

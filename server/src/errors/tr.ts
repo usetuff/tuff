@@ -194,6 +194,13 @@ export const ERRORS_TR: ErrorWords = {
     'An agent can only join projects the person who connected it is on.':
       'Bir ajan yalnızca onu bağlayan kişinin bulunduğu projelere katılabilir.',
     'Choose projects you are on.': 'Bulunduğunuz projeleri seçin.',
+    'Choose someone in this workspace.': 'Bu çalışma alanından birini seçin.',
+    'You can give up to 100 tasks at once. Give some away on the board first.':
+      'Tek seferde en fazla 100 görev devredebilirsiniz. Önce bir kısmını panodan başkalarına atayın.',
+    'Another agent’s tasks are being given away. Try again in a moment.':
+      'Başka bir ajanın görevleri devrediliyor. Birazdan tekrar deneyin.',
+    'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
+      'İşlem çok uzun sürdü, bu yüzden hiçbir şey değiştirilmedi. Tekrar deneyin veya önce bazı görevleri panodan başkalarına atayın.',
     'They’re no longer in this workspace.': 'Bu kişi artık bu çalışma alanında değil.',
     'You are no longer in this workspace.': 'Artık bu çalışma alanında değilsiniz.',
     'Connected tools can’t change how you sign in.': 'Bağlı araçlar giriş yönteminizi değiştiremez.',

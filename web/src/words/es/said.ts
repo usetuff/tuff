@@ -1,5 +1,6 @@
 import type * as en from '../said.js'
 import type { Words } from '../../data/words.js'
+import { one } from './grammar.js'
 
 /** What an activity event says — `data/said.ts`, for the feed and a task's history. */
 /** The same words whatever the thing is called. */
@@ -57,6 +58,7 @@ export const DONE: Words<typeof en.DONE> = {
   'task.repeat': 'creó la siguiente de',
   'task.comment': 'comentó en',
   'task.merge': 'fusionó una pull request de',
+  'task.handover': 'traspasó',
   'task.comment.edit': 'editó un comentario en',
   'task.comment.delete': 'eliminó un comentario en',
   'task.comment.restore': 'restauró un comentario en',
@@ -227,6 +229,7 @@ export const DETAIL: Words<typeof en.DETAIL> = {
   movedFromTo: (to: string, from: string) => `de ${from} a ${to}`,
   givenTo: (who: string) => `a ${who}`,
   takenOff: (who: string) => `a ${who}`,
+  handover: (n: number, from: string, to: string) => `${n} ${one(n) ? 'tarea abierta' : 'tareas abiertas'} de ${from} a ${to}`,
   dueOn: (day: string) => `al ${day}`,
   priorityAs: (p: string) => `como ${p}`,
   between: (from: string, to: string) => `del ${from} al ${to}`,

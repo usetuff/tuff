@@ -163,6 +163,7 @@ export const SENT_ID: Sent = {
     posted: (who: string) => `${who} memposting pengumuman`,
     replied: (who: string) => `${who} membalas di utas`,
     gaveYou: (who: string) => `${who} menugaskannya kepada Anda`,
+    gaveYouMore: (who: string, n: number) => `${who} menugaskan ini dan ${n} tugas lain kepada Anda`,
     hookGaveYou: (hook: string) => `Webhook ${hook} menugaskannya kepada Anda`,
     finished: (who: string) => `${who} menyelesaikannya`,
     reopened: (who: string) => `${who} membukanya lagi`,

@@ -162,6 +162,7 @@ export const SENT_HY: Sent = {
     posted: (who: string) => `${who} հրապարակեց հայտարարություն`,
     replied: (who: string) => `${who} պատասխանեց շղթայում`,
     gaveYou: (who: string) => `${who} առաջադրանքը նշանակեց Ձեզ`,
+    gaveYouMore: (who: string, n: number) => `${who} Ձեզ նշանակեց այս և ևս ${n} առաջադրանք`,
     hookGaveYou: (hook: string) => `Առաջադրանքը Ձեզ նշանակեց webhook-ը՝ ${hook}`,
     finished: (who: string) => `${who} կատարեց առաջադրանքը`,
     reopened: (who: string) => `${who} նորից բացեց առաջադրանքը`,

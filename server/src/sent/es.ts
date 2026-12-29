@@ -164,6 +164,7 @@ export const SENT_ES: Sent = {
     posted: (who: string) => `${who} ha publicado un anuncio`,
     replied: (who: string) => `${who} ha respondido en un hilo`,
     gaveYou: (who: string) => `${who} te la ha asignado`,
+    gaveYouMore: (who: string, n: number) => `${who} te la ha asignado junto con ${n} ${one(n, 'es') ? 'tarea' : 'tareas'} más`,
     hookGaveYou: (hook: string) => `El webhook ${hook} te la ha asignado`,
     finished: (who: string) => `${who} la ha completado`,
     reopened: (who: string) => `${who} la ha reabierto`,

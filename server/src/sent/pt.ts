@@ -163,6 +163,7 @@ export const SENT_PT: Sent = {
     posted: (who: string) => `${who} publicou um comunicado`,
     replied: (who: string) => `${who} respondeu em um tópico`,
     gaveYou: (who: string) => `${who} atribuiu a tarefa a você`,
+    gaveYouMore: (who: string, n: number) => `${who} atribuiu a você esta e mais ${n} ${one(n, 'pt') ? 'tarefa' : 'tarefas'}`,
     hookGaveYou: (hook: string) => `O webhook ${hook} atribuiu a tarefa a você`,
     finished: (who: string) => `${who} concluiu a tarefa`,
     reopened: (who: string) => `${who} reabriu a tarefa`,

@@ -163,6 +163,8 @@ export const SENT_PL: Sent = {
     posted: (who: string) => `${who} opublikował(a) ogłoszenie`,
     replied: (who: string) => `${who} odpowiedział(a) w wątku`,
     gaveYou: (who: string) => `${who} przypisał(a) ci zadanie`,
+    gaveYouMore: (who: string, n: number) =>
+      `${who} przypisał(a) ci to i jeszcze ${n} ${plural(n, 'pl', { one: 'zadanie', few: 'zadania', many: 'zadań', other: 'zadania' })}`,
     hookGaveYou: (hook: string) => `Webhook ${hook} przypisał ci zadanie`,
     finished: (who: string) => `${who} ukończył(a) zadanie`,
     reopened: (who: string) => `${who} ponownie otworzył(a) zadanie`,

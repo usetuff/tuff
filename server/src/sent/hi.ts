@@ -161,6 +161,7 @@ export const SENT_HI: Sent = {
     posted: (who: string) => `${who} ने एक घोषणा पोस्ट की`,
     replied: (who: string) => `${who} ने थ्रेड में जवाब दिया`,
     gaveYou: (who: string) => `${who} ने इसे आपको असाइन किया`,
+    gaveYouMore: (who: string, n: number) => `${who} ने यह और ${n} अन्य टास्क आपको असाइन किए`,
     hookGaveYou: (hook: string) => `वेबहुक ${hook} ने इसे आपको असाइन किया`,
     finished: (who: string) => `${who} ने इसे पूरा किया`,
     reopened: (who: string) => `${who} ने इसे फिर से खोला`,

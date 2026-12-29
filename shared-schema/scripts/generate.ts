@@ -108,6 +108,9 @@ const RESPONSES: Record<string, z.ZodType> = {
   // Every agent in a workspace stopped.
   AgentsHold: S.AgentsHold,
   AgentsHeld: S.AgentsHeld,
+  // An agent's tasks left to somebody.
+  AgentHandover: S.AgentHandover,
+  AgentDisconnected: S.AgentDisconnected,
   ProjectPage: S.ProjectPage,
   ListInProject: S.ListInProject,
   ListsInProject: S.ListsInProject,

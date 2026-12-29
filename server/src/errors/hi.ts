@@ -196,6 +196,13 @@ export const ERRORS_HI: ErrorWords = {
     'An agent’s webhook needs a public https URL.': 'एजेंट के webhook के लिए सार्वजनिक https URL ज़रूरी है।',
     'An agent can only join projects the person who connected it is on.': 'एजेंट सिर्फ़ उन्हीं प्रोजेक्ट में जुड़ सकता है जिनमें उसे कनेक्ट करने वाला व्यक्ति है।',
     'Choose projects you are on.': 'ऐसे प्रोजेक्ट चुनें जिनमें आप हैं।',
+    'Choose someone in this workspace.': 'इस वर्कस्पेस में से किसी को चुनें।',
+    'You can give up to 100 tasks at once. Give some away on the board first.':
+      'आप एक बार में ज़्यादा से ज़्यादा 100 टास्क दे सकते हैं। पहले बोर्ड से कुछ टास्क किसी और को असाइन करें।',
+    'Another agent’s tasks are being given away. Try again in a moment.':
+      'किसी दूसरे एजेंट के टास्क अभी असाइन किए जा रहे हैं। थोड़ी देर में फिर से कोशिश करें।',
+    'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
+      'इसमें बहुत ज़्यादा समय लगा, इसलिए कुछ भी नहीं बदला गया। फिर से कोशिश करें, या पहले बोर्ड से कुछ टास्क किसी और को असाइन करें।',
     'They’re no longer in this workspace.': 'ये अब इस वर्कस्पेस में नहीं हैं।',
     'You are no longer in this workspace.': 'आप अब इस वर्कस्पेस में नहीं हैं।',
     'Connected tools can’t change how you sign in.': 'कनेक्ट किए गए टूल आपके साइन इन करने का तरीका नहीं बदल सकते।',

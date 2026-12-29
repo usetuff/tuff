@@ -1,4 +1,4 @@
-import { say } from '../data/words.js'
+import { one, say } from '../data/words.js'
 
 /** What an activity event says — `data/said.ts`, for the feed and a task's history. */
 
@@ -58,6 +58,9 @@ export const DONE = say<Record<string, string>>('said', 'DONE', {
   'task.comment': 'commented on',
   /* Approve & merge on the task. */
   'task.merge': 'merged a pull request of',
+  /* An agent's open tasks given to somebody as it was disconnected: which
+     and to whom is `DETAIL.handover`. */
+  'task.handover': 'handed over',
   'task.comment.edit': 'edited a comment on',
   'task.comment.delete': 'deleted a comment on',
   /* Undo, after a delete. */
@@ -258,6 +261,7 @@ export const DETAIL = say('said', 'DETAIL', {
   movedFromTo: (to: string, from: string) => `to ${to}, from ${from}`,
   givenTo: (who: string) => `to ${who}`,
   takenOff: (who: string) => `from ${who}`,
+  handover: (n: number, from: string, to: string) => `${n} open ${one(n) ? 'task' : 'tasks'} from ${from} to ${to}`,
   dueOn: (day: string) => `to ${day}`,
   priorityAs: (p: string) => `as ${p}`,
   between: (from: string, to: string) => `${from} – ${to}`,

@@ -205,6 +205,9 @@ export const SENT = {
     posted: (who: string) => `${who} posted`,
     replied: (who: string) => `${who} replied in a thread`,
     gaveYou: (who: string) => `${who} gave it to you`,
+    /* An agent's tasks left to them as it was disconnected: one note, on the
+       first of them, and how many came with it. */
+    gaveYouMore: (who: string, n: number) => `${who} gave you this and ${n} more ${n === 1 ? 'task' : 'tasks'}`,
     /* A task an incoming webhook made and gave its list's agent — the hook
              by its name and tool, `Errors (Sentry)`. */
     hookGaveYou: (hook: string) => `Webhook ${hook} gave it to you`,

@@ -161,6 +161,7 @@ export const SENT_KO: Sent = {
     posted: (who: string) => `${who} 님이 공지를 게시했어요`,
     replied: (who: string) => `${who} 님이 스레드에 답글을 남겼어요`,
     gaveYou: (who: string) => `${who} 님이 나를 담당자로 지정했어요`,
+    gaveYouMore: (who: string, n: number) => `${who} 님이 나를 이 작업과 다른 작업 ${n}개의 담당자로 지정했어요`,
     hookGaveYou: (hook: string) => `웹훅 ${hook}에서 나를 담당자로 지정했어요`,
     finished: (who: string) => `${who} 님이 완료했어요`,
     reopened: (who: string) => `${who} 님이 다시 열었어요`,

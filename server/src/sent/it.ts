@@ -163,6 +163,7 @@ export const SENT_IT: Sent = {
     posted: (who: string) => `${who} ha pubblicato un annuncio`,
     replied: (who: string) => `${who} ha risposto in un thread`,
     gaveYou: (who: string) => `${who} te l’ha assegnata`,
+    gaveYouMore: (who: string, n: number) => `${who} te l’ha assegnata insieme ad altre ${n} attività`,
     hookGaveYou: (hook: string) => `Il webhook ${hook} te l’ha assegnata`,
     finished: (who: string) => `${who} l’ha completata`,
     reopened: (who: string) => `${who} l’ha riaperta`,

@@ -63,6 +63,16 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   disconnect: '연결 해제',
   disconnectName: (name: string) => `${name} 연결을 해제할까요?`,
   disconnectSays: '열린 작업에서 바로 빠지고, 토큰과 웹훅이 더 이상 작동하지 않아요.',
+  openTasks: (n: number, timed: number) => `열린 작업 ${n}개${timed ? `, 그중 예약 실행 ${timed}개` : ''}`,
+  openTasksUnread: '열린 작업',
+  giveThemTo: '새 담당자',
+  giveThemLeft: '새 담당자가 참여하지 않는 프로젝트의 작업은 담당자 없이 남아요.',
+  giveThemTimed: '예약 실행 작업은 에이전트가 담당하는 동안에만 실행돼요.',
+  giveThemStarts: '에이전트가 이 작업들을 시작해요.',
+  tooManyToGive: (most: number) =>
+    `한 번에 작업을 ${most}개까지 넘길 수 있어요. 먼저 보드에서 일부를 다른 담당자에게 넘기세요. 지금 연결을 해제하면 모두 담당자 없이 남아요.`,
+  tasksGiven: (n: number, who: string) => `작업 ${n}개를 ${who} 님에게 넘겼어요.`,
+  tasksNotGiven: (n: number, who: string) => `작업 ${n}개는 ${who} 님에게 넘기지 못했어요. 다른 담당자를 지정하세요.`,
   noneYet: '아직 에이전트가 없어요.',
   ready: (name: string) => `${josa(name, '이')} 연결되었어요`,
   copyBoth:

@@ -63,6 +63,20 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   disconnect: 'Déconnecter',
   disconnectName: (name: string) => `Déconnecter ${name} ?`,
   disconnectSays: 'Il est retiré de ses tâches en cours immédiatement, et son jeton et son webhook cessent de fonctionner.',
+  openTasks: (n: number, timed: number) =>
+    `${n} ${one(n) ? 'tâche ouverte' : 'tâches ouvertes'}${timed ? `, dont ${timed} ${one(timed) ? 'programmée' : 'programmées'}` : ''}`,
+  openTasksUnread: 'Ses tâches ouvertes',
+  giveThemTo: 'Les attribuer à',
+  giveThemLeft: 'Une tâche d’un projet dont cette personne ou cet agent ne fait pas partie n’est attribuée à personne.',
+  giveThemTimed: 'Une tâche programmée ne se lance que si elle est attribuée à un agent.',
+  giveThemStarts: 'L’agent se met au travail sur ces tâches.',
+  tooManyToGive: (most: number) =>
+    `Vous pouvez attribuer jusqu’à ${most} tâches à la fois. Attribuez-en d’abord une partie depuis le tableau. Si vous le déconnectez maintenant, elles ne seront attribuées à personne.`,
+  tasksGiven: (n: number, who: string) => `${n} ${one(n) ? 'tâche attribuée' : 'tâches attribuées'} à ${who}.`,
+  tasksNotGiven: (n: number, who: string) =>
+    one(n)
+      ? `${n} tâche n’a pas pu être attribuée à ${who}. Attribuez-la à quelqu’un d’autre.`
+      : `${n} tâches n’ont pas pu être attribuées à ${who}. Attribuez-les à quelqu’un d’autre.`,
   noneYet: 'Aucun agent pour l’instant.',
   ready: (name: string) => `${name} est connecté`,
   copyBoth:

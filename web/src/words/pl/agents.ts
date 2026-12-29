@@ -63,6 +63,18 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   disconnect: 'Odłącz',
   disconnectName: (name: string) => `Odłączyć agenta ${name}?`,
   disconnectSays: 'Od razu zostanie zdjęty ze swoich otwartych zadań, a jego token i webhook przestaną działać.',
+  openTasks: (n: number, timed: number) =>
+    `${count(n)} ${plural(n, { one: 'otwarte zadanie', few: 'otwarte zadania', many: 'otwartych zadań', other: 'otwartego zadania' })}${timed ? `, z harmonogramem: ${count(timed)}` : ''}`,
+  openTasksUnread: 'Jego otwarte zadania',
+  giveThemTo: 'Przypisz je',
+  giveThemLeft: 'Zadanie z projektu, w którym nie ma tej osoby lub agenta, pozostanie nieprzypisane.',
+  giveThemTimed: 'Zadanie z harmonogramem uruchamia się tylko wtedy, gdy jest przypisane do agenta.',
+  giveThemStarts: 'Agent zacznie nad nimi pracować.',
+  tooManyToGive: (most: number) =>
+    `Jednorazowo możesz przekazać do ${most} zadań. Najpierw przekaż część z nich na tablicy. Jeśli odłączysz go teraz, wszystkie pozostaną nieprzypisane.`,
+  tasksGiven: (n: number, who: string) => `Przekazane zadania: ${count(n)}. Teraz ma je ${who}.`,
+  tasksNotGiven: (n: number, who: string) =>
+    `Nie udało się przypisać: ${count(n)} ${plural(n, { one: 'zadanie', few: 'zadania', many: 'zadań', other: 'zadania' })} (${who}). Przypisz je komuś innemu.`,
   noneYet: 'Nie ma jeszcze agentów.',
   ready: (name: string) => `Agent ${name} jest połączony`,
   copyBoth:

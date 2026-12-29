@@ -986,6 +986,21 @@ export const AgentsHeld = z.object({
   agents_hold: AgentsHold.nullable(),
   stopped: z.number().int(),
 })
+/** `GET /api/agents/:id/handover`: the open tasks of an agent the reader could
+    give to somebody else, and how many of them have a time. */
+export const AgentHandover = z.object({
+  tasks: z.number().int(),
+  scheduled: z.number().int(),
+})
+/** `DELETE /api/agents/:id`. The counts are there when it named who takes its
+    tasks: how many they have now, and how many could not be given to them. */
+export const AgentDisconnected = z.object({
+  ok: z.literal(true),
+  handed: z.number().int().optional(),
+  not_handed: z.number().int().optional(),
+})
+export type AgentHandover = z.infer<typeof AgentHandover>
+export type AgentDisconnected = z.infer<typeof AgentDisconnected>
 export type AgentsHold = z.infer<typeof AgentsHold>
 export type AgentsHeld = z.infer<typeof AgentsHeld>
 export const Me = z.object({

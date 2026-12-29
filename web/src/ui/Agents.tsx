@@ -25,8 +25,9 @@ import {
 } from './kit.jsx'
 import { readWorking, useWorkingOf } from '../data/working.js'
 import { AGENT_FACES, OFFERED_FACES, OFFERED_TINTS, TINT_HUES, agentFaceOf, agentFaceWorn } from '../data/agentFaces.js'
-import type { AgentAllow, AgentFace, AgentTint } from '@tracker/shared-schema'
+import type { AgentAllow, AgentFace, AgentTint, PersonInWorkspace } from '@tracker/shared-schema'
 import { AgentStage } from './AddStage.jsx'
+import { Disconnect, LeaveRow, type Leaving } from './AgentLeaving.jsx'
 import type { FaceMood } from './kit.jsx'
 import { KIT } from '../words/kit.js'
 import { Icon } from './glyphs.jsx'
@@ -444,6 +445,7 @@ export const reachOf = (a: Agent) => reachName(reachOfRow(a))
 export function AgentPage({
   agent,
   projects,
+  people,
   canStaff,
   onBack,
   onGone,
@@ -459,6 +461,8 @@ export function AgentPage({
   agent: Agent
   /** The reader's projects: where they could take it off one. */
   projects: Project[]
+  /** Who could take its open tasks as it is disconnected. */
+  people: PersonInWorkspace[]
   /** `project.member.add`, from `/api/me`. */
   canStaff: boolean
   onBack: () => void
@@ -480,7 +484,7 @@ export function AgentPage({
 }) {
   const tabs = tabsOf(agent)
   const shown = tabShown(tab, tabs)
-  const [leaving, setLeaving] = useState(false)
+  const [leaving, setLeaving] = useState<Leaving | null>(null)
   const [rekeying, setRekeying] = useState(false)
   /* Its name as it is being typed, for whoever manages it; the list's
      answer puts it back where a rename did not take. */
@@ -529,8 +533,11 @@ export function AgentPage({
      says goodbye, and one that went quiet is off air ninety seconds after
      its last hello — and the moment the window
      is back in view. One quiet read of the agents: the line is one line
-     whichever it says, so nothing moves. */
-  const runnerShown = agent.reach === 'runner'
+     whichever it says, so nothing moves. Not while its window to
+     disconnect is open: that window says what became of its tasks once it
+     is gone, and the agents asked again without it would take the page and
+     the window away. */
+  const runnerShown = agent.reach === 'runner' && !leaving
   useEffect(() => {
     if (!runnerShown || !onAgain) return
     const ask = () => {
@@ -881,21 +888,7 @@ export function AgentPage({
                       <span className="min-w-0 truncate">{W.newToken}</span>
                     </button>
                   )}
-                  {agent.can_disconnect && (
-                    <button
-                      data-row
-                      data-testid="agent-disconnect"
-                      onClick={() => {
-                        close()
-                        setLeaving(true)
-                      }}
-                      className="flex w-full items-center gap-3 whitespace-nowrap px-3 text-left text-base text-danger"
-                      style={{ height: 'var(--row-h)' }}
-                    >
-                      <Icon name="trash" size={16} />
-                      <span className="min-w-0 truncate">{W.disconnect}</span>
-                    </button>
-                  )}
+                  {agent.can_disconnect && <LeaveRow id={agent.actor_id} onPress={close} onLeave={setLeaving} />}
                 </div>
               )}
             </Popover>
@@ -1173,7 +1166,7 @@ export function AgentPage({
         </div>
       )}
 
-      {leaving && <Disconnect agent={agent} onClose={() => setLeaving(false)} onGone={onGone} />}
+      {leaving && <Disconnect agent={agent} leaving={leaving} people={people} onClose={() => setLeaving(null)} onGone={onGone} />}
       {rekeying && <NewToken agent={agent} onClose={() => setRekeying(false)} onChanged={() => void onChanged()} />}
     </div>
   )
@@ -1780,44 +1773,6 @@ function Part({ title, hint, children }: { title: string; hint?: string; childre
       </div>
       {children}
     </div>
-  )
-}
-
-/** Asked first: it comes off its work at once. */
-function Disconnect({ agent, onClose, onGone }: { agent: Agent; onClose: () => void; onGone: () => void }) {
-  const [said, setSaid] = useState<string | null>(null)
-  return (
-    <Dialog
-      title={W.disconnectName(agent.name)}
-      testId="agent-disconnect-dialog"
-      onClose={onClose}
-      footer={
-        <div className="flex flex-1 items-center justify-end gap-2">
-          <button onClick={onClose} className="h-8 px-3 text-base font-medium text-ink-2">
-            {MORE.cancel}
-          </button>
-          <Button
-            tone="danger"
-            data-testid="agent-disconnect-go"
-            onClick={async () => {
-              try {
-                await api(`/agents/${agent.actor_id}`, { method: 'DELETE' })
-                onGone()
-                onClose()
-              } catch {
-                setSaid(W.couldntDisconnect)
-              }
-            }}
-          >
-            {W.disconnect}
-          </Button>
-        </div>
-      }
-    >
-      <p className="px-4 pt-2 pb-4 text-base leading-5" style={{ color: said ? 'var(--danger)' : 'var(--ink-2)' }}>
-        {said ?? W.disconnectSays}
-      </p>
-    </Dialog>
   )
 }
 

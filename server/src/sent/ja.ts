@@ -162,6 +162,7 @@ export const SENT_JA: Sent = {
     posted: (who: string) => `${who}がお知らせを投稿しました`,
     replied: (who: string) => `${who}がスレッドに返信しました`,
     gaveYou: (who: string) => `${who}があなたを担当者にしました`,
+    gaveYouMore: (who: string, n: number) => `${who}があなたをこのタスクとほか${n}件の担当者にしました`,
     hookGaveYou: (hook: string) => `Webhook ${hook}があなたを担当者にしました`,
     finished: (who: string) => `${who}が完了にしました`,
     reopened: (who: string) => `${who}が未完了に戻しました`,

@@ -64,6 +64,16 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   disconnect: '接続を解除',
   disconnectName: (name: string) => `${name}の接続を解除しますか？`,
   disconnectSays: 'すぐに未完了のタスクの担当から外れ、トークンとWebhookは使えなくなります。',
+  openTasks: (n: number, timed: number) => `未完了のタスク${n}件${timed ? `（うちスケジュール${timed}件）` : ''}`,
+  openTasksUnread: '未完了のタスク',
+  giveThemTo: '引き継ぎ先',
+  giveThemLeft: '引き継ぎ先が参加していないプロジェクトのタスクは、担当者なしになります。',
+  giveThemTimed: 'スケジュールのあるタスクは、エージェントが担当している間だけ実行されます。',
+  giveThemStarts: 'エージェントがこれらのタスクに取りかかります。',
+  tooManyToGive: (most: number) =>
+    `一度に引き継げるタスクは${most}件までです。先にボードで一部を別の担当者に割り当ててください。今接続を解除すると、すべて担当者なしになります。`,
+  tasksGiven: (n: number, who: string) => `${n}件のタスクを${who}に引き継ぎました。`,
+  tasksNotGiven: (n: number, who: string) => `${n}件のタスクは${who}に引き継げませんでした。別の担当者を割り当ててください。`,
   noneYet: 'エージェントはまだありません。',
   ready: (name: string) => `${name}を接続しました`,
   copyBoth:

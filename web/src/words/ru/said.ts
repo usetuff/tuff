@@ -1,5 +1,6 @@
 import type * as en from '../said.js'
 import type { Words } from '../../data/words.js'
+import { count, plural } from './grammar.js'
 
 /** What an activity event says — `data/said.ts`, for the feed and a task's history. */
 /** The same words whatever the thing is called. */
@@ -60,6 +61,7 @@ export const DONE: Words<typeof en.DONE> = {
   'task.repeat': 'создал(а) следующий повтор',
   'task.comment': 'прокомментировал(а)',
   'task.merge': 'слил(а) pull request задачи',
+  'task.handover': 'передал(а)',
   'task.comment.edit': 'изменил(а) комментарий к',
   'task.comment.delete': 'удалил(а) комментарий к',
   'task.comment.restore': 'восстановил(а) комментарий к',
@@ -233,6 +235,8 @@ export const DETAIL: Words<typeof en.DETAIL> = {
   movedFromTo: (to: string, from: string) => `из «${from}» в «${to}»`,
   givenTo: (who: string) => `исполнитель: ${who}`,
   takenOff: (who: string) => `был(а): ${who}`,
+  handover: (n: number, from: string, to: string) =>
+    `${count(n)} ${plural(n, { one: 'открытую задачу', few: 'открытые задачи', many: 'открытых задач', other: 'открытой задачи' })}: ${from} → ${to}`,
   dueOn: (day: string) => day,
   priorityAs: (p: string) => p,
   between: (from: string, to: string) => `${from} – ${to}`,

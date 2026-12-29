@@ -194,6 +194,11 @@ export const ERRORS_ZH_TW: ErrorWords = {
     'An agent’s webhook needs a public https URL.': '代理程式的 webhook 需要一個公開的 https 網址。',
     'An agent can only join projects the person who connected it is on.': '代理程式只能加入連結它的人所在的專案。',
     'Choose projects you are on.': '請選擇你所在的專案。',
+    'Choose someone in this workspace.': '請選擇此工作區中的成員或代理程式。',
+    'You can give up to 100 tasks at once. Give some away on the board first.': '一次最多可以轉交 100 個任務。請先在看板上轉交一部分。',
+    'Another agent’s tasks are being given away. Try again in a moment.': '正在轉交另一個代理程式的任務。請稍後再試。',
+    'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
+      '花費時間過長，因此沒有變更任何內容。請再試一次，或先在看板上轉交一部分任務。',
     'They’re no longer in this workspace.': '對方已不在這個工作區中。',
     'You are no longer in this workspace.': '你已不在這個工作區中。',
     'Connected tools can’t change how you sign in.': '已連結的工具無法變更你的登入方式。',

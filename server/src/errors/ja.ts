@@ -215,6 +215,13 @@ export const ERRORS_JA: ErrorWords = {
     'An agent can only join projects the person who connected it is on.':
       'エージェントが参加できるのは、接続した人が参加しているプロジェクトだけです。',
     'Choose projects you are on.': '自分が参加しているプロジェクトを選んでください。',
+    'Choose someone in this workspace.': 'このワークスペースにいる人を選んでください。',
+    'You can give up to 100 tasks at once. Give some away on the board first.':
+      '一度に引き継げるタスクは100件までです。先にボードで一部を別の担当者に割り当ててください。',
+    'Another agent’s tasks are being given away. Try again in a moment.':
+      '別のエージェントのタスクを引き継いでいるところです。しばらくしてからもう一度お試しください。',
+    'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
+      '時間がかかりすぎたため、何も変更されていません。もう一度試すか、先にボードで一部のタスクを別の担当者に割り当ててください。',
     'They’re no longer in this workspace.': 'この人はもうこのワークスペースにいません。',
     'You are no longer in this workspace.': 'あなたはもうこのワークスペースにいません。',
     'Connected tools can’t change how you sign in.': '連携ツールはログイン方法を変更できません。',

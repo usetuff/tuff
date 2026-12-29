@@ -62,6 +62,16 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   disconnect: 'डिसकनेक्ट करें',
   disconnectName: (name: string) => `${name} को डिसकनेक्ट करें?`,
   disconnectSays: 'यह तुरंत अपने खुले टास्क से हट जाता है, और इसका टोकन और webhook काम करना बंद कर देते हैं।',
+  openTasks: (n: number, timed: number) => `${n} खुले टास्क${timed ? `, ${timed} शेड्यूल पर` : ''}`,
+  openTasksUnread: 'इसके खुले टास्क',
+  giveThemTo: 'किसे दें',
+  giveThemLeft: 'जिस प्रोजेक्ट में वे नहीं हैं, उसका टास्क किसी को असाइन नहीं रहेगा।',
+  giveThemTimed: 'शेड्यूल वाला टास्क तभी चलता है जब वह किसी एजेंट को असाइन हो।',
+  giveThemStarts: 'एजेंट इन पर काम शुरू कर देगा।',
+  tooManyToGive: (most: number) =>
+    `आप एक बार में ज़्यादा से ज़्यादा ${most} टास्क दे सकते हैं। पहले बोर्ड से कुछ टास्क किसी और को असाइन करें। अभी डिसकनेक्ट करने पर ये सभी किसी को असाइन नहीं रहेंगे।`,
+  tasksGiven: (n: number, who: string) => `${n} टास्क ${who} को असाइन किए गए।`,
+  tasksNotGiven: (n: number, who: string) => `${n} टास्क ${who} को असाइन नहीं हो सके। इन्हें किसी और को असाइन करें।`,
   noneYet: 'अभी कोई एजेंट नहीं।',
   ready: (name: string) => `${name} कनेक्ट हो गया`,
   copyBoth:

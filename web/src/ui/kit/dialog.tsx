@@ -69,6 +69,7 @@ export function Dialog({
   sheet = false,
   stage,
   onWork = false,
+  held = false,
 }: {
   title: string
   onClose: () => void
@@ -105,15 +106,22 @@ export function Dialog({
    * card opened on a shared board reads as the same task does inside.
    */
   onWork?: boolean
+  /**
+   * What it asked for is on its way and cannot be called back: until the
+   * answer comes neither the ×, Escape nor the scrim shuts it, because a
+   * window that went would read as nothing having been done.
+   */
+  held?: boolean
 }) {
   /* Shut the way it opened — `[data-leaving]` in the theme — and then gone.
      Without motion to wait for, at once. */
   const [leaving, setLeaving] = useState(false)
   const leave = useCallback(() => {
+    if (held) return
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return onClose()
     setLeaving(true)
     setTimeout(onClose, 160)
-  }, [onClose])
+  }, [onClose, held])
   useEffect(() => {
     /*
      * A menu open inside it is what the key is shutting — a picker's, or
@@ -268,6 +276,7 @@ export function Dialog({
                     data-control
                     data-testid="dialog-close"
                     aria-label={BAR.close}
+                    disabled={held}
                     onClick={leave}
                     className="absolute top-2 right-2 flex size-8 items-center justify-center text-ink-3"
                     style={{ borderRadius: 'var(--r-row)' }}
@@ -360,6 +369,7 @@ export function Dialog({
               data-control
               data-testid="dialog-close"
               aria-label={BAR.close}
+              disabled={held}
               onClick={leave}
               className="ml-auto flex size-6 items-center justify-center text-ink-3"
               style={{ borderRadius: 'var(--r-row)' }}

@@ -192,6 +192,11 @@ export const ERRORS_ZH_CN: ErrorWords = {
     'An agent’s webhook needs a public https URL.': '智能体的 webhook 需要一个公开的 https URL。',
     'An agent can only join projects the person who connected it is on.': '智能体只能加入连接它的人所在的项目。',
     'Choose projects you are on.': '请选择你所在的项目。',
+    'Choose someone in this workspace.': '请选择此工作区中的成员或智能体。',
+    'You can give up to 100 tasks at once. Give some away on the board first.': '一次最多可以移交 100 个任务。请先在看板上移交一部分。',
+    'Another agent’s tasks are being given away. Try again in a moment.': '正在移交另一个智能体的任务。请稍后重试。',
+    'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
+      '耗时过长，因此未做任何更改。请重试，或先在看板上移交一部分任务。',
     'They’re no longer in this workspace.': '对方已不在此工作区中。',
     'You are no longer in this workspace.': '你已不在此工作区中。',
     'Connected tools can’t change how you sign in.': '已连接的工具无法更改你的登录方式。',

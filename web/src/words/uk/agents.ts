@@ -64,6 +64,18 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   disconnect: 'Відключити',
   disconnectName: (name: string) => `Відключити агента ${name}?`,
   disconnectSays: 'Його одразу знімуть з відкритих завдань, а його токен і вебхук перестануть працювати.',
+  openTasks: (n: number, timed: number) =>
+    `${count(n)} ${plural(n, { one: 'відкрите завдання', few: 'відкриті завдання', many: 'відкритих завдань', other: 'відкритого завдання' })}${timed ? `, за розкладом: ${count(timed)}` : ''}`,
+  openTasksUnread: 'Його відкриті завдання',
+  giveThemTo: 'Передати їх',
+  giveThemLeft: 'Якщо нового виконавця немає в проєкті, завдання залишиться без виконавця.',
+  giveThemTimed: 'Завдання з розкладом запускається, лише поки на ньому є агент.',
+  giveThemStarts: 'Агент почне над ними працювати.',
+  tooManyToGive: (most: number) =>
+    `За один раз можна передати до ${most} завдань. Спершу передайте частину завдань на дошці. Якщо відключити агента зараз, усі вони залишаться без виконавця.`,
+  tasksGiven: (n: number, who: string) => `Передано завдань: ${count(n)}. Виконавець: ${who}.`,
+  tasksNotGiven: (n: number, who: string) =>
+    `Виконавцю ${who} не вдалося передати ${count(n)} ${plural(n, { one: 'завдання', few: 'завдання', many: 'завдань', other: 'завдання' })}. Призначте ${n === 1 ? 'його' : 'їх'} комусь іншому.`,
   noneYet: 'Агентів поки немає.',
   ready: (name: string) => `${name} підключено`,
   copyBoth:

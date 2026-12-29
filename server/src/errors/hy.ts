@@ -214,6 +214,13 @@ export const ERRORS_HY: ErrorWords = {
     'An agent can only join projects the person who connected it is on.':
       'Գործակալը կարող է միանալ միայն այն նախագծերին, որոնցում է իրեն միացրած մարդը։',
     'Choose projects you are on.': 'Ընտրեք նախագծեր, որոնցում Դուք եք։',
+    'Choose someone in this workspace.': 'Ընտրեք մեկին այս աշխատանքային տարածքից։',
+    'You can give up to 100 tasks at once. Give some away on the board first.':
+      'Միանգամից կարելի է փոխանցել մինչև 100 առաջադրանք։ Նախ դրանց մի մասը փոխանցեք տախտակից։',
+    'Another agent’s tasks are being given away. Try again in a moment.':
+      'Այժմ փոխանցվում են մեկ այլ գործակալի առաջադրանքները։ Նորից փորձեք մի պահից։',
+    'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
+      'Դա չափազանց երկար տևեց, ուստի ոչինչ չի փոխվել։ Նորից փորձեք կամ նախ առաջադրանքների մի մասը փոխանցեք տախտակից։',
     'They’re no longer in this workspace.': 'Նրանք այլևս այս աշխատանքային տարածքում չեն։',
     'You are no longer in this workspace.': 'Դուք այլևս այս աշխատանքային տարածքում չեք։',
     'Connected tools can’t change how you sign in.': 'Միացված գործիքները չեն կարող փոխել, թե ինչպես եք մուտք գործում։',

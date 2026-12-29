@@ -5769,6 +5769,49 @@
         "stopped"
       ]
     },
+    "AgentHandover": {
+      "title": "AgentHandover",
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "scheduled": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "tasks",
+        "scheduled"
+      ]
+    },
+    "AgentDisconnected": {
+      "title": "AgentDisconnected",
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "const": true
+        },
+        "handed": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "not_handed": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "ok"
+      ]
+    },
     "ProjectPage": {
       "title": "ProjectPage",
       "type": "object",

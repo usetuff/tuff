@@ -63,6 +63,16 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   disconnect: 'Անջատել',
   disconnectName: (name: string) => `Անջատե՞լ՝ ${name}`,
   disconnectSays: 'Այն անմիջապես դուրս է գալիս իր բաց առաջադրանքներից, և նրա թոքենն ու webhook-ը դադարում են աշխատել։',
+  openTasks: (n: number, timed: number) => `${n} բաց առաջադրանք${timed ? `, ժամանակացույցով՝ ${timed}` : ''}`,
+  openTasksUnread: 'Նրա բաց առաջադրանքները',
+  giveThemTo: 'Փոխանցել',
+  giveThemLeft: 'Եթե նոր պատասխանատուն նախագծում չէ, դրա առաջադրանքը կմնա առանց պատասխանատուի։',
+  giveThemTimed: 'Ժամանակացույցով առաջադրանքը գործարկվում է միայն, երբ դրա պատասխանատուն գործակալ է։',
+  giveThemStarts: 'Գործակալը կսկսի աշխատել դրանց վրա։',
+  tooManyToGive: (most: number) =>
+    `Միանգամից կարելի է փոխանցել մինչև ${most} առաջադրանք։ Նախ դրանց մի մասը փոխանցեք տախտակից։ Եթե հիմա անջատեք, բոլորը կմնան առանց պատասխանատուի։`,
+  tasksGiven: (n: number, who: string) => `Փոխանցված առաջադրանքներ՝ ${n}։ Պատասխանատու՝ ${who}։`,
+  tasksNotGiven: (n: number, who: string) => `Չհաջողվեց փոխանցել ${n} առաջադրանք (${who})։ Նշանակեք մեկ ուրիշին։`,
   noneYet: 'Գործակալներ դեռ չկան։',
   ready: (name: string) => `${name} միացված է`,
   copyBoth:

@@ -207,6 +207,32 @@ async function refusedAgent(tx: Tx, ctx: AuthContext, ids: readonly string[]): P
   return n ? { not_taken: n } : null
 }
 
+/**
+ * Whether the people a write leaves on a task may be on it, asked of those
+ * new to it: each on its project (or the owner), an agent only from whom it
+ * takes work, and one person unless the project says several — a list that
+ * only takes people off is always let through, so a task from before the
+ * switch went off can be brought down to one.
+ *
+ * The change of assignee in `PATCH /tasks/:id`, and an agent's tasks given to
+ * somebody as it is disconnected (`agentHandover.ts`), which is that change
+ * made on several tasks. Whether the task itself may be changed is the
+ * caller's to ask first. Null when they may.
+ */
+export async function refusesPeople(
+  tx: Tx,
+  ctx: AuthContext,
+  projectId: string,
+  next: readonly string[] | undefined,
+  had: readonly string[],
+): Promise<'assignee' | 'one_assignee' | { not_taken: NotTaken } | null> {
+  const added = (next ?? []).filter((x) => !had.includes(x))
+  if (added.length && !(await assigneesBelong(tx, ctx, projectId, added))) return 'assignee'
+  const refused = await refusedAgent(tx, ctx, added)
+  if (refused) return refused
+  return (await refusesSeveral(tx, projectId, next, had)) ? 'one_assignee' : null
+}
+
 /** Whether a write's answer is a refused hand-over. */
 const isNotTaken = (r: unknown): r is { not_taken: NotTaken } => typeof r === 'object' && r !== null && 'not_taken' in r
 
@@ -1932,15 +1958,8 @@ tasks.patch('/tasks/:id', async (c) => {
       }
       const added = (assignees ?? []).filter((x) => !row.assignee_ids.includes(x))
       const removed = assignees ? row.assignee_ids.filter((x) => !assignees.includes(x)) : []
-      if (added.length && !(await assigneesBelong(tx, ctx, row.project_id, added))) {
-        return 'assignee' as const
-      }
-      const refused = await refusedAgent(tx, ctx, added)
+      const refused = await refusesPeople(tx, ctx, row.project_id, assignees, row.assignee_ids)
       if (refused) return refused
-      /* One person, unless the project says several; a list that only takes
-         people off the ones it has is always let through, so a task from
-         before the switch went off can be brought down to one. */
-      if (await refusesSeveral(tx, row.project_id, assignees, row.assignee_ids)) return 'one_assignee' as const
       /* Under another task, or out from under one — after every other
        refusal, since returning from here commits what was written: a
        refusal after the move was a move that half happened. */

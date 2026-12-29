@@ -310,6 +310,9 @@ export function membersScreen({
                   key={agentOpen.actor_id}
                   agent={agentOpen}
                   projects={projects}
+                  people={people.filter(
+                    (p) => p.joined_at && p.actor_id !== agentOpen.actor_id && !agents?.some((a) => a.actor_id === p.actor_id && a.stopped),
+                  )}
                   canStaff={me.can.includes('project.member.add')}
                   onBack={() => navigate({ view: 'members' })}
                   onGone={() => {

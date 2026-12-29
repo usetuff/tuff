@@ -654,6 +654,10 @@ export function feedLines(
         -- Every agent stopped is one line in each project's Activity, and in
         -- a feed across projects none of them:
         ${projectId ? tx`` : tx`and e.action not like 'project.agents.%'`}
+        -- An agent's tasks handed over as it was disconnected are one line a
+        -- project, task.handover; each task's own line is in that task's
+        -- history alone:
+        ${objectId ? tx`` : tx`and not (e.action = 'task.update' and e.meta ? 'handover')`}
         ${where ? tx`and e.action like any(${where})` : tx``}
         ${where && o.settings ? tx`and e.action not in ('project.create', 'project.copy', 'project.import')` : tx``}
         ${actorId ? tx`and e.actor_id = ${actorId}` : tx``}

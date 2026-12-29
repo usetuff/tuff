@@ -63,6 +63,16 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   disconnect: 'Putuskan',
   disconnectName: (name: string) => `Putuskan ${name}?`,
   disconnectSays: 'Agen langsung dilepas dari tugas terbukanya, dan token serta webhook-nya berhenti berfungsi.',
+  openTasks: (n: number, timed: number) => `${n} tugas terbuka${timed ? `, ${timed} terjadwal` : ''}`,
+  openTasksUnread: 'Tugas terbukanya',
+  giveThemTo: 'Berikan kepada',
+  giveThemLeft: 'Tugas di proyek yang tidak diikuti orang atau agen itu akan dibiarkan tanpa penerima tugas.',
+  giveThemTimed: 'Tugas terjadwal hanya berjalan selama ditugaskan kepada agen.',
+  giveThemStarts: 'Agen mulai mengerjakannya.',
+  tooManyToGive: (most: number) =>
+    `Anda dapat memberikan hingga ${most} tugas sekaligus. Berikan sebagian lewat papan terlebih dahulu. Jika Anda memutuskannya sekarang, semuanya dibiarkan tanpa penerima tugas.`,
+  tasksGiven: (n: number, who: string) => `${n} tugas diberikan kepada ${who}.`,
+  tasksNotGiven: (n: number, who: string) => `${n} tugas tidak dapat diberikan kepada ${who}. Berikan kepada orang lain.`,
   noneYet: 'Belum ada agen.',
   ready: (name: string) => `${name} sudah terhubung`,
   copyBoth:

@@ -221,6 +221,13 @@ export const ERRORS_PL: ErrorWords = {
     'An agent can only join projects the person who connected it is on.':
       'Agent może dołączyć tylko do projektów, w których jest osoba, która go podłączyła.',
     'Choose projects you are on.': 'Wybierz projekty, w których jesteś.',
+    'Choose someone in this workspace.': 'Wybierz kogoś z tego obszaru roboczego.',
+    'You can give up to 100 tasks at once. Give some away on the board first.':
+      'Jednorazowo możesz przekazać do 100 zadań. Najpierw przekaż część z nich na tablicy.',
+    'Another agent’s tasks are being given away. Try again in a moment.':
+      'Trwa przekazywanie zadań innego agenta. Spróbuj ponownie za chwilę.',
+    'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
+      'Trwało to zbyt długo, więc nic nie zostało zmienione. Spróbuj ponownie albo najpierw przekaż część zadań na tablicy.',
     'They’re no longer in this workspace.': 'Tej osoby nie ma już w przestrzeni roboczej.',
     'You are no longer in this workspace.': 'Nie należysz już do tej przestrzeni roboczej.',
     'Connected tools can’t change how you sign in.': 'Podłączone narzędzia nie mogą zmieniać sposobu logowania.',

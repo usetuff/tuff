@@ -13,10 +13,11 @@ import { faced, presetKey, presetOf, put } from '../storage.js'
 import { rasterOf } from './files.js'
 import { AgentFacePick } from '@tracker/shared-schema'
 import { record } from './activity.js'
+import { beginHandover, handOver, ranOut, takerOf, toHandOver } from './agentHandover.js'
 import { spendOn } from './limits.js'
 import { publish } from '../realtime.js'
 import { cleanDoing, inRoom, liveStatuses, sayDoing, statusByAgent, stopDoing, stoppedOn } from '../doing.js'
-import { connectorOf, mayGive, mayStopAgent, stoppableHere, workFromSaid, type WorkFrom } from '../intake.js'
+import { connectorOf, mayGive, mayStopAgent, notTakenAnswer, stoppableHere, workFromSaid, type WorkFrom } from '../intake.js'
 import { AGENT_CONCURRENCY_MOST, AGENT_INSTRUCTIONS_MOST, AGENT_MODEL, AgentThinking, RunnerCliName } from '@tracker/shared-schema'
 import { ON_AIR_SECONDS } from './runner.js'
 
@@ -392,6 +393,38 @@ agents.post('/agents', async (c) => {
   return c.json({ agent_id: id, token, ...(secret ? { secret } : {}) }, 201)
 })
 
+/* What a press that disconnects an agent may say with it: who takes its open
+   tasks. Exactly that, or nothing — a body that says anything else is
+   refused, since what it asked for would otherwise be lost with the agent. */
+const Leaving = z.strictObject({ hand_to: z.uuid().nullable().optional() })
+const chooseHere = { error: { code: 'invalid', message: 'Choose someone in this workspace.' } } as const
+/* The number is `AGENT_HANDOVER_MOST`. */
+const tooManyToGive = {
+  error: { code: 'too_many', message: 'You can give up to 100 tasks at once. Give some away on the board first.' },
+} as const
+const givingAway = { error: { code: 'busy', message: 'Another agent’s tasks are being given away. Try again in a moment.' } } as const
+const tookTooLong = {
+  error: { code: 'slow', message: 'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.' },
+} as const
+
+/**
+ * What the agent has open that the reader could give to somebody else, asked
+ * before the window that disconnects it is drawn.
+ * Whoever may disconnect it, and refused as that is.
+ */
+agents.get('/agents/:id/handover', async (c) => {
+  const ctx = c.get('ctx')
+  if (ctx.viaMcp || !ctx.sessionId) return c.json(forbidden, 403)
+  const id = c.req.param('id')
+  if ((await mayManage(ctx, id, 'agent.remove')) !== 'yes') return c.json({ error: { code: 'not_found' } }, 404)
+  return c.json(await withActor(ctx.actorId, ctx.workspaceId, (tx) => toHandOver(tx, ctx, id)))
+})
+
+/**
+ * Disconnecting one, and with `hand_to` leaving its open tasks to a person or
+ * an agent of the workspace, in one transaction.
+ * With no body it is what it always was: the tasks are nobody's.
+ */
 agents.delete('/agents/:id', async (c) => {
   const ctx = c.get('ctx')
   if (ctx.viaMcp || !ctx.sessionId) return c.json(forbidden, 403)
@@ -399,13 +432,60 @@ agents.delete('/agents/:id', async (c) => {
   /* Asked of `can()` first, and again on the row by `agent_disconnect`.
      Not this one's to end is said as not there, as it always was. */
   if ((await mayManage(ctx, id, 'agent.remove')) !== 'yes') return c.json({ error: { code: 'not_found' } }, 404)
+  const said = await c.req.text()
+  let to: string | null = null
+  if (said.trim()) {
+    let sent: unknown
+    try {
+      sent = JSON.parse(said)
+    } catch {
+      return c.json({ error: { code: 'invalid' } }, 400)
+    }
+    const body = Leaving.safeParse(sent)
+    if (!body.success) return c.json(chooseHere, 400)
+    to = body.data.hand_to ?? null
+  }
   const done = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+    let given: { handed: number; not_handed: number } | null = null
+    let taker: string | null = null
+    if (to) {
+      /* One at a time in a workspace, and before anything is held. */
+      const look = await beginHandover(tx, ctx)
+      if (!look) return 'busy' as const
+      /* The agent and whoever takes over held where they are, and only then
+         asked about: a refusal here has written nothing. */
+      const [h] = await tx<{ ok: boolean }[]>`select agent_handover_hold(${id}, ${to}) as ok`
+      if (!h?.ok) return 'gone' as const
+      const who = await takerOf(tx, ctx, id, to)
+      if (who === 'nobody' || 'not_taken' in who) return who
+      const [from] = await tx<{ id: string; name: string }[]>`select id, name from actor where id = ${id}`
+      if (!from) return 'gone' as const
+      const out = await handOver(tx, ctx, from, who, look)
+      if (out === 'too_many') return out
+      given = out
+      taker = who.id
+    }
     const [r] = await tx<{ ok: boolean }[]>`select agent_disconnect(${id}) as ok`
-    if (!r?.ok) return false
-    await record(tx, ctx, 'agent.disconnect', { meta: { agent_id: id } })
-    return true
+    /* Thrown, so tasks given in this transaction are not left given by a
+       disconnecting that did not happen. */
+    if (!r?.ok) {
+      if (given) throw new Error('an agent held for its handover was not disconnected')
+      return 'gone' as const
+    }
+    await record(tx, ctx, 'agent.disconnect', { meta: { agent_id: id, ...(given ? { handed_to: taker, ...given } : {}) } })
+    return { given }
+  }).catch((e: unknown) => {
+    /* Everything went back with the transaction, which is what it says. */
+    if (to && ranOut(e)) return 'slow' as const
+    throw e
   })
-  return done ? c.json({ ok: true }) : c.json({ error: { code: 'not_found' } }, 404)
+  if (done === 'gone') return c.json({ error: { code: 'not_found' } }, 404)
+  if (done === 'nobody') return c.json(chooseHere, 400)
+  if (done === 'too_many') return c.json(tooManyToGive, 409)
+  if (done === 'busy') return c.json(givingAway, 409)
+  if (done === 'slow') return c.json(tookTooLong, 503)
+  if ('not_taken' in done) return c.json(notTakenAnswer(done.not_taken), 403)
+  return c.json({ ok: true, ...(done.given ?? {}) })
 })
 
 /**

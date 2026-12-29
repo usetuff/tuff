@@ -162,6 +162,8 @@ export const SENT_UK: Sent = {
     posted: (who: string) => `${who} опублікував(-ла) оголошення`,
     replied: (who: string) => `${who} відповів(-ла) у гілці`,
     gaveYou: (who: string) => `${who} призначив(-ла) вам завдання`,
+    gaveYouMore: (who: string, n: number) =>
+      `${who} призначив(-ла) вам це та ще ${n} ${plural(n, 'uk', { many: 'завдань', other: 'завдання' })}`,
     hookGaveYou: (hook: string) => `Вебхук ${hook} призначив вам завдання`,
     finished: (who: string) => `${who} виконав(-ла) завдання`,
     reopened: (who: string) => `${who} знову відкрив(-ла) завдання`,

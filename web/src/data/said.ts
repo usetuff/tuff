@@ -166,6 +166,12 @@ export function alsoSaid(e: Event): string | null {
   const parts: string[] = []
   const said = (v: unknown) => (typeof v === 'string' && v ? v : null)
 
+  /* An agent's open tasks given away as it was disconnected, one line for a
+     project's. The names are in the keys a
+     task's own line has them in, so an app that does not know the action
+     still says who from and who to; here they are one phrase. */
+  if (e.action === 'task.handover' && typeof m.tasks === 'number' && said(m.taken_off) && said(m.given_to))
+    return DETAIL.handover(m.tasks, said(m.taken_off)!, said(m.given_to)!)
   if (e.action === 'task.copy') parts.push(DETAIL.copiedFrom(handleIn(m.from_project_id, m.from_number)))
   if (e.action === 'task.copied') parts.push(DETAIL.copiedTo(handleIn(m.to_project_id, m.to_number)))
   /* A pull request merged from the task: which, and into what. */
