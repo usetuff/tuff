@@ -480,8 +480,9 @@ agents.delete('/agents/:id', async (c) => {
     await record(tx, ctx, 'agent.disconnect', { meta: { agent_id: id, ...(given ? { handed_to: taker, ...given } : {}) } })
     return { given }
   }).catch((e: unknown) => {
-    /* Everything went back with the transaction, which is what it says. */
-    if (to && ranOut(e)) return 'slow' as const
+    /* Everything went back with the transaction, which is what it says: out of
+       time, or ended by the database where two waited for each other. */
+    if (to && (ranOut(e) || (e as { code?: string } | null)?.code === '40P01')) return 'slow' as const
     throw e
   })
   if (done === 'gone') return c.json({ error: { code: 'not_found' } }, 404)

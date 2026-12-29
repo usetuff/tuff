@@ -194,6 +194,7 @@ export async function passOnAnswered(tx: Tx, ctx: AuthContext, taskId: string): 
   const plan = await passPlan(tx, ctx, { ...t, list_id: null }, t.list_id, taker)
   if (!plan) return
   await tx`update task set assignee_ids = ${plan.next}::uuid[] where id = ${taskId}`
+  if (!(await onTask(tx, taskId)).includes(taker)) return
   const [a] = await tx<{ name: string }[]>`select name from actor where id = ${taker}`
   await record(tx, ctx, 'task.update', {
     projectId: t.project_id,
@@ -280,6 +281,12 @@ export async function refusesPeopleOn(
 
 /** Whether a write's answer is a refused hand-over. */
 const isNotTaken = (r: unknown): r is { not_taken: NotTaken } => typeof r === 'object' && r !== null && 'not_taken' in r
+
+/** Who is on the task as it was written: not somebody who left meanwhile (migration 542). */
+async function onTask(tx: Tx, id: string): Promise<string[]> {
+  const [t] = await tx<{ assignee_ids: string[] }[]>`select assignee_ids from task where id = ${id}`
+  return t?.assignee_ids ?? []
+}
 
 /**
  * Who a write puts on the task. `assignee_ids` is
@@ -1120,6 +1127,9 @@ tasks.post('/projects/:projectId/tasks', async (c) => {
               ${at ? tx.json(at as never) : null}, ${runAt}, ${body.data.repeat_on_date ?? false},
               /* Made as whoever turned it on. */
               ${body.data.repeat_on_date ? ctx.actorId : null})`
+      /* Whoever left as this was written is not on it (`assignee_still_here`),
+         and is neither told nor said to have been given it. */
+      const given = await onTask(tx, id)
       /* The day its next one opens, when it opens on its date. */
       if (body.data.repeat_on_date) await armOpening(tx, ctx, id)
       /*
@@ -1161,7 +1171,7 @@ tasks.post('/projects/:projectId/tasks', async (c) => {
         objectType: 'task',
         objectId: id,
         body: said,
-        assignees,
+        assignees: given,
         whatFor: { assigned: (l) => LINES(l).gaveYou(who(l)) },
         /* Made by a person: its agents wait for it to be quiet — it may be
            the first line of what they are writing. */
@@ -1173,7 +1183,7 @@ tasks.post('/projects/:projectId/tasks', async (c) => {
         projectId,
         objectType: 'task',
         objectId: id,
-        ...(assignees.length ? { meta: { given_ids: assignees } } : {}),
+        ...(given.length ? { meta: { given_ids: given } } : {}),
       })
       /* Its number, which the trigger gave it, so the screen that made it can
        open it at the address a person reads. */
@@ -2006,7 +2016,7 @@ tasks.patch('/tasks/:id', async (c) => {
           }
         }
       }
-      const added = (assignees ?? []).filter((x) => !row.assignee_ids.includes(x))
+      let added = (assignees ?? []).filter((x) => !row.assignee_ids.includes(x))
       const removed = assignees ? row.assignee_ids.filter((x) => !assignees.includes(x)) : []
       const refused = await refusesPeople(tx, ctx, row.project_id, assignees, row.assignee_ids)
       if (refused) return refused
@@ -2314,6 +2324,12 @@ tasks.patch('/tasks/:id', async (c) => {
         repeat_opens_by = case when ${d.repeat_on_date === true} then ${ctx.actorId}::uuid
                                else repeat_opens_by end
       where id = ${id}`
+      /* Whoever left as this was written is not on it, so was not given it. */
+      if (added.length) {
+        const on = await onTask(tx, id)
+        added = added.filter((x) => on.includes(x))
+        if (passTo && !on.includes(passTo)) passTo = null
+      }
       /* Its rule, its date or its switch changed: the day its next one
          opens, again. */
       if (
@@ -4094,6 +4110,7 @@ tasks.post('/tasks/:id/steps', async (c) => {
               ${body.data.priority ?? null}::task_priority,
               ${generateKeyBetween(last?.sort_key ?? null, null)})`
     await putLabelsOn(tx, ctx, id, body.data.labels)
+    const given = await onTask(tx, id)
     await subscribe(tx, ctx, 'task', id)
     if (body.data.body) await linkMentionedObjects(tx, ctx, { type: 'task', id }, body.data.body)
     /* A part given to somebody is theirs as much as a task is. */
@@ -4102,14 +4119,14 @@ tasks.post('/tasks/:id/steps', async (c) => {
       objectType: 'task',
       objectId: id,
       body: body.data.body,
-      assignees,
+      assignees: given,
       whatFor: { assigned: (l) => LINES(l).gaveYou(who(l)) },
     })
     await record(tx, ctx, 'task.create', {
       projectId: t.project_id,
       objectType: 'task',
       objectId: id,
-      ...(assignees.length ? { meta: { given_ids: assignees } } : {}),
+      ...(given.length ? { meta: { given_ids: given } } : {}),
     })
     /* The part as the list draws it, so the list behind its parent's screen
        gains the row, and the parent its count, without reading the project

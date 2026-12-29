@@ -9,7 +9,19 @@ import { SETTLE } from '../src/notify.js'
 import { closeRealtime } from '../src/realtime.js'
 import { issueApiToken, startSession } from '../src/auth/flows.js'
 import { scheduleDue } from '../src/schedule.js'
-import { addPerson, asTableOwner, closeDb, held, inWorkspace, makeOwner, makeProject, severalOn, theClock, uuidv7 } from './helpers.js'
+import {
+  addPerson,
+  asTableOwner,
+  closeDb,
+  held,
+  inWorkspace,
+  makeOwner,
+  makeProject,
+  severalOn,
+  theClock,
+  uuidv7,
+  withActor,
+} from './helpers.js'
 
 /*
  * An agent disconnected, and its open tasks left to somebody by the same
@@ -1153,6 +1165,86 @@ test('an agent disconnected as its list is taken away, or starts finishing work,
           : ids.slice(0, 6).map((id) => send('PATCH', `/api/tasks/${id}`, bossT, { completed: true }))
     const all = await Promise.all([drop(bossT, old.id), ...other])
     for (const r of all) assert.equal(r.status, 200, `round ${round}: ${JSON.stringify(r.body)}`)
+    assert.equal(await holds(old.id), 0, `round ${round}`)
+  }
+})
+
+test('a finished task opened and given in one change is judged as the open one it becomes', async () => {
+  const { ws, me, bossT, site, agent, task } = await setUp()
+  const old = await agent('Claude')
+  const made = await send('POST', `/api/projects/${site}/lists`, bossT, { name: `Done ${uuidv7()}` })
+  assert.equal(made.status, 201, JSON.stringify(made.body))
+  assert.equal((await send('PATCH', `/api/lists/${made.body.id as string}`, bossT, { finishes: true })).status, 200)
+  const [first, second] = [await task('First', [], { list_id: made.body.id }), await task('Second', [], { list_id: made.body.id })]
+  const opening = await send('POST', `/api/projects/${site}/lists`, bossT, { name: `Open ${uuidv7()}` })
+  const open = opening.body.id as string
+  /* Written first: the disconnect waits for it, and takes the agent off. */
+  await using giving = await held(async (tx) => {
+    await tx`select set_config('app.actor_id', ${me}, true)`
+    await tx`update task set list_id = ${open}, assignee_ids = array[${old.id}]::uuid[] where id = ${first}`
+  })
+  const press = drop(bossT, old.id)
+  await giving.waitedOnBy(1)
+  await giving.commit()
+  assert.equal((await press).status, 200)
+  assert.deepEqual(await on(first), [])
+  /* Written after. */
+  const next = await agent('Codex')
+  await using leaving = await held((tx) => tx`select agent_end(${next.id}, ${ws})`)
+  const r = await send('PATCH', `/api/tasks/${second}`, bossT, { list_id: open, assignee_ids: [next.id] })
+  assert.equal(r.status, 200, JSON.stringify(r.body))
+  assert.deepEqual(await on(second), [])
+  /* And nothing says it was given: not the answer, the feed, nor a note. */
+  assert.deepEqual(r.body.waking ?? [], [])
+  const third = await task('Third', [next.id], { list_id: open })
+  const about = (await lines(ws, 'task.update'))
+    .concat(await lines(ws, 'task.create'))
+    .filter((l) => [second, third].includes(l.object_id!))
+  assert.deepEqual(await on(third), [])
+  assert.ok(about.length >= 2)
+  for (const l of about) assert.ok(!('given_ids' in l.meta) && !('given_to' in l.meta), JSON.stringify(l.meta))
+  assert.deepEqual(
+    (await notesOf(next.id)).filter((n) => [second, third].includes(n.object_id)),
+    [],
+  )
+  await leaving.commit()
+})
+
+test('a task given to an agent while its handover works is not lost when the handover is taken back', async () => {
+  const { ws, me, agent, task } = await setUp()
+  const [old, next] = [await agent('Claude'), await agent('Helper')]
+  await task('One', [old.id])
+  let meanwhile = ''
+  await assert.rejects(
+    withActor(me, async (tx) => {
+      await tx`select set_config('app.workspace_id', ${ws}, true)`
+      const [h] = await tx<{ ok: boolean }[]>`select agent_handover_hold(${old.id}, ${next.id}, true) as ok`
+      assert.equal(h!.ok, true)
+      meanwhile = await task('Meanwhile', [old.id])
+      throw new Error('taken back')
+    }),
+    /taken back/,
+  )
+  assert.deepEqual(await on(meanwhile), [old.id])
+})
+
+test('an agent with work queued, given more all through its disconnecting: forty times, no 500 and nothing left on it', async () => {
+  const { bossT, agent, task } = await setUp()
+  for (let round = 0; round < 40; round++) {
+    const old = await agent(`Claude ${round}`)
+    const tasks = await Promise.all(Array.from({ length: 5 }, (_, i) => task(`T${i}`, [])))
+    /* Quiet for over a minute, so being given one queues its run at once; and a run of each waits already. */
+    await owner()`update task set created_at = now() - interval '1 hour', updated_at = now() - interval '1 hour' where id = any(${tasks}::uuid[])`
+    await owner()`
+      insert into agent_run (id, workspace_id, agent_id, object_type, object_id, project_id, reason, state)
+      select gen_random_uuid(), t.workspace_id, ${old.id}, 'task', t.id, t.project_id, 'mentioned', 'queued'
+      from task t where t.id = any(${tasks}::uuid[])`
+    const all = await Promise.all([
+      ...tasks.map((id) => send('PATCH', `/api/tasks/${id}`, bossT, { assignee_ids: [old.id] })),
+      new Promise((r) => setTimeout(r, round % 12)).then(() => drop(bossT, old.id)),
+    ])
+    assert.equal(all.at(-1)!.status, 200, `round ${round}: ${JSON.stringify(all.at(-1)!.body)}`)
+    for (const r of all) assert.ok([200, 400].includes(r.status), `round ${round}: ${JSON.stringify(r.body)}`)
     assert.equal(await holds(old.id), 0, `round ${round}`)
   }
 })
