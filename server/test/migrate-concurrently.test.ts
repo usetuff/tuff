@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import postgres from 'postgres'
-import { migrate, onItsOwn } from '../src/db/migrate.js'
+import { indexBuilt, migrate, onItsOwn } from '../src/db/migrate.js'
 
 /*
  * A migration that builds an index `concurrently` runs outside any
@@ -71,4 +71,37 @@ test('an index built concurrently is applied, recorded and valid, alone and in a
   )
   const names = (await db<{ name: string }[]>`select name from schema_migration order by name`).map((r) => r.name)
   assert.deepEqual(names, ['001_table.sql', '002_index.sql', '003_more.sql', '004_index.sql'])
+})
+
+test('an index whose build was cut off is not taken as done: the next start drops what is left of it and builds it', async () => {
+  assert.equal(
+    indexBuilt('/* create index concurrently if not exists b on t (id) */ create unique index concurrently if not exists a_i on a (id);'),
+    'a_i',
+  )
+  assert.equal(indexBuilt('drop index concurrently if exists a_i;'), null)
+
+  /* Two rows alike stop a unique one half way, as a lock not got in time would. */
+  await db`create table v (id int)`
+  await db`insert into v values (1), (1)`
+  writeFileSync(join(files, '005_index.sql'), 'create unique index concurrently if not exists v_id on v (id);')
+  const state = async () => ({
+    valid:
+      (await db<{ valid: boolean }[]>`select indisvalid as valid from pg_index where indexrelid = to_regclass('v_id')`)[0]?.valid ?? null,
+    noted: (await db`select 1 from schema_migration where name = '005_index.sql'`).length === 1,
+  })
+  await assert.rejects(
+    quietly(() => migrate(url, undefined, { dir: files })),
+    { code: '23505' },
+  )
+  assert.deepEqual(await state(), { valid: false, noted: false })
+  /* As long as it cannot be built, no start says that it was. */
+  await assert.rejects(
+    quietly(() => migrate(url, undefined, { dir: files })),
+    { code: '23505' },
+  )
+  assert.deepEqual(await state(), { valid: false, noted: false })
+
+  await db`delete from v`
+  assert.deepEqual(await quietly(() => migrate(url, undefined, { dir: files })), ['005_index.sql'])
+  assert.deepEqual(await state(), { valid: true, noted: true })
 })

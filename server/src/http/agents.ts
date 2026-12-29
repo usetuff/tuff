@@ -13,7 +13,7 @@ import { faced, presetKey, presetOf, put } from '../storage.js'
 import { rasterOf } from './files.js'
 import { AgentFacePick } from '@tracker/shared-schema'
 import { record } from './activity.js'
-import { beginHandover, handOver, takerOf, toHandOver } from './agentHandover.js'
+import { beginHandover, handOver, takerOf, toHandOver, tooMany } from './agentHandover.js'
 import { spendOn } from './limits.js'
 import { publish } from '../realtime.js'
 import { ranOut } from '../until.js'
@@ -453,6 +453,7 @@ agents.delete('/agents/:id', async (c) => {
     let taker: string | null = null
     if (to) {
       /* Before anything is held, and refused at once. */
+      if (await tooMany(tx, ctx, id)) return 'too_many' as const
       const timed = await beginHandover(tx, ctx)
       if (!timed) return 'busy' as const
       tx = timed

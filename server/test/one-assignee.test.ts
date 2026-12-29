@@ -127,6 +127,14 @@ test('turned on, a task takes several people, from REST and from the database al
   assert.deepEqual(await assigneesOf(made.body.id), [s.ann, s.ben])
   const more = await call(s.token, 'PATCH', `/api/tasks/${made.body.id}`, { assignee_ids: [s.ann, s.ben, s.me] })
   assert.equal(more.status, 200)
+  /* Ids in capitals are the same ids: the project's, and the people's. */
+  const loud = await call(s.token, 'POST', `/api/projects/${s.project.toUpperCase()}/tasks`, {
+    title: 'Loud',
+    assignee_ids: [s.ann.toUpperCase(), s.ben.toUpperCase()],
+  })
+  assert.equal(loud.status, 201, JSON.stringify(loud.body))
+  assert.equal((await call(s.token, 'PATCH', `/api/tasks/${loud.body.id}`, { assignee_ids: [s.me.toUpperCase()] })).status, 200)
+  assert.deepEqual(await assigneesOf(loud.body.id), [s.me])
 
   /* Pressed again with the same value: no second line. */
   await call(s.token, 'PATCH', `/api/projects/${s.project}`, { several_assignees: true })

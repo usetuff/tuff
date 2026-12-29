@@ -21,10 +21,20 @@ export const oneAssignee = {
 /** Whether this project's tasks may have several people on them. Read as
     the caller, who has already been let into the project. */
 export async function severalAllowed(tx: Tx, projectId: string): Promise<boolean> {
-  const [p] = await tx<{ several: boolean }[]>`
-    select several_assignees as several from project where id = ${projectId}`
-  return p?.several === true
+  return (await severalAllowedIn(tx, [projectId])).size > 0
 }
+
+/** The same of several projects in one question: those that do. */
+export async function severalAllowedIn(tx: Tx, projectIds: readonly string[]): Promise<Set<string>> {
+  if (!projectIds.length) return new Set()
+  const rows = await tx<{ id: string }[]>`
+    select id from project where id = any(${[...projectIds]}::uuid[]) and several_assignees`
+  return new Set(rows.map((r) => r.id))
+}
+
+/** Whether a write leaves more than one person on a task, and not only by taking people off it. */
+export const leavesSeveral = (next: readonly string[] | undefined, had: readonly string[] | null): boolean =>
+  next !== undefined && next.length > 1 && !(had && next.every((x) => had.includes(x)))
 
 /**
  * Whether a write giving the task `next` is refused: more than one person,
@@ -38,9 +48,7 @@ export async function refusesSeveral(
   next: readonly string[] | undefined,
   had: readonly string[] | null,
 ): Promise<boolean> {
-  if (!next || next.length < 2) return false
-  if (had && next.every((x) => had.includes(x))) return false
-  return !(await severalAllowed(tx, projectId))
+  return leavesSeveral(next, had) && !(await severalAllowed(tx, projectId))
 }
 
 /** What a path that brings people in keeps: all of them, or the first. */

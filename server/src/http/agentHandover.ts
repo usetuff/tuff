@@ -8,14 +8,14 @@ import { mayScheduleFor, roomToSchedule } from '../schedule.js'
 import { until } from '../until.js'
 import { recordAll } from './activity.js'
 import { mayEdit } from './objects.js'
-import { refusesPeople } from './tasks.js'
+import { refusesPeopleOn } from './tasks.js'
 
 /**
  * An agent's open tasks given to somebody as it is disconnected.
  *
  * Not a second way to assign. Each task is the change of assignee
  * `PATCH /tasks/:id` makes, made by the one pressing: `mayEdit` on the task,
- * `refusesPeople` for who may be on it, `maySchedule`’s two halves where it has a time,
+ * `refusesPeopleOn` for who may be on it, `maySchedule`’s two halves where it has a time,
  * all under their own row-level security — and the triggers that ask again on
  * the row. A task that change would be refused on is left, and
  * `agent_disconnect` takes the agent off it, as it does every task.
@@ -80,6 +80,15 @@ async function openWork(tx: Tx, ctx: AuthContext, agentId: string): Promise<Open
   return rows.filter((t) => mayEdit(ctx, t.author_id, t.project_id))
 }
 
+/**
+ * Whether there is more than one press gives. Asked before one begins, so
+ * that reading an agent's ten thousand tasks to refuse them is done with no
+ * handover's place on the server taken.
+ */
+export async function tooMany(tx: Tx, ctx: AuthContext, agentId: string): Promise<boolean> {
+  return (await openWork(tx, ctx, agentId)).length > AGENT_HANDOVER_MOST
+}
+
 /** What there is to hand over, for the window that asks: how many, and how many have a time. */
 export async function toHandOver(tx: Tx, ctx: AuthContext, agentId: string): Promise<{ tasks: number; scheduled: number }> {
   const rows = await openWork(tx, ctx, agentId)
@@ -117,8 +126,9 @@ export async function takerOf(tx: Tx, ctx: AuthContext, agentId: string, to: str
  *
  * The tasks are held from `agent_handover_hold` to the end of that
  * transaction, and everybody changing one waits. So what can be asked before
- * is, and what is written after is written in a few statements for all of
- * them, by the functions that write it for one.
+ * is, and what must be asked after — who may be on them — is asked in one go,
+ * and what is written after is written in a few statements for all of them,
+ * by the functions that ask and write it for one.
  *
  * Every task is written before anybody is told of one. Telling an agent
  * takes its queue's lock (`agent_run:`), and putting an agent on a task with
@@ -134,18 +144,14 @@ export async function handOver(
   /* In its place in the list, and once if they were on it already. */
   const after = (t: Open) => [...new Set(t.assignee_ids.map((x) => (x === from.id ? to.id : x)))]
   const isNew = (t: Open) => !t.assignee_ids.includes(to.id)
-  /* `refusesPeople` looks at the project, at who is new and at whether more
-     than one is left: the tasks that are the same in all three are one
-     question, asked once. */
-  const asked = new Map<string, boolean>()
-  const may = async (t: Open): Promise<boolean> => {
-    const next = after(t)
-    const key = `${t.project_id} ${isNew(t)} ${next.length > 1}`
-    const known = asked.get(key)
-    if (known !== undefined) return known
-    const yes = (await refusesPeople(tx, ctx, t.project_id, next, t.assignee_ids)) === null
-    asked.set(key, yes)
-    return yes
+  /** Those of them it could be put on, one at a time. */
+  const giveable = async (tasks: Open[]): Promise<Open[]> => {
+    const refused = await refusesPeopleOn(
+      tx,
+      ctx,
+      tasks.map((t) => ({ projectId: t.project_id, next: after(t), had: t.assignee_ids })),
+    )
+    return tasks.filter((_, i) => refused[i] === null)
   }
 
   /* An agent put on a task with a time is a change of its schedule, which is
@@ -163,16 +169,31 @@ export async function handOver(
   const who = await doer(tx, ctx.actorId)
   const before = await openWork(tx, ctx, from.id)
   if (before.length > AGENT_HANDOVER_MOST) return 'too_many'
-  for (const t of before) if ((await may(t)) && changesSchedule(t)) await mayTime(t)
+  for (const t of await giveable(before)) if (changesSchedule(t)) await mayTime(t)
 
-  /* Held, and read again as they are now. */
+  /* Held, and read again as they are now. Who may be on them is asked only
+     here of what is written: holding them may have waited for somebody who
+     meanwhile took the new one off a project. Whether a time may be set is
+     kept from before: it is the presser's right, and whom the agents on the
+     task take work from, which each run asks again. */
   await tx`select agent_handover_hold(${from.id}, ${to.id}, true)`
   const open = await openWork(tx, ctx, from.id)
   if (open.length > AGENT_HANDOVER_MOST) return 'too_many'
+  /* Counted a moment ago, and no longer the presser's to give: the agent
+     comes off them like off the rest, so they are said among those not
+     handed over. Finished, deleted or given to somebody else since, they
+     are not left with nobody by this, and are not. */
+  const still = new Set(open.map((t) => t.id))
+  const missing = before.filter((t) => !still.has(t.id)).map((t) => t.id)
+  const settled = missing.length
+    ? await tx<{ id: string }[]>`
+        select id from task where id = any(${missing}::uuid[])
+          and (completed_at is not null or deleted_at is not null or not assignee_ids @> array[${from.id}]::uuid[])`
+    : []
+  const lost = missing.length - settled.length
   const given: Open[] = []
   const together: Open[] = []
-  for (const t of open) {
-    if (!(await may(t))) continue
+  for (const t of await giveable(open)) {
     /* The room under the caps is what the one before it left, so these are
        asked and written one at a time: an agent has twenty at most. */
     if (changesSchedule(t)) {
@@ -241,5 +262,5 @@ export async function handOver(
     }
     await notify(tx, ctx, told(first, theirs.length - 1))
   }
-  return { handed: given.length, not_handed: open.length - given.length }
+  return { handed: given.length, not_handed: open.length - given.length + lost }
 }

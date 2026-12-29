@@ -85,10 +85,11 @@ async function heldFor(task: string, work: () => Promise<unknown>): Promise<numb
   return to - from
 }
 
-test('a hundred tasks are held for under half a second, in one project or in ten and with twenty of them on a schedule', async (t) => {
+test('a hundred tasks are held for under half a second, in one project, in ten with twenty of them on a schedule, or in fifty', async (t) => {
   for (const [projects, timed] of [
     [1, 0],
     [10, 20],
+    [50, 0],
   ] as const) {
     /* The first warms the pool. */
     const took: number[] = []

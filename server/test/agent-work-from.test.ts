@@ -146,6 +146,9 @@ test('Only me: its connector and his agents give it tasks; another member, the o
   const bobs = (await send('POST', `/api/projects/${project}/tasks`, bobT, { title: 'Bob’s' })).body.id as string
   const added = await send('PATCH', `/api/tasks/${bobs}`, bobT, { assignee_ids: [bob.actorId, helper.id] })
   assert.equal(added.status, 403, JSON.stringify(added.body))
+  /* The same id in capitals is the same agent. */
+  const loud = await send('PATCH', `/api/tasks/${bobs}`, bobT, { assignee_ids: [helper.id.toUpperCase()] })
+  assert.equal(loud.status, 403, JSON.stringify(loud.body))
   assert.deepEqual(await onIt(bobs), [])
   const step = await send('POST', `/api/tasks/${bobs}/steps`, bobT, { title: 'Step', assignee_ids: [helper.id] })
   assert.equal(step.status, 403, JSON.stringify(step.body))

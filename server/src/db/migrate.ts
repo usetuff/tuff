@@ -65,6 +65,29 @@ export function onItsOwn(body: string): boolean {
   return /\bconcurrently\b/i.test(code)
 }
 
+/** The index a file of its own builds, as the file names it, or null for one that builds none. */
+export function indexBuilt(body: string): string | null {
+  const code = body.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ')
+  return /\bcreate\s+(?:unique\s+)?index\s+concurrently\s+if\s+not\s+exists\s+([\w.]+)/i.exec(code)?.[1] ?? null
+}
+
+/**
+ * Takes away what is left of an index whose build was cut off — by the
+ * `lock_timeout` beside a transaction open longer, or by the start being
+ * stopped. Postgres keeps it, invalid: every write pays for it and no query
+ * uses it, and `if not exists` finds the name taken and builds nothing, so
+ * the next start would have noted the file as done over a dead index.
+ */
+async function dropCutOff(sql: postgres.Sql, body: string): Promise<void> {
+  const name = indexBuilt(body)
+  if (!name) return
+  const [dead] = await sql<{ name: string }[]>`
+    select format('%I.%I', n.nspname, c.relname) as name
+    from pg_index i join pg_class c on c.oid = i.indexrelid join pg_namespace n on n.oid = c.relnamespace
+    where i.indexrelid = to_regclass(${name}) and not i.indisvalid`
+  if (dead) await sql.unsafe(`drop index concurrently ${dead.name}`)
+}
+
 /**
  * The migrators' lock, asked for until it is free or `wait` runs out.
  * `pg_advisory_lock` would wait inside Postgres, saying nothing, for as
@@ -207,7 +230,9 @@ export async function migrate(
           /* Not in a transaction block, which `concurrently` refuses: the
              file's one statement, then the note that it ran. A start that
              dies between the two runs it again, which `if not exists`
-             makes nothing. */
+             makes nothing; one stopped while building left half an index,
+             which goes first. */
+          await dropCutOff(sql, body)
           await sql.unsafe(body)
           await sql`insert into schema_migration (name) values (${file})`
         } else {

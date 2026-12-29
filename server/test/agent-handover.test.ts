@@ -497,6 +497,58 @@ test('whoever takes over leaving at the same moment is waited for, and no task i
   assert.deepEqual(await on(one), [old.id])
 })
 
+test('what changed while the tasks were waited for is asked again: nobody is given a task on a project they were just taken off', async () => {
+  const at = await setUp()
+  const { boss, ws, site, bossT, agent, task } = at
+  const other = await makeProject(boss.ctx, ws, 'Other')
+  const sam = await addPerson(boss.ctx, ws, 'member', [site, other], [])
+  const offProject = (tx: { (s: TemplateStringsArray, ...v: unknown[]): Promise<unknown> }, project: string, who: string) =>
+    tx`update project_member set deleted_at = now() where project_id = ${project} and actor_id = ${who}`
+
+  /* A person, and an agent, who stay on one of the two projects. */
+  for (const next of [sam.actorId, (await agent('Helper', bossT, [site, other])).id]) {
+    const old = await agent('Claude', bossT, [site, other])
+    const [kept, taken] = [await task('One', [old.id]), await task('Two', [old.id], {}, other)]
+    await using leaving = await held(async (tx) => {
+      await tx`select 1 from task where id = ${taken} for update`
+      await offProject(tx as never, other, next)
+    })
+    const press = drop(bossT, old.id, { hand_to: next })
+    await leaving.waitedOnBy(1)
+    await leaving.commit()
+    assert.deepEqual((await press).body, { ok: true, handed: 1, not_handed: 1 })
+    assert.deepEqual([await on(kept), await on(taken)], [[next], []])
+  }
+
+  /* Whoever presses, taken off a project meanwhile: its tasks were in the
+     number they were shown, and are said to have been left. One finished
+     meanwhile was not left by this. */
+  const yuri = await another(at)
+  const theirs = await yuri.agent('Codex')
+  const [seen, done] = [await task('Three', [theirs.id], {}, site, yuri.token), await task('Four', [theirs.id], {}, site, yuri.token)]
+  await using leaving = await held(async (tx) => {
+    await tx`update task set completed_at = now() where id = ${done}`
+    await tx`select 1 from task where id = ${seen} for update`
+  })
+  const press = drop(yuri.token, theirs.id, { hand_to: yuri.id })
+  await leaving.waitedOnBy(1)
+  await leaving.commit()
+  assert.deepEqual((await press).body, { ok: true, handed: 1, not_handed: 0 })
+  assert.deepEqual([await on(seen), await on(done)], [[yuri.id], [theirs.id]])
+
+  const last = await yuri.agent('Gemini')
+  const five = await task('Five', [last.id], {}, site, yuri.token)
+  await using off = await held(async (tx) => {
+    await tx`select 1 from task where id = ${five} for update`
+    await offProject(tx as never, site, yuri.id)
+  })
+  const again = drop(yuri.token, last.id, { hand_to: boss.ctx.actorId })
+  await off.waitedOnBy(1)
+  await off.commit()
+  assert.deepEqual((await again).body, { ok: true, handed: 0, not_handed: 1 })
+  assert.deepEqual(await on(five), [])
+})
+
 test('an agent disconnected by somebody else a moment before is not there to hand over from', async () => {
   const { boss, ws, site, bossT, agent, task } = await setUp()
   const old = await agent('Claude')
@@ -545,6 +597,14 @@ test('one press gives a hundred tasks at most: past it nothing is written, and w
   assert.equal(await gone(old.id), false)
   assert.deepEqual([await holds(old.id), await holds(sam.actorId)], [AGENT_HANDOVER_MOST + 1, 0])
   assert.equal(await said(ws), had)
+  /* Said before it takes a place: with every one of them taken it is still the answer. */
+  const places = HANDOVER.slots
+  HANDOVER.slots = []
+  try {
+    assert.equal(codeOf((await drop(bossT, old.id, { hand_to: sam.actorId })).body), 'too_many')
+  } finally {
+    HANDOVER.slots = places
+  }
 
   /* One fewer is all of them. */
   await owner()`update task set completed_at = now() where id = (select id from task where assignee_ids @> array[${old.id}]::uuid[] limit 1)`

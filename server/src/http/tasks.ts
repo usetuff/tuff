@@ -60,7 +60,7 @@ import {
   tooSoon,
   wakeAgents,
 } from '../schedule.js'
-import { keptOf, oneAssignee, refusesSeveral, severalAllowed } from '../oneAssignee.js'
+import { keptOf, leavesSeveral, oneAssignee, refusesSeveral, severalAllowed, severalAllowedIn } from '../oneAssignee.js'
 import { passPlan, passesSpent } from '../pipeline.js'
 import { changesFrom, pullColumn, pullsFrom } from '../pullMarks.js'
 import { askAboutChain, connectorsOf } from '../questions.js'
@@ -111,17 +111,33 @@ export async function assigneesBelong(
   assignees: readonly string[] | undefined,
 ): Promise<boolean> {
   if (!assignees?.length) return true
-  const [found] = await tx<{ n: number }[]>`
-    select count(*)::int as n from membership m
-    where m.workspace_id = ${ctx.workspaceId} and m.actor_id = any(${assignees as string[]}::uuid[])
+  return (await belonging(tx, ctx, [{ projectId, assignees }])).size === assignees.length
+}
+
+/* An id may be sent in capitals, and the database answers in small letters. */
+const placeOf = (projectId: string, actorId: string) => `${projectId} ${actorId}`.toLowerCase()
+
+/** Who of these may be given work on which of these projects, in one question: a `placeOf` for each. */
+async function belonging(
+  tx: Tx,
+  ctx: AuthContext,
+  asked: readonly { projectId: string; assignees: readonly string[] }[],
+): Promise<Set<string>> {
+  const pairs = asked.flatMap((a) => a.assignees.map((who) => ({ project: a.projectId, who })))
+  if (!pairs.length) return new Set()
+  const rows = await tx<{ project: string; who: string }[]>`
+    select x.project, x.who
+    from unnest(${pairs.map((p) => p.project)}::uuid[], ${pairs.map((p) => p.who)}::uuid[]) as x(project, who)
+    join membership m on m.actor_id = x.who
+    where m.workspace_id = ${ctx.workspaceId}
       and m.deleted_at is null and m.joined_at is not null
       /* Not a feedback page's actor, which is on the project to file
          requests and is nobody to give work to. */
       and not page_actor(m.actor_id)
       and (m.role = 'owner' or exists (
         select 1 from project_member pm
-        where pm.project_id = ${projectId} and pm.actor_id = m.actor_id and pm.deleted_at is null))`
-  return found?.n === assignees.length
+        where pm.project_id = x.project and pm.actor_id = m.actor_id and pm.deleted_at is null))`
+  return new Set(rows.map((r) => placeOf(r.project, r.who)))
 }
 
 /**
@@ -214,10 +230,8 @@ async function refusedAgent(tx: Tx, ctx: AuthContext, ids: readonly string[]): P
  * only takes people off is always let through, so a task from before the
  * switch went off can be brought down to one.
  *
- * The change of assignee in `PATCH /tasks/:id`, and an agent's tasks given to
- * somebody as it is disconnected (`agentHandover.ts`), which is that change
- * made on several tasks. Whether the task itself may be changed is the
- * caller's to ask first. Null when they may.
+ * The change of assignee in `PATCH /tasks/:id`. Whether the task itself may
+ * be changed is the caller's to ask first. Null when they may.
  */
 export async function refusesPeople(
   tx: Tx,
@@ -225,12 +239,43 @@ export async function refusesPeople(
   projectId: string,
   next: readonly string[] | undefined,
   had: readonly string[],
-): Promise<'assignee' | 'one_assignee' | { not_taken: NotTaken } | null> {
-  const added = (next ?? []).filter((x) => !had.includes(x))
-  if (added.length && !(await assigneesBelong(tx, ctx, projectId, added))) return 'assignee'
-  const refused = await refusedAgent(tx, ctx, added)
-  if (refused) return refused
-  return (await refusesSeveral(tx, projectId, next, had)) ? 'one_assignee' : null
+): Promise<PeopleRefused | null> {
+  return (await refusesPeopleOn(tx, ctx, [{ projectId, next, had }]))[0]!
+}
+
+type PeopleRefused = 'assignee' | 'one_assignee' | { not_taken: NotTaken }
+
+/**
+ * The same of several tasks, an answer for each in their order: an agent's,
+ * given to somebody as it is disconnected (`agentHandover.ts`), which is that
+ * change made on all of them. Three questions, however many projects they are
+ * in — asked while the tasks are held, a question a project kept them longer
+ * the more projects there were.
+ */
+export async function refusesPeopleOn(
+  tx: Tx,
+  ctx: AuthContext,
+  tasks: readonly { projectId: string; next: readonly string[] | undefined; had: readonly string[] }[],
+): Promise<(PeopleRefused | null)[]> {
+  const asked = tasks.map((t) => ({ ...t, assignees: (t.next ?? []).filter((x) => !t.had.includes(x)).map((x) => x.toLowerCase()) }))
+  const each = new Map(asked.map((t) => [`${t.projectId} ${t.assignees.join(' ')}`, t]))
+  const belong = await belonging(tx, ctx, [...each.values()])
+  const here = asked.map(
+    (t) => new Set(t.assignees).size === t.assignees.length && t.assignees.every((x) => belong.has(placeOf(t.projectId, x))),
+  )
+  const refusals = await notTaking(
+    tx,
+    ctx,
+    asked.flatMap((t, i) => (here[i] ? t.assignees : [])),
+  )
+  const crowded = asked.map((t) => leavesSeveral(t.next, t.had))
+  const several = await severalAllowedIn(tx, [...new Set(asked.filter((_, i) => here[i] && crowded[i]).map((t) => t.projectId))])
+  return asked.map((t, i) => {
+    if (!here[i]) return 'assignee'
+    const refused = refusals.find((r) => t.assignees.includes(r.agent_id))
+    if (refused) return { not_taken: refused }
+    return crowded[i] && !several.has(t.projectId.toLowerCase()) ? 'one_assignee' : null
+  })
 }
 
 /** Whether a write's answer is a refused hand-over. */
@@ -241,14 +286,15 @@ const isNotTaken = (r: unknown): r is { not_taken: NotTaken } => typeof r === 'o
  * the whole list, in order, and replaces what was there. `assignee_id` is
  * what the apps already in people's hands send: one person, which is the
  * list of that one, or nobody. Undefined is "not said", which changes
- * nothing; the same person twice is once.
+ * nothing; the same person twice is once. In small letters, as the database
+ * says an id: one sent in capitals was somebody new to everything after.
  */
 export function assigneesOf(d: {
   assignee_ids?: string[] | null | undefined
   assignee_id?: string | null | undefined
 }): string[] | undefined {
-  if (d.assignee_ids !== undefined) return [...new Set(d.assignee_ids ?? [])]
-  if (d.assignee_id !== undefined) return d.assignee_id ? [d.assignee_id] : []
+  if (d.assignee_ids !== undefined) return [...new Set((d.assignee_ids ?? []).map((x) => x.toLowerCase()))]
+  if (d.assignee_id !== undefined) return d.assignee_id ? [d.assignee_id.toLowerCase()] : []
   return undefined
 }
 
@@ -1896,7 +1942,7 @@ tasks.patch('/tasks/:id', async (c) => {
       }
       /* The sets changed on what the task carries now, under this row's lock. */
       if (changesPeople) {
-        const off = new Set(body.data.assignee_ids_remove ?? [])
+        const off = new Set((body.data.assignee_ids_remove ?? []).map((x) => x.toLowerCase()))
         body.data.assignee_ids = [...row.assignee_ids.filter((x) => !off.has(x)), ...(body.data.assignee_ids_add ?? [])]
       }
       if (changesLabels) {
