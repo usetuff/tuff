@@ -175,6 +175,10 @@ export function Comments({
    */
   const [reacted, setReacted] = useState<Map<string, Reaction[]>>(new Map())
   const reacting = useRef(new Map<string, Promise<unknown>>())
+  /* The same for a thread settled and opened again: sent together, the
+     second overtook the first now and then, and the thread stayed as the
+     press before last left it. */
+  const resolving = useRef(new Map<string, Promise<unknown>>())
   const me = comments.find((c) => c.author_id === meId)
   /* An agent at work on the task: the choice beside the send button, and
      what waits for its next run over the field. */
@@ -269,15 +273,24 @@ export function Comments({
     },
     async resolve(id, on) {
       setSettling((had) => new Map(had).set(id, on))
+      const mine = (resolving.current.get(id) ?? Promise.resolve())
+        .catch(() => {})
+        .then(() => api(`/comments/${id}/resolved`, { method: 'PUT', body: JSON.stringify({ resolved: on }) }))
+      resolving.current.set(id, mine)
+      const last = () => resolving.current.get(id) === mine
       try {
-        await api(`/comments/${id}/resolved`, { method: 'PUT', body: JSON.stringify({ resolved: on }) })
-        await onChanged()
+        await mine
+        if (last()) await onChanged()
       } finally {
-        setSettling((had) => {
-          const next = new Map(had)
-          next.delete(id)
-          return next
-        })
+        /* A press since has its own say on the screen, until its answer. */
+        if (last()) {
+          resolving.current.delete(id)
+          setSettling((had) => {
+            const next = new Map(had)
+            next.delete(id)
+            return next
+          })
+        }
       }
     },
     async remove(id) {

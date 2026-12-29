@@ -122,6 +122,27 @@ test('a comment on chosen words stays on them while another page writes, and is 
   await expect.poll(() => tintOf(first, 'Monday')).not.toBe('rgba(0, 0, 0, 0)')
   await expect(first.locator('[data-discussion] [data-thread][data-resolved]')).toHaveCount(0)
 
+  /* Resolved and opened again before the first press is answered: the last
+     press is what stays, on the server too. */
+  const heard: boolean[] = []
+  await first.route('**/api/comments/*/resolved', async (r) => {
+    const on = (r.request().postDataJSON() as { resolved: boolean }).resolved
+    if (on) await new Promise((done) => setTimeout(done, 1000))
+    await r.continue()
+    heard.push(on)
+  })
+  await first.locator('[data-discussion]').getByTestId('resolve-thread').first().click()
+  await expect(folded).toHaveCount(1)
+  await folded.click()
+  await first.locator('[data-discussion]').getByTestId('reopen-thread').click()
+  await expect(folded).toHaveCount(0)
+  await expect.poll(() => heard, { timeout: 10_000 }).toEqual([true, false])
+  await first.waitForLoadState('networkidle')
+  await expect(folded).toHaveCount(0)
+  await first.reload()
+  await expect(first.locator('[data-discussion] [data-thread]').first()).toBeVisible({ timeout: 15_000 })
+  await expect(folded).toHaveCount(0)
+
   await first.context().close()
   await second.context().close()
 })
