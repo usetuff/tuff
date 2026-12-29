@@ -143,6 +143,7 @@ export const ERRORS_TR: ErrorWords = {
     'That code didn’t match. Try again.': 'Bu kod eşleşmedi. Tekrar deneyin.',
     'Confirm your email first. Check your inbox for the link.': 'Önce e-postanızı onaylayın. Bağlantı için gelen kutunuza bakın.',
     'They haven’t confirmed their email yet.': 'Bu kişi e-postasını henüz onaylamadı.',
+    'They don’t have an account, so they can’t be the owner.': 'Bu kişinin hesabı yok, bu yüzden sahip olamaz.',
     'That email address already has an account.': 'Bu e-posta adresinin zaten bir hesabı var.',
     'This link has already been used or has expired.': 'Bu bağlantı zaten kullanılmış veya süresi dolmuş.',
     'This invitation is no longer valid.': 'Bu davet artık geçerli değil.',

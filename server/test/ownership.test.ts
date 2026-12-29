@@ -107,3 +107,38 @@ test('somebody new joins through Google by the invitation alone, with no workspa
   assert.equal((await call('POST', `/api/invites/${spent.id}/revoke`, token, {})).status, 200)
   assert.equal(await joinByProvider('google', spent.token, `g-${stamp()}`, `other${stamp()}@example.com`, true, 'O'), 'gone')
 })
+
+test('a workspace is not handed to whoever has no account: an import’s person, an agent', async () => {
+  const { ctx, workspaceId, token } = await makeOwner()
+  const stub = await addPerson(ctx, workspaceId, 'member')
+  const site = await makeProject(ctx, workspaceId, 'Site')
+  const made = await call('POST', '/api/agents', token, { name: 'Claude', project_ids: [site], reach: 'mcp' })
+  assert.equal(made.status, 201, JSON.stringify(made.body))
+  const agent = made.body.agent_id as string
+  for (const to of [stub.actorId, agent]) {
+    const r = await call('POST', '/api/workspace/transfer', token, { to, password: PASSWORD })
+    assert.deepEqual([r.status, (r.body.error as { code: string }).code], [409, 'no_account'])
+    /* And by the function itself, whatever called it. */
+    const [row] = await withActor(ctx.actorId, async (tx) => {
+      await tx`select set_config('app.workspace_id', ${workspaceId}, true)`
+      return tx<{ ok: boolean }[]>`select transfer_workspace(${workspaceId}, ${to}) as ok`
+    })
+    assert.equal(row!.ok, false)
+  }
+  assert.deepEqual(
+    (await owners(workspaceId, ctx.actorId)).map((r) => r.actor_id),
+    [ctx.actorId],
+  )
+})
+
+test('the application cannot write that an account was made', async () => {
+  const { ctx, workspaceId } = await makeOwner()
+  const line = (kind: string) =>
+    withActor(
+      ctx.actorId,
+      (tx) =>
+        tx`insert into security_event (id, workspace_id, actor_id, kind) values (gen_random_uuid(), ${workspaceId}, ${ctx.actorId}, ${kind})`,
+    )
+  await line('login')
+  await assert.rejects(line('register'), (e) => (e as { code?: string }).code === '42501')
+})

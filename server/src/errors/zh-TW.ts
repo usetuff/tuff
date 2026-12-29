@@ -143,6 +143,7 @@ export const ERRORS_ZH_TW: ErrorWords = {
     'That code didn’t match. Try again.': '驗證碼不正確，請再試一次。',
     'Confirm your email first. Check your inbox for the link.': '請先確認你的電子郵件。請在收件匣中尋找確認連結。',
     'They haven’t confirmed their email yet.': '對方尚未確認電子郵件。',
+    'They don’t have an account, so they can’t be the owner.': '對方沒有帳號，因此無法成為擁有者。',
     'That email address already has an account.': '這個電子郵件地址已有帳號。',
     'This link has already been used or has expired.': '這個連結已被使用或已過期。',
     'This invitation is no longer valid.': '這個邀請已失效。',

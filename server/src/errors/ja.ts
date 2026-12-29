@@ -160,6 +160,7 @@ export const ERRORS_JA: ErrorWords = {
     'Confirm your email first. Check your inbox for the link.':
       '先にメールアドレスを確認してください。受信トレイのリンクを探してください。',
     'They haven’t confirmed their email yet.': 'この人はまだメールアドレスを確認していません。',
+    'They don’t have an account, so they can’t be the owner.': 'この人はアカウントを持っていないため、オーナーになれません。',
     'That email address already has an account.': 'このメールアドレスにはすでにアカウントがあります。',
     'This link has already been used or has expired.': 'このリンクはすでに使用されたか、期限切れです。',
     'This invitation is no longer valid.': 'この招待はもう有効ではありません。',

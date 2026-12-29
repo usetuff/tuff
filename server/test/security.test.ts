@@ -267,6 +267,7 @@ test('a device stops hearing the account when its last session ends', async () =
 test('an account with nothing to type hands its workspace over only with a code from its inbox', async () => {
   const { ctx, workspaceId, token } = await makeOwner()
   const kit = await addPerson(ctx, workspaceId, 'member')
+  await owner`insert into app_user (actor_id, email, timezone, email_verified_at) values (${kit.actorId}, ${`kit-${kit.actorId}@example.com`}, 'UTC', now())`
   await owner`update app_user set password_hash = null where actor_id = ${ctx.actorId}`
   const hand = (code?: string) => req('POST', '/api/workspace/transfer', token, { to: kit.actorId, ...(code ? { code } : {}) })
 

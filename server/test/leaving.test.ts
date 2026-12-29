@@ -260,6 +260,7 @@ test('a leave and a hand-over to the same person never end with no owner', async
   // Handed over first: the new owner's leave is refused, by the server and by the row.
   const a = await makeOwner()
   const kit = await addPerson(a.ctx, a.workspaceId, 'member', [])
+  await owner`insert into app_user (actor_id, email, timezone, email_verified_at) values (${kit.actorId}, ${`kit-${kit.actorId}@example.com`}, 'UTC', now())`
   await newWorkspace(kit.actorId, `Kit ${stamp().slice(0, 4)}`)
   const kitToken = (await startSession(kit.actorId, a.workspaceId, {}, null)).access_token
   const [handed] = await inWorkspace(
@@ -277,6 +278,7 @@ test('a leave and a hand-over to the same person never end with no owner', async
   // Left first: the hand-over to them finds nobody and changes nothing.
   const b = await makeOwner()
   const lee = await addPerson(b.ctx, b.workspaceId, 'member', [])
+  await owner`insert into app_user (actor_id, email, timezone, email_verified_at) values (${lee.actorId}, ${`lee-${lee.actorId}@example.com`}, 'UTC', now())`
   await newWorkspace(lee.actorId, `Lee ${stamp().slice(0, 4)}`)
   const leeToken = (await startSession(lee.actorId, b.workspaceId, {}, null)).access_token
   assert.equal((await send('POST', '/api/me/leave', leeToken, {})).status, 200)

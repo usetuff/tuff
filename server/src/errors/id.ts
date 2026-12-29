@@ -153,6 +153,7 @@ export const ERRORS_ID: ErrorWords = {
     'Confirm your email first. Check your inbox for the link.':
       'Konfirmasi email Anda terlebih dahulu. Cari tautannya di kotak masuk Anda.',
     'They haven’t confirmed their email yet.': 'Orang ini belum mengonfirmasi emailnya.',
+    'They don’t have an account, so they can’t be the owner.': 'Orang ini tidak memiliki akun, jadi tidak bisa menjadi pemilik.',
     'That email address already has an account.': 'Alamat email itu sudah memiliki akun.',
     'This link has already been used or has expired.': 'Tautan ini sudah dipakai atau kedaluwarsa.',
     'This invitation is no longer valid.': 'Undangan ini sudah tidak berlaku.',

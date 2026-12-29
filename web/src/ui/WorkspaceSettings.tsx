@@ -345,7 +345,7 @@ export function Switches({ settings, onChange }: { settings: Record<string, stri
 }
 
 type Asks = { password: boolean; code: boolean; inbox: boolean }
-type Somebody = { actor_id: string; name: string; role: string; joined_at: string | null }
+type Somebody = { actor_id: string; name: string; role: string; joined_at: string | null; agent?: boolean }
 
 /**
  * Handing the workspace over.
@@ -356,7 +356,7 @@ type Somebody = { actor_id: string; name: string; role: string; joined_at: strin
  * read when the page opens, so it opens whole.
  */
 export function Handover({ meId }: { meId: string }) {
-  const others = (r: { people: Somebody[] } | null) => (r?.people ?? []).filter((p) => p.actor_id !== meId && p.joined_at)
+  const others = (r: { people: Somebody[] } | null) => (r?.people ?? []).filter((p) => p.actor_id !== meId && p.joined_at && !p.agent)
   const [people, setPeople] = useState<Somebody[]>(() => others(known('/people')))
   const [asks, setAsks] = useState<Asks | null>(() => known<{ asks: Asks }>('/me/email')?.asks ?? null)
   const [open, setOpen] = useState(false)

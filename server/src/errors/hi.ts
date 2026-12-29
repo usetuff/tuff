@@ -146,6 +146,7 @@ export const ERRORS_HI: ErrorWords = {
     'That code didn’t match. Try again.': 'यह कोड मेल नहीं खाया। फिर से कोशिश करें।',
     'Confirm your email first. Check your inbox for the link.': 'पहले अपने ईमेल की पुष्टि करें। लिंक के लिए अपना इनबॉक्स देखें।',
     'They haven’t confirmed their email yet.': 'इन्होंने अभी तक अपने ईमेल की पुष्टि नहीं की है।',
+    'They don’t have an account, so they can’t be the owner.': 'इनका कोई खाता नहीं है, इसलिए ये मालिक नहीं बन सकते।',
     'That email address already has an account.': 'इस ईमेल पते से पहले से एक खाता है।',
     'This link has already been used or has expired.': 'इस लिंक का इस्तेमाल हो चुका है या इसकी समय-सीमा खत्म हो गई है।',
     'This invitation is no longer valid.': 'यह न्योता अब मान्य नहीं है।',

@@ -151,6 +151,7 @@ export const ERRORS_KO: ErrorWords = {
     'That code didn’t match. Try again.': '코드가 맞지 않아요. 다시 시도해 주세요.',
     'Confirm your email first. Check your inbox for the link.': '먼저 이메일을 확인하세요. 받은편지함에서 링크를 찾아보세요.',
     'They haven’t confirmed their email yet.': '이 사람은 아직 이메일을 확인하지 않았어요.',
+    'They don’t have an account, so they can’t be the owner.': '이 사람은 계정이 없어서 소유자가 될 수 없어요.',
     'That email address already has an account.': '이 이메일 주소로 된 계정이 이미 있어요.',
     'This link has already been used or has expired.': '이미 사용되었거나 만료된 링크예요.',
     'This invitation is no longer valid.': '더 이상 유효하지 않은 초대예요.',

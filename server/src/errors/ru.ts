@@ -167,6 +167,7 @@ export const ERRORS_RU: ErrorWords = {
     'Confirm your email first. Check your inbox for the link.':
       'Сначала подтвердите адрес электронной почты: ссылка — в письме во «Входящих».',
     'They haven’t confirmed their email yet.': 'Адрес почты этого человека ещё не подтверждён.',
+    'They don’t have an account, so they can’t be the owner.': 'У этого человека нет аккаунта, поэтому он не может быть владельцем.',
     'That email address already has an account.': 'Аккаунт с этим адресом электронной почты уже есть.',
     'This link has already been used or has expired.': 'Эта ссылка уже использована, или срок её действия истёк.',
     'This invitation is no longer valid.': 'Это приглашение больше не действует.',

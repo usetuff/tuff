@@ -156,6 +156,7 @@ export const ERRORS_IT: ErrorWords = {
     'That code didn’t match. Try again.': 'Il codice non corrisponde. Riprova.',
     'Confirm your email first. Check your inbox for the link.': 'Prima conferma la tua email. Cerca il link nella tua casella di posta.',
     'They haven’t confirmed their email yet.': 'Questa persona non ha ancora confermato la sua email.',
+    'They don’t have an account, so they can’t be the owner.': 'Questa persona non ha un account, quindi non può essere il proprietario.',
     'That email address already has an account.': 'Esiste già un account con questo indirizzo email.',
     'This link has already been used or has expired.': 'Questo link è già stato usato o è scaduto.',
     'This invitation is no longer valid.': 'Questo invito non è più valido.',

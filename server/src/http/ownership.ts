@@ -52,12 +52,18 @@ ownership.post('/workspace/transfer', async (c) => {
   /* Nor to one proved only by a link handed over: proved enough to work,
      not to be handed a workspace — a review, M2. `transfer_workspace`
      refuses both whatever called it. */
+  /* Nor to whoever has no account at all, a person an import brought or an
+     agent: nobody signs in as them, so nobody would own it. */
   const [them] = await withoutActor(
-    (tx) => tx<{ unproved: boolean }[]>`
-      select auth_email_confirmed(${body.data.to}) is false
+    (tx) => tx<{ account: boolean; unproved: boolean }[]>`
+      select auth_email_confirmed(${body.data.to}) is not null as account,
+             auth_email_confirmed(${body.data.to}) is false
              or coalesce(auth_email_by_hand(${body.data.to}), false) as unproved`,
   )
-  if (them?.unproved) {
+  if (!them?.account) {
+    return c.json({ error: { code: 'no_account', message: 'They don’t have an account, so they can’t be the owner.' } }, 409)
+  }
+  if (them.unproved) {
     return c.json({ error: { code: 'unconfirmed', message: 'They haven’t confirmed their email yet.' } }, 409)
   }
 

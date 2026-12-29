@@ -335,6 +335,7 @@ export const ERRORS_FR: Record<string, string> = {
   'Confirm your email first. Check your inbox for the link.':
     'Confirmez d’abord votre adresse e-mail. Le lien se trouve dans votre boîte de réception.',
   'They haven’t confirmed their email yet.': 'Cette personne n’a pas encore confirmé son adresse e-mail.',
+  'They don’t have an account, so they can’t be the owner.': 'Cette personne n’a pas de compte et ne peut donc pas être propriétaire.',
   'That email address already has an account.': 'Un compte existe déjà avec cette adresse e-mail.',
   'This link has already been used or has expired.': 'Ce lien a déjà été utilisé ou a expiré.',
   'This invitation is no longer valid.': 'Cette invitation n’est plus valide.',
@@ -998,6 +999,7 @@ export const ERRORS_PT: Record<string, string> = {
   'That code didn’t match. Try again.': 'Esse código não confere. Tente novamente.',
   'Confirm your email first. Check your inbox for the link.': 'Confirme seu e-mail primeiro. Procure o link na sua caixa de entrada.',
   'They haven’t confirmed their email yet.': 'Essa pessoa ainda não confirmou o e-mail.',
+  'They don’t have an account, so they can’t be the owner.': 'Essa pessoa não tem uma conta, por isso não pode ser a proprietária.',
   'That email address already has an account.': 'Esse endereço de e-mail já tem uma conta.',
   'This link has already been used or has expired.': 'Este link já foi usado ou expirou.',
   'This invitation is no longer valid.': 'Este convite não é mais válido.',

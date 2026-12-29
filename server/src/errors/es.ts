@@ -160,6 +160,7 @@ export const ERRORS_ES: ErrorWords = {
     'Confirm your email first. Check your inbox for the link.':
       'Confirma primero tu correo electrónico. Busca el enlace en tu bandeja de entrada.',
     'They haven’t confirmed their email yet.': 'Esta persona aún no ha confirmado su correo electrónico.',
+    'They don’t have an account, so they can’t be the owner.': 'Esta persona no tiene una cuenta, así que no puede ser la propietaria.',
     'That email address already has an account.': 'Ya hay una cuenta con esa dirección de correo electrónico.',
     'This link has already been used or has expired.': 'Este enlace ya se ha usado o ha caducado.',
     'This invitation is no longer valid.': 'Esta invitación ya no es válida.',

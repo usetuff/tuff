@@ -158,6 +158,7 @@ export const ERRORS_HY: ErrorWords = {
     'That code didn’t match. Try again.': 'Այդ կոդը չհամընկավ։ Նորից փորձեք։',
     'Confirm your email first. Check your inbox for the link.': 'Նախ հաստատեք Ձեր էլ. հասցեն։ Հղումը փնտրեք Ձեր փոստարկղում։',
     'They haven’t confirmed their email yet.': 'Նրանք դեռ չեն հաստատել իրենց էլ. հասցեն։',
+    'They don’t have an account, so they can’t be the owner.': 'Այս մարդը հաշիվ չունի, ուստի չի կարող լինել սեփականատեր։',
     'That email address already has an account.': 'Այդ էլ. հասցեով արդեն հաշիվ կա։',
     'This link has already been used or has expired.': 'Այս հղումն արդեն օգտագործվել է, կամ դրա ժամկետն անցել է։',
     'This invitation is no longer valid.': 'Այս հրավերն այլևս վավեր չէ։',

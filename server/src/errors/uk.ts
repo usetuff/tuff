@@ -158,6 +158,7 @@ export const ERRORS_UK: ErrorWords = {
     'That code didn’t match. Try again.': 'Код не збігається. Спробуйте ще раз.',
     'Confirm your email first. Check your inbox for the link.': 'Спершу підтвердьте електронну пошту. Пошукайте посилання у вхідних.',
     'They haven’t confirmed their email yet.': 'Ця людина ще не підтвердила електронну пошту.',
+    'They don’t have an account, so they can’t be the owner.': 'У цієї людини немає облікового запису, тому вона не може бути власником.',
     'That email address already has an account.': 'Для цієї адреси електронної пошти вже є акаунт.',
     'This link has already been used or has expired.': 'Це посилання вже використано, або термін його дії минув.',
     'This invitation is no longer valid.': 'Це запрошення більше не дійсне.',
