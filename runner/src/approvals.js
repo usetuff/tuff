@@ -237,28 +237,38 @@ const posix = {
 }
 /* A path longer than this is refused before it is read: no file anyone writes needs one. */
 const LONGEST_PATH = 4096
-/* `xargs`'s options that take a value; the replace string's (`-I`, `-J`, `-i`, `--replace`) are read apart. */
-const XARGS_TAKES = [
-  '-n',
-  '-P',
-  '-L',
-  '-l',
-  '-s',
-  '-d',
-  '-E',
-  '-e',
-  '-a',
-  '-R',
-  '-S',
-  '--arg-file',
-  '--delimiter',
-  '--max-args',
-  '--max-procs',
-  '--max-lines',
-  '--max-chars',
-  '--eof',
-  '--process-slot-var',
-]
+/* `xargs`'s options that take a value, by letter and by name; GNU's `-e`, `-i`, `-l`, `--eof`, `--replace` and `--max-lines` take theirs attached. */
+const XARGS_SHORT = 'nPLsdEaRS'
+const XARGS_LONG = ['--arg-file', '--delimiter', '--max-args', '--max-procs', '--max-chars', '--process-slot-var']
+/*
+ * The command `xargs` runs and the strings it replaces in it (`-I`, `-J`,
+ * `-i`, `--replace`), its options passed over as it reads them: letters
+ * together (`-0rI {}`), a value attached or after, a long name cut short.
+ * `xargs -0I {} cp x {}` read as a command called `{}` was a copy nobody saw.
+ */
+function xargsCommand(w) {
+  const reps = []
+  let j = 1
+  while (j < w.length && w[j].startsWith('-') && w[j] !== '-') {
+    const x = w[j++]
+    if (x === '--') break
+    if (x.startsWith('--')) {
+      const name = keyOf(x)
+      if (name.length > 2 && '--replace'.startsWith(name)) reps.push(x.includes('=') ? x.slice(x.indexOf('=') + 1) : '{}')
+      else if (!x.includes('=') && XARGS_LONG.some((o) => o.startsWith(name))) j++
+      continue
+    }
+    for (let k = 1; k < x.length; k++) {
+      const rest = x.slice(k + 1)
+      if (x[k] === 'I' || x[k] === 'J') reps.push(rest || (w[j++] ?? ''))
+      else if (x[k] === 'i') reps.push(rest || '{}')
+      else if (XARGS_SHORT.includes(x[k])) j += rest ? 0 : 1
+      else if (x[k] !== 'e' && x[k] !== 'l') continue
+      break
+    }
+  }
+  return { reps: reps.filter(Boolean), cmd: w.slice(j) }
+}
 /* GNU `parallel`'s options that take a value, as far as the guard reads them; `-I` is read apart. */
 const PARALLEL_TAKES = [
   '-j',
@@ -305,6 +315,24 @@ const PARALLEL_TAKES = [
   '--termseq',
   '--rpl',
 ]
+/* The command `parallel` runs, the strings it replaces in it besides its own `{…}`, and the inputs written after `:::`, a list for each. */
+function parallelCommand(w) {
+  const reps = []
+  let j = 1
+  while (j < w.length && w[j].startsWith('-') && !/^::::?\+?$/.test(w[j])) {
+    if (w[j].startsWith('-I')) {
+      reps.push(w[j].slice(2) || (w[j + 1] ?? ''))
+      j += w[j].length > 2 ? 1 : 2
+    } else j += PARALLEL_TAKES.includes(w[j]) ? 2 : 1
+  }
+  const end = w.findIndex((x, k) => k >= j && /^::::?\+?$/.test(x))
+  const sources = []
+  for (const x of end < 0 ? [] : w.slice(end)) {
+    if (/^::::?\+?$/.test(x)) sources.push({ files: x.startsWith('::::'), words: [] })
+    else sources.at(-1).words.push(x)
+  }
+  return { reps: reps.filter(Boolean), cmd: w.slice(j, end < 0 ? w.length : end), sources }
+}
 /*
  * Programs that run nothing they are handed, which may name `git` or `gh`
  * as a word (`which gh`, `brew install git`, `pkill gh`). Any other
@@ -571,6 +599,8 @@ function closeParen(text, from, depth = 0) {
 }
 
 /* `$(cat <<'EOF' … EOF)`: a quoted here-document handed back as it is — the body `gh pr create --body` is given, read as text. */
+/* The most commands a pipe is followed back to, and the most words one is read as giving; past either, what is fed is not known. */
+const MOST_FED = 1024
 const QUOTED_CAT = /^\s*cat\s+<<-?\s*(['"])([^'"\n]+)\1[ \t]*\n([\s\S]*?)\n\t*\2[ \t]*\n?\s*$/
 
 /**
@@ -592,6 +622,20 @@ export function commands(text, depth = 0) {
   /* Whether the word being read had a quote in it: a quoted delimiter keeps its here-document's `$( )` as text. */
   let quoted = false
   let broken = false
+  /*
+   * What each command reads from: the commands piped into it, or into the
+   * group it is in, and those of a `<( )` it is given, kept on its words as
+   * `fed`. `groups` are the open ones, `closed` where the one just ended began.
+   */
+  let fed = null
+  let handed = []
+  const groups = []
+  let closed = null
+  const stdin = () => fed ?? groups.at(-1)?.fed ?? null
+  const piped = () => {
+    const from = closed === null ? out.slice(-1) : out.slice(closed)
+    fed = from.length > MOST_FED ? [null] : from
+  }
   const endWord = () => {
     if (inWord) {
       if (wantDelim) {
@@ -654,7 +698,19 @@ export function commands(text, depth = 0) {
   }
   const endCommand = () => {
     endWord()
-    if (words.length) out.push(words)
+    if (words.length) {
+      const from = handed.length ? [...(stdin() ?? []), ...handed] : stdin()
+      if (from?.length) Object.defineProperty(words, 'fed', { value: from, enumerable: false })
+      out.push(words)
+      if (!words.every(redirection)) closed = null
+      for (const x of words) {
+        if (!KEYWORDS.has(x)) break
+        if (/^(\{|if|while|until|for|case|select)$/.test(x)) groups.push({ paren: false, at: out.length - 1, fed: stdin() })
+        else if (/^(\}|fi|done|esac)$/.test(x) && groups.at(-1)?.paren === false) closed = groups.pop().at
+      }
+      fed = null
+      handed = []
+    }
     words = []
   }
   /* What a `$(`…`)` holds, from just past its opening, to the matching `)`. */
@@ -747,7 +803,9 @@ export function commands(text, depth = 0) {
     if ((ch === '$' || ch === '<' || ch === '>') && text[i + 1] === '(') {
       const end = inner(i + 2)
       if (end < 0) return null
+      const before = out.length
       if (!nested(text.slice(i + 2, end))) return null
+      if (ch === '<') handed.push(...(out.length - before > MOST_FED ? [null] : out.slice(before)))
       /* Unquoted, what it gives is split into words as it runs: worked out, whatever it holds. */
       word += '$()'
       inWord = true
@@ -800,6 +858,17 @@ export function commands(text, depth = 0) {
       }
       endCommand()
       i++
+      if (ch === '|' && text[i] !== '|') {
+        piped()
+        /* `|&` pipes what it says on its error output too. */
+        if (text[i] === '&') i++
+      } else if (ch === '|') {
+        fed = null
+        i++
+      } else if (ch === '(') {
+        groups.push({ paren: true, at: out.length, fed: stdin() })
+        fed = null
+      } else if (ch === ')' && groups.at(-1)?.paren) closed = groups.pop().at
       continue
     }
     if (ch === ' ' || ch === '\t' || ch === '\r') {
@@ -1397,7 +1466,8 @@ function bound(line, args, found) {
       return vs.join(' ')
     }
     const ws = vs.flatMap((v) => v.split(/[ \t\n]+/).filter(Boolean))
-    if (ws.some((v) => /[*?[]/.test(v))) return null
+    /* Read for the paths it names (`fedCommands`), a glob is kept as one. */
+    if (!found.globs && ws.some((v) => /[*?[]/.test(v))) return null
     count(ws.length)
     return ws.map((v) => shellQuote(v)).join(' ')
   }
@@ -2870,28 +2940,8 @@ function simple(words, found, depth, moved = false) {
      * it runs, so `echo "pr merge 5" | xargs gh` is `gh` with any command.
      */
     if (name === 'xargs') {
-      const reps = []
-      let j = 1
-      while (j < w.length && w[j].startsWith('-')) {
-        const x = w[j]
-        if (x === '--') {
-          j++
-          break
-        }
-        if (/^-[IJ]/.test(x)) {
-          reps.push(x.length > 2 ? x.slice(2) : (w[j + 1] ?? ''))
-          j += x.length > 2 ? 1 : 2
-        } else if (x.startsWith('-i')) {
-          reps.push(x.slice(2) || '{}')
-          j++
-        } else if (x === '--replace' || x.startsWith('--replace=')) {
-          reps.push(x.includes('=') ? x.slice(x.indexOf('=') + 1) : '{}')
-          j++
-        } else j += XARGS_TAKES.includes(x) ? 2 : 1
-      }
-      const cmd = w.slice(j)
+      const { reps: r, cmd } = xargsCommand(w)
       if (!cmd.length) return
-      const r = reps.filter(Boolean)
       w = r.length ? cmd.map((x) => r.reduce((s, p) => s.split(p).join(INPUT), x)) : [...cmd, INPUT]
       continue
     }
@@ -2901,20 +2951,11 @@ function simple(words, found, depth, moved = false) {
      * each input is a command line of its own, which is any command.
      */
     if (name === 'parallel') {
-      const reps = []
-      let j = 1
-      while (j < w.length && w[j].startsWith('-') && !/^::::?\+?$/.test(w[j])) {
-        if (w[j] === '-I') {
-          reps.push(w[j + 1] ?? '')
-          j += 2
-        } else j += PARALLEL_TAKES.includes(w[j]) ? 2 : 1
-      }
-      const end = w.findIndex((x, k) => k >= j && /^::::?\+?$/.test(x))
-      const cmd = w.slice(j, end < 0 ? w.length : end)
+      const { reps, cmd } = parallelCommand(w)
       if (!cmd.length) return anything(found)
       const before = cmd.join(' ')
       let line = before.replace(/\{[^{}\s]*\}/g, INPUT)
-      for (const p of reps) if (p) line = line.split(p).join(INPUT)
+      for (const p of reps) line = line.split(p).join(INPUT)
       return asLine(line === before ? `${line} ${INPUT}` : line, found, depth, moved)
     }
     /* `watch` hands what follows its options to `sh -c`. */
@@ -3634,6 +3675,20 @@ const WRAP_TAKES = {
   ionice: ['-c', '-n', '-p'],
   stdbuf: ['-i', '-o', '-e'],
 }
+/* A command's own words: past its keywords and variables, and past a plain wrapper before it — `env ln -s …`, `sudo cp …` — with that one's options. */
+function bare(w) {
+  let words = w.filter((x) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(x) || /\//.test(x))
+  while (words.length && KEYWORDS.has(words[0])) words = words.slice(1)
+  for (let guard = 0; guard < 8 && words.length > 1 && WRAPS.has(base(words[0]).toLowerCase()); guard++) {
+    const takes = WRAP_TAKES[base(words[0]).toLowerCase()] ?? []
+    let j = 1
+    while (j < words.length && (words[j].startsWith('-') || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[j])))
+      j += takes.includes(words[j]) ? 2 : 1
+    if (j >= words.length) break
+    words = words.slice(j)
+  }
+  return words
+}
 /* Programs that remove, move or change the files they are named, and of them those that take a folder's contents with it. */
 const CHANGES = new Set([
   'rm',
@@ -3893,14 +3948,9 @@ const FED_WRITERS = new Set([...COPIES, 'tee', 'touch', 'dd', 'truncate', 'mkfif
 function fedWriter(words) {
   const head = base(String(words[0] ?? ''))
   let cmd = null
-  if (head === 'xargs' || head === 'parallel') {
-    const takes = head === 'xargs' ? [...XARGS_TAKES, '-I', '-J', '-E', '-d', '-a'] : [...PARALLEL_TAKES, '-I']
-    let j = 1
-    while (j < words.length && words[j].startsWith('-') && words[j] !== '--' && !/^::::?\+?$/.test(words[j]))
-      j += takes.includes(words[j]) ? 2 : 1
-    if (words[j] === '--') j++
-    cmd = words.slice(j)
-  } else if (head === 'find') {
+  if (head === 'xargs') cmd = xargsCommand(words).cmd
+  else if (head === 'parallel') cmd = parallelCommand(words).cmd
+  else if (head === 'find') {
     const at = words.findIndex((x) => /^-(exec|execdir|ok|okdir)$/.test(x))
     if (at >= 0) cmd = words.slice(at + 1)
   }
@@ -3915,6 +3965,244 @@ function fedWriter(words) {
   return (
     FED_WRITERS.has(name) || notLiteral(cmd[0] ?? '') || ((name === 'xargs' || name === 'parallel' || name === 'find') && fedWriter(cmd))
   )
+}
+
+/*
+ * What a pipe hands `xargs`, `parallel` and `find -exec`, as words with
+ * their globs left in: `ls -d ~/.config/g? | xargs -I{} cat {}/hosts.yml`
+ * is `cat ~/.config/g?/hosts.yml`, and is judged as that command written
+ * out. The input was only ever a word nobody could read, so a remover or a
+ * reader handed one passed where the same command written directly did not.
+ * Every program the input goes through is followed back to the one that
+ * names the paths; one whose names the line does not hold (`git ls-files`,
+ * `rg -l`, a file's contents) gives nothing, and its command is judged
+ * without them.
+ */
+const LISTERS = /^(ls|dir|vdir|exa|eza|lsd|gls)$/
+/* Programs that print the paths they are given, each as it is written or as it leads. */
+const PRINTS = /^(realpath|readlink|dirname|basename|stat|du|tree)$/
+const SEARCHES = /^(rg|ag|ack|grep|egrep|fgrep|ggrep|fd|fdfind)$/
+/* Programs that hand on the lines they read as they were. */
+const KEEPS_LINES = /^(cat|head|tail|sort|uniq|tee|tac|shuf|tr|grep|egrep|fgrep|ggrep|rg|column|nl|pv|sponge)$/
+/* Dotted names `ls -A` gives that the guard keeps or that hold the token. */
+const DOTTED_KEPT = ['.git', '.claude', '.gitconfig', '.claude.json', '.netrc', '.git-credentials']
+/* Handed names, these print them and touch no file. */
+const ONLY_NAMES = /^(echo|printf|dirname|basename|true|:)$/
+/* Thrown when a line feeds more than the guard follows: the command is one nobody here read. */
+const TOO_MUCH = new Error('fed too much')
+
+/* A text as `xargs` splits it: its escapes read (`printf`, `echo -e`), then its quotes and backslashes taken off. */
+function fedWords(text) {
+  const t = String(text).replace(/\\0(?![0-7])/g, ' ')
+  const read = ansiC(`${t.replaceAll("'", "\\'")}'`, 0)?.s ?? t
+  return read
+    .split(/[\s\0]+/)
+    .map((x) => x.replace(/["'\\]/g, ''))
+    .filter(Boolean)
+}
+/* What `printf` prints: its format, used again until its words run out. */
+function printed(args) {
+  const [format = '', ...rest] = args[0] === '--' ? args.slice(1) : args
+  const values = rest.flatMap((x) => braces(x))
+  const out = []
+  let k = 0
+  do {
+    const from = k
+    out.push(format.replace(/%(%|[-+ #0-9.]*[a-zA-Z])/g, (m) => (m === '%%' ? '%' : (values[k++] ?? ''))))
+    if (k === from) break
+  } while (k < values.length)
+  return out.flatMap(fedWords)
+}
+/*
+ * What a `find` prints: each folder it starts from, with its `-name`s after
+ * it, and its `-path`s. `starts` are those folders with the names that
+ * every path under them has (null when other tests could let any through),
+ * for what is under them to be judged as `find -delete`'s is.
+ */
+function foundBy(words) {
+  const k = words.findIndex((x, i) => i > 0 && /^([-(!]|\)$)/.test(x) && !/^-([HLP]|O\d*)$/.test(x))
+  const from = words.slice(1, k < 0 ? words.length : k).filter((x) => !x.startsWith('-') && !redirection(x))
+  const expr = k < 0 ? [] : words.slice(k)
+  const plain = !expr.some((x) =>
+    /^(-o|-or|!|-not|\(|\)|,|-path|-ipath|-wholename|-iwholename|-regex|-iregex|-lname|-ilname|-prune)$/.test(x),
+  )
+  const tests = (re) =>
+    expr.flatMap((x, i) => (re.test(x) && typeof expr[i + 1] === 'string' && !/^(!|-not)$/.test(expr[i - 1] ?? '') ? [expr[i + 1]] : []))
+  const names = tests(/^-i?name$/)
+  const by = plain && names.length && !names.some(notLiteral) ? names : null
+  const heads = from.length ? from : ['.']
+  const at = (d, n) => `${d.replace(/\/+$/, '') || (d.startsWith('/') ? '' : d)}/${n}`
+  const depth = Number(expr[expr.indexOf('-maxdepth') + 1])
+  const left = (dir) =>
+    expr.some((x) => /^(!|-not|-prune)$/.test(x)) && expr.some((x) => new RegExp(`^(\\*|\\.)?/?\\${dir}(/\\*{0,2})?$`).test(x))
+  /* A guarded file a name with a letter of its own could be, where it is under a start: `-name 'con*'` finds `.git/config`; `-name '*.json'` is ordinary work. */
+  const kept = expr.includes('-maxdepth') && depth < 2 ? [] : ['.git/config', '.claude/settings.json', '.claude/settings.local.json']
+  const under = kept.filter(
+    (f) =>
+      !left(f.split('/')[0]) &&
+      names.some((n) => /[a-z]/i.test(n.replace(/\.json$/i, '').replace(/\[[^\]]*\]/g, 'a')) && globPart(n, f.split('/').at(-1))),
+  )
+  return {
+    words: [...(names.length ? heads.flatMap((d) => names.map((n) => at(d, n))) : heads), ...tests(/^-i?(path|wholename)$/)],
+    starts: heads.map((d) => ({ at: d, names: by })),
+    kept: heads.flatMap((d) => under.map((f) => at(d, f))),
+  }
+}
+
+/**
+ * The commands a line's feeders run, with what they are fed in place:
+ * each `{ w, starts, kept }`, its words and what a `find` before it could
+ * reach (`foundBy`). `on` says whether a word is there, and whether it is a
+ * folder, which `ls` answers with the names in it. Throws `TOO_MUCH` past what it follows.
+ */
+function fedCommands(got, on) {
+  const known = new Map()
+  let total = 0
+  const join = (list) => {
+    const some = list.filter(Boolean)
+    if (!some.length) return null
+    const all = { words: [], starts: [], kept: [], inside: [] }
+    for (const k of Object.keys(all)) all[k] = [...new Set(some.flatMap((x) => x[k] ?? []))]
+    total += all.words.length
+    if (all.words.length > MOST_FED || total > 16 * MOST_FED) throw TOO_MUCH
+    return all
+  }
+  const named = (words) => ({ words, starts: [], kept: [] })
+  /* What a command reads: the ones piped into it, and a here-string or here-document of its own. */
+  const input = (w, depth) =>
+    join([
+      ...(w.fed ?? []).map((p) => printedBy(p, depth + 1)),
+      ...w.filter((x) => x.startsWith('<<<') && x.length > 3).map((x) => named(fedWords(x.slice(3)))),
+    ])
+  /* What a command prints that the line itself says, or null when it says nothing of it. */
+  const printedBy = (w, depth) => {
+    if (w === null || depth > 100) throw TOO_MUCH
+    if (!known.has(w)) known.set(w, prints(w, depth))
+    return known.get(w)
+  }
+  const prints = (w, depth) => {
+    const words = bare(w.map(canonWord))
+    const name = base(words[0] ?? '')
+    const args = words.slice(1).filter((x, k, all) => !redirection(x) && !/^(\d*|&)(>>?|<|>\||<>)$/.test(all[k - 1] ?? ''))
+    if (name === 'echo' || name === 'yes') return named(args.filter((x) => !/^-[neE]+$/.test(x)).flatMap(fedWords))
+    if (name === 'printf') return named(printed(args))
+    if (name === 'find' || name === 'gfind') return foundBy(words)
+    const paths = args.filter((x, k) => !x.startsWith('-') && !/^-[IwT]$/.test(args[k - 1] ?? ''))
+    if (LISTERS.test(name)) {
+      const flag = (re) => args.some((x) => re.test(x))
+      if (flag(/^(-[a-zA-Z]*d[a-zA-Z]*|--directory|--list-dirs)$/)) return named(paths.length ? paths : ['.'])
+      /* A folder is answered with the names in it, and when asked with its dotted ones: those that matter here, where they are there. */
+      const all = flag(/^(-[a-zA-Z]*[aAf][a-zA-Z]*|--all|--almost-all)$/)
+      const entries = (d) => ['*', ...(all ? DOTTED_KEPT.filter((x) => on.there(`${d}/${x}`)) : [])]
+      const deep = flag(/^(-[a-zA-Z]*R[a-zA-Z]*|--recursive)$/)
+      if (!paths.length) return named(entries('.'))
+      const globs = (x) => /[*?[{]/.test(x)
+      return {
+        ...named([...new Set(paths.flatMap((x) => (globs(x) ? [x] : deep ? [x, ...entries(x)] : on.isDir(x) ? entries(x) : [x])))]),
+        /* A folder a glob matches is answered with its names too, which matter where the command puts a folder before them: `cat ~/.config/gh/{}`. */
+        inside: paths.some(globs) ? ['*'] : [],
+      }
+    }
+    /* Another feeder's own: `ls … | xargs ls -d | xargs rm`. */
+    if (feeder(words)) {
+      const runs = input(w, depth) && runsOf(w, depth)
+      return runs ? join(runs.map((r) => (r.w ? printedBy(r.w, depth + 1) : null))) : null
+    }
+    const read = input(w, depth)
+    if (PRINTS.test(name) || (SEARCHES.test(name) && !read)) {
+      const own = SEARCHES.test(name) && !args.some((x) => /^(-e|-f|--regexp|--files)/.test(x)) ? paths.slice(1) : paths
+      const up = name === 'dirname' ? own.map((x) => nodePath.dirname(x)).filter((x) => x !== '.' && x !== '/') : []
+      if (own.length) return named([...own, ...up])
+    }
+    if (!read || KEEPS_LINES.test(name)) return read
+    /* What it makes of a path could be the path, the folder it is in, or something in it: `sed 's,$,/hosts.yml,'`, `xargs dirname`. */
+    const made = read.words.flatMap((x) => [x, `${x}/*`, nodePath.dirname(x)]).filter((x) => x !== '.' && x !== '/')
+    return { ...read, words: [...new Set(made)] }
+  }
+  /* Where in a command's words the feeder is: itself, or run by a program that runs what follows it (`timeout 5 xargs rm`). */
+  const feeder = (words) => {
+    const k = words.findIndex((x) => /^(xargs|gxargs|parallel|find|gfind)$/.test(base(x)))
+    return k === 0 || (k > 0 && base(words[0]) in WRAPPERS) ? words.slice(k) : null
+  }
+  /* The commands one feeder runs: `{ w }`, or `{ line }` when it is a line of several. */
+  const runsOf = (w, depth) => {
+    const words = feeder(bare(w.map(canonWord)))
+    if (!words) return []
+    const name = base(words[0]).replace(/^g/, '')
+    if (name === 'find') {
+      const by = foundBy(words)
+      const out = []
+      for (let k = 1; k < words.length; k++) {
+        if (words[k] === '-delete') out.push({ w: ['rm', ...by.words], ...by, words: undefined })
+        if (!/^-(exec|execdir|ok|okdir)$/.test(words[k])) continue
+        let end = k + 1
+        while (end < words.length && words[end] !== ';' && !(words[end] === '+' && words[end - 1] === '{}')) end++
+        const cmd = words.slice(k + 1, end)
+        /* `-execdir` runs in the folder of what it found, and names it from there. */
+        const last = /dir$/.test(words[k]) ? by.words.map((x) => x.split('/').at(-1)).filter(Boolean) : []
+        out.push(...filled(cmd, ['{}'], { ...by, words: [...new Set([...by.words, ...last])] }))
+        k = end
+      }
+      return out
+    }
+    const read = input(w, depth)
+    if (name === 'xargs') {
+      const { reps, cmd } = xargsCommand(words.filter((x) => !x.startsWith('<<<')))
+      return filled(cmd.length ? cmd : ['echo'], reps, read)
+    }
+    const { reps, cmd, sources } = parallelCommand(words.filter((x) => !x.startsWith('<<<')))
+    if (!cmd.length) return []
+    const lists = sources.length ? sources.filter((x) => !x.files).map((x) => x.words) : read ? [read.words] : []
+    let rows = lists.length ? [[]] : []
+    for (const list of lists) {
+      if (rows.length * list.length > MOST_FED) throw TOO_MUCH
+      rows = rows.flatMap((r) => list.map((x) => [...r, x]))
+    }
+    const line = reps.reduce((s, p) => s.split(p).join('{}'), cmd.join(' '))
+    const more = { starts: read?.starts ?? [], kept: read?.kept ?? [] }
+    return rows.flatMap((row) => {
+      const put = line.replace(/\{(\d*)([^{}\s\d]*)\}/g, (m, n, how) => {
+        if (how && !/^(\/\/|\/?\.?|#|%)$/.test(how)) return m
+        const x = n ? (row[Number(n) - 1] ?? row[0]) : row.join(' ')
+        if (how === '//') return nodePath.dirname(x)
+        const y = how.includes('/') ? nodePath.basename(x) : x
+        return how.includes('.') ? y.replace(/\.[^./]*$/, '') : y
+      })
+      const full = put === line ? `${line} ${row.join(' ')}` : put
+      const each = commands(dollars(full))
+      if (!each) throw TOO_MUCH
+      return each.length === 1 ? [{ w: each[0], ...more }] : [{ line: full, ...more }]
+    })
+  }
+  /* A command with what it is fed after it, or in place of its replace strings. */
+  const filled = (cmd, reps, read) => {
+    const more = { starts: read?.starts ?? [], kept: read?.kept ?? [] }
+    const has = (x) => reps.some((p) => x.includes(p))
+    const put = (x, v) => reps.reduce((s, p) => s.split(p).join(v), x)
+    const shell = isShell(base(bare(cmd)[0] ?? ''))
+    if (!read) {
+      /* Nobody knows the input: what is written after it in a word is still a name in some folder of it, a dotted one too (`{}/config`). */
+      const starts = (x) => reps.some((p) => x.startsWith(`${p}/`))
+      return [{ w: cmd.flatMap((x) => (!has(x) ? [x] : !shell && starts(x) ? [put(x, '*'), put(x, '.*')] : [put(x, '*')])), ...more }]
+    }
+    /* A line handed to a shell is read once for each word, which could be any of its `$1` … `$9`. */
+    if (shell || cmd.some((x) => has(x) && /\s/.test(x)))
+      return read.words.map((v) => ({ w: cmd.some(has) ? cmd.map((x) => put(x, v)) : [...cmd, ...Array(9).fill(v)], ...more }))
+    return [
+      {
+        w: cmd.some(has)
+          ? cmd.flatMap((x) => (has(x) ? [...read.words, ...(reps.includes(x) ? [] : (read.inside ?? []))].map((v) => put(x, v)) : [x]))
+          : [...cmd, ...read.words],
+        ...more,
+      },
+    ]
+  }
+  /* And what those run in their turn: `xargs xargs rm`, `parallel 'ls {} | xargs rm'`. */
+  const all = (w, depth) => {
+    if (depth > 8) throw TOO_MUCH
+    return runsOf(w, 0).flatMap((r) => (r.w ? [r, ...all(r.w, depth + 1).map((x) => ({ ...r, ...x }))] : [r]))
+  }
+  return got.map((w) => all(w, 0))
 }
 
 /*
@@ -4067,7 +4355,8 @@ export function namesGuarded(
   const deadline = until ?? Date.now() + within
   if (Date.now() > deadline) return unread()
   clock = deadline
-  const got = commands(command)?.map((w) => w.map(canonWord)) ?? null
+  const raw = commands(command)
+  const got = raw?.map((w) => w.map(canonWord)) ?? null
   /*
    * Home and the temporary folder, as the runner knows them: what `~`,
    * `$HOME` and `$TMPDIR` are in this line — unless the line could give
@@ -4529,16 +4818,33 @@ export function namesGuarded(
     return Boolean(r) && (guardedFile(r, guardDir) || guardedFolder(r, guardDir))
   }
   if (!got) return command.split(/\s+/).some((w) => mentions(w))
+  /* What the line's `xargs`, `parallel` and `find -exec` run, with what they are fed written in (`fedCommands`). */
+  const onDisk = (test) => (x) => {
+    const v = expand(x)
+    return v !== null && dirs.some((d) => d !== null && test(v.startsWith('/') ? v : `${d}/${v}`))
+  }
+  const there = onDisk(existsSync)
+  let fed
+  try {
+    fed = fedCommands(raw, { there, isDir: onDisk(isFolder) })
+  } catch (e) {
+    if (e !== TOO_MUCH) throw e
+    return unread()
+  }
   /* Each command line the guard reads inside this one — `sh -c '…'`, a here-document a shell runs, `eval`, `su -c`, `rebase --exec` — read for a guarded file too. */
-  if (!nested) {
+  if (nested > 8) return unread()
+  const inner = fed.flat()
+  if (!nested || inner.length) {
     const found = new Set()
     found.defaults = new Set()
-    found.lines = []
+    found.lines = inner.flatMap((r) => (r.line === undefined ? [] : [r.line]))
     found.until = deadline
-    for (const words of got) simple(words, found, 0)
+    if (!nested) for (const words of got) simple(words, found, 0)
+    found.globs = true
+    for (const r of inner) if (r.w) simple(r.w, found, 0)
     if (found.over || found.read > 262144) return unread()
     for (const line of found.lines)
-      if (namesGuarded(line, guardDir, cwd, true, { aliases, until: deadline, said, home: myHome, tmp: myTmp })) return true
+      if (namesGuarded(line, guardDir, cwd, Number(nested) + 1, { aliases, until: deadline, said, home: myHome, tmp: myTmp })) return true
   }
   /* After `cd` into a guarded folder; after a `cd` worked out as it runs, which could be one. */
   let inside = false
@@ -4558,20 +4864,25 @@ export function namesGuarded(
       gitRedirect(c)
     )
   }
-  for (const w of got) {
+  /* A `find`'s folders, read whole or by name: the token's files or a signed-in session among what it hands on. */
+  const tokens = myHome ? ['.config/gh/hosts.yml', '.git-credentials', '.netrc'].map((f) => `${myHome}/${f}`) : []
+  const tokensUnder = ({ at, names }) => {
+    const each = braces(at)
+    if (each.length > 1) return each.some((b) => tokensUnder({ at: b, names }))
+    const x = expand(at)
+    /* From a folder nobody here knows, only names that are the token's own. */
+    if (x === null || notLiteral(x))
+      return Boolean(names) && TOKEN_NAMES.some((t) => names.every((n) => /[a-z]/i.test(n.replace(/\.ya?ml$/, '')) && globPart(n, t)))
+    return (x.startsWith('/') ? ['/'] : dirs).some((d) => {
+      if (d === null || !d.startsWith('/')) return false
+      const p = x.startsWith('/') ? x : `${d}/${x}`
+      return reaches(p, tokens, { deep: true, names }) || (!names && STORES_WHOLE.test(fold(realOf(p) ?? normal(p)).replace(/\/+$/, '')))
+    })
+  }
+  for (const { w, starts = null, kept = [] } of got.flatMap((w, k) => [{ w }, ...fed[k].filter((r) => r.w)])) {
     if (Date.now() > deadline) return unread()
     flushPlaced()
-    let words = w.filter((x) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(x) || /\//.test(x))
-    while (words.length && KEYWORDS.has(words[0])) words = words.slice(1)
-    /* `env ln -s …`, `sudo cp …`: the command a plain wrapper runs, its options passed over. */
-    for (let guard = 0; guard < 8 && words.length > 1 && WRAPS.has(base(words[0]).toLowerCase()); guard++) {
-      const takes = WRAP_TAKES[base(words[0]).toLowerCase()] ?? []
-      let j = 1
-      while (j < words.length && (words[j].startsWith('-') || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[j])))
-        j += takes.includes(words[j]) ? 2 : 1
-      if (j >= words.length) break
-      words = words.slice(j)
-    }
+    let words = bare(w)
     if (!words.length) continue
     /*
      * A writer handed words from its input — `xargs mv`, `parallel cp`,
@@ -4584,6 +4895,27 @@ export function namesGuarded(
     if (readsTokenHere(words, name)) {
       said.token = true
       return true
+    }
+    /*
+     * A command as `xargs`, `parallel` or `find -exec` runs it. One that
+     * prints the names it is handed, reads the files, or is git — which
+     * writes nothing into its own folder by a path — is held to the token
+     * alone; a shell's line has been read above, with the names in it.
+     */
+    const harmless =
+      starts !== null &&
+      (ONLY_NAMES.test(name) ||
+        LISTS.test(name) ||
+        name === 'git' ||
+        (isShell(name) && words.includes('-c')) ||
+        (/^g?sed$/.test(name) && !words.some((x) => /^(-[a-zA-Z]*i|--in-place)/.test(x))))
+    if (starts !== null) {
+      if (!ONLY_NAMES.test(name) && !LISTS.test(name) && starts.some(tokensUnder)) {
+        said.token = true
+        return true
+      }
+      if (!harmless && !READERS.has(name) && (starts.some((x) => lands(x.at, { deep: true, names: x.names })) || kept.some(there)))
+        return true
     }
     /* What removes, moves or changes the paths it is given: each judged as a write (`lands`), and what goes into folders by what it holds. */
     if (CHANGES.has(name)) {
@@ -4862,7 +5194,7 @@ export function namesGuarded(
         if (notLiteral(tail) || tail === '' || guardedTail(v)) return true
       }
     /* A reader that writes: `rg --pre` runs a program on each file. */
-    const reads = READERS.has(name) && !(name === 'rg' && words.some((x) => /^--pre(=|$)/.test(x)))
+    const reads = harmless || (READERS.has(name) && !(name === 'rg' && words.some((x) => /^--pre(=|$)/.test(x))))
     if (reads) continue
     if (named || inside) return true
     /* git's own config is judged by its key (`kindsOf`), not by the word `config`. */

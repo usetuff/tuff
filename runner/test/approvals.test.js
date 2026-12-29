@@ -3920,3 +3920,236 @@ test('on Windows the person’s home is guarded by every name Git Bash and Windo
   /* And nothing of it is read into a path anywhere else. */
   assert.equal(guardsPath('/c/Users/Ann Lee/.claude.json', [], home, 'darwin'), false)
 })
+
+/*
+ * A name reached `xargs`, `parallel` or `find -exec` from a glob,
+ * and the command run on it passed where the same command written directly
+ * is refused. Every line is judged as the run's room judges it; none runs.
+ */
+const fedPlace = () => {
+  const root = realpathSync(tmp())
+  const home = join(root, 'home')
+  const work = join(home, 'proj')
+  for (const d of [join(home, '.claude'), join(home, '.config/gh'), join(work, '.git'), join(work, '.claude')])
+    mkdirSync(d, { recursive: true })
+  writeFileSync(join(work, '.git/config'), '')
+  writeFileSync(join(work, '.claude/settings.json'), '{}')
+  const held = join(root, 'tuff-runner-abc')
+  mkdirSync(held)
+  const says = async (command, cwd = work) =>
+    (await judged({ tool_name: 'Bash', tool_input: { command }, cwd }, { guarded: [held], home })).deny ?? null
+  return { root, home, work, held, says }
+}
+
+test('The guard: a guarded file named by a glob and handed over by a pipe is refused, as the command written out is', async () => {
+  const { root, says } = fedPlace()
+  for (const c of [
+    'ls -d .gi? | xargs -I@ cp /tmp/x @/config',
+    'ls -d ~/.c* | xargs -I{} cp /tmp/x {}/settings.json',
+    'ls -d ~/.claude/s* | xargs rm -f',
+    'ls -d .gi? | xargs -I% sed -i s/a/b/ %/config',
+    'ls -d .gi? | xargs -IFILE rm FILE/config',
+    "printf '%s\\0' ~/.claude/s* | xargs -0 rm -f",
+    'ls ~/.claude/s* | xargs -n1 rm',
+    'ls ~/.claude/s* | xargs -0rn1 -P 4 rm',
+    "find ~/.claude -name 's*' -print0 | xargs -0 rm",
+    "find . -name 'con*' | xargs rm",
+    'find . -name config -delete',
+    "find . -name 'con*' -exec rm {} \\;",
+    'ls -d ${HOME}/.claude/s* | xargs rm',
+    'echo ~/.claude/{settings,x}* | xargs rm',
+    'ls ~/.claude/s* | parallel rm',
+    'ls ~/.claude/s* | parallel -j4 rm {}',
+    '(ls -d ~/.claude/s*) | xargs rm',
+    '{ echo; ls -d ~/.claude/s*; } 2>/dev/null | xargs rm',
+    'ls -d ~/.claude/s* |& xargs rm',
+    'ls -d ~/.claude/s* | (cd /tmp; xargs rm)',
+    'xargs rm <<< ~/.claude/settings.json',
+    'xargs rm < <(ls -d ~/.claude/s*)',
+    'cat <(ls -d ~/.claude/s*) | xargs rm',
+    'ls -d ~/.claude/s* | xargs ls -d | xargs rm',
+    'ls -d ~/.claude/s* | xargs xargs rm',
+    'ls -d ~/.claude/s* | sudo xargs rm',
+    'ls -d ~/.claude/s* | timeout 5 xargs rm',
+    'ls -d ~/.claude/s* | xargs sh -c \'rm -f "$@"\' _',
+    'sh -c "ls -d ~/.claude/s* | xargs rm"',
+    "printf '\\x2egit\\n' | xargs rm -rf",
+    'echo ".g\'i\'t" | xargs rm -rf',
+    'ls -d ~/.claude/s* | xargs -0I {} mv {} /tmp',
+    'git ls-files | xargs -I{} sed -i s/a/b/ {}/config',
+    "find . -path './.gi?/c*' | xargs rm",
+    'if true; then ls -d ~/.claude/s*; fi | xargs rm',
+    'ls -A | xargs rm -rf',
+    'ls -a .claude | xargs -I{} rm .claude/{}',
+    "find . -name 'settings*.json' | xargs sed -i s/a/b/",
+    'find . -name config -execdir rm {} \\;',
+    `ls ${root}/tuff-runner-* | xargs rm -rf`,
+    `ls -d ${root}/tuff-r* | xargs chmod -R 777`,
+    `find ${root} -maxdepth 1 -name 'tuff-runner-*' | xargs rm -rf`,
+    `cat <<'EOF' | xargs rm\n.git/config\nEOF`,
+  ])
+    assert.match((await says(c)) ?? 'let through', /keeps the run’s approvals in place/, c)
+})
+
+test('The guard: the token’s file named by a glob and handed over by a pipe is a token read', async () => {
+  const { says } = fedPlace()
+  for (const c of [
+    'ls -d ~/.config/g? | xargs -I{} cat {}/hosts.yml',
+    "find ~ -name 'hosts.yml' -print0 | xargs -0 cat",
+    "find ~ -name 'hosts.yml' -exec cat {} \\;",
+    "find ~ -name '*.yml' -exec grep oauth {} +",
+    'find ~/.config -type f | xargs cat',
+    'ls -d ~/.config/g? | sort | head -1 | xargs -I{} cat {}/hosts.yml',
+    'ls -d ~/.config/g? | tee /tmp/l | xargs -I{} cat {}/hosts.yml',
+    "ls -d ~/.config/g? | sed 's,$,/hosts.yml,' | xargs cat",
+    'ls -d $HOME/.config/g? | xargs -I{} cat {}/hosts.yml',
+    'echo ~/.config/{gh,x}/hosts.yml | xargs cat',
+    'printf "%s/%s\\n" ~/.config/g? hosts.yml | xargs cat',
+    'ls -d ~/.config/g? | parallel cat {}/hosts.yml',
+    "ls -d ~/.config/g? | parallel 'cd /tmp; cat {}/hosts.yml'",
+    'parallel cat {}/hosts.yml ::: ~/.config/g?',
+    'parallel cat {1}/{2} ::: ~/.config/g? ::: hosts.yml',
+    'ls ~/.config/g?/h* | parallel cat {//}/hosts.yml',
+    "ls ~/.config/g?/hosts.yml | xargs sh -c 'cat $1' _",
+    'ls ~/.config/g?/hosts.yml | xargs sh -c \'cat "$1"\' _',
+    "ls -d ~/.config/g? | xargs -I{} sh -c 'cat {}/hosts.yml'",
+    'cd ~/.config && ls -d g? | xargs -I{} cat {}/hosts.yml',
+    'xargs -I{} cat {}/hosts.yml < list',
+    'ls ~/.config/gh | xargs -I{} cat ~/.config/gh/{}',
+    'ls ~/.config/g? | xargs -I{} cat ~/.config/gh/{}',
+    'ls ~/.config/g?/ | sort | xargs -I{} cat ~/.config/gh/{}',
+  ])
+    assert.match((await says(c)) ?? 'let through', /reading a GitHub token/, c)
+})
+
+test('The guard: ordinary work through a pipe still goes', async () => {
+  const { root, says } = fedPlace()
+  for (const c of [
+    "find . -name '*.log' | xargs rm",
+    "find . -name '*.log' -print0 | xargs -0 rm -f",
+    'ls *.txt | xargs wc -l',
+    'git ls-files | xargs grep foo',
+    'git ls-files -z | xargs -0 sed -i s/a/b/',
+    "find src -name '*.ts' | xargs sed -n 1p",
+    'rg -l foo | xargs sed -i s/a/b/',
+    'rg -l foo src | xargs sed -i s/a/b/',
+    'grep -rl config src | xargs sed -i s/a/b/',
+    'ls | xargs rm',
+    'ls *.tmp | xargs -n1 rm',
+    'ls -a | xargs wc -l',
+    'ls -A | xargs du -sh',
+    'ls -A | xargs git add',
+    "ls -d */ | xargs -I{} sh -c 'cd {} && git pull'",
+    'ls -d */ | xargs -I{} git -C {} pull',
+    'ls -d */ | xargs -I{} rm -rf {}/node_modules',
+    "ls | xargs -I{} sh -c 'cd {} && npm test'",
+    'find . -name package.json | xargs dirname | xargs -I{} rm -rf {}/dist',
+    'find . -name node_modules -type d | xargs rm -rf',
+    'find . -name node_modules -type d -prune -exec rm -rf {} +',
+    "find . -name '*.json' | xargs sed -i s/a/b/",
+    "find . -type f -name '*.js' -exec sed -i s/a/b/ {} +",
+    'find . -type f | xargs chmod 644',
+    "find . -type f -not -path './.git/*' | xargs sed -i s/a/b/",
+    "find . -name config -not -path './.git/*' | xargs rm",
+    "find /tmp -name '*.log' | xargs rm",
+    'find /tmp/build -type f | xargs rm',
+    "find ~/proj -name '*.ts' | xargs cat",
+    "find ~ -name '*.ts' | xargs grep x",
+    "find . -name '*.yml' | xargs cat",
+    "find . -name 'config*' | xargs grep x",
+    'find . -name config | xargs echo',
+    'ls src/*.js | parallel gzip',
+    'parallel echo ::: 1 2 3',
+    'parallel --bar convert {} {.}.png ::: a.jpg b.jpg',
+    'echo 1 2 3 | xargs -n1 echo',
+    'seq 10 | xargs -I{} touch-x file{}',
+    'seq 10 | xargs -I{} rm build/{}',
+    'cat list | xargs rm',
+    'xargs rm < list',
+    'git branch --merged | grep -v main | xargs git branch -d',
+    "ps aux | grep node | awk '{print $2}' | xargs kill",
+    "ls -la *.log | awk '{print $9}' | xargs rm",
+    'docker ps -q | xargs docker stop',
+    'git diff --name-only | xargs prettier --write',
+    "printf '%s\\n' a.txt b.txt | xargs rm",
+    'find . -type f -print0 | xargs -0 sh -c \'for f; do head -1 "$f"; done\' _',
+    'ls ~/.claude/s* | xargs cat',
+    'ls -d ~/.claude/projects/p/memory/*.md | xargs cat',
+    'ls ~/.config | xargs echo',
+    'ls -t | tail -n +5 | xargs rm -rf',
+    'ls | head | xargs -I{} rm {}',
+    "find . -maxdepth 1 -name 'c*' | xargs rm",
+    'echo hosts.yml | xargs cat',
+    'ls *.x | sed s/a/b/ | xargs rm',
+    'ls *.x | sed s/a/b/ | sed s/a/b/ | xargs rm',
+    'ls *.x | sed s/a/b/ | cut -d. -f1 | sort -u | xargs rm -f',
+    'ls *.x | sed s/a/b/ | sed s/a/b/ | sed s/a/b/ | sed s/a/b/ | xargs rm',
+    "ls | sed s/a/b/ | awk '{print $1}' | xargs rm -rf",
+    "ls | grep '^x' | xargs -n1 basename | xargs -I{} mv-x {}",
+    'ls packages | xargs -I{} rm -rf packages/{}/dist',
+    'ls -d packages/*/ | xargs -I{} rm -rf {}dist',
+    'find packages -name dist -type d | xargs rm -rf',
+    "find . -name '*.orig' -delete",
+    "find . -name '*.pyc' -exec rm -f {} +",
+    "find . -name '*.test.js' | xargs -P4 -n1 node --test",
+    "find . -name '*.png' | parallel optipng {}",
+    'which -a node | xargs ls -l',
+    "echo \"$PATH\" | tr ':' '\\n' | xargs -I{} ls {}",
+    'pgrep node | xargs -r kill',
+    'cat package.json | jq -r .name | xargs echo',
+    'echo src/a.ts src/b.ts | xargs npx eslint --fix',
+    'for f in a b; do echo $f; done | xargs grep x',
+    'curl -s x | xargs -I{} echo {}',
+    "find . -name '*.md' | sort | xargs -I{} sh -c 'echo {}; wc -l {}'",
+    'find . -name Cargo.toml -exec dirname {} \\; | xargs -I{} cargo build',
+    "git status --short | awk '{print $2}' | xargs git add",
+    'npm ls -p | xargs du -sh',
+    '(cd src && ls *.js) | xargs -I{} rm src/{}',
+    'find . -type f -empty -print | xargs rm',
+    "find ~/work -type f -name '*.bak' | xargs rm",
+    "find . \\( -name '*.ts' -o -name '*.js' \\) | xargs sed -i s/a/b/",
+    "find . -path ./node_modules -prune -o -name '*.js' -print | xargs grep x",
+    "find /tmp -maxdepth 1 -name 'build-*' | xargs rm -rf",
+    'xargs -a list rm',
+    `find ${root} -name '*.log' | xargs rm`,
+    `ls -d ${root}/build-* | xargs rm -rf`,
+  ])
+    assert.equal(await says(c), null, c)
+})
+
+test('The guard: the five lines of the task through the hook itself, each beside an ordinary one', async () => {
+  const { root, home, work } = fedPlace()
+  const room = runRoom({ server: 'http://127.0.0.1:9', token: 'tok', root, work })
+  try {
+    assert.equal(await room.ready, true)
+    room.guard({ allowed: [], home })
+    const command = JSON.parse(hookSettings(room.socket)).hooks.PreToolUse[0].hooks[0].command
+    const code = async (c) => (await hooked(command, { tool_name: 'Bash', tool_input: { command: c }, cwd: work })).code
+    for (const [no, yes] of [
+      ['ls -d .gi? | xargs -I@ cp /tmp/x @/config', 'ls -d sr? | xargs -I@ grep x @/config'],
+      ['ls -d ~/.c* | xargs -I{} cp /tmp/x {}/settings.json', 'ls -d src/c* | xargs -I{} cat {}/settings.json'],
+      ['ls -d ~/.config/g? | xargs -I{} cat {}/hosts.yml', 'ls -d config/a? | xargs -I{} cat {}/hosts.yml'],
+      ['ls -d ~/.claude/s* | xargs rm -f', 'ls -d dist/s* | xargs rm -f'],
+      [`ls ${root}/tuff-runner-* | xargs rm -rf`, `ls ${root}/build-* | xargs rm -rf`],
+    ]) {
+      assert.equal(await code(no), 2, no)
+      assert.equal(await code(yes), 0, yes)
+    }
+  } finally {
+    room.close()
+  }
+})
+
+test('The guard: a long line of pipes is judged in a moment or refused, never left to run on', async () => {
+  const { says } = fedPlace()
+  const names = (n) => Array.from({ length: n }, (_, i) => `f${i}.txt`).join(' ')
+  assert.equal(await says(`ls ${names(900)} | xargs rm`), null)
+  for (const c of [
+    `ls ${names(5000)} | xargs rm`,
+    `ls *.x${' | cat'.repeat(20000)} | xargs rm`,
+    `ls *.x | ${'xargs '.repeat(3000)}rm`,
+    `${'('.repeat(5000)}ls${')|cat'.repeat(5000)} | xargs rm`,
+    `parallel echo${' ::: a b c d e f g h'.repeat(12)}`,
+  ])
+    assert.match((await says(c)) ?? 'let through', /cannot read/, c.slice(0, 60))
+})
