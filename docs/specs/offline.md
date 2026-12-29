@@ -33,7 +33,13 @@ deleted, so one version of the app is kept, not every one. The worker is
 registered only where the app is drawn: keeping every file of the build
 from the landing would download the app for a reader of the site, so a
 page of the site with no session lets go of one registered before.
-`/api`, `/auth` and the socket are never touched by the worker.
+`/api`, `/auth` and the socket are never answered by the worker, and nothing
+of them is kept. One kind of request it passes on itself: a write that has to
+outlive its page (`keepalive` — the last words of a description or a document,
+a sign-out). Chrome sends a page's requests on as the page's own when a worker
+leaves them alone, and drops them with the page: of 24 descriptions left the
+moment they were typed, 8 never reached the server. Sent by the worker, all
+24 did.
 
 **The answers.** `remember()` also writes to IndexedDB, a second after the
 last answer to the same question, under `<actor>:<workspace>`. They are

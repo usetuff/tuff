@@ -162,9 +162,16 @@ async function file(request) {
 
 self.addEventListener('fetch', (e) => {
   const req = e.request
-  if (req.method !== 'GET') return
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return
+  /* A write that has to outlive its page — the last words typed, a sign-out
+     (`keepalive`). Left alone here it goes on as the page's own request, and
+     is dropped with the page about one time in three; sent from here it is
+     the worker's, which is still there. Nothing of it is kept. */
+  if (req.method !== 'GET') {
+    if (req.keepalive) e.respondWith(fetch(req))
+    return
+  }
   /* The data and the doors are the network's, even when opened as a page:
      a file at `/api/blob/…` in its own tab, a provider's callback. And the
      blog, which is another site's pages at this address — kept as the
@@ -186,6 +193,31 @@ self.addEventListener('fetch', (e) => {
  * that disappeared.
  */
 const WEIGHT = { assigned: 3, mentioned: 2, subscribed: 1 }
+
+/* Join, on a reminder that an event starts, as `web/src/words/<code>/events.ts`
+   has it; a test holds the two together. */
+const JOIN = {
+  fr: 'Rejoindre',
+  pt: 'Participar',
+  es: 'Unirse',
+  it: 'Partecipa',
+  ru: 'Присоединиться',
+  uk: 'Приєднатися',
+  tr: 'Katıl',
+  id: 'Gabung',
+  ko: '참여',
+  'zh-CN': '加入',
+  'zh-TW': '加入',
+  hy: 'Միանալ',
+  pl: 'Dołącz',
+  hi: 'जुड़ें',
+  ja: '参加',
+}
+function joinWord() {
+  const tag = String((self.navigator && self.navigator.language) || '')
+  if (/^zh/i.test(tag)) return JOIN[/^zh-(TW|HK|MO|Hant)/i.test(tag) ? 'zh-TW' : 'zh-CN']
+  return JOIN[tag.slice(0, 2).toLowerCase()] || 'Join'
+}
 
 self.addEventListener('push', (event) => {
   /*
@@ -250,7 +282,7 @@ self.addEventListener('push', (event) => {
                button that opens it.
                Its word is here, as the fallback's is: a
                worker reaches no words of the page's. */
-            ...(joinable(keep.join) ? { actions: [{ action: 'join', title: fr ? 'Rejoindre' : 'Join' }] } : {}),
+            ...(joinable(keep.join) ? { actions: [{ action: 'join', title: joinWord() }] } : {}),
             data: { url: keep.url || told.url, reason: keep.reason, title: keep.title, join: joinable(keep.join) ? keep.join : null },
           })
         }),

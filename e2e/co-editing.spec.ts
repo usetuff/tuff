@@ -212,7 +212,9 @@ test('words typed into a page that is closed before the room answers are kept', 
   await docKept(after, 'Closed at once')
 })
 
-test('with no room at all, what is typed is saved after a pause, and what is typed while it is being saved', async ({ page }) => {
+test('with no room at all, what is typed is saved after a pause, and what is typed while it is being saved', async ({ browser }) => {
+  /* With no service worker: it sends the saves itself, where a test cannot hold one. */
+  const page = await (await browser.newContext({ serviceWorkers: 'block' })).newPage()
   await roomAnswers(page, 'never')
   await login(page)
   await newDocument(page)
