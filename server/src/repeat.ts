@@ -273,7 +273,9 @@ export async function makeNext(tx: Tx, ctx: AuthContext, t: Finished, opened?: {
      connector alone is woken only by its connector's own finish. */
   /* Opened by its date, nobody is woken: a wake by the clock is a time on
      the repeat's, with the rights it asks (`agent-schedule.md`). */
-  const agentsOn = opened ? [] : keep(t.assignee_ids)
+  /* As it was written: an agent that left meanwhile is not on it — migration 542. */
+  const [next] = await tx<{ assignee_ids: string[] }[]>`select assignee_ids from task where id = ${id}`
+  const agentsOn = opened ? [] : (next?.assignee_ids ?? [])
   if (agentsOn.length) {
     const agents = await tx<{ actor_id: string }[]>`
       select actor_id from agent where actor_id = any(${agentsOn}::uuid[]) and deleted_at is null`

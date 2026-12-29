@@ -11,7 +11,7 @@ import { record } from './activity.js'
 import { origin } from './access.js'
 import { clientOf, spendOn } from './limits.js'
 import { told } from './chat.js'
-import { listTaker } from './tasks.js'
+import { listTaker, onTask } from './tasks.js'
 import { LINES, notify } from '../notify.js'
 import { publish } from '../realtime.js'
 import { asLanguage, languageOf, type Language } from '../words.js'
@@ -614,7 +614,9 @@ async function takeTask(
   await tx`
     insert into hook_task (workspace_id, task_id, hook_id, fingerprint, name, source)
     values (${ctx.workspaceId}, ${taskId}, ${hookId}, ${fp}, ${hook.name}, ${hook.source})`
-  if (taker) {
+  /* Whoever left as this was written is not on it — migration 542. */
+  const given = taker !== null && (await onTask(tx, taskId)).includes(taker)
+  if (given) {
     /* Given by the hook, and said so — in the inbox, a push, my_mentions —
        rather than by the person it answers to, who pressed nothing. */
     const by = hookSaid(hook.name, hook.source)
@@ -630,7 +632,7 @@ async function takeTask(
     projectId: hook.project_id,
     objectType: 'task',
     objectId: taskId,
-    meta: { hook: hook.name, hook_id: hookId, ...(taker ? { given_ids: [taker] } : {}) },
+    meta: { hook: hook.name, hook_id: hookId, ...(given ? { given_ids: [taker] } : {}) },
   })
   return 'made'
 }

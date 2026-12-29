@@ -283,7 +283,7 @@ export async function refusesPeopleOn(
 const isNotTaken = (r: unknown): r is { not_taken: NotTaken } => typeof r === 'object' && r !== null && 'not_taken' in r
 
 /** Who is on the task as it was written: not somebody who left meanwhile (migration 542). */
-async function onTask(tx: Tx, id: string): Promise<string[]> {
+export async function onTask(tx: Tx, id: string): Promise<string[]> {
   const [t] = await tx<{ assignee_ids: string[] }[]>`select assignee_ids from task where id = ${id}`
   return t?.assignee_ids ?? []
 }
@@ -3469,7 +3469,10 @@ async function copyTask(
      there; nobody else is told anything. */
   const who = await doer(tx, ctx.actorId)
   for (const [t, newId] of [[from, madeId], ...parts.map((p, i) => [p, madeParts[i]!] as const)] as [Row, string][]) {
-    const given = keepOn(t.assignee_ids).filter((a) => a !== ctx.actorId)
+    /* As it was written: whoever left meanwhile is not on it — migration 542. */
+    const given = keepOn(t.assignee_ids).some((a) => a !== ctx.actorId)
+      ? (await onTask(tx, newId)).filter((a) => a !== ctx.actorId)
+      : []
     if (given.length) {
       await notify(tx, ctx, {
         objectType: 'task',

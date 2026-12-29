@@ -18,7 +18,7 @@ import { put, remove } from '../storage.js'
 import { fits, roomFor } from '../ceilings.js'
 import { AN_ID, isMoment, pageSize, timeCursor } from './limits.js'
 import { used } from './used.js'
-import { listTaker } from './tasks.js'
+import { listTaker, onTask } from './tasks.js'
 import { momentFor, readAsked } from './reminders.js'
 import { connectorOf, mayGive, othersSaid, workFromSaid, type WorkFrom } from '../intake.js'
 import { provedHere } from '../importBase.js'
@@ -2287,7 +2287,8 @@ chat.post('/messages/:id/promote', async (c) => {
         values (${newId}, ${ctx.workspaceId}, ${projectId}, ${ctx.actorId}, ${listId},
                 ${body.data.title}, ${tx.json(said as never)},
                 ${generateKeyBetween(null, edge?.sort_key ?? null)}, ${taker ? [taker] : []}::uuid[])`
-      if (taker) {
+      /* Whoever left as this was written is not on it — migration 542. */
+      if (taker && (await onTask(tx, newId)).includes(taker)) {
         const who = await doer(tx, ctx.actorId)
         await notify(tx, ctx, {
           objectType: 'task',

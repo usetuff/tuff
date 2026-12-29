@@ -713,7 +713,7 @@ test('past its deadline a handover is taken back whole, and the answer says noth
   await refused(await within(0, () => drop(bossT, old.id, { hand_to: sam.actorId })))
   /* A task somebody else is changing. */
   {
-    await using _busy = await held((tx) => tx`select 1 from task where id = ${tasks[1]!} for update`)
+    await using busy = await held((tx) => tx`select 1 from task where id = ${tasks[1]!} for update`)
     await refused(await within(200, () => drop(bossT, old.id, { hand_to: sam.actorId })))
   }
   /* Every task written, and the agent's queue somebody else's. */
@@ -798,7 +798,7 @@ test('the time a handover had stays with it: every connection goes back to the p
   const own = await limits()
   assert.equal(own.length, 1)
   {
-    await using _busy = await held((tx) => tx`select 1 from task where id = ${one} for update`)
+    await using busy = await held((tx) => tx`select 1 from task where id = ${one} for update`)
     assert.equal((await within(200, () => drop(bossT, old.id, { hand_to: next.id }))).status, 503)
   }
   assert.deepEqual(await limits(), own, 'given up')
@@ -1070,10 +1070,10 @@ test('of the tasks given to an agent the ones still being written wait, each its
 
 /* ---------------------------------------------- at the same moment */
 
-test('a task being given to an agent as it is disconnected is waited for, and one after is nobody’s', async () => {
+test('a task being given to an agent as it is disconnected is nobody’s, whichever is written first, and neither waits', async () => {
   const { ws, me, site, bossT, agent, task } = await setUp()
   const old = await agent('Claude')
-  /* Written and not yet committed: the disconnect waits, and finds it. */
+  /* Written and not yet committed: the disconnect cannot see it and does not wait; the commit finds the agent gone. */
   const id = uuidv7()
   await using giving = await held(async (tx) => {
     await tx`select set_config('app.actor_id', ${me}, true)`
@@ -1081,10 +1081,8 @@ test('a task being given to an agent as it is disconnected is waited for, and on
       insert into task (id, workspace_id, project_id, author_id, title, sort_key, assignee_ids)
       values (${id}, ${ws}, ${site}, ${me}, 'Meanwhile', 'a0', ${[old.id]}::uuid[])`
   })
-  const press = drop(bossT, old.id)
-  await giving.waitedOnBy(1)
+  assert.equal((await drop(bossT, old.id)).status, 200)
   await giving.commit()
-  assert.equal((await press).status, 200)
   assert.deepEqual(await on(id), [])
 
   /* Being disconnected and not yet committed: the task is written without it, and nobody waits. */
@@ -1178,15 +1176,13 @@ test('a finished task opened and given in one change is judged as the open one i
   const [first, second] = [await task('First', [], { list_id: made.body.id }), await task('Second', [], { list_id: made.body.id })]
   const opening = await send('POST', `/api/projects/${site}/lists`, bossT, { name: `Open ${uuidv7()}` })
   const open = opening.body.id as string
-  /* Written first: the disconnect waits for it, and takes the agent off. */
+  /* Written first, and committed after the agent has gone. */
   await using giving = await held(async (tx) => {
     await tx`select set_config('app.actor_id', ${me}, true)`
     await tx`update task set list_id = ${open}, assignee_ids = array[${old.id}]::uuid[] where id = ${first}`
   })
-  const press = drop(bossT, old.id)
-  await giving.waitedOnBy(1)
+  assert.equal((await drop(bossT, old.id)).status, 200)
   await giving.commit()
-  assert.equal((await press).status, 200)
   assert.deepEqual(await on(first), [])
   /* Written after. */
   const next = await agent('Codex')
@@ -1211,21 +1207,102 @@ test('a finished task opened and given in one change is judged as the open one i
 })
 
 test('a task given to an agent while its handover works is not lost when the handover is taken back', async () => {
-  const { ws, me, agent, task } = await setUp()
+  const { me, bossT, agent, task } = await setUp()
   const [old, next] = [await agent('Claude'), await agent('Helper')]
-  await task('One', [old.id])
-  let meanwhile = ''
-  await assert.rejects(
-    withActor(me, async (tx) => {
-      await tx`select set_config('app.workspace_id', ${ws}, true)`
-      const [h] = await tx<{ ok: boolean }[]>`select agent_handover_hold(${old.id}, ${next.id}, true) as ok`
-      assert.equal(h!.ok, true)
-      meanwhile = await task('Meanwhile', [old.id])
-      throw new Error('taken back')
-    }),
-    /taken back/,
-  )
-  assert.deepEqual(await on(meanwhile), [old.id])
+  const one = await task('One', [old.id])
+  /* A task of the agent's held by somebody, so the handover waits past its time; and another being given. */
+  await using busy = await held((tx) => tx`select 1 from task where id = ${one} for update`)
+  const two = await task('Two', [])
+  await using giving = await held(async (tx) => {
+    await tx`select set_config('app.actor_id', ${me}, true)`
+    await tx`update task set assignee_ids = array[${old.id}]::uuid[] where id = ${two}`
+  })
+  const usual = HANDOVER.deadline
+  HANDOVER.deadline = 1500
+  try {
+    const press = drop(bossT, old.id, { hand_to: next.id })
+    await busy.waitedOnBy(1)
+    const meanwhile = await task('Meanwhile', [old.id])
+    const r = await press
+    assert.deepEqual([r.status, codeOf(r.body)], [503, 'slow'])
+    assert.deepEqual(await on(meanwhile), [old.id])
+    await giving.commit()
+    await busy.commit()
+    assert.equal(await holds(old.id), 3)
+  } finally {
+    HANDOVER.deadline = usual
+  }
+})
+
+test('people making tasks that call in the one who takes over, all through handovers: nobody gets a 500', async () => {
+  const { bossT, site, agent, task } = await setUp()
+  const next = await agent('Helper')
+  const calling = {
+    type: 'doc',
+    content: [{ type: 'paragraph', content: [{ type: 'mention', attrs: { id: next.id, label: 'Helper' } }] }],
+  }
+  const said: number[] = []
+  for (let round = 0; round < 8; round++) {
+    const old = await agent(`Claude ${round}`)
+    for (const t of ['a', 'b', 'c']) await task(t, [old.id])
+    let going = true
+    const making = [
+      { title: 'For Claude, naming Helper', assignee_ids: [old.id], body: calling },
+      { title: 'For Claude', assignee_ids: [old.id] },
+      { title: 'Naming Helper', body: calling },
+    ].map(async (body) => {
+      while (going) said.push((await send('POST', `/api/projects/${site}/tasks`, bossT, body)).status)
+    })
+    await new Promise((r) => setTimeout(r, 20))
+    const press = await drop(bossT, old.id, { hand_to: next.id })
+    going = false
+    await Promise.all(making)
+    assert.equal(press.status, 200, `round ${round}: ${JSON.stringify(press.body)}`)
+    assert.equal(await holds(old.id), 0, `round ${round}`)
+  }
+  assert.deepEqual([...new Set(said)].filter((x) => x !== 201 && x !== 400), [], `${said.length} made`)
+})
+
+test('a copy, the next of a series and a message made a task, as the agent on them leaves: nobody is told', async () => {
+  const { ws, boss, site, bossT, agent, task } = await setUp()
+  const old = await agent('Claude')
+  const first = await task('Copied', [old.id])
+  const weekly = await task('Weekly', [old.id], { due_on: '2030-01-07', repeat: { every: 'week' } })
+  const list = await send('GET', `/api/projects/${site}/lists`, bossT)
+  const lists = ((list.body.lists ?? list.body) as { id: string }[]).map((l) => l.id)
+  await owner()`update task_list set agent_id = ${old.id} where id = any(${lists}::uuid[])`
+  const room = { id: uuidv7() }
+  await owner()`insert into conversation (id, workspace_id, project_id, name) values (${room.id}, ${ws}, ${site}, 'Team')`
+  const message = uuidv7()
+  await owner()`insert into message (id, workspace_id, conversation_id, author_id, body)
+    values (${message}, ${ws}, ${room.id}, ${boss.ctx.actorId}, ${owner().json({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Do it' }] }] })})`
+  const had = new Set((await notesOf(old.id)).map((n) => n.object_id))
+  await using leaving = await held((tx) => tx`select pg_advisory_xact_lock(54200, hashtext(${ws}::text || ${old.id}::text))`)
+  const copy = await send('POST', `/api/tasks/${first}/copy`, bossT, { project_id: site })
+  assert.equal(copy.status, 201, JSON.stringify(copy.body))
+  const said = await send('POST', `/api/messages/${message}/promote`, bossT, { to: 'task', title: 'Said' })
+  assert.ok(said.status < 300, JSON.stringify(said.body))
+  assert.equal((await send('PATCH', `/api/tasks/${weekly}`, bossT, { completed: true })).status, 200)
+  const made = await owner()<{ id: string; assignee_ids: string[] }[]>`
+    select id, assignee_ids from task where project_id = ${site} and id not in (${first}, ${weekly})`
+  assert.equal(made.length, 3)
+  assert.deepEqual(made.flatMap((t) => t.assignee_ids), [])
+  assert.deepEqual((await notesOf(old.id)).filter((n) => !had.has(n.object_id)), [])
+  assert.deepEqual((await runsOf(old.id)).filter((x) => made.some((t) => t.id === x.object_id)), [])
+  await leaving.commit()
+})
+
+test('a finished or deleted task of somebody gone is nobody’s once it is open again', async () => {
+  const { bossT, agent, task } = await setUp()
+  const old = await agent('Claude')
+  const [done, away] = [await task('Done', [old.id]), await task('Away', [old.id])]
+  assert.equal((await send('PATCH', `/api/tasks/${done}`, bossT, { completed: true })).status, 200)
+  assert.equal((await send('DELETE', `/api/tasks/${away}`, bossT)).status, 200)
+  assert.equal((await drop(bossT, old.id)).status, 200)
+  assert.deepEqual(await on(done), [old.id], 'who did it is kept')
+  assert.equal((await send('PATCH', `/api/tasks/${done}`, bossT, { completed: false })).status, 200)
+  assert.equal((await send('POST', `/api/tasks/${away}/restore`, bossT)).status, 200)
+  assert.deepEqual([await on(done), await on(away)], [[], []])
 })
 
 test('an agent with work queued, given more all through its disconnecting: forty times, no 500 and nothing left on it', async () => {

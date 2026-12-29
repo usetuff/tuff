@@ -54,6 +54,16 @@ ownership.post('/workspace/transfer', async (c) => {
      refuses both whatever called it. */
   /* Nor to whoever has no account at all, a person an import brought or an
      agent: nobody signs in as them, so nobody would own it. */
+  /* Asked only of somebody here: of any other id the answer would tell
+     whether it is an account in somebody else's workspace. */
+  const [here] = await withActor(
+    ctx.actorId,
+    ctx.workspaceId,
+    (tx) => tx`
+      select 1 from membership
+      where workspace_id = ${ctx.workspaceId} and actor_id = ${body.data.to} and joined_at is not null and deleted_at is null`,
+  )
+  if (!here) return c.json({ error: { code: 'not_found', message: 'They aren’t in this workspace any more.' } }, 404)
   const [them] = await withoutActor(
     (tx) => tx<{ account: boolean; unproved: boolean }[]>`
       select auth_email_confirmed(${body.data.to}) is not null as account,
