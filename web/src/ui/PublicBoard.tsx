@@ -20,7 +20,7 @@ import {
   type SharedSaid,
 } from '../data/sharedBoard.js'
 import { setWeek } from '../data/week.js'
-import { FACTS, MORE } from '../data/words.js'
+import { FACTS, MORE, inList } from '../data/words.js'
 import { PUBLIC_BOARD as W } from '../words/publicBoard.js'
 import { TASK_DETAIL as TASK } from '../words/taskDetail.js'
 import { Doc } from './Doc.jsx'
@@ -404,7 +404,7 @@ function TaskWindow({ task, board, projectId, onClose }: { task: PublicBoardTask
           <Fact chip={chips} icon="person" label={MORE.assigned} testId="task-assignees">
             <WhoPick people={people} value={assigned} said={t.title} size={20} disabled project={projectId} onPick={nothing} />
             <span className="truncate" style={{ color: assigned.length ? 'var(--ink)' : 'var(--ink-3)' }}>
-              {t.assignees.map((p) => p.name).join(', ') || (chips ? MORE.assigned : TASK.noOne)}
+              {inList(t.assignees.map((p) => p.name)) || (chips ? MORE.assigned : TASK.noOne)}
             </span>
           </Fact>
           <Fact chip={chips} grow snug={labels.length === 1} icon="tag" label={FACTS.labels}>

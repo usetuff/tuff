@@ -185,6 +185,10 @@ export const MORE: Words<typeof en.MORE> = {
   make: 'Crear',
 }
 
+export const JOINED: Words<typeof en.JOINED> = {
+  things: ', ',
+}
+
 export const SAYS: Words<typeof en.SAYS> = {
   nothingHereYet: 'Aún no hay nada aquí.',
   nobodyByThatName: 'No se encontró a nadie.',
@@ -222,7 +226,7 @@ export const SAYS: Words<typeof en.SAYS> = {
   nothingToDrawWith: 'Activa primero las notificaciones.',
   tellMeAboutChat: 'Avisarme también de los mensajes del chat',
   enterToKeep: 'Intro para guardar · Esc para cancelar',
-  nothingIsNumber: 'Aquí nada tiene el número',
+  nothingIsNumber: (n: string | number) => `Aquí nada tiene el número ${n}.`,
   chat: 'Chat',
   time: 'Tiempo',
 }

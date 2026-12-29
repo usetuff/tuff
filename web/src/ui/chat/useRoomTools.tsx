@@ -1,3 +1,4 @@
+import { inList } from '../../data/words.js'
 import { useEffect, useState, useRef, useLayoutEffect } from 'react'
 import { CHAT as W } from '../../words/chat.js'
 import { api, writingNow } from '../../data/api.js'
@@ -564,7 +565,7 @@ export function useRoomTools({
         <RoomPeople
           members={ordered}
           meId={meId}
-          said={(members.length <= 3 ? ordered.map((m) => m.name).join(', ') : W.peopleCount(members.length)) + besides}
+          said={(members.length <= 3 ? inList(ordered.map((m) => m.name)) : W.peopleCount(members.length)) + besides}
           {...(phone && members.length > 1 && members.length <= 3
             ? /* A group's head already names them as "Emily Brooks +1",
                  counting the others; the row under it counting you too

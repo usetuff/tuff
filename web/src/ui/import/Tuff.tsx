@@ -1,3 +1,4 @@
+import { inList } from '../../data/words.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, Refused } from '../../data/api.js'
 import { ahead, known } from '../../data/ahead.js'
@@ -58,10 +59,7 @@ type Run = {
   invited: number
 }
 
-const rightsSaid = (rights: string[]) =>
-  RIGHTS.filter(([r]) => rights.includes(r))
-    .map(([, label]) => label)
-    .join(', ') || W.noRights
+const rightsSaid = (rights: string[]) => inList(RIGHTS.filter(([r]) => rights.includes(r)).map(([, label]) => label)) || W.noRights
 
 /* What never travels, each said with its count. */
 const BEHIND: [string, (n: number) => string][] = [
@@ -276,10 +274,7 @@ export function Tuff({ onStarted }: PanelProps) {
                 <span data-testid="import-tuff-absent">
                   {W.notHere(
                     Math.max(preview.unmatched, preview.absent.length),
-                    preview.absent
-                      .slice(0, 12)
-                      .map((a) => a.name || a.email)
-                      .join(', ') + (preview.absent.length > 12 ? '…' : ''),
+                    inList(preview.absent.slice(0, 12).map((a) => a.name || a.email)) + (preview.absent.length > 12 ? '…' : ''),
                   )}
                 </span>
               )}

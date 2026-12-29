@@ -503,3 +503,21 @@ export type Grammar = ReturnType<typeof grammarOf>
  */
 export const onLinuxApp = (): boolean =>
   typeof window !== 'undefined' && (window as Window & { tuffDesktop?: { platform?: unknown } }).tuffDesktop?.platform === 'linux'
+
+const HAN = /\p{Script=Han}/u
+const LETTER = /[\p{L}\p{N}#]/u
+
+/**
+ * Whether a space belongs where two pieces of a Chinese sentence meet: beside
+ * a letter or a figure of another script — `Sam 评论了` — and never between two
+ * Han characters, `李明评论了`, nor beside a mark, which has its own room.
+ */
+export function apart(before: string, after: string): boolean {
+  const a = [...before].at(-1) ?? ''
+  const b = [...after][0] ?? ''
+  return LETTER.test(a) && LETTER.test(b) && !(HAN.test(a) && HAN.test(b))
+}
+
+/** Pieces of a Chinese sentence put together, a name among them, spaced by `apart`. */
+export const tight = (...parts: readonly string[]): string =>
+  parts.reduce((said, part) => (apart(said, part) ? `${said} ${part}` : `${said}${part}`), '')

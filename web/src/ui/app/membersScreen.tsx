@@ -2,7 +2,7 @@ import { membersSaid } from '../../data/membersSaid.js'
 import { solo } from '../../data/solo.js'
 import { doorsAway, membersDoor, staffAway } from '../../data/doors.js'
 import { TOP_BAR } from '../../words/topBar.js'
-import { PLACES, HEADS, shortDay } from '../../data/words.js'
+import { PLACES, HEADS, shortDay, inList } from '../../data/words.js'
 import { APP as W } from '../../words/app.js'
 import { api } from '../../data/api.js'
 import { useState } from 'react'
@@ -437,10 +437,9 @@ function OutInvite({
             [
               i.role === 'owner' ? W.owner : W.member,
               i.project_ids.length
-                ? i.project_ids
-                    .map((id) => projects.find((p) => p.id === id)?.name)
-                    .filter(Boolean)
-                    .join(', ') || W.nProjects(i.project_ids.length)
+                ? inList(
+                    i.project_ids.map((id) => projects.find((p) => p.id === id)?.name).filter((name): name is string => Boolean(name)),
+                  ) || W.nProjects(i.project_ids.length)
                 : W.noProjectsYet,
               W.until(shortDay(new Date(i.expires_at))),
             ].join(' · ')}

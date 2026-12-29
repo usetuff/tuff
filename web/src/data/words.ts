@@ -574,6 +574,19 @@ export const MORE = say('common', 'MORE', {
   make: 'Create',
 })
 
+/** What stands between things said in a row — `inList`. */
+export const JOINED = say('common', 'JOINED', {
+  things: ', ',
+})
+
+/**
+ * Names, labels or titles one after another, by the language's own mark:
+ * `Ana, Bea`, and in Chinese and Japanese `Ana、Bea`, where a Latin comma is a
+ * foreign one. A sentence that ends its list on a word — *Ana and Bea* —
+ * asks `andList` or `orList` instead.
+ */
+export const inList = (things: readonly string[]): string => things.join(JOINED.things)
+
 /**
  * The sentences: what an empty screen says, and the short warnings.
  *
@@ -624,7 +637,8 @@ export const SAYS = say('common', 'SAYS', {
   nothingToDrawWith: 'Turn on notifications first.',
   tellMeAboutChat: 'Also notify me about chat messages',
   enterToKeep: 'Enter to save · Escape to cancel',
-  nothingIsNumber: 'Nothing here has the number',
+  /* The whole sentence, since the stop at its end is the language's too. */
+  nothingIsNumber: (n: string | number) => `Nothing here has the number ${n}.`,
   chat: 'Chat',
   time: 'Time',
 })

@@ -185,6 +185,10 @@ export const MORE: Words<typeof en.MORE> = {
   make: '作成',
 }
 
+export const JOINED: Words<typeof en.JOINED> = {
+  things: '、',
+}
+
 export const SAYS: Words<typeof en.SAYS> = {
   nothingHereYet: 'まだ何もありません。',
   nobodyByThatName: '見つかりませんでした。',
@@ -221,7 +225,7 @@ export const SAYS: Words<typeof en.SAYS> = {
   nothingToDrawWith: '先に通知をオンにしてください。',
   tellMeAboutChat: 'チャットのメッセージも通知する',
   enterToKeep: 'Enterで保存 · Escでキャンセル',
-  nothingIsNumber: '該当する番号はありません：',
+  nothingIsNumber: (n: string | number) => `番号${n}のものは見つかりません。`,
   chat: 'チャット',
   time: '時間',
 }

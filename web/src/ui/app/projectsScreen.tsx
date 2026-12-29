@@ -56,7 +56,7 @@ export function projectsScreen({
      */
     (key && found[key] === '' ? (
       <div className="flex h-full flex-col px-[var(--gutter)] pt-7">
-        <EmptyState art="plinth" title={`${SAYS.nothingIsNumber} ${at}.`}>
+        <EmptyState art="plinth" title={SAYS.nothingIsNumber(at ?? '')}>
           {SAYS.mayBeInAnother}
           <button
             data-testid="to-project"

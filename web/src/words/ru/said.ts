@@ -255,6 +255,13 @@ export const DETAIL: Words<typeof en.DETAIL> = {
   roleTo: (role: string) => `роль: ${ROLE_RU[role] ?? role}`,
 }
 
+/** Where the parts of a line stand, and what is between them — the English file says how. */
+export const LINE: Words<typeof en.LINE> = {
+  whole: '{who} {verb} {what} {detail}',
+  more: ' · ',
+  tight: false,
+}
+
 export const SAID: Words<typeof en.SAID> = {
   today: 'Сегодня',
   yesterday: 'Вчера',

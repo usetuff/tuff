@@ -1,3 +1,4 @@
+import { inList } from '../data/words.js'
 import { createContext, useContext, useMemo, useRef, useState } from 'react'
 import type { RunRow } from '@tracker/shared-schema'
 import {
@@ -63,7 +64,7 @@ export function useDelivery(runs: readonly RunRow[], { unless = false }: { unles
     mode,
     unless,
     listening,
-    name: names.join(', '),
+    name: inList(names),
     names,
     set: (m: Pick) => setChosen({ of: runsKey, mode: m }),
     /** What a send says, read when it is pressed — null when nothing is chosen — and back to the default. */

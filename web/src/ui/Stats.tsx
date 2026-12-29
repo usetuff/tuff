@@ -4,7 +4,7 @@ import { remember } from '../data/memory.js'
 import { usePhone, writtenDay } from './kit.jsx'
 import { asHours } from '../data/hours.js'
 import { Icon } from './glyphs.jsx'
-import { dayMonth, monthName } from '../data/words.js'
+import { dayMonth, monthName, inList } from '../data/words.js'
 import { STATS as W } from '../words/stats.js'
 
 /*
@@ -269,7 +269,7 @@ function Bars({ title, weeks, pick, said }: { title: string; weeks: Week[]; pick
         style={{ height: H }}
         onPointerLeave={() => setOn(null)}
         role="img"
-        aria-label={W.chart(title, weeks.map((w) => `${writtenDay(w.week)} ${pick(w)}`).join(', '))}
+        aria-label={W.chart(title, inList(weeks.map((w) => `${writtenDay(w.week)} ${pick(w)}`)))}
       >
         {weeks.map((w, i) => {
           const n = pick(w)

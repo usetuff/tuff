@@ -6,6 +6,26 @@ import { one, say } from '../data/words.js'
 const both = (s: string): readonly [string, string] => [s, s]
 
 /**
+ * How a line of the feed is put together — `lineOf` in `data/said.ts`.
+ *
+ * `whole` is where its parts stand and what is between them. The words
+ * before a place go with it when it is empty.
+ *
+ * Any verb in `DONE`, `VERBS` or `ALONE` may hold `{what}` and `{detail}`
+ * itself, where the language needs the thing or the detail before its verb or
+ * in the middle of it; they are then not said again after it. It may give
+ * several wordings, `a|b`, and the first whose places can all be filled is
+ * used — the last should need nothing.
+ */
+export const LINE = say('said', 'LINE', {
+  whole: '{who} {verb} {what} {detail}',
+  /** Between two details of one change: "to Doing · to Sam". */
+  more: ' · ',
+  /** Whether the language writes no spaces between words, so a pattern's space is only for a name in another script. */
+  tight: false as boolean,
+})
+
+/**
  * What somebody did, by the action's own name, with what it was done to
  * coming straight after: "Sam commented on Fix the login", "Sam a commenté
  * Fix the login". Each French line is written so that the object can follow

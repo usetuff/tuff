@@ -185,6 +185,10 @@ export const MORE: Words<typeof en.MORE> = {
   make: 'Ստեղծել',
 }
 
+export const JOINED: Words<typeof en.JOINED> = {
+  things: ', ',
+}
+
 export const SAYS: Words<typeof en.SAYS> = {
   nothingHereYet: 'Այստեղ դեռ ոչինչ չկա։',
   nobodyByThatName: 'Ոչ ոք չգտնվեց։',
@@ -222,7 +226,7 @@ export const SAYS: Words<typeof en.SAYS> = {
   nothingToDrawWith: 'Նախ միացրեք ծանուցումները։',
   tellMeAboutChat: 'Տեղեկացնել նաև չատի հաղորդագրությունների մասին',
   enterToKeep: 'Enter՝ պահելու համար · Esc՝ չեղարկելու համար',
-  nothingIsNumber: 'Այստեղ չկա ոչինչ, որի համարն է',
+  nothingIsNumber: (n: string | number) => `Այստեղ չկա ոչինչ, որի համարն է ${n}։`,
   chat: 'Չատ',
   time: 'Ժամանակ',
 }

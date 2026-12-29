@@ -185,6 +185,10 @@ export const MORE: Words<typeof en.MORE> = {
   make: '建立',
 }
 
+export const JOINED: Words<typeof en.JOINED> = {
+  things: '、',
+}
+
 export const SAYS: Words<typeof en.SAYS> = {
   nothingHereYet: '這裡還沒有任何內容。',
   nobodyByThatName: '找不到任何人。',
@@ -221,7 +225,7 @@ export const SAYS: Words<typeof en.SAYS> = {
   nothingToDrawWith: '請先開啟通知。',
   tellMeAboutChat: '聊天訊息也要通知我',
   enterToKeep: 'Enter 儲存 · Esc 取消',
-  nothingIsNumber: '找不到編號',
+  nothingIsNumber: (n: string | number) => `找不到編號為 ${n} 的內容。`,
   chat: '聊天',
   time: '工時',
 }

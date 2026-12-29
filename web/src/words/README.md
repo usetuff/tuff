@@ -515,6 +515,10 @@ about AI, where Microsoft writes *aracı*.
   *작업 5개*, *5명*, *3일* — and `one()` is never true.
 - **A person's name** takes *님* with a space where the line addresses or
   names them politely (*Sam 님*); nowhere else.
+- **A feed line is a sentence, the verb last**: *Sam 님이 Fix the login 작업을
+  “Done”(으)로 이동했어요*. The thing is named with what it is — 작업, 파일,
+  일정 — inside the verb's words (`docs/specs/languages.md`, "A line of the
+  feed").
 - **Spacing** is Korean's own (띄어쓰기): *할 일*, *다시 열기*. Lines break
   between words (`word-break: keep-all`), so a long label wraps whole.
 - Numbers and dates from `LOCALE` (`ko-KR`: *10월 5일*, *오후 2:05*).
@@ -539,6 +543,9 @@ Taiwan's word — 資料夾 not 文件夾, 連結 not 鏈接, 儲存 not 保存,
   in simplified — and nothing at the end of a button or a label. No space
   between Chinese characters; one space between Chinese and Latin text or
   a number, as the platforms write it: *5 个任务*, *在 Slack 中*.
+- **Things in a row** are parted by *、*: *Kim、Lee*. **A feed line** puts the
+  thing before the verb, its title in quotes: *Sam 将“Fix the login”移到了
+  “Done”*.
 - **No plural and no gender**: a measure word where Chinese wants one —
   *5 个任务* / *5 個任務*, *3 人*, *2 天* — and `one()` is never true.
 - Numbers and dates from `LOCALE` (`zh-CN`: *10月5日*; `zh-TW`: *10月5日*,

@@ -1,3 +1,4 @@
+import { inList } from '../data/words.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../data/api.js'
 import { onHeard } from '../data/live.js'
@@ -93,8 +94,8 @@ function names(people: SeenPerson[]): string {
   const n = people.map((p) => p.name)
   if (n.length <= 1) return n[0] ?? ''
   if (n.length === 2) return W.two(n[0]!, n[1]!)
-  if (n.length === 3) return W.two(`${n[0]}, ${n[1]}`, n[2]!)
-  return W.andMore(`${n[0]}, ${n[1]}`, n.length - 2)
+  if (n.length === 3) return W.two(inList(n.slice(0, 2)), n[2]!)
+  return W.andMore(inList(n.slice(0, 2)), n.length - 2)
 }
 
 /** Whoever has a face: a person on a list here, or a chat message's reader. */

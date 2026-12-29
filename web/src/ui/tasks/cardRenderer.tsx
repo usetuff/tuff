@@ -1,6 +1,6 @@
 import { peopleSent } from '../../data/sets.js'
 import { workingAgent, underWay } from '../../data/agentWorking.js'
-import { HEADS } from '../../data/words.js'
+import { HEADS, inList } from '../../data/words.js'
 import { TASKS as W } from '../../words/tasks.js'
 import { WhoPick, whoOf, PriorityPick, LabelChip, RepeatMark, AgentDoing, Avatar, Status } from '../kit.jsx'
 import { useWorkingOn } from '../../data/working.js'
@@ -89,7 +89,7 @@ export function cardRenderer({
       .filter((p) => p !== undefined)
     if (shown.length === 0) return null
     return (
-      <span data-card-others className="ml-auto flex shrink-0 items-center" title={shown.map((p) => p.name).join(', ')}>
+      <span data-card-others className="ml-auto flex shrink-0 items-center" title={inList(shown.map((p) => p.name))}>
         {shown.slice(0, 2).map((p, i) => (
           <span
             key={p.actor_id}

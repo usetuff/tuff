@@ -23,7 +23,7 @@ import {
 } from '../../data/runWindow.js'
 import { type Run, type Step, asLine, isLive } from '../../data/runs.js'
 import { asDollars, asTokens } from '../../data/spend.js'
-import { shortDay, time } from '../../data/words.js'
+import { shortDay, time, inList } from '../../data/words.js'
 import { RUNS as R } from '../../words/runs.js'
 import { RUN_WINDOW as W, spanSaid, stepTook } from '../../words/runWindow.js'
 import { Icon } from '../glyphs.jsx'
@@ -269,7 +269,7 @@ function RunWindow({ runId, taskId, listed, acts }: { runId: string; taskId: str
       ]
   const strip = stripOf(steps, start, end, going)
   const files = made.files.length + made.unnamed
-  const named = made.files.slice(0, 3).join(', ') + (made.files.length > 3 ? ` +${made.files.length - 3}` : '')
+  const named = inList(made.files.slice(0, 3)) + (made.files.length > 3 ? ` +${made.files.length - 3}` : '')
 
   const body = (
     <div

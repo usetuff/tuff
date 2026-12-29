@@ -185,6 +185,10 @@ export const MORE: Words<typeof en.MORE> = {
   make: '만들기',
 }
 
+export const JOINED: Words<typeof en.JOINED> = {
+  things: ', ',
+}
+
 export const SAYS: Words<typeof en.SAYS> = {
   nothingHereYet: '아직 아무것도 없어요.',
   nobodyByThatName: '찾은 사람이 없어요.',
@@ -221,7 +225,7 @@ export const SAYS: Words<typeof en.SAYS> = {
   nothingToDrawWith: '먼저 알림을 켜세요.',
   tellMeAboutChat: '채팅 메시지도 알림 받기',
   enterToKeep: 'Enter로 저장 · Esc로 취소',
-  nothingIsNumber: '찾을 수 없는 번호:',
+  nothingIsNumber: (n: string | number) => `${n}번 항목을 찾을 수 없어요.`,
   chat: '채팅',
   time: '시간',
 }

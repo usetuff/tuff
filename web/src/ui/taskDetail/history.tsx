@@ -2,11 +2,12 @@ import { useState, useEffect } from 'react'
 import { MORE } from '../../data/words.js'
 import { TASK_DETAIL as W } from '../../words/taskDetail.js'
 import { SAID } from '../../words/said.js'
+import { Line } from '../Line.jsx'
 import { Origin } from '../Origin.jsx'
 import { Hairline, Avatar } from '../kit.jsx'
 import { recall } from '../../data/memory.js'
 import { readHistory } from './model.js'
-import { type Event, verbAlone, alsoSaid, day, clock } from '../../data/said.js'
+import { type Event, lineOf, day, clock } from '../../data/said.js'
 import { SHOWN } from './time.jsx'
 
 /**
@@ -99,13 +100,7 @@ export function HistoryPanel({
             </span>
             <span className="flex min-w-px flex-1 flex-col gap-1">
               <span>
-                <span className="text-ink">{e.actor_name}</span> <span className="text-ink-2">{verbAlone(e)}</span>
-                {alsoSaid(e) && (
-                  <span data-detail className="text-ink-2">
-                    {' '}
-                    {alsoSaid(e)}
-                  </span>
-                )}
+                <Line pieces={lineOf(e, { alone: true })} />
                 {/* A person must be able to tell their own action from one
                     their tool took for them. */}
                 <Origin origin={e.origin} authorId={e.actor_id} lead />

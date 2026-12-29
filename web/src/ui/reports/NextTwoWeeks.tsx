@@ -1,6 +1,6 @@
 import type { ReportDashboard } from '@tracker/shared-schema'
 import { useRef, useState } from 'react'
-import { dayMonth, weekday } from '../../data/words.js'
+import { dayMonth, weekday, inList } from '../../data/words.js'
 import { REPORTS as W } from '../../words/reports.js'
 import { Card, column, niceTop, Table, Tip, useWidth } from './parts.jsx'
 
@@ -207,7 +207,7 @@ export function NextTwoWeeks({
           .filter((d) => d.count > 0)
           .map((d) => [
             W.dueOn(d.count, said(d.day)),
-            `${d.tasks.map((t) => t.title).join(', ')}${d.count > d.tasks.length ? `, ${W.andMore(d.count - d.tasks.length)}` : ''}`,
+            inList([...d.tasks.map((t) => t.title), ...(d.count > d.tasks.length ? [W.andMore(d.count - d.tasks.length)] : [])]),
           ])}
       />
     </Card>

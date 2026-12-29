@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { DocVersion, DocVersionRead } from '@tracker/shared-schema'
 import { api } from '../data/api.js'
 import { recall, remember } from '../data/memory.js'
-import { dayMonth, time } from '../data/words.js'
+import { dayMonth, time, inList } from '../data/words.js'
 import { Avatar, Button, Dialog } from './kit.jsx'
 import { Doc } from './Doc.jsx'
 import { FILE_DETAIL } from '../words/fileDetail.js'
@@ -240,7 +240,7 @@ export function VersionHistory({
                           </span>
                         ))}
                       </span>
-                      <span className="min-w-px truncate">{v.contributors.map((p) => p.name).join(', ')}</span>
+                      <span className="min-w-px truncate">{inList(v.contributors.map((p) => p.name))}</span>
                     </>
                   )}
                 </span>

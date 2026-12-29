@@ -2,7 +2,7 @@ import { type Repeat, datesInOrder } from '@tracker/shared-schema'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { PersonInWorkspace } from '@tracker/shared-schema'
-import { FACTS, HEADS, MAKE, MORE } from '../data/words.js'
+import { FACTS, HEADS, MAKE, MORE, inList } from '../data/words.js'
 import { NEW as W } from '../words/new.js'
 import { EVENTS } from '../words/events.js'
 import type { EventInDetail } from '../data/events.js'
@@ -1309,7 +1309,7 @@ function useTaskMaking({ what, d, setD, onClose, onMade, onMore, tabs }: TaskMak
           >
             <Icon name="list" size={14} style={{ flexShrink: 0 }} />
             <span className="truncate">
-              {W.addsSubtasks(d.template.subtasks.length)} · {d.template.subtasks.map((p) => p.title).join(', ')}
+              {W.addsSubtasks(d.template.subtasks.length)} · {inList(d.template.subtasks.map((p) => p.title))}
             </span>
           </div>
         )}

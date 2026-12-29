@@ -1,3 +1,4 @@
+import { inList } from '../../data/words.js'
 import { NAME, type Import } from '../../data/imports.js'
 import { IMPORT_FROM as W } from '../../words/importFrom.js'
 
@@ -30,12 +31,7 @@ export function reportLines(i: Pick<Import, 'source' | 'report' | 'taken'>): {
     n('flattened') ? W.flattened(n('flattened')) : null,
     n('named') ? W.named(n('named')) : null,
     n('numbers_taken')
-      ? W.numbersTaken(
-          (i.taken?.length ? i.taken : [])
-            .slice(0, 20)
-            .map((x) => String(x))
-            .join(', ') || String(n('numbers_taken')),
-        )
+      ? W.numbersTaken(inList((i.taken?.length ? i.taken : []).slice(0, 20).map((x) => String(x))) || String(n('numbers_taken')))
       : null,
     n('parts_left') ? W.partsLeft(n('parts_left')) : null,
     n('items_partial') ? W.itemsPartial(n('items_partial'), from) : null,

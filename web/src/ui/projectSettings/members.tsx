@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MAKE, PLACES, SAYS, MORE } from '../../data/words.js'
+import { MAKE, PLACES, SAYS, MORE, inList } from '../../data/words.js'
 import { PROJECT_SETTINGS as W } from '../../words/projectSettings.js'
 import { TOP_BAR } from '../../words/topBar.js'
 import { RIGHTS } from '../../data/rights.js'
@@ -158,9 +158,7 @@ export function MemberRow({
       ? W.everything
       : held.length === 0
         ? W.readOnly
-        : RIGHTS.filter(([r]) => held.includes(r))
-            .map(([, said]) => said)
-            .join(', ')
+        : inList(RIGHTS.filter(([r]) => held.includes(r)).map(([, said]) => said))
   return (
     <div className="group flex flex-col">
       <div className="flex items-center gap-3 px-4 py-3">

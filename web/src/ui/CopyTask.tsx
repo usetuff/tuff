@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ProjectInList, TaskCopied } from '@tracker/shared-schema'
-import { MORE } from '../data/words.js'
+import { MORE, inList } from '../data/words.js'
 import { TASK_DETAIL as W } from '../words/taskDetail.js'
 import { Refused, api } from '../data/api.js'
 import { recall } from '../data/memory.js'
@@ -116,7 +116,7 @@ export function CopyTaskDialog({
     }
   }
 
-  const names = (people: { name: string }[]) => people.map((p) => p.name).join(', ')
+  const names = (people: { name: string }[]) => inList(people.map((p) => p.name))
   const lines =
     target && plan && plan !== 'failed'
       ? [
@@ -131,7 +131,7 @@ export function CopyTaskDialog({
           plan.repeat ? W.copyRepeats : null,
           plan.repeat && plan.repeat_time_left ? W.copyRepeatTime : null,
           plan.repeat_dropped && plan.list_name ? W.copyRepeatDropped(plan.list_name) : null,
-          plan.labels_dropped.length ? W.copyLabels(plan.labels_dropped.join(', ')) : null,
+          plan.labels_dropped.length ? W.copyLabels(inList(plan.labels_dropped)) : null,
           plan.assignees_dropped.length ? W.copyUnassigned(names(plan.assignees_dropped), target.name) : null,
           withTalk ? W.copyNotCarriedButComments : W.copyNotCarried,
           plan.github_to ? W.copyGithubTo(target.name) : null,

@@ -3,7 +3,7 @@ import { PersonDoorsContext } from './PersonCard.jsx'
 import { CHAT } from '../words/chat.js'
 import { FEEDBACK } from '../words/feedback.js'
 import { underWay, workingAgent } from '../data/agentWorking.js'
-import { FACTS, HEADS, MAKE, MORE, SAYS, dayMonthLong, dayFirst, numericDay, dayTime } from '../data/words.js'
+import { FACTS, HEADS, MAKE, MORE, SAYS, dayMonthLong, dayFirst, numericDay, dayTime, inList } from '../data/words.js'
 import { TASK_DETAIL as W } from '../words/taskDetail.js'
 import type { Changed, TaskData } from './tasks/useTaskData.js'
 import { takenBy, type Task as Row } from './tasks/model.jsx'
@@ -1471,7 +1471,7 @@ export function TaskDetail({
                                     task.completed_at ? W.done : '',
                                     who ? W.assignedTo(who) : '',
                                     task.due_on ? W.dueOn(dayMonthLong(new Date(`${task.due_on}T00:00:00`), true)) : '',
-                                    (task.labels ?? []).map((l) => l.name).join(', '),
+                                    inList((task.labels ?? []).map((l) => l.name)),
                                   ].filter(Boolean),
                                   body:
                                     document.querySelector('[data-testid="task-body"] .ProseMirror') ??

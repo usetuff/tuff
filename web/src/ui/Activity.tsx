@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, unlessOffline } from '../data/api.js'
 import { recall, remember } from '../data/memory.js'
-import { alsoSaid, clock, day, dayAndClock, verb, whereIn, type Event } from '../data/said.js'
+import { clock, day, dayAndClock, lineOf, whereIn, type Event } from '../data/said.js'
 import { LABEL, TOOL_ICON } from '../data/tools.js'
 import { Icon } from './glyphs.jsx'
 import { Avatar, EmptyState, Find, GroupLabel, Hairline, PageTitle, Panel, Segments, Toolbar } from './kit.jsx'
 import { HEADS, MORE, SAYS } from '../data/words.js'
 import { ACTIVITY as W } from '../words/activity.js'
+import { Line } from './Line.jsx'
 import { Origin } from './Origin.jsx'
 
 /**
@@ -246,33 +247,14 @@ export function EventRow({
           <Avatar name={e.actor_name} id={e.actor_id} url={e.actor_avatar_url} size={22} />
         </span>
         <span className="min-w-px flex-1">
-          <span className="text-ink">{e.actor_name}</span> <span className="text-ink-2">{verb(e)}</span>{' '}
-          {/* A room by its name — the feed sends it only to
-              whoever may see the room — and a thing removed by
-              the name it had, neither of which opens anything. */}
-          {/* A room opens where it is, the project's Chat on it —
-              unless it was the line about its removal. */}
-          {!named && e.object_title && e.object_type === 'conversation' && e.object_id && e.action !== 'conversation.delete' && (
-            <button data-open-event onClick={() => onOpen('messages', e.object_id!)} className="text-left text-ink">
-              #{e.object_title}
-            </button>
-          )}
-          {!named && e.object_title && (e.object_type !== 'conversation' || e.action === 'conversation.delete') && (
-            <span data-named className="text-ink">
-              {e.object_type === 'conversation' ? `#${e.object_title}` : e.object_title}
-            </span>
-          )}
-          {named && (
-            <button data-open-event onClick={() => onOpen(tool!, e.object_id!)} className="text-left text-ink">
-              {e.object_title}
-            </button>
-          )}
-          {alsoSaid(e) && (
-            <span data-detail className="text-ink-2">
-              {' '}
-              {alsoSaid(e)}
-            </span>
-          )}
+          {/* In the order the page's language says it — `lineOf`. A thing
+              opens where its name stands: a room in the project's Chat,
+              unless the line is about its removal, and a thing removed not
+              at all, by the name it had. */}
+          <Line
+            pieces={lineOf(e)}
+            onOpen={room ? () => onOpen('messages', e.object_id!) : named ? () => onOpen(tool!, e.object_id!) : undefined}
+          />
           {/* A person must be able to tell their own action from
               one their tool took for them. */}
           <Origin origin={e.origin} authorId={e.actor_id} lead />

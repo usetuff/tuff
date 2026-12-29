@@ -230,6 +230,11 @@ the French's, and a language written on the web to having a table.
 choice follows a person to another device. `language_of` answers it as it
 is.
 
+A board by link refuses a column it does not have by naming the three it
+does, in the reader's language (`BOARD_LISTS`, the hosted service's own code,
+the web's own words for them). A board started in English takes those names
+too, or the refusal would be offering something that fails.
+
 ## Mail and pushes
 
 Everything the server sends to somebody who is not looking — every
@@ -350,11 +355,51 @@ holds every file to the English's keys.
   each language says which things are feminine in it (`SAID.feminine`):
   a task and an announcement in French, a task in Portuguese and Spanish,
   nothing in English.
+- **Things in a row** — names, labels, files, with no word before the last —
+  are joined by `inList` in `data/words.ts`, which writes the language's own
+  mark (`JOINED.things`): *Ana, Bea*, and *Ana、Bea* in Chinese and Japanese.
+  A screen never joins names with a comma of its own.
 - **Sentences built from parts** — how a task repeats, when it runs — are a
   function in the language's file (`REPEAT.said`, `SCHEDULE.said`), handed
   the weekdays, dates and times already in its locale, since word order
   and agreement (*Todo sábado*, *Toda sexta-feira*, *Todos los sábados*)
   are the language's.
+
+## A line of the feed
+
+A feed line is who, what they did, to what, and the rest. It was put
+together in that order for every language, with a space between the parts,
+and that is not a sentence everywhere: Korean puts its verb last, and
+Chinese puts the thing before the verb and no spaces between its words. Both
+were written as a log to fit — *Sam 댓글을 남김: Fix the login* — which read
+as one.
+
+So the order is the language's, kept as words are and held to the same keys
+by the build (`words/<code>/said.ts`), and no component asks which language
+it is in. `lineOf` in `data/said.ts` hands the screen the parts in the order
+they are read, and `ui/Line.tsx` draws each by what it is, so the name stays
+in ink and the thing stays the button that opens it wherever they fall.
+
+- `LINE.whole` is where the parts stand: `{who} {verb} {what} {detail}` in
+  English and most others, `{who} 님이 {verb} {what} · {detail}` in Korean.
+  The words before a place go when there is nothing to put in it.
+- **A verb may take the thing and the detail inside itself** —
+  `{what} 작업을 {detail}했어요`, `将“{what}”{detail}` — and they are then not
+  said again after it. It takes only the detail that is its own: a save that
+  moved a task and set its priority says the move in the sentence and the
+  priority after it. `a|b` is two wordings, the first whose places can all
+  be filled: the second is for an event kept before names or details were.
+- `LINE.more` stands between two details, ` · ` or `，`.
+- `LINE.tight` is for a language without spaces between words: a space in a
+  pattern is then one only beside Latin text or a figure — *Sam 评论了*,
+  *李明评论了* — and `tight()` in Chinese's `grammar.ts` does the same inside
+  a detail.
+
+Every other language's line reads as it did; Japanese still has the log's
+order, with its lists joined by *、*. `web/test/feed-line.test.ts` holds
+whole lines in English, French, Japanese, Korean and both Chineses, the old
+order in the thirteen that keep it, and that no line in the other three
+is left with an empty place.
 
 ## Chinese and Korean on screen
 

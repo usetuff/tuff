@@ -185,6 +185,10 @@ export const MORE: Words<typeof en.MORE> = {
   make: 'बनाएं',
 }
 
+export const JOINED: Words<typeof en.JOINED> = {
+  things: ', ',
+}
+
 export const SAYS: Words<typeof en.SAYS> = {
   nothingHereYet: 'यहां अभी कुछ नहीं है।',
   nobodyByThatName: 'कोई नहीं मिला।',
@@ -221,7 +225,7 @@ export const SAYS: Words<typeof en.SAYS> = {
   nothingToDrawWith: 'पहले सूचनाएं चालू करें।',
   tellMeAboutChat: 'चैट मैसेज की सूचना भी दें',
   enterToKeep: 'सेव करने के लिए Enter · रद्द करने के लिए Escape',
-  nothingIsNumber: 'यहां इस नंबर का कुछ नहीं है',
+  nothingIsNumber: (n: string | number) => `यहां नंबर ${n} का कुछ नहीं है।`,
   chat: 'चैट',
   time: 'समय',
 }

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { PLACES, SAYS } from '../../data/words.js'
+import { PLACES, SAYS, inList } from '../../data/words.js'
 import { KIT as W } from '../../words/kit.js'
 import { type PersonInWorkspace } from '@tracker/shared-schema'
 import { Icon } from '../glyphs.jsx'
@@ -24,10 +24,7 @@ export const whoOf = (t: { assignee_ids?: string[] | undefined; assignee_id?: st
 /** Everybody on something, by name, in their order: what a fact says beside
     the face that stands for all of them. */
 export function namesOf(people: PersonInWorkspace[], ids: readonly string[]): string {
-  return ids
-    .map((id) => people.find((p) => p.actor_id === id)?.name)
-    .filter(Boolean)
-    .join(', ')
+  return inList(ids.map((id) => people.find((p) => p.actor_id === id)?.name).filter((name): name is string => Boolean(name)))
 }
 
 /** Sent to a task's face with an actor's id: put them on it, or take them off. */

@@ -185,6 +185,10 @@ export const MORE: Words<typeof en.MORE> = {
   make: 'Buat',
 }
 
+export const JOINED: Words<typeof en.JOINED> = {
+  things: ', ',
+}
+
 export const SAYS: Words<typeof en.SAYS> = {
   nothingHereYet: 'Belum ada apa-apa di sini.',
   nobodyByThatName: 'Tidak ada yang ditemukan.',
@@ -222,7 +226,7 @@ export const SAYS: Words<typeof en.SAYS> = {
   nothingToDrawWith: 'Aktifkan notifikasi terlebih dahulu.',
   tellMeAboutChat: 'Beri tahu saya juga tentang pesan obrolan',
   enterToKeep: 'Enter untuk menyimpan · Escape untuk batal',
-  nothingIsNumber: 'Tidak ada apa pun dengan nomor',
+  nothingIsNumber: (n: string | number) => `Tidak ada apa pun dengan nomor ${n}.`,
   chat: 'Obrolan',
   time: 'Waktu',
 }

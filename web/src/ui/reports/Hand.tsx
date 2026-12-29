@@ -1,3 +1,4 @@
+import { inList } from '../../data/words.js'
 import { peopleSent } from '../../data/sets.js'
 import type { PersonInWorkspace, Report, ReportDashboard, ReportTask } from '@tracker/shared-schema'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -197,7 +198,7 @@ export function useHanding({
     const was = now(t)
     if (same(was, next)) return
     undone.current.push({ task: t, was, gave: next })
-    setSaid(next.length ? W.gaveTo(next.map(nameOf).join(', ')) : W.gaveToNobody)
+    setSaid(next.length ? W.gaveTo(inList(next.map(nameOf))) : W.gaveToNobody)
     send(t, was, next)
   }
 

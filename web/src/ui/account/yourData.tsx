@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { now } from '../../data/words.js'
+import { now, inList } from '../../data/words.js'
 import { ACCOUNT as W } from '../../words/account.jsx'
 import { stored, api, signOut } from '../../data/api.js'
 import { SectionHead, Panel, Button, Hairline, InboxCode } from '../kit.jsx'
@@ -74,7 +74,7 @@ export function YourData({ deleteOnly = false }: { deleteOnly?: boolean } = {}) 
     }
   }
 
-  const names = (xs?: { name: string }[]) => (xs ?? []).map((x) => x.name).join(', ')
+  const names = (xs?: { name: string }[]) => inList((xs ?? []).map((x) => x.name))
   const blocked = (asking?.blocked ?? []).length > 0
   /* A refusal only the edition gives — on the service, for whoever runs it. */
   const refused = asking?.why ? (edition.admin?.refusal(asking.why) ?? null) : null

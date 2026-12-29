@@ -1,3 +1,4 @@
+import { inList } from '../data/words.js'
 import { CHAT as W } from '../words/chat.js'
 import { Icon } from './glyphs.jsx'
 import { Popover } from './kit.jsx'
@@ -13,8 +14,8 @@ export type Reaction = { emoji: string; actors: string[]; names?: string[] | und
 export function reactedBy(ids: readonly string[], meId: string | null | undefined, name: (id: string, at: number) => string): string {
   const names = ids.map((id, i) => (id === meId ? (i === 0 ? W.you : W.youAfter) : name(id, i)))
   if (names.length <= 1) return names[0] ?? ''
-  if (names.length <= 3) return W.andLast(names.slice(0, -1).join(', '), names[names.length - 1]!)
-  return W.andOthers(names.slice(0, 2).join(', '), names.length - 2)
+  if (names.length <= 3) return W.andLast(inList(names.slice(0, -1)), names[names.length - 1]!)
+  return W.andOthers(inList(names.slice(0, 2)), names.length - 2)
 }
 
 /** The same emoji on, or off, for this person — the screen's guess before the server says. */
