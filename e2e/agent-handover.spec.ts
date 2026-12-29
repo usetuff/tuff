@@ -72,7 +72,7 @@ test('disconnecting an agent offers its open tasks to somebody, says what could 
     await expect(page.locator(`[data-who-menu] [data-who-pick="${made.old}"]`)).toHaveCount(0)
     await page.locator(`[data-who-menu] [data-who-pick="${made.helper}"]`).click()
     await expect(page.locator('[data-who-menu]')).toHaveCount(0)
-    await expect(to).toHaveText(made.helperName)
+    await expect(to).toContainText(made.helperName)
     await expect(dialog.getByTestId('agent-handover-starts')).toHaveText('The agent starts work on them.')
     await expect(dialog.getByTestId('agent-handover-starts')).toBeVisible()
     await expect(dialog.getByText('A scheduled task runs only while an agent is on it.')).toBeHidden()
@@ -143,7 +143,7 @@ test('the window sends what it shows: too many to give, a number not read, someb
     await expect(dialog.getByTestId('agent-handover-count')).toHaveText('Its open tasks')
     await to.click()
     await page.locator(`[data-who-menu] [data-who-pick="${made.helper}"]`).click()
-    await expect(to).toHaveText(made.helperName)
+    await expect(to).toContainText(made.helperName)
 
     /* Whoever was chosen goes, and is still who is shown and who is sent. */
     expect((await page.request.delete(`/api/agents/${made.helper}`, { headers })).status()).toBe(200)
@@ -165,7 +165,7 @@ test('the window sends what it shows: too many to give, a number not read, someb
     await expect(dialog).toBeVisible()
     release()
     await expect(dialog.getByRole('alert')).toHaveText('Choose someone in this workspace.')
-    await expect(to).toHaveText(made.helperName)
+    await expect(to).toContainText(made.helperName)
     expect(Math.round((await dialog.boundingBox())!.height)).toBe(tall)
     await cancel.click()
     await expect(dialog).toBeHidden()

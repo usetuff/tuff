@@ -190,7 +190,7 @@ export function Disconnect({
                       face={
                         <span
                           data-testid="agent-handover-to"
-                          className="flex h-8 w-44 items-center gap-2 rounded-full bg-track pr-3 pl-2 text-left text-ink"
+                          className="flex h-8 w-44 items-center gap-2 rounded-full bg-track sm:w-64 pr-3 pl-2 text-left text-ink"
                         >
                           {taker ? (
                             <Avatar id={taker.actor_id} name={taker.name} url={taker.avatar_url} size={20} />
