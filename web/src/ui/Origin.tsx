@@ -29,6 +29,10 @@ export function Origin({
 }) {
   const agents = useContext(AgentIdsContext)
   if (authorId && agents.has(authorId)) {
+    /* The word is trimmed to its capitals, as a count's figures are
+       (`Badge`): its chip stands on the name's line by the word's own, and
+       the room a font keeps above and below, rounded, hung the chip a pixel
+       or two under the name. */
     return (
       <>
         {lead && ' '}
@@ -36,7 +40,7 @@ export function Origin({
           data-origin="agent"
           className="inline-flex h-4 shrink-0 items-center rounded px-1 align-middle text-badge font-medium bg-track text-ink-2"
         >
-          {SAID.agent}
+          <span className="block [text-box:trim-both_cap_alphabetic]">{SAID.agent}</span>
         </span>
       </>
     )

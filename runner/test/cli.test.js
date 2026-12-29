@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import {
@@ -13,6 +13,8 @@ import {
   parseVersion,
   probe,
   shellCache,
+  unloadable,
+  versionOf,
   whichAll,
   wontStart,
 } from '../src/cli.js'
@@ -64,7 +66,8 @@ test('a copy the system will not load is a copy with no version, and the next on
   })
   /* A Mach-O header and nothing after it: on a Mac the spawn throws
      (-88) rather than calling back, as Antigravity's own half-signed
-     self-update did; elsewhere it fails to run. Either way, no version. */
+     self-update did; on Linux a shell would be handed it (`unloadable`).
+     Either way, no version, and broken. */
   const broken = join(a, 'claude')
   writeFileSync(broken, Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 7, 0, 0, 1, 3, 0, 0, 0, 2, 0, 0, 0]))
   chmodSync(broken, 0o755)
@@ -121,6 +124,87 @@ test('what counts as not starting: the spawn refused, or the system killed it â€
   assert.equal(wontStart({ code: 1, signal: null, killed: false }), false)
   assert.equal(wontStart({ code: null, signal: 'SIGTERM', killed: true }), false, 'our own timeout')
   assert.equal(wontStart(null), false)
+})
+
+/*
+ * Linux hands a file it will not load to `/bin/sh`, so the spawn is not
+ * refused as a Mac refuses it: which file that is, is read from the file,
+ * before anything is started.
+ * The ELF headers here are made up, held to one another, so the reading is
+ * checked on every system.
+ */
+test('a file Linux will not load is told from a script and from a program that only failed', async () => {
+  const dir = tmp()
+  const put = (name, body) => {
+    const p = join(dir, name)
+    writeFileSync(p, body, { mode: 0o755 })
+    return p
+  }
+  /* A 64-bit little-endian header for `machine`, two segments in a table right after it, and `rest` bytes of program. */
+  const elf = (machine, rest = 200, cls = 2) => {
+    const b = Buffer.alloc(64 + 2 * 56 + rest)
+    b.write('\x7fELF', 'latin1')
+    b[4] = cls
+    b[5] = 1
+    b.writeUInt16LE(machine, 18)
+    b.writeBigUInt64LE(64n, 32)
+    b.writeUInt16LE(56, 54)
+    b.writeUInt16LE(2, 56)
+    return b
+  }
+  const X64 = 62
+  const self = put('self', elf(X64))
+  for (const [name, body] of [
+    ['a Mach-O header', Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 7, 0, 0, 1, 3, 0, 0, 0])],
+    ['a download of nothing but zeros', Buffer.alloc(3000)],
+    ['ELF cut in its magic', Buffer.from('\x7fELF', 'latin1')],
+    ['ELF cut in its header', elf(X64).subarray(0, 63)],
+    ['ELF cut before its segments', elf(X64).subarray(0, 64)],
+    ['ELF cut in its segments', elf(X64).subarray(0, 64 + 2 * 56 - 1)],
+    ['ELF for another machine', elf(183)],
+    ['ELF of another class', elf(X64, 200, 1)],
+    ['32-bit ELF of another machine', elf(40, 200, 1)],
+  ])
+    assert.equal(await unloadable(put('bad', body), self), true, name)
+  for (const [name, body] of [
+    ['a whole program', elf(X64)],
+    ['a 32-bit program its 64-bit kin may run', elf(3, 200, 1)],
+    ['a program cut later, which starts and is killed', elf(X64, 0)],
+    ['a script', '#!/bin/sh\nexit 1\n'],
+    ['a script with no line saying whose', 'exit 1\n'],
+    ['a script that carries a program after its first line', Buffer.concat([Buffer.from('#!/bin/sh\n'), Buffer.alloc(40)])],
+    ['an empty file', ''],
+  ])
+    assert.equal(await unloadable(put('good', body), self), false, name)
+  assert.equal(await unloadable(join(dir, 'nobody'), self), false, 'a file that is not there is not a broken one')
+  assert.equal(await unloadable(put('good', elf(X64)), join(dir, 'nobody')), false, 'this machine not known, a whole program is let start')
+  assert.equal(await unloadable(put('bad', elf(X64).subarray(0, 100)), join(dir, 'nobody')), true, 'and a cut one is not')
+})
+
+test('on Linux a program cut anywhere, or for another machine, is broken; one that starts and says nothing is not', {
+  skip: process.platform !== 'linux' && 'how Linux starts a program',
+}, async () => {
+  const dir = tmp()
+  const whole = readFileSync('/bin/true')
+  const put = (name, body) => {
+    const p = join(dir, name)
+    writeFileSync(p, body, { mode: 0o755 })
+    return p
+  }
+  /* Never handed to a shell: as a script, the bytes of a program are commands and files to write. */
+  const run = join(dir, 'run')
+  const asScript = Buffer.concat([Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 0, 0x0a]), Buffer.from(`echo x > ${run}\n`)])
+  assert.equal(await versionOf(put('as-script', asScript)), false)
+  assert.equal(existsSync(run), false, 'nothing in it ran')
+  for (const n of [4, 63, 64, 300, 2000]) assert.equal(await versionOf(put(`cut-${n}`, whole.subarray(0, n))), false, `cut at ${n}`)
+  const other = Buffer.from(whole)
+  other.writeUInt16LE(other.readUInt16LE(18) === 183 ? 62 : 183, 18)
+  assert.equal(await versionOf(put('other', other)), false, 'another machineâ€™s')
+  /* They started, and said no version: as on a Mac, not broken. */
+  assert.equal(await versionOf(put('quiet', '#!/bin/sh\nexit 1\n')), null)
+  assert.equal(await versionOf(put('unmarked', 'exit 127\n')), null)
+  assert.equal(await versionOf(put('late', '#!/bin/sh\nexec sleep 5\n'), { timeoutMs: 200 }), null, 'our own timeout')
+  assert.equal(await versionOf(put('aside', '#!/bin/sh\necho 1.2.3 >&2\n')), '1.2.3', 'said on its standard error')
 })
 
 test('a path in the settings wins, even over a newer copy on PATH', async () => {

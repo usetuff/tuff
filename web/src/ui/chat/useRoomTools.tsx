@@ -337,7 +337,8 @@ export function useRoomTools({
     pinning.current = true
     /* A day opens with its line at the top of the sheet; a message linked
        to, in the middle of it. */
-    const day = lineTop.current ? row.parentElement?.querySelector<HTMLElement>('[data-day-break]') : null
+    const over = lineTop.current ? row.previousElementSibling : null
+    const day = over?.matches('[data-day-break]') ? over : null
     lineTop.current = false
     if (day) day.scrollIntoView({ block: 'start' })
     else row.scrollIntoView({ block: 'center' })

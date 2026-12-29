@@ -15104,8 +15104,12 @@ test('a comment an agent wrote says so: via AI agent for a person’s token, Age
     ctx.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`
     const m = ctx.measureText('C')
     const baseline = t.top + (t.height + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2
+    /* The capital's height read a hundred times the size: at its own, Linux
+       gives it in whole pixels, up to half a one out. */
+    ctx.font = `${s.fontWeight} ${parseFloat(s.fontSize) * 100}px ${s.fontFamily}`
+    const capital = ctx.measureText('C').actualBoundingBoxAscent / 100
     const c = chip.getBoundingClientRect()
-    return c.top + c.height / 2 - (baseline - m.actualBoundingBoxAscent / 2)
+    return c.top + c.height / 2 - (baseline - capital / 2)
   })
   expect(Math.abs(off)).toBeLessThan(1)
   await expect(agents.locator('[data-origin="mcp"]')).toHaveCount(0)

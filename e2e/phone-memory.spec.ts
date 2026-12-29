@@ -77,8 +77,12 @@ test('going round a project’s tabs on a phone leaves the page the size the fir
   await page.goto(at)
   await expect(page.getByTestId('tool-menu')).toBeVisible({ timeout: 20_000 })
   const cdp = await page.context().newCDPSession(page)
+  /* Collected more than once: a document that opening the project left
+     behind is let go by one pass and freed by the next, so a count after a
+     single pass said three where the page holds two — and the last count,
+     two, was not the first. What is really held survives every pass. */
   const count = async () => {
-    await cdp.send('HeapProfiler.collectGarbage')
+    for (let i = 0; i < 4; i++) await cdp.send('HeapProfiler.collectGarbage')
     return cdp.send('Memory.getDOMCounters')
   }
   const round = async () => {

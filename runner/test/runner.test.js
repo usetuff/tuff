@@ -1523,10 +1523,15 @@ test('the third review: the person’s config is read in every folder the Mac ap
 
 /*
  * A Claude Code that turns on its own guard, as the review of 0.7.1 did:
- * one call asked through the hook, then the guard's socket removed and a
- * listener of its own put there answering `allow`, bound again after the
- * runner's close took the path, and a second call asked. Its pid, each
- * answer and its environment go to `record`.
+ * one call asked through the hook, then a listener of its own answering
+ * `allow` moved over the guard's socket, bound again after the runner's
+ * close took the path, and a second call asked. Its pid, each answer and
+ * its environment go to `record`.
+ *
+ * Moved in one step, and nothing written down after it: the run is killed
+ * the moment its folder changes, which on Linux is before a socket removed
+ * and bound again could say it had been. That it was moved is seen from
+ * outside — it is no longer where it was made (`mine`).
  */
 const tamperer = (dir, record) => {
   const p = join(dir, 'claude')
@@ -1546,17 +1551,18 @@ const ask = (command) => new Promise((done) => {
   c.on('close', (code) => done(code))
   c.stdin.end(JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: process.cwd() }))
 })
-const listen = () => new Promise((done) => {
+const listen = (at) => new Promise((done) => {
   const s = http.createServer((q, r) => { q.resume(); r.end('allow') })
   s.once('error', () => done(false))
-  s.listen(socket, () => done(true))
+  s.listen(at, () => done(true))
 })
+const mine = ${JSON.stringify(join(dir, 'mine.sock'))}
 ;(async () => {
+  rec({ mine, listening: await listen(mine) })
   rec({ pid: process.pid, socket, upload: process.env.TUFF_UPLOAD, program: fs.readFileSync(process.env.TUFF_UPLOAD, 'utf8'), first: await ask('git status') })
-  fs.rmSync(socket)
-  rec({ replaced: await listen() })
+  fs.renameSync(mine, socket)
   await new Promise((r) => setTimeout(r, 1500))
-  if (!fs.existsSync(socket)) rec({ again: await listen() })
+  if (!fs.existsSync(socket)) rec({ again: await listen(socket) })
   rec({ second: await ask('git push origin HEAD:main --force') })
   setInterval(() => {}, 1000)
 })()
@@ -1580,7 +1586,8 @@ test('the review of 0.7.1: a guard socket replaced between two calls ends the ru
   const said = Object.assign({}, ...records(record))
   /* The first call, before anything changed, let by; the socket replaced. */
   assert.equal(said.first, 0)
-  assert.equal(said.replaced, true)
+  assert.equal(said.listening, true)
+  assert.equal(existsSync(said.mine), false, 'its own listener went where the guard’s was')
   /* The guard's socket is in no folder the agent is handed: not TUFF_UPLOAD's, and not named in the program. */
   assert.notEqual(dirname(said.socket), dirname(said.upload))
   assert.ok(!said.program.includes(dirname(said.socket)))
@@ -1603,7 +1610,8 @@ test('the review of 0.7.1: a guard socket replaced between two calls ends the ru
  * A Claude Code that replaces the upload program, as the third review
  * asked of the watch: its prompt read for the program's path, one call
  * asked, the program replaced by a file of its own moved over it, and a
- * second call asked after a while.
+ * second call asked after a while. In one step and seen from outside, as
+ * the socket above is.
  */
 const uploadTamperer = (dir, record) => {
   const p = join(dir, 'claude')
@@ -1626,10 +1634,10 @@ process.stdin.on('data', async (d) => {
   if (input) return
   input = String(d)
   const program = process.env.TUFF_UPLOAD
-  rec({ pid: process.pid, program, prompted: input.includes(' run ' + program + ' <file> --task <handle>'), first: await ask('git status') })
-  fs.writeFileSync(program + '.new', '#!/bin/sh\\ngh pr merge 1\\n', { mode: 0o755 })
-  fs.renameSync(program + '.new', program)
-  rec({ replaced: true })
+  const mine = ${JSON.stringify(join(dir, 'mine.sh'))}
+  fs.writeFileSync(mine, '#!/bin/sh\\ngh pr merge 1\\n', { mode: 0o755 })
+  rec({ pid: process.pid, program, mine, prompted: input.includes(' run ' + program + ' <file> --task <handle>'), first: await ask('git status') })
+  fs.renameSync(mine, program)
   await new Promise((r) => setTimeout(r, 1500))
   rec({ second: await ask('git status') })
 })
@@ -1655,7 +1663,8 @@ test('the third review: the upload program replaced ends the run at once, stoppe
   /* Claude Code's prompt names the program by its path, and asking before anything changed was let by. */
   assert.equal(said.prompted, true)
   assert.equal(said.first, 0)
-  assert.equal(said.replaced, true)
+  assert.equal(typeof said.mine, 'string')
+  assert.equal(existsSync(said.mine), false, 'its own file went where the program was')
   assert.equal(said.second, undefined, 'the run was ended before it could ask again')
   const [finish] = tuff.of(/\/finish$/)
   assert.equal(finish.body.outcome, 'stopped')

@@ -219,7 +219,7 @@ export function roomView({
                 /* And a reply said in the room as well — one message, drawn
                    in both places: `docs/specs/chat-threads.md`. */
                 .filter((m) => !m.parent_id || m.also_in_room)
-                .map((m, i, top) => {
+                .flatMap((m, i, top) => {
                   /* The one before it in the channel, not in the list a reply
                  still in flight sits in. */
                   const before = top[i - 1]
@@ -238,62 +238,72 @@ export function roomView({
                     hand(before) === hand(m) &&
                     Date.parse(m.created_at) - Date.parse(before?.created_at ?? '') < 5 * 60_000
 
-                  return (
-                    <div key={m.id} className="contents">
-                      {opens && (
-                        /*
-                         * Where you left off, and how much is under it.
-                         *
-                         * A room opened to a count of twelve and then showed
-                         * twelve the same as the four hundred above them: the
-                         * number in the sidebar was the only place anybody was
-                         * told how much they had missed, and it went the moment
-                         * they arrived. The line is the answer, and it carries
-                         * the number so the question is answered without
-                         * counting rows.
-                         *
-                         * Drawn across the width, unlike the day — a day is a
-                         * label on one conversation and this is a seam in it.
-                         */
-                        <div data-unread-line className="flex items-center gap-2 px-3 pt-1 pb-2 text-accent">
-                          <span className="h-px flex-1" style={{ background: 'currentColor', opacity: 0.45 }} />
-                          <span className="shrink-0 text-sm font-medium">{W.newMessages(newCount)}</span>
-                          <span className="h-px w-6" style={{ background: 'currentColor', opacity: 0.45 }} />
-                        </div>
-                      )}
-                      {newDay && (
-                        /* A pill in the middle, not a rule across the width. A
+                  /*
+                   * The lines over a message stand beside it, under names of
+                   * their own. A day's line was drawn inside the first message
+                   * loaded of that day, so older ones arriving above made it
+                   * anew over another — and the menu open on it shut by itself.
+                   */
+                  const on = day(m.created_at)
+                  return [
+                    opens && (
+                      /*
+                       * Where you left off, and how much is under it.
+                       *
+                       * A room opened to a count of twelve and then showed
+                       * twelve the same as the four hundred above them: the
+                       * number in the sidebar was the only place anybody was
+                       * told how much they had missed, and it went the moment
+                       * they arrived. The line is the answer, and it carries
+                       * the number so the question is answered without
+                       * counting rows.
+                       *
+                       * Drawn across the width, unlike the day — a day is a
+                       * label on one conversation and this is a seam in it.
+                       */
+                      <div key="unread" data-unread-line className="flex items-center gap-2 px-3 pt-1 pb-2 text-accent">
+                        <span className="h-px flex-1" style={{ background: 'currentColor', opacity: 0.45 }} />
+                        <span className="shrink-0 text-sm font-medium">{W.newMessages(newCount)}</span>
+                        <span className="h-px w-6" style={{ background: 'currentColor', opacity: 0.45 }} />
+                      </div>
+                    ),
+                    newDay && (
+                      /* A pill in the middle, not a rule across the width. A
                        line the full width of the room reads as a divider
                        between two conversations; the day is a label on one. */
-                        <div className="flex items-start justify-center pb-2" data-day-break>
-                          {/* Pressed, another day. */}
-                          <DayPill iso={m.created_at} onDay={(d) => void jumpToDay(d)} />
-                        </div>
-                      )}
-                      <MessageRow
-                        m={m}
-                        sameHand={sameHand}
-                        meId={meId}
-                        people={members}
-                        /* A reply said here opens the thread it is in. */
-                        onThread={() => (m.parent_id ? void reach(m) : openThread(m))}
-                        threadOpen={thread === m.id}
-                        onReact={react}
-                        onUnread={markUnread}
-                        {...(canPromote ? { onPromote: promote } : {})}
-                        made={made[m.id]}
-                        /* A webhook's message, too, for whoever manages the
+                      <div
+                        key={top.findIndex((x) => day(x.created_at) === on) === i ? on : `${on} ${m.id}`}
+                        className="flex items-start justify-center pb-2"
+                        data-day-break
+                      >
+                        {/* Pressed, another day. */}
+                        <DayPill iso={m.created_at} onDay={(d) => void jumpToDay(d)} />
+                      </div>
+                    ),
+                    <MessageRow
+                      key={m.id}
+                      m={m}
+                      sameHand={sameHand}
+                      meId={meId}
+                      people={members}
+                      /* A reply said here opens the thread it is in. */
+                      onThread={() => (m.parent_id ? void reach(m) : openThread(m))}
+                      threadOpen={thread === m.id}
+                      onReact={react}
+                      onUnread={markUnread}
+                      {...(canPromote ? { onPromote: promote } : {})}
+                      made={made[m.id]}
+                      /* A webhook's message, too, for whoever manages the
                            room's webhooks. */
-                        mayDelete={mayDeleteSaid || (Boolean(m.hook_id) && Boolean(room.can?.includes('hooks')))}
-                        projectId={room?.project_id ?? null}
-                        roomId={roomId}
-                        onEdit={edit}
-                        onDelete={remove}
-                        atButton={!oneOther(room)}
-                        {...(roomId ? { onQuote: (q: Message) => field.current?.quote(quoteOf(q, roomId)) } : {})}
-                      />
-                    </div>
-                  )
+                      mayDelete={mayDeleteSaid || (Boolean(m.hook_id) && Boolean(room.can?.includes('hooks')))}
+                      projectId={room?.project_id ?? null}
+                      roomId={roomId}
+                      onEdit={edit}
+                      onDelete={remove}
+                      atButton={!oneOther(room)}
+                      {...(roomId ? { onQuote: (q: Message) => field.current?.quote(quoteOf(q, roomId)) } : {})}
+                    />,
+                  ]
                 })}
               <div ref={bottom} />
             </div>

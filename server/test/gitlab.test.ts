@@ -15,6 +15,7 @@ const { gitea } = await import('../src/forges/gitea.js')
 const { seal } = await import('../src/auth/seal.js')
 const { closeRealtime, subscribe } = await import('../src/realtime.js')
 const { addPerson, alone, asTableOwner, closeDb, makeOwner, makeProject } = await import('./helpers.js')
+const { noSix } = await import('./loopback.js')
 
 /*
  * GitLab and Gitea, the code half.
@@ -1052,7 +1053,7 @@ test('a repository’s page is believed only as its own path', () => {
   assert.equal(changePage('gitlab', 'https://gitlab.example.com/g/s/p', 7), 'https://gitlab.example.com/g/s/p/-/merge_requests/7')
 })
 
-test('your own server’s GitLab or Gitea at `localhost`: asked at `::1` where its owner allows it', async () => {
+test('your own server’s GitLab or Gitea at `localhost`: asked at `::1` where its owner allows it', { skip: noSix }, async () => {
   const six = createServer((_req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' })
     res.end('{"ok":true}')

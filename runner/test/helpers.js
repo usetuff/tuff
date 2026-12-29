@@ -7,6 +7,11 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createRunner } from '../src/runner.js'
 
+/* Git's config by its variables, as a session that started the tests may
+   have set it (a cloud machine's does — `GIT_CONFIG_COUNT`, `…_KEY_0`), is
+   that session's and no test's: what a test wants set, it says itself. */
+for (const k of Object.keys(process.env)) if (k.startsWith('GIT_CONFIG')) delete process.env[k]
+
 export const TOKEN = 'tuff_test_token'
 
 export const tmp = () => mkdtempSync(join(tmpdir(), 'tuff-runner-'))

@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { app } from '../src/http/routes.js'
 import { cardFrom, readCard } from '../src/http/preview.js'
 import { closeDb, makeOwner } from './helpers.js'
+import { noSix } from './loopback.js'
 
 after(closeDb)
 
@@ -30,33 +31,44 @@ test('a card is not read from a private address, or from anything but the web', 
 /* The guard as an attacker meets it: something really listening on the
    machine, asked for by every way of writing its address. Port 80 above
    has nothing on it, so a refusal there proved nothing. */
-test('an address written as an IPv6 literal is refused before anything is asked', async () => {
-  const hits: string[] = []
-  const listen = (host: string) =>
-    new Promise<{ port: number; close: () => void }>((done) => {
-      const s = createServer((req, res) => {
-        hits.push(`${host} ${req.url}`)
-        res.writeHead(200, { 'content-type': 'text/html' })
-        res.end('<html><head><title>Inside</title></head></html>')
-      })
-      s.listen(0, host, () => done({ port: (s.address() as AddressInfo).port, close: () => s.close() }))
+const listening = (host: string) =>
+  new Promise<{ port: number; hits: string[]; close: () => void }>((done, no) => {
+    const hits: string[] = []
+    const s = createServer((req, res) => {
+      hits.push(`${host} ${req.url}`)
+      res.writeHead(200, { 'content-type': 'text/html' })
+      res.end('<html><head><title>Inside</title></head></html>')
     })
-  const four = await listen('127.0.0.1')
-  const six = await listen('::1')
+    s.once('error', no)
+    s.listen(0, host, () => done({ port: (s.address() as AddressInfo).port, hits, close: () => s.close() }))
+  })
+
+test('an address written as an IPv6 literal is refused before anything is asked', async () => {
+  const four = await listening('127.0.0.1')
   try {
     for (const url of [
       `http://127.0.0.1:${four.port}/`,
       `http://[::ffff:127.0.0.1]:${four.port}/`,
       `http://[::ffff:7f00:1]:${four.port}/`,
-      `http://[::1]:${six.port}/`,
-      `http://[::]:${six.port}/`,
-      `http://[0:0:0:0:0:0:0:1]:${six.port}/`,
     ]) {
       assert.equal(await readCard(url), null, url)
     }
-    assert.deepEqual(hits, [])
+    assert.deepEqual(four.hits, [])
   } finally {
     four.close()
+  }
+})
+
+/* Apart from the one above, because it needs a machine with IPv6: with
+   nothing listening on `::1` a refusal would prove nothing again. */
+test('and so is this machine’s own `::1`, however it is written', { skip: noSix }, async () => {
+  const six = await listening('::1')
+  try {
+    for (const url of [`http://[::1]:${six.port}/`, `http://[::]:${six.port}/`, `http://[0:0:0:0:0:0:0:1]:${six.port}/`]) {
+      assert.equal(await readCard(url), null, url)
+    }
+    assert.deepEqual(six.hits, [])
+  } finally {
     six.close()
   }
 })

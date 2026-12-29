@@ -496,7 +496,7 @@ export function MessageRow({
                 data-from-hook
                 className="inline-flex h-4 shrink-0 items-center rounded px-1 align-middle text-badge font-medium bg-track text-ink-2"
               >
-                {W.app}
+                <span className="block [text-box:trim-both_cap_alphabetic]">{W.app}</span>
               </span>
             )}
             {/* A person must be able to tell their own message from one

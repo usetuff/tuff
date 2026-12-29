@@ -622,7 +622,26 @@ test('the reviews of 0.7.1: through the hook, the room is held by its folder and
   }
 })
 
-test('the fourth review: through the hook, home is known, every cd is followed, and what a line writes is judged from wherever it could be', async () => {
+/*
+ * A temporary folder that is not `/tmp`, for one test: a Mac's never is, and
+ * Linux's is unless `TMPDIR` says otherwise. With home or the run's room
+ * inside `/tmp`, a line that unpacks an archive there could write over
+ * them and is rightly refused, so the everyday lines that name `/tmp` say
+ * something only where it is a folder like any other.
+ */
+const notInTmp = (t) => {
+  if (!`${realpathSync(tmpdir())}/`.startsWith(`${realpathSync('/tmp')}/`)) return
+  const was = process.env.TMPDIR
+  process.env.TMPDIR = mkdtempSync('/var/tmp/tuff-')
+  dirs.push(process.env.TMPDIR)
+  t.after(() => {
+    if (was === undefined) delete process.env.TMPDIR
+    else process.env.TMPDIR = was
+  })
+}
+
+test('the fourth review: through the hook, home is known, every cd is followed, and what a line writes is judged from wherever it could be', async (t) => {
+  notInTmp(t)
   const work = mkdtempSync(join(tmpdir(), 'tuff-hook-'))
   dirs.push(work)
   execFileSync('git', ['init', '-q', work])

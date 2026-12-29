@@ -65,6 +65,7 @@ test('a picture whose upload fails is said by its name, and one that goes up is 
 })
 
 test('a file that cannot be read says to download it first, in a line and in Files', async ({ page }) => {
+  test.skip(process.getuid?.() === 0, 'root reads a file whose permissions are gone')
   await login(page)
   const { base, task } = await project(page)
   /* Picked, and then closed to the browser before a byte is read. */

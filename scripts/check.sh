@@ -55,7 +55,29 @@ step "Isolation"
 # Twice now a test file has passed everything and then held an open socket, so
 # node never exited and this line waited forever for a result that had already
 # happened. A check that can hang indefinitely is a check people stop running.
-capped() { perl -e 'alarm shift @ARGV; exec @ARGV' "$@"; }
+#
+# The command runs in a process group of its own and the ceiling ends the
+# whole group. It was an alarm on the command alone, and that ended `pnpm`:
+# the test runner under it lived on, holding the pipe `grep` reads, and the
+# check waited for ever all the same. Whatever outlives a command that did
+# end goes too, for the same pipe. Ctrl-C no longer reaches the group by
+# itself, so it is passed on.
+capped() {
+  perl -e '
+    my $most = shift @ARGV;
+    my $pid = fork;
+    die "fork: $!" unless defined $pid;
+    if (!$pid) { setpgrp(0, 0); exec @ARGV; exit 127 }
+    setpgrp($pid, $pid);
+    for my $s (qw(INT TERM HUP)) { $SIG{$s} = sub { kill "KILL", -$pid; exit 130 } }
+    $SIG{ALRM} = sub { kill "KILL", -$pid };
+    alarm $most;
+    waitpid $pid, 0;
+    my $how = $?;
+    kill "KILL", -$pid;
+    exit($how & 127 ? 128 + ($how & 127) : $how >> 8);
+  ' "$@" </dev/null
+}
 capped 600 pnpm --filter @tracker/server test 2>&1 | grep -q "^ℹ fail 0" \
   && ok "workspace, project, permissions, secrets" \
   || bad "isolation tests (or they did not finish inside 10 minutes)"

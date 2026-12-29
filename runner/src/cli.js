@@ -8,7 +8,7 @@
  */
 import { execFile } from 'node:child_process'
 import { constants } from 'node:fs'
-import { access, realpath, stat } from 'node:fs/promises'
+import { access, open, readdir, realpath, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, delimiter, dirname, isAbsolute, join } from 'node:path'
 import { TRIAL_CLIS } from './fields.js'
@@ -280,20 +280,81 @@ export function versionOf(path, { timeoutMs = 10000, env } = {}) {
  */
 export const wontStart = (err) => Boolean(err && (typeof err.code === 'string' || (err.signal && !err.killed)))
 
+/** The first `n` bytes of a file, and how long the file is; nothing where it cannot be read. */
+async function headOf(path, n) {
+  let f
+  try {
+    f = await open(path)
+    const { buffer, bytesRead } = await f.read(Buffer.alloc(n), 0, n, 0)
+    return { head: buffer.subarray(0, bytesRead), size: (await f.stat()).size }
+  } catch {
+    return { head: Buffer.alloc(0), size: 0 }
+  } finally {
+    await f?.close().catch(() => {})
+  }
+}
+
+/* The 32-bit machine each 64-bit one also runs, by ELF's numbers: x86-64 i386, arm64 arm. */
+const KIN = { 62: 3, 183: 40 }
+
+/**
+ * Whether a file is one Linux will not load as a program, read from its
+ * first bytes. macOS refuses such a file and the spawn says so; on Linux
+ * the C library hands it to `/bin/sh` instead, which reads it as a script
+ * and fails with a status of its own — so a program cut short looked like
+ * one that started and answered nothing. And the shell does what it reads:
+ * a `>` among the bytes made files in the folder the runner stood in.
+ *
+ * An ELF file is loadable when it is for the machine this process runs on
+ * (`self`: its class, byte order and architecture; nothing is held against
+ * it when that cannot be read) or for its 32-bit kin, which most kernels
+ * run too, and is not cut before the end of its header and of the table of
+ * segments the header points at; one cut later is loaded, and killed
+ * (`wontStart`). Anything else is a script when its first line is text, and
+ * not one when there is a NUL in it — the shells' own test before they read
+ * a file.
+ */
+export async function unloadable(path, self = '/proc/self/exe') {
+  const { head, size } = await headOf(path, 80)
+  if (!head.subarray(0, 4).equals(Buffer.from('\x7fELF', 'latin1'))) {
+    const line = head.indexOf(0x0a)
+    return head.subarray(0, line < 0 ? head.length : line).includes(0)
+  }
+  if (head.length < 64) return true
+  const { head: own } = await headOf(self, 20)
+  if (own.length === 20 && !head.subarray(4, 6).equals(own.subarray(4, 6)))
+    return !(head[4] === 1 && head[5] === own[5] && KIN[own.readUInt16LE(18)] === head.readUInt16LE(18))
+  if (own.length === 20 && head.readUInt16LE(18) !== own.readUInt16LE(18)) return true
+  /* The table of a 64-bit program, in the file's own byte order; a 32-bit one's stands elsewhere and is not looked at. */
+  const [far, two] = head[5] === 2 ? ['readBigUInt64BE', 'readUInt16BE'] : ['readBigUInt64LE', 'readUInt16LE']
+  return head[4] === 2 && Number(head[far](32)) + head[two](54) * head[two](56) > size
+}
+
+/** Whether this Linux was told to run other kinds of file by a program of theirs: an emulator, or Windows under WSL. */
+const runsOthers = async () => {
+  const known = await readdir('/proc/sys/fs/binfmt_misc').catch(() => [])
+  return known.some((f) => f !== 'register' && f !== 'status')
+}
+
 /**
  * What `--version` printed, whole; null when it printed nothing; false
  * when the program is there and would not start, Antigravity's
  * self-update cut off halfway, which the installer then refuses to
  * replace, so the page has to say "installed but won't start" rather
- * than "how to install".
+ * than "how to install". On Linux one that will not load is not started
+ * to find out (`unloadable`), unless something here may run it after all;
+ * then it is broken if it said nothing.
  */
-export function versionText(path, { timeoutMs = 10000, env } = {}) {
+export async function versionText(path, { timeoutMs = 10000, env } = {}) {
+  const odd = process.platform === 'linux' && (await unloadable(path))
+  if (odd && !(await runsOthers())) return false
   return new Promise((resolve) => {
     /* A copy the system will not load — a self-update left half-signed,
        a Mach-O cut short — makes the spawn throw (`-88`) rather than call
        back. Uncaught, it ended the probe and every run with it. */
     try {
       execFile(path, ['--version'], { timeout: timeoutMs, ...(env ? { env } : {}) }, (err, stdout, stderr) => {
+        if (odd && !stdout && !err?.killed) return resolve(false)
         resolve(err && !stdout ? (wontStart(err) ? false : null) : `${stdout}\n${stderr}`)
       })
     } catch {

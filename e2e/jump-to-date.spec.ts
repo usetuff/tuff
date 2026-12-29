@@ -90,3 +90,55 @@ test('a day’s line opens the room on that day’s first message, reads forward
   await expect(line(64)).toBeInViewport({ timeout: 15_000 })
   await expect(page.getByTestId('to-recent')).toHaveCount(0)
 })
+
+/* Pressed at the top of what is loaded, the line asks for the page before it
+   too. That page arriving drew the line anew over its own first message, and
+   the menu on it shut under the hand — on a slow connection, or a busy
+   machine, before anything in it could be pressed. */
+test('the day’s menu stays open while older messages of that day arrive above it', async ({ page }) => {
+  test.setTimeout(45_000)
+  await login(page)
+  await page.locator('aside [data-project]').first().waitFor({ timeout: 30_000 })
+  const ws = new URL(page.url()).pathname.split('/')[1]!
+  const stamp = Date.now()
+  const { id: room } = await asMe<{ id: string }>(page, '/conversations/channels', {
+    method: 'POST',
+    body: { name: `late-${stamp % 100000}` },
+  })
+  for (let i = 1; i <= 64; i++) await asMe(page, `/conversations/${room}/messages`, { method: 'POST', body: said(`Line ${i} of ${stamp}`) })
+
+  /* The page of older ones, held until the menu is open. */
+  let asked = false
+  let letGo = () => {}
+  const held = new Promise<void>((r) => (letGo = r))
+  await page.route(
+    (u) => u.pathname.endsWith(`/conversations/${room}/messages`) && u.searchParams.has('cursor'),
+    async (r) => {
+      asked = true
+      await held
+      await r.continue()
+    },
+  )
+  await page.goto(`/${ws}/chat/${room}`)
+  const line = (i: number) => page.locator('[data-history] [data-message]').filter({ hasText: `Line ${i} of ${stamp}` })
+  await expect(line(64)).toBeVisible({ timeout: 30_000 })
+  /* Scrolled till the room has settled enough to hear it. */
+  await expect(async () => {
+    await page.locator('[data-history]').evaluate((box) => {
+      box.scrollTop = 40
+      box.scrollTop = 0
+      box.dispatchEvent(new Event('scroll'))
+    })
+    expect(asked).toBe(true)
+  }).toPass({ timeout: 15_000 })
+  await expect(line(1)).toHaveCount(0)
+  await page.locator('[data-history] [data-day-break]').first().getByTestId('day-jump').click()
+  await expect(page.getByTestId('day-today')).toBeVisible()
+
+  letGo()
+  await expect(line(1)).toHaveCount(1, { timeout: 15_000 })
+  await expect(page.locator('[data-history] [data-day-break]')).toHaveCount(1)
+  await expect(page.getByTestId('day-today')).toBeVisible()
+  await page.getByTestId('day-today').click()
+  await expect(line(1)).toBeInViewport({ timeout: 15_000 })
+})
