@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page, type Route } from '@playwright/test'
 import { drawnWhole, login, openProject } from './helpers.js'
 
 /**
@@ -170,6 +170,84 @@ test('the window sends what it shows: too many to give, a number not read, someb
     await cancel.click()
     await expect(dialog).toBeHidden()
     expect((await page.request.get(`/api/agents/${made.old}/handover`, { headers })).status()).toBe(200)
+  } finally {
+    for (const id of [made.old, made.helper]) await page.request.delete(`/api/agents/${id}`, { headers })
+    await page.request.delete(`/api/projects/${made.other}`, { headers })
+  }
+})
+
+test('a choice made before a late number is kept and refused with why, and a press with no answer lets the window go', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.clock.install()
+  await login(page)
+  const made = await ready(page)
+  const headers = { authorization: `Bearer ${made.token}`, 'x-api-version': '1' }
+  const slug = new URL(page.url()).pathname.split('/')[1]!
+  const dialog = page.getByTestId('agent-disconnect-dialog')
+  const to = dialog.getByTestId('agent-handover-to')
+  const go = page.getByTestId('agent-disconnect-go')
+  const height = async () => Math.round((await dialog.boundingBox())!.height)
+  const only = (method: string, then: (route: Route) => Promise<void>) => (route: Route) =>
+    route.request().method() === method ? then(route) : route.continue()
+  const [asked, press] = [`**/api/agents/${made.old}/handover`, `**/api/agents/${made.old}`]
+  try {
+    /* The number comes after somebody was chosen, and is too many for a press. */
+    let count = () => {}
+    const counted = new Promise<void>((done) => (count = done))
+    await page.route(asked, async (route) => {
+      await counted
+      await route.fulfill({ json: { tasks: 240, scheduled: 0 } })
+    })
+    await page.goto(`/${slug}/members/${made.old}`)
+    await page.getByTestId('agent-menu').click()
+    await page.getByTestId('agent-disconnect').click()
+    await expect(dialog.getByTestId('agent-handover-count')).toHaveText('Its open tasks')
+    const tall = await height()
+    await to.click()
+    await page.locator(`[data-who-menu] [data-who-pick="${made.helper}"]`).click()
+    count()
+    await expect(dialog.getByTestId('agent-handover-count')).toHaveText('240 open tasks')
+    await expect(to).toContainText(made.helperName)
+    await expect(dialog.getByTestId('agent-handover-many')).toBeHidden()
+    const why = 'You can give up to 100 tasks at once. Give some away on the board first.'
+    const refuse = only('DELETE', (route) => route.fulfill({ status: 409, json: { error: { code: 'too_many', message: why } } }))
+    await page.route(press, refuse)
+    const [sent] = await Promise.all([page.waitForRequest((r) => r.method() === 'DELETE' && r.url().endsWith(made.old)), go.click()])
+    expect(sent.postDataJSON()).toEqual({ hand_to: made.helper })
+    await expect(dialog.getByRole('alert')).toHaveText(why)
+    expect(await height()).toBe(tall)
+    await page.unroute(press, refuse)
+
+    /* No answer: held for fifteen seconds, and then it says so and shuts. */
+    let answer = () => {}
+    const answered = new Promise<void>((done) => (answer = done))
+    await page.route(
+      press,
+      only('DELETE', async (route) => {
+        await answered
+        await route.fulfill({ json: { ok: true, handed: 3, not_handed: 0 } })
+      }),
+    )
+    await go.click()
+    await expect(dialog.getByTestId('dialog-close')).toBeDisabled()
+    await page.clock.fastForward('00:14')
+    await expect(dialog.getByTestId('dialog-close')).toBeDisabled()
+    await expect(dialog.getByTestId('agent-disconnect-unsure')).toBeHidden()
+    await page.clock.fastForward('00:02')
+    await expect(dialog.getByTestId('agent-disconnect-unsure')).toHaveText(
+      'There’s no answer yet. Check in a minute whether it’s still in People & Agents.',
+    )
+    await expect(dialog.getByTestId('agent-disconnect-unsure')).toBeVisible()
+    await expect(dialog.getByTestId('dialog-close')).toBeEnabled()
+    expect(await height()).toBe(tall)
+    await page.getByTestId('agent-disconnect-shut').click()
+    await expect(dialog).toBeHidden()
+
+    /* The answer after all: the people are read again, and nobody is taken anywhere. */
+    const read = page.waitForRequest((r) => r.method() === 'GET' && new URL(r.url()).pathname === '/api/agents')
+    answer()
+    await read
+    expect(new URL(page.url()).pathname).toBe(`/${slug}/members/${made.old}`)
   } finally {
     for (const id of [made.old, made.helper]) await page.request.delete(`/api/agents/${id}`, { headers })
     await page.request.delete(`/api/projects/${made.other}`, { headers })

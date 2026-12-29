@@ -1166,7 +1166,16 @@ export function AgentPage({
         </div>
       )}
 
-      {leaving && <Disconnect agent={agent} leaving={leaving} people={people} onClose={() => setLeaving(null)} onGone={onGone} />}
+      {leaving && (
+        <Disconnect
+          agent={agent}
+          leaving={leaving}
+          people={people}
+          onClose={() => setLeaving(null)}
+          onGone={onGone}
+          onLate={() => void onChanged()}
+        />
+      )}
       {rekeying && <NewToken agent={agent} onClose={() => setRekeying(false)} onChanged={() => void onChanged()} />}
     </div>
   )

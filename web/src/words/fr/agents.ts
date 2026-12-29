@@ -200,6 +200,7 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   copied: 'Copié',
   couldntConnect: 'Impossible de connecter l’agent. Réessayez.',
   couldntDisconnect: 'Impossible de déconnecter. Réessayez.',
+  noAnswerYet: 'Pas encore de réponse. Vérifiez dans une minute s’il figure toujours dans Personnes et agents.',
   nameLabel: 'Nom de l’agent',
   couldntRename: 'Impossible de le renommer. Réessayez.',
   newToken: 'Nouveau jeton',

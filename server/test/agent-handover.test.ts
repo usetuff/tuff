@@ -4,6 +4,8 @@ import { AGENT_HANDOVER_MOST, AgentDisconnected, AgentHandover } from '@tracker/
 import { HANDOVER } from '../src/http/agentHandover.js'
 import { app } from '../src/http/routes.js'
 import { RUNNER } from '../src/http/runner.js'
+import { sql } from '../src/db.js'
+import { SETTLE } from '../src/notify.js'
 import { closeRealtime } from '../src/realtime.js'
 import { issueApiToken, startSession } from '../src/auth/flows.js'
 import { scheduleDue } from '../src/schedule.js'
@@ -24,6 +26,9 @@ RUNNER.poll = 30
 /* How slow this machine is today is not what these ask: a minute, but where
    a test is about running out of time. */
 HANDOVER.deadline = 60_000
+/* And slots of its own: the locks are the whole database's, and another file
+   at this one's moment is not what refuses a handover here. */
+HANDOVER.slots = [6361, 6362, 6363, 6364]
 /** With the deadline as short as this. */
 async function within<T>(ms: number, work: () => Promise<T>): Promise<T> {
   HANDOVER.deadline = ms
@@ -75,6 +80,18 @@ const several = (ws: string, project: string, by: string, agent: string, n: numb
       select gen_random_uuid(), ${ws}, ${project}, ${by}, 'Task ' || i, 'a' || lpad(i::text, 4, '0'), array[${agent}]::uuid[]
       from generate_series(1, ${n}::int) i`
   })
+/** Two tasks written by the one asking, the first with the lower id and written last: in the table's order the other comes first. */
+async function crossed(ws: string, by: string, low: { project: string; who: string[] }, high: { project: string; who: string[] }) {
+  const ids = [uuidv7(), uuidv7()].sort() as [string, string]
+  await owner().begin(async (tx) => {
+    await tx`select set_config('app.actor_id', ${by}, true)`
+    for (const [i, t] of [[1, high] as const, [0, low] as const])
+      await tx`
+        insert into task (id, workspace_id, project_id, author_id, title, sort_key, assignee_ids)
+        values (${ids[i]!}, ${ws}, ${t.project}, ${by}, ${`Task ${i}`}, ${`a${i}`}, ${t.who}::uuid[])`
+  })
+  return ids
+}
 const holds = async (actor: string) =>
   (
     await owner()<{ n: number }[]>`
@@ -351,6 +368,27 @@ test('an agent takes no more scheduled tasks than it may have', async () => {
   assert.deepEqual([...(await on(timed[0]!)), ...(await on(timed[1]!))], [next.id])
 })
 
+test('a scheduled task that somebody else’s agent stays on is left when that agent takes no work from the one pressing', async () => {
+  const { boss, ws, site, bossT, session, agent, task } = await setUp()
+  await severalOn(site)
+  const yuri = await addPerson(boss.ctx, ws, 'member', [site], ['task.create', 'edit.any'])
+  assert.equal((await send('PATCH', `/api/people/${yuri.actorId}`, bossT, { may_connect_agents: true })).status, 200)
+  const yuriT = await session(yuri.actorId)
+  const own = await agent('Yuri’s', yuriT)
+  const [old, next] = [await agent('Claude'), await agent('Helper')]
+  for (const a of [old, next]) assert.equal((await send('PATCH', `/api/agents/${a.id}`, bossT, { takes_work_from: 'project' })).status, 200)
+  const both = [old.id, own.id]
+  const [timed, other] = [await task('Timed', both, NINE, site, yuriT), await task('Also', both, NINE, site, yuriT)]
+  const plain = await task('Plain', both, {}, site, yuriT)
+  /* As it is for one task, by the same person. */
+  const one = await send('PATCH', `/api/tasks/${other}`, bossT, { assignee_ids: [next.id, own.id] })
+  assert.equal(codeOf(one.body), 'agent_takes_work_from_connector')
+
+  assert.deepEqual((await drop(bossT, old.id, { hand_to: next.id })).body, { ok: true, handed: 1, not_handed: 2 })
+  assert.deepEqual(await on(plain), [next.id, own.id])
+  for (const id of [timed, other]) assert.deepEqual(await on(id), [own.id])
+})
+
 /* --------------------------------------------------------------- refused */
 
 test('somebody it cannot be left to is refused before anything is written', async () => {
@@ -426,7 +464,11 @@ test('nobody hands an agent’s tasks over who could not disconnect it: a member
 
   /* And the hold asks it again, whatever path forgot to. */
   const hold = (actor: string) =>
-    inWorkspace(actor, ws, async (tx) => (await tx<{ ok: boolean }[]>`select agent_handover_hold(${old.id}, ${lead.actorId}) as ok`)[0]!.ok)
+    inWorkspace(
+      actor,
+      ws,
+      async (tx) => (await tx<{ ok: boolean }[]>`select agent_handover_hold(${old.id}, ${lead.actorId}, true) as ok`)[0]!.ok,
+    )
   assert.equal(await hold(lead.actorId), false)
   assert.equal(await hold(boss.ctx.actorId), true)
 })
@@ -515,36 +557,74 @@ test('one press gives a hundred tasks at most: past it nothing is written, and w
   assert.equal(await holds(other.id), 0)
 })
 
-test('one handover at a time in a workspace: another is refused at once, and nothing else waits for it', async () => {
-  const { bossT, agent, task } = await setUp()
-  const [a, b, c, next] = [await agent('Claude'), await agent('Codex'), await agent('Idle'), await agent('Helper')]
-  const [one, two] = [await task('One', [a.id]), await task('Two', [b.id])]
-  await using slow = await held((tx) => tx`select 1 from task where id = ${one} for update`)
-  const first = drop(bossT, a.id, { hand_to: next.id })
-  await slow.waitedOnBy(1)
-  const second = await drop(bossT, b.id, { hand_to: next.id })
-  assert.equal(second.status, 409, JSON.stringify(second.body))
-  assert.deepEqual(second.body.error, { code: 'busy', message: 'Another agent’s tasks are being given away. Try again in a moment.' })
-  assert.equal(await gone(b.id), false)
-  assert.deepEqual(await on(two), [b.id])
-  /* An agent that hands nothing over, and another workspace's handover. */
-  assert.equal((await drop(bossT, c.id)).status, 200)
+/** Somebody the owner lets connect agents, with one of their own. */
+async function another(at: Awaited<ReturnType<typeof setUp>>) {
+  const yuri = await addPerson(at.boss.ctx, at.ws, 'member', [at.site], ['task.create', 'edit.any'])
+  assert.equal((await send('PATCH', `/api/people/${yuri.actorId}`, at.bossT, { may_connect_agents: true })).status, 200)
+  const token = await at.session(yuri.actorId)
+  return { id: yuri.actorId, token, agent: (name: string) => at.agent(name, token) }
+}
+
+test('one handover at a time in a workspace, one for each person, and so many on the server: another is refused at once', async () => {
+  const at = await setUp()
+  const yuri = await another(at)
+  const [a, b, c, next] = [await at.agent('Claude'), await yuri.agent('Codex'), await at.agent('Idle'), await yuri.agent('Helper')]
+  assert.equal((await send('PATCH', `/api/agents/${next.id}`, yuri.token, { takes_work_from: 'project' })).status, 200)
+  const [one, two] = [await at.task('One', [a.id]), await at.task('Two', [b.id], {}, at.site, yuri.token)]
+  /* The same person, owner of another workspace; and somebody else, of a third. */
+  const mine = await setUp()
+  await owner()`update membership set role = 'member' where workspace_id = ${mine.ws}`
+  await owner()`
+    insert into membership (id, workspace_id, actor_id, role, joined_at)
+    values (${uuidv7()}, ${mine.ws}, ${at.me}, 'owner', now())`
+  const mineT = (await startSession(at.me, mine.ws, {}, null)).access_token
+  const [d, e] = [await mine.agent('Claude', mineT), await mine.agent('Helper', mineT)]
+  const three = await mine.task('Three', [d.id], {}, mine.site, mineT)
   const there = await setUp()
-  const [x, y] = [await there.agent('Claude'), await there.agent('Helper')]
-  await there.task('Three', [x.id])
+  const [x, y, z] = [await there.agent('Claude'), await there.agent('Helper'), await there.agent('Codex')]
+  const four = await there.task('Four', [x.id])
+
+  await using slow = await held((tx) => tx`select 1 from task where id = ${one} for update`)
+  const first = drop(at.bossT, a.id, { hand_to: next.id })
+  await slow.waitedOnBy(1)
+  const refused = async (r: Awaited<ReturnType<typeof drop>>, agent: string, task: string) => {
+    assert.equal(r.status, 409, JSON.stringify(r.body))
+    assert.deepEqual(r.body.error, { code: 'busy', message: 'Another agent’s tasks are being given away. Try again in a moment.' })
+    assert.equal(await gone(agent), false)
+    assert.deepEqual(await on(task), [agent])
+  }
+  await refused(await drop(yuri.token, b.id, { hand_to: next.id }), b.id, two)
+  await refused(await drop(mineT, d.id, { hand_to: e.id }), d.id, three)
+  /* An agent that hands nothing over waits for none of it. */
+  assert.equal((await drop(at.bossT, c.id)).status, 200)
+  /* Somebody else's elsewhere goes while there is a slot, and not without one. */
   assert.equal((await drop(there.bossT, x.id, { hand_to: y.id })).status, 200)
+  const slots = HANDOVER.slots
+  HANDOVER.slots = slots.slice(0, 1)
+  try {
+    await refused(await drop(there.bossT, y.id, { hand_to: z.id }), y.id, four)
+  } finally {
+    HANDOVER.slots = slots
+  }
 
   await slow.commit()
   assert.equal((await first).status, 200)
-  assert.equal((await drop(bossT, b.id, { hand_to: next.id })).status, 200)
+  assert.equal((await drop(yuri.token, b.id, { hand_to: next.id })).status, 200)
   assert.deepEqual([await on(one), await on(two)], [[next.id], [next.id]])
+  /* And what was refused for want of a slot is not, once it is free. */
+  HANDOVER.slots = slots.slice(0, 1)
+  try {
+    assert.equal((await drop(there.bossT, y.id, { hand_to: z.id })).status, 200)
+  } finally {
+    HANDOVER.slots = slots
+  }
 })
 
 test('past its deadline a handover is taken back whole, and the answer says nothing was changed', async () => {
   const { boss, ws, site, bossT, agent, task } = await setUp()
   const sam = await addPerson(boss.ctx, ws, 'member', [site], [])
   const [old, next] = [await agent('Claude'), await agent('Helper')]
-  const tasks = [await task('One', [old.id]), await task('Two', [old.id])]
+  const tasks = [await task('One', [old.id]), await task('Two', [old.id])].sort()
   const had = await said(ws)
   const refused = async (r: Awaited<ReturnType<typeof drop>>) => {
     assert.equal(r.status, 503, JSON.stringify(r.body))
@@ -557,14 +637,194 @@ test('past its deadline a handover is taken back whole, and the answer says noth
     assert.equal(await said(ws), had)
     assert.deepEqual([await notesOf(sam.actorId), await runsOf(next.id)], [[], []])
   }
-  /* The clock is looked at with a task already written. */
-  for (const to of [sam.actorId, next.id]) await refused(await within(0, () => drop(bossT, old.id, { hand_to: to })))
-  /* And one kept waiting by somebody else's work gives up as well. */
+  /* No time at all. */
+  await refused(await within(0, () => drop(bossT, old.id, { hand_to: sam.actorId })))
+  /* A task somebody else is changing. */
   {
     await using _busy = await held((tx) => tx`select 1 from task where id = ${tasks[1]!} for update`)
     await refused(await within(200, () => drop(bossT, old.id, { hand_to: sam.actorId })))
   }
+  /* Every task written, and the agent's queue somebody else's. */
+  {
+    await using busy = await held((tx) => tx`select pg_advisory_xact_lock(hashtext('agent_run:' || ${next.id}))`)
+    const press = within(1000, () => drop(bossT, old.id, { hand_to: next.id }))
+    await busy.waitedOnBy(1)
+    await refused(await press)
+  }
   assert.deepEqual((await drop(bossT, old.id, { hand_to: sam.actorId })).body, { ok: true, handed: 2, not_handed: 0 })
+})
+
+const later = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+test('the time is the handover’s, and not each wait’s: tasks let go one by one, or one wait after another, do not stretch it', async () => {
+  const { boss, ws, site, bossT, agent, task } = await setUp()
+  const sam = await addPerson(boss.ctx, ws, 'member', [site], [])
+  const old = await agent('Claude')
+  const ids: string[] = []
+  for (let i = 0; i < 8; i++) ids.push(await task(`Task ${i}`, [old.id]))
+  ids.sort()
+  /* Eight tasks held, the next let go before the wait for it would be long:
+     no one wait is as long as the time there is, and all of them are three
+     times as long. */
+  const each = await Promise.all(ids.map((id) => held((tx) => tx`select 1 from task where id = ${id} for update`)))
+  try {
+    let answered = false
+    const press = within(500, () => drop(bossT, old.id, { hand_to: sam.actorId })).finally(() => {
+      answered = true
+    })
+    let letGo = 0
+    for (const h of each) {
+      await later(200)
+      if (answered) break
+      await h.commit()
+      letGo++
+    }
+    const r = await press
+    assert.deepEqual([r.status, codeOf(r.body)], [503, 'slow'], JSON.stringify(r.body))
+    assert.ok(letGo < ids.length, 'it answered with some of them still held')
+  } finally {
+    for (const h of each) await h[Symbol.asyncDispose]()
+  }
+  assert.equal(await gone(old.id), false)
+
+  /* The agent held first, and then a task: the second wait has what the
+     first one left, and is given up with the task still held. */
+  await using row = await held((tx) => tx`select 1 from agent where actor_id = ${old.id} for update`)
+  await using last = await held((tx) => tx`select 1 from task where id = ${ids[7]!} for update`)
+  let answered = false
+  const press = within(1000, () => drop(bossT, old.id, { hand_to: sam.actorId })).finally(() => {
+    answered = true
+  })
+  await row.waitedOnBy(1)
+  await later(700)
+  await row.commit()
+  await later(800)
+  const inTime = answered
+  await last.commit()
+  const r = await press
+  assert.deepEqual([r.status, codeOf(r.body), inTime], [503, 'slow', true], JSON.stringify(r.body))
+  assert.deepEqual([await gone(old.id), await holds(old.id)], [false, 8])
+})
+
+test('the time a handover had stays with it: every connection goes back to the pool with its own', async () => {
+  const { boss, ws, site, bossT, agent, task } = await setUp()
+  const sam = await addPerson(boss.ctx, ws, 'member', [site], [])
+  const [old, next] = [await agent('Claude'), await agent('Helper')]
+  const one = await task('One', [old.id])
+  /* All of them at once, so each connection answers for itself. */
+  const limits = async () => {
+    const rows = await Promise.all(
+      Array.from({ length: sql.options.max }, async () => {
+        const [r] = await sql<{ pid: number; said: string }[]>`
+          select pg_backend_pid() as pid, current_setting('statement_timeout') as said, pg_sleep(0.1)`
+        return r!
+      }),
+    )
+    assert.ok(new Set(rows.map((r) => r.pid)).size > 1)
+    return [...new Set(rows.map((r) => r.said))]
+  }
+  const own = await limits()
+  assert.equal(own.length, 1)
+  {
+    await using _busy = await held((tx) => tx`select 1 from task where id = ${one} for update`)
+    assert.equal((await within(200, () => drop(bossT, old.id, { hand_to: next.id }))).status, 503)
+  }
+  assert.deepEqual(await limits(), own, 'given up')
+  assert.equal((await drop(bossT, old.id, { hand_to: next.id })).status, 200)
+  assert.equal((await drop(bossT, next.id, { hand_to: sam.actorId })).status, 200)
+  assert.deepEqual(await limits(), own, 'done')
+})
+
+/* ------------------------------------------- two that take the same rows */
+
+test('two agents on the same tasks, one handed over and one disconnected: they take the tasks in one order', async () => {
+  const { ws, me, site, bossT, agent } = await setUp()
+  await severalOn(site)
+  const [old, other, next] = [await agent('Claude'), await agent('Codex'), await agent('Helper')]
+  const [low, high] = await crossed(ws, me, { project: site, who: [old.id, other.id] }, { project: site, who: [old.id, other.id] })
+  await using first = await held((tx) => tx`select 1 from task where id = ${low} for update`)
+  const press = drop(bossT, old.id, { hand_to: next.id })
+  await first.waitedOnBy(1)
+  const plain = drop(bossT, other.id)
+  await first.waitedOnBy(2)
+  await first.commit()
+  assert.deepEqual([(await press).status, (await plain).status], [200, 200])
+  assert.deepEqual([await on(low), await on(high)], [[next.id], [next.id]])
+})
+
+test('a task the handover only takes the agent off is held with the ones it gives', async () => {
+  const { boss, ws, me, site, bossT, agent } = await setUp()
+  const put = await makeProject(boss.ctx, ws, 'Put away')
+  for (const p of [site, put]) await severalOn(p)
+  const [old, other] = [await agent('Claude', bossT, [site, put]), await agent('Codex', bossT, [site, put])]
+  const next = await agent('Helper')
+  const [low, high] = await crossed(ws, me, { project: put, who: [old.id, other.id] }, { project: site, who: [old.id, other.id] })
+  await owner()`update project set archived_at = now() where id = ${put}`
+  await using first = await held((tx) => tx`select 1 from task where id = ${low} for update`)
+  const plain = drop(bossT, other.id)
+  await first.waitedOnBy(1)
+  const press = drop(bossT, old.id, { hand_to: next.id })
+  await first.waitedOnBy(2)
+  await first.commit()
+  assert.deepEqual([(await press).status, (await plain).status], [200, 200])
+  assert.deepEqual((await press).body, { ok: true, handed: 1, not_handed: 0 })
+  assert.deepEqual([await on(low), await on(high)], [[], [next.id]])
+})
+
+test('somebody removed while an agent on their tasks is handed over: theirs and their agents’ tasks are taken in one order', async () => {
+  const at = await setUp()
+  const { ws, me, site, bossT, agent } = at
+  await severalOn(site)
+  const yuri = await another(at)
+  const [old, next, own] = [await agent('Claude'), await agent('Helper'), await yuri.agent('Codex')]
+  assert.equal((await send('PATCH', `/api/agents/${own.id}`, yuri.token, { takes_work_from: 'project' })).status, 200)
+  const [low, high] = await crossed(ws, me, { project: site, who: [old.id, own.id] }, { project: site, who: [old.id, yuri.id] })
+  await using first = await held((tx) => tx`select 1 from task where id = ${low} for update`)
+  const press = drop(bossT, old.id, { hand_to: next.id })
+  await first.waitedOnBy(1)
+  const removed = send('DELETE', `/api/people/${yuri.id}`, bossT)
+  await first.waitedOnBy(2)
+  await first.commit()
+  assert.deepEqual([(await press).status, (await removed).status], [200, 200])
+  assert.deepEqual([await on(low), await on(high)], [[next.id], [next.id]])
+})
+
+test('somebody removed as their agent is disconnected: the agent is taken before the tasks by both', async () => {
+  const at = await setUp()
+  const { ws, me, site, bossT } = at
+  await severalOn(site)
+  const yuri = await another(at)
+  const own = await yuri.agent('Codex')
+  assert.equal((await send('PATCH', `/api/agents/${own.id}`, yuri.token, { takes_work_from: 'project' })).status, 200)
+  const [low, high] = await crossed(ws, me, { project: site, who: [yuri.id, own.id] }, { project: site, who: [own.id] })
+  await using first = await held((tx) => tx`select 1 from task where id = ${low} for update`)
+  const removed = send('DELETE', `/api/people/${yuri.id}`, bossT)
+  await first.waitedOnBy(1)
+  const plain = drop(bossT, own.id)
+  await first.waitedOnBy(2)
+  await first.commit()
+  assert.deepEqual([(await removed).status, (await plain).status], [200, 200])
+  assert.deepEqual([await on(low), await on(high)], [[], []])
+})
+
+test('an account put out as an agent it connected is handed over: the two cross with nothing', async () => {
+  const at = await setUp()
+  const yuri = await another(at)
+  const [old, next] = [await yuri.agent('Claude'), await at.agent('Helper')]
+  const one = await at.task('One', [old.id], {}, at.site, yuri.token)
+  await using first = await held((tx) => tx`select 1 from agent where actor_id = ${old.id} for update`)
+  const out = owner()`select put_out(${yuri.id}, false)`.execute()
+  await first.waitedOnBy(1)
+  const press = drop(at.bossT, old.id, { hand_to: next.id })
+  await first.waitedOnBy(2)
+  await first.commit()
+  await out
+  assert.deepEqual((await press).body, { ok: true, handed: 1, not_handed: 0 })
+  assert.deepEqual(await on(one), [next.id])
+  const [m] = await owner()<
+    { joined_at: Date | null }[]
+  >`select joined_at from membership where workspace_id = ${at.ws} and actor_id = ${yuri.id}`
+  assert.equal(m!.joined_at, null)
 })
 
 test('the agent taking over is told once every task is written, so another scheduled task given to it meanwhile crosses with nothing', async () => {
@@ -638,4 +898,100 @@ test('how much of it waits for the agent is as when a person gives the tasks: tw
     select count(*)::int as n from webhook_delivery d join webhook w on w.id = d.webhook_id
     where w.agent_id = ${id} and d.event = 'agent.assigned'`
   assert.equal(calls!.n, most)
+})
+
+test('GitHub and the workspace’s webhooks hear of every task given, and not of the line for the feed', async () => {
+  const { ws, me, site, bossT, agent, task } = await setUp()
+  const [old, next] = [await agent('Claude'), await agent('Helper')]
+  const three = [await task('One', [old.id]), await task('Two', [old.id]), await task('Three', [old.id])]
+  const hook = uuidv7()
+  await inWorkspace(me, ws, async (tx) => {
+    const install = uuidv7()
+    const n = Math.floor(Math.random() * 1e9)
+    await tx`
+      insert into github_install (id, workspace_id, installation_id, account_login, account_type, installed_by)
+      values (${install}, ${ws}, ${n}, 'acme', 'Organization', ${me})`
+    await tx`
+      insert into github_link (id, workspace_id, project_id, install_id, repo_id, repo_name, private, issues, linked_by)
+      values (${uuidv7()}, ${ws}, ${site}, ${install}, ${n}, 'acme/site', true, true, ${me})`
+    await tx`
+      insert into webhook (id, workspace_id, url, events, secret_enc, created_by)
+      values (${hook}, ${ws}, 'https://hook.test/in', '{}', 'x', ${me})`
+  })
+  /* The queue is the whole server's, and another file sends what is in it.
+     A project's waits while an earlier one of it is on its way, as this is. */
+  const first = uuidv7()
+  await owner()`
+    insert into github_out (id, workspace_id, project_id, kind, object_id, actor_id, created_at, claimed_at, tries)
+    values (${first}, ${ws}, ${site}, 'task', ${three[0]!}, ${me}, now() - interval '1 minute', now(), 1)`
+  assert.equal((await drop(bossT, old.id, { hand_to: next.id })).body.handed, 3)
+  const owed = await owner()<
+    { object_id: string; kind: string }[]
+  >`with gone as (delete from github_out where project_id = ${site} returning id, object_id, kind)
+    select object_id, kind from gone where id <> ${first} order by id`
+  assert.deepEqual(
+    owed.map((o) => [o.object_id, o.kind]),
+    [...three].sort().map((id) => [id, 'task']),
+  )
+  const calls = await owner()<{ event: string; payload: Json }[]>`
+    select event, payload from webhook_delivery where webhook_id = ${hook} order by event, payload->>'object_id'`
+  assert.deepEqual(
+    calls.map((c) => [c.event, c.payload.object_id]),
+    [['agent.disconnect', null], ...[...three].sort().map((id) => ['task.update', id])],
+  )
+  assert.deepEqual(calls[1]!.payload, {
+    project_id: site,
+    object_type: 'task',
+    object_id: [...three].sort()[0],
+    actor_id: me,
+    origin: 'web',
+    given_to: 'Helper',
+    given_ids: [next.id],
+    handover: old.id,
+  })
+})
+
+/* Asked of each task given, with all of them held (`follow_for`): reading the
+   whole table for it made the hold as long as the server is large. */
+test('what somebody stopped following is found by its index, and not by reading everything followed', async () => {
+  const plan = await owner().begin(async (tx) => {
+    await tx`set local enable_seqscan = off`
+    const rows = await tx<{ 'QUERY PLAN': unknown }[]>`
+      explain (format json)
+      update subscription set deleted_at = null, updated_at = now()
+      where object_type = 'task' and object_id = ${uuidv7()} and actor_id = ${uuidv7()} and deleted_at is not null`
+    return JSON.stringify(rows[0]!['QUERY PLAN'])
+  })
+  assert.match(plan, /subscription_taken_off/)
+})
+
+test('of the tasks given to an agent the ones still being written wait, each its own minute, and the others wake it now', async () => {
+  const { ws, me, bossT, agent, task } = await setUp()
+  const [old, next] = [await agent('Claude'), await agent('Helper')]
+  const [quiet, fresh, fresher] = [await task('Quiet', [old.id]), await task('Fresh', [old.id]), await task('Fresher', [old.id])]
+  /* As the tables' owner, past the trigger that stamps a change. */
+  const ago = async (id: string, seconds: number) =>
+    owner().begin(async (tx) => {
+      await tx`set local session_replication_role = replica`
+      await tx`update task set updated_at = now() - make_interval(secs => ${seconds}) where id = ${id}`
+    })
+  await ago(quiet, 3600)
+  await ago(fresh, 50)
+  await ago(fresher, 5)
+  SETTLE.quiet = 60
+  try {
+    assert.equal((await drop(bossT, old.id, { hand_to: next.id })).body.handed, 3)
+  } finally {
+    SETTLE.quiet = 0
+  }
+  assert.deepEqual(
+    (await runsOf(next.id)).map((r) => r.object_id),
+    [quiet],
+  )
+  const waits = await owner()<{ task_id: string; by_id: string; reason: string }[]>`
+    select task_id, by_id, reason from agent_wake_wait where workspace_id = ${ws} and agent_id = ${next.id} order by due_at`
+  assert.deepEqual(
+    [...waits],
+    [fresh, fresher].map((id) => ({ task_id: id, by_id: me, reason: 'assigned' })),
+  )
 })

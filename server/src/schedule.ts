@@ -83,13 +83,36 @@ export async function maySchedule(
   assignees: readonly string[],
   taskId: string | null,
 ): Promise<MaySchedule> {
+  const who = await mayScheduleFor(tx, ctx, projectId, assignees)
+  return Array.isArray(who) ? roomToSchedule(tx, taskId, who) : who
+}
+
+/**
+ * The half of it that is the same for every task in one project with the same
+ * people: a refusal, or the agents among them, whose room is the other half.
+ * Apart for whoever changes many at once (`agentHandover.ts`).
+ */
+export async function mayScheduleFor(
+  tx: Tx,
+  ctx: AuthContext,
+  projectId: string,
+  assignees: readonly string[],
+): Promise<string[] | Exclude<MaySchedule, 'ok'>> {
   /* Not a person in a session of their own — an agent, a token, a tool:
      refused by name, so an agent through MCP can say what to ask for. */
   if (ctx.agent || ctx.viaMcp || !ctx.sessionId) return 'by_person'
   if (!allowIn(ctx, 'task.schedule', projectId)) return 'forbidden'
   const [n] = await notTaking(tx, ctx, assignees)
   if (n) return { not_taken: n }
-  const agents = await agentsAmong(tx, assignees)
+  return agentsAmong(tx, assignees)
+}
+
+/** And the half that each task changes for the next: whether these agents, and the workspace, have room for it. */
+export async function roomToSchedule(
+  tx: Tx,
+  taskId: string | null,
+  agents: readonly string[],
+): Promise<'ok' | 'cap_agent' | 'cap_workspace'> {
   const [room] = await tx<{ room: string }[]>`select task_schedule_room(${taskId}, ${agents}::uuid[]) as room`
   if (room?.room === 'agent') return 'cap_agent'
   if (room?.room !== 'ok') return 'cap_workspace'

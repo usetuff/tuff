@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { AGENT_HANDOVER_MOST, type AgentDisconnected, type AgentHandover, type PersonInWorkspace } from '@tracker/shared-schema'
 import { AGENTS as W } from '../words/agents.js'
 import { KIT } from '../words/kit.js'
-import { MORE } from '../data/words.js'
+import { BAR, MORE } from '../data/words.js'
 import { api, Refused } from '../data/api.js'
 import { ahead } from '../data/ahead.js'
-import { leavingWith } from '../data/leaving.js'
+import { leavingWith, NO_ANSWER_MS } from '../data/leaving.js'
 import { Avatar, Button, Dialog, WhoPick } from './kit.jsx'
 import { Icon } from './glyphs.jsx'
 
@@ -57,7 +57,9 @@ export function LeaveRow({ id, onPress, onLeave }: { id: string; onPress: () => 
  * read asks as one still on its way does, so the choice is never lost to it.
  *
  * Once pressed it stays until the answer: the disconnecting cannot be
- * called back, and a window that shut would look as though it had been.
+ * called back, and a window that shut would look as though it had been. With
+ * no answer in fifteen seconds it says so and where to look, and may be
+ * shut; an answer that comes after is still taken.
  */
 export function Disconnect({
   agent,
@@ -65,6 +67,7 @@ export function Disconnect({
   people,
   onClose,
   onGone,
+  onLate,
 }: {
   agent: { actor_id: string; name: string }
   leaving: Leaving
@@ -72,6 +75,8 @@ export function Disconnect({
   people: PersonInWorkspace[]
   onClose: () => void
   onGone: () => void
+  /** Disconnected after all, once the window was shut without an answer. */
+  onLate: () => void
 }) {
   const { found, asked } = leaving
   const [work, setWork] = useState(found)
@@ -97,6 +102,14 @@ export function Disconnect({
     </p>
   )
   const [busy, setBusy] = useState(false)
+  const [unsure, setUnsure] = useState(false)
+  const here = useRef(true)
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+    }
+  }, [])
   const [after, setAfter] = useState<{ handed: number; left: number; who: string } | null>(null)
   const gone = () => {
     onGone()
@@ -105,8 +118,10 @@ export function Disconnect({
   async function go() {
     setBusy(true)
     setSaid(null)
+    const noAnswer = setTimeout(() => setUnsure(true), NO_ANSWER_MS)
     try {
       const r = await api<AgentDisconnected>(`/agents/${agent.actor_id}`, init)
+      if (!here.current) return onLate()
       if (taker && r.not_handed) setAfter({ handed: r.handed ?? 0, left: r.not_handed, who: taker.name })
       else gone()
     } catch (e) {
@@ -115,6 +130,9 @@ export function Disconnect({
       const why = taker && e instanceof Refused ? (e.said as { error?: { message?: string } } | undefined)?.error?.message : undefined
       setSaid(why ?? W.couldntDisconnect)
       setBusy(false)
+    } finally {
+      clearTimeout(noAnswer)
+      setUnsure(false)
     }
   }
   return (
@@ -122,12 +140,16 @@ export function Disconnect({
       title={after ? W.disconnected : W.disconnectName(agent.name)}
       testId="agent-disconnect-dialog"
       onClose={after ? gone : onClose}
-      held={busy && !after}
+      held={busy && !after && !unsure}
       footer={
         <div className="flex flex-1 items-center justify-end gap-2">
           {after ? (
             <Button tone="primary" data-testid="agent-disconnect-done" onClick={gone}>
               {W.done}
+            </Button>
+          ) : unsure ? (
+            <Button tone="primary" data-testid="agent-disconnect-shut" onClick={onClose}>
+              {BAR.close}
             </Button>
           ) : (
             <>
@@ -154,7 +176,16 @@ export function Disconnect({
             <p className="text-ink">{W.tasksNotGiven(after.left, after.who)}</p>
           </div>
         )}
-        <div className="col-start-1 row-start-1 flex flex-col gap-4" style={after ? { visibility: 'hidden' } : undefined}>
+        {/* Drawn from the first, unseen, so the window has the room for it. */}
+        <p
+          role={unsure ? 'status' : undefined}
+          data-testid="agent-disconnect-unsure"
+          className="col-start-1 row-start-1"
+          style={unsure ? undefined : { visibility: 'hidden' }}
+        >
+          {W.noAnswerYet}
+        </p>
+        <div className="col-start-1 row-start-1 flex flex-col gap-4" style={after || unsure ? { visibility: 'hidden' } : undefined}>
           <div className="grid">
             <p className="col-start-1 row-start-1" style={said && !choice ? { visibility: 'hidden' } : undefined}>
               {W.disconnectSays}

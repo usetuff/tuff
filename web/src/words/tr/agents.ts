@@ -189,6 +189,7 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   copied: 'Kopyalandı',
   couldntConnect: 'Ajan bağlanamadı. Tekrar deneyin.',
   couldntDisconnect: 'Bağlantı kesilemedi. Tekrar deneyin.',
+  noAnswerYet: 'Henüz yanıt yok. Bir dakika sonra Kişiler ve ajanlar bölümünde hâlâ görünüp görünmediğine bakın.',
   nameLabel: 'Ajan adı',
   couldntRename: 'Yeniden adlandırılamadı. Tekrar deneyin.',
   newToken: 'Yeni token',

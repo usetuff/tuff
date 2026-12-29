@@ -190,6 +190,7 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   copied: '복사됨',
   couldntConnect: '에이전트를 연결하지 못했어요. 다시 시도해 주세요.',
   couldntDisconnect: '연결을 해제하지 못했어요. 다시 시도해 주세요.',
+  noAnswerYet: '아직 응답이 없어요. 1분 뒤 사람 및 에이전트에 아직 있는지 확인해 주세요.',
   nameLabel: '에이전트 이름',
   couldntRename: '이름을 바꾸지 못했어요. 다시 시도해 주세요.',
   newToken: '새 토큰',

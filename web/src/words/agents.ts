@@ -223,6 +223,8 @@ export const AGENTS = say('agents', 'AGENTS', {
   copied: 'Copied',
   couldntConnect: 'Couldn’t connect the agent. Try again.',
   couldntDisconnect: 'Couldn’t disconnect. Try again.',
+  /** In place of what it asks, when no answer to the press has come. */
+  noAnswerYet: 'There’s no answer yet. Check in a minute whether it’s still in People & Agents.',
   nameLabel: 'Agent name',
   couldntRename: 'Couldn’t rename it. Try again.',
   newToken: 'New token',

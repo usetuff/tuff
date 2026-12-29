@@ -191,6 +191,7 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   copied: 'Disalin',
   couldntConnect: 'Tidak dapat menghubungkan agen. Coba lagi.',
   couldntDisconnect: 'Tidak dapat memutuskan. Coba lagi.',
+  noAnswerYet: 'Belum ada jawaban. Periksa satu menit lagi apakah agen masih ada di Orang & agen.',
   nameLabel: 'Nama agen',
   couldntRename: 'Tidak dapat mengganti namanya. Coba lagi.',
   newToken: 'Token baru',

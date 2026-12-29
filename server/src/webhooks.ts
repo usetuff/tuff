@@ -194,9 +194,15 @@ export async function emit(tx: Tx, workspaceId: string, event: string, payload: 
   /* Through a definer, bounded to the session's own workspace: read as
      whoever acted, the webhooks are the owner's alone to see, and nothing a
      member did was ever sent anywhere. */
-  const [r] = await tx<{ n: number }[]>`
-    select queue_webhooks(${workspaceId}, ${event}, ${tx.json(payload as never)}) as n`
-  return r?.n ?? 0
+  return emitAll(tx, workspaceId, event, [payload])
+}
+
+/** The same event of several things, in one statement, in their order. */
+export async function emitAll(tx: Tx, workspaceId: string, event: string, payloads: Record<string, unknown>[]): Promise<number> {
+  const rows = await tx<{ n: number }[]>`
+    select queue_webhooks(${workspaceId}, ${event}, x.payload) as n
+    from jsonb_array_elements(${tx.json(payloads as never)}) with ordinality x(payload, at) order by x.at`
+  return rows.reduce((sum, r) => sum + r.n, 0)
 }
 
 /** A routine's token as Anthropic asks for it, `Bearer <token>`: the field

@@ -190,6 +190,7 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   copied: '已複製',
   couldntConnect: '無法連結代理程式，請再試一次。',
   couldntDisconnect: '無法中斷連結，請再試一次。',
+  noAnswerYet: '還沒有收到回應。請一分鐘後查看它是否還在「成員與代理程式」中。',
   nameLabel: '代理程式名稱',
   couldntRename: '無法重新命名，請再試一次。',
   newToken: '新增權杖',

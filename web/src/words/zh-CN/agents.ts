@@ -190,6 +190,7 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   copied: '已复制',
   couldntConnect: '无法连接智能体，请重试。',
   couldntDisconnect: '无法断开连接，请重试。',
+  noAnswerYet: '还没有收到回应。请一分钟后查看它是否还在“成员与智能体”中。',
   nameLabel: '智能体名称',
   couldntRename: '无法重命名，请重试。',
   newToken: '新建令牌',

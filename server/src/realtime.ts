@@ -115,11 +115,8 @@ async function rebuild(): Promise<void> {
  * Nothing committed again, and every request after them waited for ever.
  */
 export async function publish(topic: string, kind: string, payload: unknown, tx?: Tx): Promise<void> {
-  const said = JSON.stringify({ topic, kind, payload } satisfies Event)
-  if (tx) {
-    await tx`select pg_notify('realtime', ${said})`
-    return
-  }
+  const event = { topic, kind, payload } satisfies Event
+  if (tx) return publishAll(tx, [event])
   /*
    * Sent on the pool, not on the listening connection.
    *
@@ -133,23 +130,33 @@ export async function publish(topic: string, kind: string, payload: unknown, tx?
    * ids. A client that hears "a message arrived" fetches it through the same
    * endpoint it would have used anyway, which keeps one path into the data.
    */
-  await sql.notify('realtime', said)
+  await sql.notify('realtime', JSON.stringify(event))
+}
+
+/** Several notices on a transaction's connection, in one statement, a NOTIFY each. */
+export async function publishAll(tx: Tx, events: Event[]): Promise<void> {
+  if (!events.length) return
+  await tx`select pg_notify('realtime', x) from unnest(${events.map((e) => JSON.stringify(e))}::text[]) x`
 }
 
 /** One kind of notice to many topics, in as few NOTIFYs as fit 8 kB each. */
 export async function publishMany(topics: string[], kind: string, payload: unknown): Promise<void> {
-  for (let i = 0; i < topics.length; i += 100) {
-    const some = topics.slice(i, i + 100)
-    await sql.notify('realtime', JSON.stringify({ topic: some[0]!, topics: some, kind, payload } satisfies Event))
-  }
+  for (const event of toEach(topics, kind, payload)) await sql.notify('realtime', JSON.stringify(event))
 }
 
 /** The same, said on a transaction's connection, so it lands when the write does. */
 export async function publishTo(tx: Tx, topics: string[], kind: string, payload: unknown): Promise<void> {
+  await publishAll(tx, toEach(topics, kind, payload))
+}
+
+/** One notice to many topics, in as few as fit 8 kB each, for `publishAll`. */
+export function toEach(topics: string[], kind: string, payload: unknown): Event[] {
+  const events: Event[] = []
   for (let i = 0; i < topics.length; i += 100) {
     const some = topics.slice(i, i + 100)
-    await tx`select pg_notify('realtime', ${JSON.stringify({ topic: some[0]!, topics: some, kind, payload } satisfies Event)})`
+    events.push({ topic: some[0]!, topics: some, kind, payload })
   }
+  return events
 }
 
 export async function subscribe(topic: string, fn: Handler): Promise<() => void> {

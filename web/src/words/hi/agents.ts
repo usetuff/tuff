@@ -188,6 +188,7 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   copied: 'कॉपी हो गया',
   couldntConnect: 'एजेंट कनेक्ट नहीं हो सका। फिर से कोशिश करें।',
   couldntDisconnect: 'डिसकनेक्ट नहीं हो सका। फिर से कोशिश करें।',
+  noAnswerYet: 'अभी तक जवाब नहीं आया। एक मिनट बाद देखें कि यह लोग और एजेंट में अब भी है या नहीं।',
   nameLabel: 'एजेंट का नाम',
   couldntRename: 'नाम बदला नहीं जा सका। फिर से कोशिश करें।',
   newToken: 'नया टोकन',

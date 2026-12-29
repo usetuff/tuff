@@ -193,6 +193,7 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   copied: 'Պատճենված է',
   couldntConnect: 'Չհաջողվեց միացնել գործակալին։ Նորից փորձեք։',
   couldntDisconnect: 'Չհաջողվեց անջատել։ Նորից փորձեք։',
+  noAnswerYet: 'Դեռ պատասխան չկա։ Մեկ րոպեից ստուգեք՝ արդյոք այն դեռ Մարդիկ և գործակալներ էջում է։',
   nameLabel: 'Գործակալի անունը',
   couldntRename: 'Չհաջողվեց վերանվանել։ Նորից փորձեք։',
   newToken: 'Նոր թոքեն',

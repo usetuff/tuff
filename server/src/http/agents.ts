@@ -13,9 +13,10 @@ import { faced, presetKey, presetOf, put } from '../storage.js'
 import { rasterOf } from './files.js'
 import { AgentFacePick } from '@tracker/shared-schema'
 import { record } from './activity.js'
-import { beginHandover, handOver, ranOut, takerOf, toHandOver } from './agentHandover.js'
+import { beginHandover, handOver, takerOf, toHandOver } from './agentHandover.js'
 import { spendOn } from './limits.js'
 import { publish } from '../realtime.js'
+import { ranOut } from '../until.js'
 import { cleanDoing, inRoom, liveStatuses, sayDoing, statusByAgent, stopDoing, stoppedOn } from '../doing.js'
 import { connectorOf, mayGive, mayStopAgent, notTakenAnswer, stoppableHere, workFromSaid, type WorkFrom } from '../intake.js'
 import { AGENT_CONCURRENCY_MOST, AGENT_INSTRUCTIONS_MOST, AGENT_MODEL, AgentThinking, RunnerCliName } from '@tracker/shared-schema'
@@ -445,22 +446,25 @@ agents.delete('/agents/:id', async (c) => {
     if (!body.success) return c.json(chooseHere, 400)
     to = body.data.hand_to ?? null
   }
-  const done = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+  const done = await withActor(ctx.actorId, ctx.workspaceId, async (own) => {
+    /* With tasks to give, everything below is in the time the handover has. */
+    let tx = own
     let given: { handed: number; not_handed: number } | null = null
     let taker: string | null = null
     if (to) {
-      /* One at a time in a workspace, and before anything is held. */
-      const look = await beginHandover(tx, ctx)
-      if (!look) return 'busy' as const
+      /* Before anything is held, and refused at once. */
+      const timed = await beginHandover(tx, ctx)
+      if (!timed) return 'busy' as const
+      tx = timed
       /* The agent and whoever takes over held where they are, and only then
          asked about: a refusal here has written nothing. */
-      const [h] = await tx<{ ok: boolean }[]>`select agent_handover_hold(${id}, ${to}) as ok`
+      const [h] = await tx<{ ok: boolean }[]>`select agent_handover_hold(${id}, ${to}, false) as ok`
       if (!h?.ok) return 'gone' as const
       const who = await takerOf(tx, ctx, id, to)
       if (who === 'nobody' || 'not_taken' in who) return who
       const [from] = await tx<{ id: string; name: string }[]>`select id, name from actor where id = ${id}`
       if (!from) return 'gone' as const
-      const out = await handOver(tx, ctx, from, who, look)
+      const out = await handOver(tx, ctx, from, who)
       if (out === 'too_many') return out
       given = out
       taker = who.id

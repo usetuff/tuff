@@ -1,5 +1,5 @@
 import { v7 as uuidv7 } from 'uuid'
-import { publish, publishTo } from './realtime.js'
+import { publish, publishAll, publishTo, toEach } from './realtime.js'
 import { withActor, type Tx } from './db.js'
 import { SCHEDULE_FAILURES_MOST } from '@tracker/shared-schema'
 import type { AuthContext } from './auth/context.js'
@@ -311,12 +311,24 @@ export async function notify(
         written: the agents it wakes wait until the task has had no change
         for a minute since `since`, its last change before this write. */
     settle?: { since: Date | string }
+    /** Several tasks a person gives somebody in one press, `objectId` among
+        them: who is told, and whether, is asked once, and each is then a note
+        of its own, in this order, settling from its own `since`.
+        Only where nothing asked depends on
+        which task it is: with a body, watchers or a counted hand-off it is
+        refused, because those would be asked of the first alone. */
+    each?: readonly { objectId: string; since: Date | string }[]
     /** False for a note: no agent is told, for any
         reason, so none is woken by runner, webhook, routine or MCP. Every
         person it reaches is told as before. */
     toAgents?: boolean
   },
 ): Promise<void> {
+  if (about.each && (about.objectType !== 'task' || about.body !== undefined || about.watchers !== false || about.also || about.replaces))
+    throw new Error('several things are told of together only when they are given the same way')
+  if (about.each && (ctx.agent || ctx.viaMcp || ctx.viaHook || about.hop !== undefined || about.passed))
+    throw new Error('several hand-offs that are counted are counted one at a time')
+  const things = about.each ?? [{ objectId: about.objectId, since: about.settle?.since ?? null }]
   const targets = new Map<string, Reason>()
   const put = (id: string, reason: Reason) => {
     const had = targets.get(id)
@@ -329,7 +341,7 @@ export async function notify(
        on it do — or they hear about the giving and nothing after. Written
        through a definer function: a subscription is its owner's row. */
     if (about.objectType === 'task' && id !== ctx.actorId) {
-      await tx`select follow_for(${ctx.workspaceId}, 'task'::object_kind, ${about.objectId}, ${id})`
+      await tx`select follow_for(${ctx.workspaceId}, 'task'::object_kind, x, ${id}) from unnest(${things.map((t) => t.objectId)}::uuid[]) x`
     }
   }
   const named = await readers(tx, about.objectType, about.objectId, mentionedIds(about.body))
@@ -597,7 +609,7 @@ export async function notify(
   const written = (l: Line | undefined, actor: string): string | null =>
     typeof l === 'function' ? l(reads.get(actor) ?? 'en') : (l ?? null)
   const told = new Map<Reason, string[]>()
-  const plain: { id: string; actor: string; reason: Reason; what: string | null; at: Date }[] = []
+  const plain: { actor: string; reason: Reason; what: string | null; at: Date }[] = []
   const kind = about.kind ?? null
   for (const h of hours) {
     const reason = targets.get(h.actor_id)!
@@ -629,7 +641,7 @@ export async function notify(
                            ${about.objectType}::object_kind, ${about.objectId}, ${what}, ${at},
                            ${!handedOff.has(h.actor_id)}, ${kind}, true)`
     } else {
-      plain.push({ id: uuidv7(), actor: h.actor_id, reason, what, at })
+      plain.push({ actor: h.actor_id, reason, what, at })
     }
     told.set(reason, [...(told.get(reason) ?? []), h.actor_id])
   }
@@ -643,64 +655,82 @@ export async function notify(
    * token gives is whole — and only an assignment, or a name in the
    * description written in the same request.
    */
-  if (about.settle && SETTLE.quiet > 0 && about.objectType === 'task' && !ctx.agent && !ctx.viaMcp && plain.length) {
-    const held = plain.filter((p) => handedOff.has(p.actor) && (p.reason === 'assigned' || p.reason === 'mentioned'))
-    if (held.length) {
-      const since = new Date(about.settle.since)
-      const [w] = await tx<{ due: Date | null; until: Date }[]>`
-        select case when ${since}::timestamptz + make_interval(secs => ${SETTLE.quiet}) > now()
-                    then least(${since}::timestamptz + make_interval(secs => ${SETTLE.quiet}),
-                               now() + make_interval(secs => ${SETTLE.most})) end as due,
-               now() + make_interval(secs => ${SETTLE.most}) as until`
-      if (w?.due) {
-        for (const h of held) {
-          await tx`
-            insert into agent_wake_wait (agent_id, task_id, workspace_id, by_id, reason, what, kind, quiet_s, due_at, until_at)
-            values (${h.actor}, ${about.objectId}, ${ctx.workspaceId}, ${ctx.actorId}, ${h.reason}, ${h.what}, ${kind},
-                    ${SETTLE.quiet}, ${w.due}, ${w.until})
-            on conflict (workspace_id, agent_id, task_id) do update
-              set due_at = least(greatest(agent_wake_wait.due_at, excluded.due_at), agent_wake_wait.until_at),
-                  by_id = excluded.by_id, reason = excluded.reason, what = excluded.what, kind = excluded.kind`
-        }
-        const out = new Set(held.map((h) => h.actor))
-        for (let i = plain.length - 1; i >= 0; i--) if (out.has(plain[i]!.actor)) plain.splice(i, 1)
-        for (const [reason, who] of told)
-          told.set(
-            reason,
-            who.filter((id) => !out.has(id)),
-          )
-      }
+  const waiting = new Set<string>()
+  const held =
+    about.settle && SETTLE.quiet > 0 && about.objectType === 'task' && !ctx.agent && !ctx.viaMcp
+      ? plain.filter((p) => handedOff.has(p.actor) && (p.reason === 'assigned' || p.reason === 'mentioned'))
+      : []
+  if (held.length) {
+    const due = await tx<{ id: string; due: Date; until: Date }[]>`
+      select t.id, least(t.since + make_interval(secs => ${SETTLE.quiet}), now() + make_interval(secs => ${SETTLE.most})) as due,
+             now() + make_interval(secs => ${SETTLE.most}) as until
+      from unnest(${things.map((t) => t.objectId)}::uuid[],
+                  ${things.map((t) => new Date(t.since!).toISOString())}::timestamptz[]) as t(id, since)
+      where t.since + make_interval(secs => ${SETTLE.quiet}) > now()`
+    if (due.length) {
+      await tx`
+        insert into agent_wake_wait (agent_id, task_id, workspace_id, by_id, reason, what, kind, quiet_s, due_at, until_at)
+        select h.agent, t.id, ${ctx.workspaceId}, ${ctx.actorId}, h.reason, h.what, ${kind}, ${SETTLE.quiet}, t.due, t.until
+        from unnest(${due.map((d) => d.id)}::uuid[], ${due.map((d) => new Date(d.due).toISOString())}::timestamptz[],
+                    ${due.map((d) => new Date(d.until).toISOString())}::timestamptz[]) as t(id, due, until)
+        cross join unnest(${held.map((h) => h.actor)}::uuid[], ${held.map((h) => h.reason)}::text[],
+                          ${held.map((h) => h.what)}::text[]) as h(agent, reason, what)
+        on conflict (workspace_id, agent_id, task_id) do update
+          set due_at = least(greatest(agent_wake_wait.due_at, excluded.due_at), agent_wake_wait.until_at),
+              by_id = excluded.by_id, reason = excluded.reason, what = excluded.what, kind = excluded.kind`
+      for (const d of due) waiting.add(d.id)
     }
   }
-  if (plain.length && about.replaces && kind) {
+  /* Whoever hears now of each thing: all of them, but the agents that wait. */
+  const later = new Set(held.map((h) => h.actor))
+  const now = (thing: string, actor: string) => !(waiting.has(thing) && later.has(actor))
+  const notes = things
+    .map((t) => ({ object: t.objectId, to: plain.filter((p) => now(t.objectId, p.actor)) }))
+    .filter((n) => n.to.length > 0)
+  if (notes.length && about.replaces && kind) {
     /* Pushed again only when the one it replaces went more than ten minutes
        ago. */
+    const { to } = notes[0]!
     await tx`
-      select notify_replacing(${ctx.workspaceId}, ${plain.map((p) => p.id)}::uuid[], ${plain.map((p) => p.actor)}::uuid[],
-                              ${plain.map((p) => p.reason)}::notify_reason[], ${about.objectType}::object_kind,
-                              ${about.objectId}, ${plain.map((p) => p.what)}::text[],
-                              ${plain.map((p) => p.at.toISOString())}::timestamptz[], ${kind})`
-  } else if (plain.length) {
+      select notify_replacing(${ctx.workspaceId}, ${to.map(() => uuidv7())}::uuid[], ${to.map((p) => p.actor)}::uuid[],
+                              ${to.map((p) => p.reason)}::notify_reason[], ${about.objectType}::object_kind,
+                              ${about.objectId}, ${to.map((p) => p.what)}::text[],
+                              ${to.map((p) => p.at.toISOString())}::timestamptz[], ${kind})`
+  } else if (notes.length) {
+    /* One statement, and `notify_many` still called for each thing in turn:
+       what a note sets off — an agent's queue and its limits — finds the
+       notes before it written. */
     await tx`
-      select notify_many(${ctx.workspaceId}, ${plain.map((p) => p.id)}::uuid[], ${plain.map((p) => p.actor)}::uuid[],
-                         ${plain.map((p) => p.reason)}::notify_reason[], ${about.objectType}::object_kind,
-                         ${about.objectId}, ${plain.map((p) => p.what)}::text[], ${plain.map((p) => p.at.toISOString())}::timestamptz[],
-                         ${plain.map(() => kind)}::text[])`
+      select notify_many(${ctx.workspaceId}, x.ids, x.actors, x.reasons, ${about.objectType}::object_kind, x.object, x.whats, x.ats, x.kinds)
+      from jsonb_to_recordset(${tx.json(
+        notes.map((n) => ({
+          object: n.object,
+          ids: n.to.map(() => uuidv7()),
+          actors: n.to.map((p) => p.actor),
+          reasons: n.to.map((p) => p.reason),
+          whats: n.to.map((p) => p.what),
+          ats: n.to.map((p) => p.at.toISOString()),
+          kinds: n.to.map(() => kind),
+        })) as never,
+      )}) as x(object uuid, ids uuid[], actors uuid[], reasons notify_reason[], whats text[], ats timestamptz[], kinds text[])`
   }
   /* And the people hear about it rather than finding it on a reload.
      Addressed to each of them, not broadcast to a project: this is the one
      topic whose shape is "something that is yours to know about". */
   /* With what it is about, so a socket held by a token made for some
      projects can leave out the words about others. */
-  for (const [reason, who] of told) {
-    if (!who.length) continue
-    await publishTo(
-      tx,
-      who.map((id) => `actor:${id}`),
-      'notification',
-      { reason, object_type: about.objectType, object_id: about.objectId, workspace_id: ctx.workspaceId },
-    )
-  }
+  await publishAll(
+    tx,
+    things.flatMap((t) =>
+      [...told].flatMap(([reason, who]) =>
+        toEach(
+          who.filter((id) => now(t.objectId, id)).map((id) => `actor:${id}`),
+          'notification',
+          { reason, object_type: about.objectType, object_id: t.objectId, workspace_id: ctx.workspaceId },
+        ),
+      ),
+    ),
+  )
 }
 
 /** How many agents in a row may hand work on before it goes to the people. */

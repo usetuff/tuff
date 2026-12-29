@@ -197,6 +197,7 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   copied: 'Copiato',
   couldntConnect: 'Impossibile collegare l’agente. Riprova.',
   couldntDisconnect: 'Impossibile scollegarlo. Riprova.',
+  noAnswerYet: 'Ancora nessuna risposta. Tra un minuto controlla se è ancora in Persone e agenti.',
   nameLabel: 'Nome dell’agente',
   couldntRename: 'Impossibile rinominarlo. Riprova.',
   newToken: 'Nuovo token',

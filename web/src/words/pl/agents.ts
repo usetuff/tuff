@@ -197,6 +197,7 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   copied: 'Skopiowano',
   couldntConnect: 'Nie udało się połączyć agenta. Spróbuj ponownie.',
   couldntDisconnect: 'Nie udało się odłączyć. Spróbuj ponownie.',
+  noAnswerYet: 'Nie ma jeszcze odpowiedzi. Za minutę sprawdź, czy agent nadal jest w sekcji „Osoby i agenci”.',
   nameLabel: 'Nazwa agenta',
   couldntRename: 'Nie udało się zmienić nazwy. Spróbuj ponownie.',
   newToken: 'Nowy token',

@@ -192,6 +192,7 @@ export const AGENTS: Words<typeof en.AGENTS> = {
   copied: 'コピーしました',
   couldntConnect: 'エージェントを接続できませんでした。もう一度お試しください。',
   couldntDisconnect: '接続を解除できませんでした。もう一度お試しください。',
+  noAnswerYet: 'まだ応答がありません。1分後に「メンバーとエージェント」にまだ表示されているか確認してください。',
   nameLabel: 'エージェント名',
   couldntRename: '名前を変更できませんでした。もう一度お試しください。',
   newToken: '新しいトークン',

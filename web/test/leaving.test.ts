@@ -25,10 +25,12 @@ test('renamed while the window is open, they are shown as they are now', () => {
   assert.deepEqual(sent(leavingWith(some, [who('h', 'Coder')], helper)), ['Coder', { hand_to: 'h' }])
 })
 
-test('more tasks than one press gives: no choice is shown, and none is sent', () => {
-  const at = (tasks: number) => leavingWith({ tasks, scheduled: 0 }, [helper], helper)
-  assert.equal(at(AGENT_HANDOVER_MOST).many, false)
-  assert.deepEqual(sent(at(AGENT_HANDOVER_MOST)), ['Helper', { hand_to: 'h' }])
-  assert.equal(at(AGENT_HANDOVER_MOST + 1).many, true)
-  assert.deepEqual(sent(at(AGENT_HANDOVER_MOST + 1)), [null, null])
+test('more tasks than one press gives: no choice is offered, and one made before the number came is still shown and sent', () => {
+  const at = (tasks: number, picked: PersonInWorkspace | null) => leavingWith({ tasks, scheduled: 0 }, [helper], picked)
+  assert.equal(at(AGENT_HANDOVER_MOST, null).many, false)
+  assert.equal(at(AGENT_HANDOVER_MOST + 1, null).many, true)
+  assert.deepEqual(sent(at(AGENT_HANDOVER_MOST + 1, null)), [null, null])
+  /* Pressed as it stands, the server refuses it and says why. */
+  assert.equal(at(AGENT_HANDOVER_MOST + 1, helper).many, false)
+  assert.deepEqual(sent(at(AGENT_HANDOVER_MOST + 1, helper)), ['Helper', { hand_to: 'h' }])
 })
