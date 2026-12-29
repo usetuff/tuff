@@ -103,17 +103,24 @@ stayed on the disk. Deleting signs out as the button does now.
   the page is loaded again or somebody signs in on it. A renewal of the
   session is not somebody signing in. A test names the files that may write
   past it.
-- **Every tab.** Signing out is told to the others (`session:left`, a key
-  that exists only as the event), and each clears itself and goes to the
+- **Every tab.** An end is told to the others (`session:left`, a key that
+  exists only as the event), and each it ends clears itself and goes to the
   sign-in. They held the session until a request was refused, wrote back
-  what had been taken, and closed first left it there for good.
-- **Only what is this tab's.** A tab left open in a workspace somebody has
-  since left, or as somebody who has since signed out, is refused later. If
-  another session is stored by then, that one, and what it kept, stays: the
-  refused tab drops its own answers and goes. It took the stored session with
-  it, and whoever was working was signed out.
-- **An answer to somebody who has left is dropped.** A workspace switched to
-  a moment before signing out answered after it, and signed them in again.
+  what had been taken, and closed first left it there for good. Signing out
+  ends every session of that person in this browser made up to then; a
+  refusal ends the one refused, in every tab that holds it.
+- **Which sign-in, not only whose.** A session carries when this browser
+  signed in to it (`since`), through every renewal. A tab that slept through
+  a sign-out hears of it after they have signed in again, and goes on in the
+  new session instead of ending it.
+- **Only what is this tab's.** Another session may be the one kept by the
+  time a tab is refused or signed out: another workspace's, or somebody
+  else's. That one, and what it kept, stays. And a tab whose own session is
+  good puts it back when another's end takes the kept one away.
+- **An answer to somebody who has signed out is dropped.** A workspace
+  switched to a moment before signing out answered after it, and signed them
+  in again. After a refusal it is not dropped: it may bring the next
+  workspace's session.
 - **One account in another's place** — an invitation taken with another
   account, a link confirmed — clears the first. What was left on the disk
   goes as soon as `/me` says whose browser it is, and that covers a page
