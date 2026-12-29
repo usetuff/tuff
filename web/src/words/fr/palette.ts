@@ -33,4 +33,12 @@ export const PALETTE: Words<typeof en.PALETTE> = {
   newestFirst: 'Plus récents d’abord',
   oldestFirst: 'Plus anciens d’abord',
   sortBy: 'Trier',
+  when: 'Date',
+  anyTime: 'N’importe quand',
+  pastWeek: '7 derniers jours',
+  pastMonth: '30 derniers jours',
+  pastYear: 'Dernière année',
+  customDates: 'Choisir des dates…',
+  fromDay: 'Du',
+  toDay: 'Au',
 }

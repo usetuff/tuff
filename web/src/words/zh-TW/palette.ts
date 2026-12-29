@@ -33,4 +33,12 @@ export const PALETTE: Words<typeof en.PALETTE> = {
   newestFirst: '最新的在前',
   oldestFirst: '最舊的在前',
   sortBy: '排序',
+  when: '時間',
+  anyTime: '不限時間',
+  pastWeek: '過去 7 天',
+  pastMonth: '過去 30 天',
+  pastYear: '過去一年',
+  customDates: '選擇日期…',
+  fromDay: '開始日期',
+  toDay: '結束日期',
 }

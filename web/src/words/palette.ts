@@ -39,4 +39,13 @@ export const PALETTE = say('palette', 'PALETTE', {
   newestFirst: 'Newest first',
   oldestFirst: 'Oldest first',
   sortBy: 'Sort',
+  /** When it was made — `docs/specs/palette.md`, "From when". */
+  when: 'When',
+  anyTime: 'Any time',
+  pastWeek: 'Past 7 days',
+  pastMonth: 'Past 30 days',
+  pastYear: 'Past year',
+  customDates: 'Choose dates…',
+  fromDay: 'From',
+  toDay: 'To',
 })

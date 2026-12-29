@@ -133,3 +133,50 @@ test('a person or a project that is not an id is refused, not searched', async (
   const r = await app.request('/api/search?q=quokka&type=message&from=nobody', { headers: { authorization: `Bearer ${token}` } })
   assert.equal(r.status, 400)
 })
+
+/* From one instant and before another, every kind the same way. The
+   messages were said a minute apart from 10:01 on the first of January. */
+test('a stretch of time narrows every kind, its first instant in and its last out', async () => {
+  const { ctx, workspaceId, token, lee, ids } = await world()
+  const ids_ = async (query: Record<string, string>) => (await search(token, query)).map((h) => h.id).sort()
+  const said = { q: 'quokka', type: 'message' }
+  const [second, fourth] = ['2026-01-01T10:02:00Z', '2026-01-01T10:04:00Z']
+  assert.deepEqual(await ids_({ ...said, since: second }), [ids.linked, ids.marked, ids.filed, ids.reply].sort())
+  assert.deepEqual(await ids_({ ...said, until: second }), [ids.plain])
+  assert.deepEqual(await ids_({ ...said, since: second, until: fourth }), [ids.linked, ids.marked].sort())
+  assert.deepEqual(await ids_({ ...said, from: lee.actorId, since: second, until: fourth }), [ids.linked])
+  assert.deepEqual(await ids_({ ...said, sort: 'oldest', since: fourth }), [ids.filed, ids.reply].sort())
+  /* The same moment written with another clock's hour. */
+  assert.deepEqual(await ids_({ ...said, until: '2026-01-01T14:02:00+04:00' }), [ids.plain])
+
+  const p = await makeProject(ctx, workspaceId, 'Dated')
+  const made: Record<string, string> = {}
+  for (const day of ['2026-02-01', '2026-03-01'])
+    await withActor(ctx.actorId, async (tx) => {
+      const [task, post, file] = [uuidv7(), uuidv7(), uuidv7()]
+      made[`task ${day}`] = task
+      made[`post ${day}`] = post
+      made[`file ${day}`] = file
+      await tx`insert into task (id, workspace_id, project_id, author_id, title, sort_key, created_at)
+               values (${task}, ${workspaceId}, ${p}, ${ctx.actorId}, 'Wombat', 'a0', ${day})`
+      await tx`insert into post (id, workspace_id, project_id, author_id, title, body, created_at)
+               values (${post}, ${workspaceId}, ${p}, ${ctx.actorId}, 'Wombat', ${tx.json({ type: 'doc', content: [] } as never)}, ${day})`
+      await tx`insert into file (id, workspace_id, project_id, author_id, name, body, created_at)
+               values (${file}, ${workspaceId}, ${p}, ${ctx.actorId}, 'Wombat', ${tx.json({ type: 'doc', content: [] } as never)}, ${day})`
+    })
+  for (const type of ['task', 'post', 'file']) {
+    const ask = { q: 'wombat', type }
+    assert.equal((await ids_(ask)).length, 2, type)
+    assert.deepEqual(await ids_({ ...ask, since: '2026-02-02' }), [made[`${type} 2026-03-01`]], type)
+    assert.deepEqual(await ids_({ ...ask, until: '2026-02-02' }), [made[`${type} 2026-02-01`]], type)
+  }
+  /* A task by its handle is no exception. */
+  assert.deepEqual(await ids_({ q: '1', type: 'task', project: p, until: '2026-01-15' }), [])
+
+  for (const bad of ['yesterday', '2026-13-01', '1', "2026-01-01' or true"]) {
+    const r = await app.request(`/api/search?${new URLSearchParams({ q: 'quokka', since: bad })}`, {
+      headers: { authorization: `Bearer ${token}` },
+    })
+    assert.equal(r.status, 400, bad)
+  }
+})

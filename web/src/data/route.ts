@@ -74,7 +74,8 @@ export type Route =
           Read once and settled with `replace`. */
       making?: Asked
     }
-  | { view: 'search'; q?: string }
+  /** `from` and `to` are days, either alone — `docs/specs/palette.md`, "From when". */
+  | { view: 'search'; q?: string; from?: string; to?: string }
   | { view: 'notifications' }
   /**
    * Reports — the dashboard of everybody's work across every project, and
@@ -562,7 +563,13 @@ export function parse(url: string): Route {
     return parse(`/${one}/reports-2/${u.pathname.split('/').slice(3).join('/')}${u.search}${u.hash}`)
   const [a, b, c, d] = SCREENS.includes(one ?? '') ? [one, two, three, four] : [two, three, four, five]
 
-  if (a === 'search') return { view: 'search', ...(q.get('q') ? { q: q.get('q')! } : {}) }
+  if (a === 'search') {
+    const day = (name: 'from' | 'to') => {
+      const said = q.get(name)
+      return said && /^\d{4}-\d{2}-\d{2}$/.test(said) && !Number.isNaN(Date.parse(said)) ? { [name]: said } : {}
+    }
+    return { view: 'search', ...(q.get('q') ? { q: q.get('q')! } : {}), ...day('from'), ...day('to') }
+  }
   if (a === 'notifications') return { view: 'notifications' }
   /* A list that is not one is the dashboard, and a person only where the
      list can be narrowed to them: a parameter that means nothing where it
@@ -757,8 +764,10 @@ function keep(): void {
 export function format(r: Route): string {
   const here = ws ? `/${ws}` : ''
   switch (r.view) {
-    case 'search':
-      return r.q ? `${here}/search?q=${encodeURIComponent(r.q)}` : `${here}/search`
+    case 'search': {
+      const said = [r.q ? `q=${encodeURIComponent(r.q)}` : '', r.from ? `from=${r.from}` : '', r.to ? `to=${r.to}` : ''].filter(Boolean)
+      return `${here}/search${said.length ? `?${said.join('&')}` : ''}`
+    }
     case 'notifications':
       return `${here}/notifications`
     case 'reports': {

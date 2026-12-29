@@ -33,4 +33,12 @@ export const PALETTE: Words<typeof en.PALETTE> = {
   newestFirst: 'Սկզբում նորերը',
   oldestFirst: 'Սկզբում հները',
   sortBy: 'Դասավորել',
+  when: 'Երբ',
+  anyTime: 'Ցանկացած ժամանակ',
+  pastWeek: 'Վերջին 7 օրը',
+  pastMonth: 'Վերջին 30 օրը',
+  pastYear: 'Վերջին տարին',
+  customDates: 'Ընտրել ամսաթվեր…',
+  fromDay: 'Սկսած',
+  toDay: 'Մինչև',
 }

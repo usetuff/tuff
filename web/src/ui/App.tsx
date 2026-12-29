@@ -521,6 +521,7 @@ export function App() {
            the one thing that has to know the address says it. */
                 open={palette || (route.view === 'search' && !phone)}
                 startQ={route.view === 'search' ? (route.q ?? '') : ''}
+                {...(route.view === 'search' ? { startWhen: { from: route.from ?? '', to: route.to ?? '' } } : {})}
                 onOpenChange={(next) => {
                   setPalette(next)
                   /*
@@ -821,7 +822,15 @@ export function App() {
                     onGo={(to) => void go(to)}
                     mayConnect={mayConnect}
                     startQ={route.view === 'search' ? (route.q ?? '') : ''}
-                    onQuery={(q) => replace({ view: 'search', ...(q ? { q } : {}) })}
+                    {...(route.view === 'search' ? { startWhen: { from: route.from ?? '', to: route.to ?? '' } } : {})}
+                    onQuery={(q, when) =>
+                      replace({
+                        view: 'search',
+                        ...(q ? { q } : {}),
+                        ...(when.from ? { from: when.from } : {}),
+                        ...(when.to ? { to: when.to } : {}),
+                      })
+                    }
                   />
                 )}
                 {view === 'projects-all' && (

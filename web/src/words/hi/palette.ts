@@ -33,4 +33,12 @@ export const PALETTE: Words<typeof en.PALETTE> = {
   newestFirst: 'नए पहले',
   oldestFirst: 'पुराने पहले',
   sortBy: 'क्रम',
+  when: 'कब',
+  anyTime: 'कभी भी',
+  pastWeek: 'पिछले 7 दिन',
+  pastMonth: 'पिछले 30 दिन',
+  pastYear: 'पिछला साल',
+  customDates: 'तारीखें चुनें…',
+  fromDay: 'से',
+  toDay: 'तक',
 }

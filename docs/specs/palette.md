@@ -48,6 +48,26 @@ returned, each with the glyph of its tool:
 Last, **Make**: a task with the words typed, in the project being looked
 at.
 
+## From when
+
+Beside the project, a menu of when what is looked for was made:
+**Any time**, **Past 7 days**, **Past 30 days**, **Past year**, or **Choose
+dates…**, which puts two days beside it, each opening the product's own
+calendar. Either may be cleared, which leaves that end open. A last day
+earlier than the first takes the first with it, so the two are never the
+wrong way round.
+
+It narrows what the server finds, every kind of it. Projects, people and
+screens are not things of a date and stay as they are. Made, not changed:
+that is the day a person remembers of a message or a document, and it is the
+one the answer carries.
+
+The days are the reader's own: the page sends its midnights as instants
+(`since`, `until`), and the server never guesses a time zone. The address
+holds the days, `/search?q=launch&from=2026-12-01&to=2026-12-24`, and
+either end may be missing. A named stretch is written as the day it starts
+on, so a link sent on Monday finds the same things on Friday.
+
 ## How it looks and is worked
 
 - A solid box over the dialogs' dim, the way New project is — not glass:

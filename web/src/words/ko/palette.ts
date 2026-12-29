@@ -33,4 +33,12 @@ export const PALETTE: Words<typeof en.PALETTE> = {
   newestFirst: '최신순',
   oldestFirst: '오래된순',
   sortBy: '정렬',
+  when: '기간',
+  anyTime: '전체 기간',
+  pastWeek: '지난 7일',
+  pastMonth: '지난 30일',
+  pastYear: '지난 1년',
+  customDates: '날짜 선택…',
+  fromDay: '시작일',
+  toDay: '종료일',
 }

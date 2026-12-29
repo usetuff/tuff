@@ -33,4 +33,12 @@ export const PALETTE: Words<typeof en.PALETTE> = {
   newestFirst: 'Спершу нові',
   oldestFirst: 'Спершу старі',
   sortBy: 'Сортувати',
+  when: 'Коли',
+  anyTime: 'За весь час',
+  pastWeek: 'За 7 днів',
+  pastMonth: 'За 30 днів',
+  pastYear: 'За рік',
+  customDates: 'Вибрати дати…',
+  fromDay: 'З',
+  toDay: 'До',
 }

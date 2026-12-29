@@ -33,4 +33,12 @@ export const PALETTE: Words<typeof en.PALETTE> = {
   newestFirst: 'Terbaru dulu',
   oldestFirst: 'Terlama dulu',
   sortBy: 'Urutkan',
+  when: 'Kapan',
+  anyTime: 'Kapan saja',
+  pastWeek: '7 hari terakhir',
+  pastMonth: '30 hari terakhir',
+  pastYear: 'Setahun terakhir',
+  customDates: 'Pilih tanggal…',
+  fromDay: 'Dari',
+  toDay: 'Sampai',
 }

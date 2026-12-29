@@ -14,6 +14,9 @@ import { api } from '../data/api.js'
 import { numbered } from '../data/route.js'
 import { isKey } from '../data/keys.js'
 import { recall, remember } from '../data/memory.js'
+import { today } from '../data/calendar.js'
+import { ANY_TIME, daysOf, instants, stretchOf, type Stretch, type When } from '../data/searchWhen.js'
+import { DateButton } from './kit/dates.jsx'
 import { Avatar, DocMark, Hairline, Kbd, Panel, Scrim, folderColor, notALogin } from './kit.jsx'
 import { Icon, type IconName } from './glyphs.jsx'
 import { ProjectMark, markOf, type Marked } from './icons.jsx'
@@ -230,6 +233,7 @@ export function Palette({
   open,
   onOpenChange,
   startQ = '',
+  startWhen = ANY_TIME,
   page = false,
   onQuery,
   rooms = [],
@@ -278,6 +282,8 @@ export function Palette({
   onOpenChange: (open: boolean) => void
   /** What a shared search link was asking for. */
   startQ?: string
+  /** And from when — `docs/specs/palette.md`, "From when". */
+  startWhen?: When
   /**
    * Drawn as a page rather than a box over the work: a phone's Search tab.
    * The same field, filters and answers, so it is one
@@ -285,7 +291,7 @@ export function Palette({
    */
   page?: boolean
   /** What is typed, as it is typed — a page keeps it in its address. */
-  onQuery?: (q: string) => void
+  onQuery?: (q: string, when: When) => void
   /** Whether this person may connect an agent — `agent.connect` in `/api/me`. */
   mayConnect?: boolean
   /** The screens a workspace's own domain keeps shut, at usetuff.com —
@@ -304,6 +310,8 @@ export function Palette({
    */
   const [kinds, setKinds] = useState<string[]>([])
   const [scope, setScope] = useState('')
+  const [when, setWhen] = useState<When>(startWhen)
+  const stretch = stretchOf(when, today())
   /*
    * Narrowing what was said, while Chat is the one kind chosen.
    */
@@ -349,7 +357,7 @@ export function Palette({
   /* A page writes what is typed into its own address, which comes back as
      `startQ`; starting over on that would wipe the filters every keystroke.
      So a page starts over only when it is opened. */
-  const fresh = page ? '' : startQ
+  const fresh = page ? '' : `${startQ}|${startWhen.from}|${startWhen.to}`
   // biome-ignore lint/correctness/useExhaustiveDependencies: the question it opens with is taken when it opens, not again while somebody types
   useEffect(() => {
     if (!open) return
@@ -357,6 +365,7 @@ export function Palette({
     setHits([])
     setKinds([])
     setScope('')
+    setWhen(startWhen)
     setFrom('')
     setHasLink(false)
     setHasFile(false)
@@ -404,6 +413,7 @@ export function Palette({
        from before can open. */
     params.set('type', (kinds.length ? kinds : ASKED_KINDS).join(','))
     if (scope) params.set('project', scope)
+    for (const [edge, at] of Object.entries(instants(when))) params.set(edge, at)
     if (chatOnly) {
       if (from) params.set('from', from)
       const has = [...(hasLink ? ['link'] : []), ...(hasFile ? ['file'] : [])]
@@ -431,7 +441,7 @@ export function Palette({
     }
     if (asking.current) after.current = ask
     else ask()
-  }, [q, kinds, scope, blocking, chatOnly, narrowedChat, from, hasLink, hasFile, inThreads, oldest])
+  }, [q, kinds, scope, when, blocking, chatOnly, narrowedChat, from, hasLink, hasFile, inThreads, oldest])
 
   /* What was opened and asked lately — read when it opens, written when a
      row is run. */
@@ -649,7 +659,7 @@ export function Palette({
       if (go.kind === 'query') {
         setQ(go.q)
         setAt(0)
-        onQuery?.(go.q)
+        onQuery?.(go.q, when)
         input.current?.focus()
         return
       }
@@ -667,7 +677,7 @@ export function Palette({
       setOpen(false)
       onGo(go)
     },
-    [onGo, recent, asked, q],
+    [onGo, recent, asked, q, when],
   )
 
   /* The chosen row stays in sight as the keys walk the list. */
@@ -680,7 +690,19 @@ export function Palette({
   const type = (said: string) => {
     setQ(said)
     setAt(0)
-    onQuery?.(said)
+    onQuery?.(said, when)
+  }
+  const ask = (next: When) => {
+    /* The end asked for before the start moves the start to it, and the other way about. */
+    const turned =
+      next.from && next.to && next.from > next.to
+        ? next.from === when.from
+          ? { from: next.to, to: next.to }
+          : { from: next.from, to: next.from }
+        : next
+    setWhen(turned)
+    setAt(0)
+    onQuery?.(q, turned)
   }
   const keys = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') setOpen(false)
@@ -706,7 +728,7 @@ export function Palette({
    * appeared at the foot of the answers; here they are where the eye is,
    * under the words being typed. `docs/specs/palette.md`.
    */
-  const narrowing = Boolean(q.trim()) || kinds.length > 0 || Boolean(scope)
+  const narrowing = Boolean(q.trim()) || kinds.length > 0 || Boolean(scope) || stretch !== 'any'
   /*
    * And under it, while Chat is the one kind chosen, what narrows what was
    * said: from whom, with a link or a file, in threads, which end first.
@@ -841,6 +863,41 @@ export function Palette({
           </option>
         ))}
       </select>
+      <select
+        data-testid="filter-when"
+        aria-label={W.when}
+        value={stretch}
+        onChange={(e) => ask(daysOf(e.target.value as Stretch, today()))}
+        className={`${page ? 'h-8 text-base' : 'h-7 text-sm'} shrink-0 bg-transparent px-1 outline-none`}
+        style={{ color: stretch === 'any' ? 'var(--ink-2)' : 'var(--ink)' }}
+      >
+        <option value="any">{W.anyTime}</option>
+        <option value="week">{W.pastWeek}</option>
+        <option value="month">{W.pastMonth}</option>
+        <option value="year">{W.pastYear}</option>
+        <option value="custom">{W.customDates}</option>
+      </select>
+      {stretch === 'custom' && (
+        <span className={`flex shrink-0 items-center gap-2 text-ink-3 ${page ? 'h-8' : 'h-7'}`}>
+          <DateButton
+            testId="filter-when-from"
+            said={W.fromDay}
+            empty={W.fromDay}
+            value={when.from || null}
+            onPick={(on) => ask({ ...when, from: on ?? '' })}
+            className={`rounded-full bg-track px-3 tabular-nums ${page ? 'h-8 text-base' : 'h-7 text-sm'}`}
+          />
+          –
+          <DateButton
+            testId="filter-when-to"
+            said={W.toDay}
+            empty={W.toDay}
+            value={when.to || null}
+            onPick={(on) => ask({ ...when, to: on ?? '' })}
+            className={`rounded-full bg-track px-3 tabular-nums ${page ? 'h-8 text-base' : 'h-7 text-sm'}`}
+          />
+        </span>
+      )}
     </>
   )
 

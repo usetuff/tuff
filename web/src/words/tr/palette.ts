@@ -33,4 +33,12 @@ export const PALETTE: Words<typeof en.PALETTE> = {
   newestFirst: 'Önce en yeni',
   oldestFirst: 'Önce en eski',
   sortBy: 'Sırala',
+  when: 'Ne zaman',
+  anyTime: 'Tüm zamanlar',
+  pastWeek: 'Son 7 gün',
+  pastMonth: 'Son 30 gün',
+  pastYear: 'Son 1 yıl',
+  customDates: 'Tarih seç…',
+  fromDay: 'Başlangıç',
+  toDay: 'Bitiş',
 }

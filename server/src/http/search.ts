@@ -5,6 +5,14 @@ import type { AuthContext } from '../auth/context.js'
 type Vars = { ctx: AuthContext }
 export const search = new Hono<{ Variables: Vars }>()
 
+/** An instant as the API writes one, null when it was not said, false when it is not one. */
+function instant(said: string | undefined): string | null | false {
+  if (!said) return null
+  if (!/^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2}))?$/.test(said)) return false
+  const at = new Date(said)
+  return Number.isNaN(at.getTime()) ? false : at.toISOString()
+}
+
 /**
  * One search across everything, filtered by type and project.
  *
@@ -40,13 +48,18 @@ search.get('/search', async (c) => {
   const thread = c.req.query('in') === 'thread'
   const oldest = c.req.query('sort') === 'oldest'
   const narrowed = Boolean(from) || link || file || thread
+  /* When what is found was made: from an instant, and before another. The
+     client works the days out on its own clock — `docs/specs/palette.md`. */
+  const since = instant(c.req.query('since'))
+  const until = instant(c.req.query('until'))
+  if (since === false || until === false) return c.json({ error: { code: 'invalid' } }, 400)
   if (narrowed || oldest) {
     if (!narrowed && q.length < 3) return c.json({ results: [] })
     const results = await withActor(
       ctx.actorId,
       ctx.workspaceId,
       (tx) => tx`
-        select 'message' as type, * from search_messages_by(${q}, ${projectId}::uuid, ${from}::uuid, ${link}, ${file}, ${thread}, ${oldest})`,
+        select 'message' as type, * from search_messages_by(${q}, ${projectId}::uuid, ${from}::uuid, ${link}, ${file}, ${thread}, ${oldest}, ${since}::timestamptz, ${until}::timestamptz)`,
     )
     return c.json({ results })
   }
@@ -82,6 +95,8 @@ search.get('/search', async (c) => {
             and (${key}::text is null or p.key = ${key})
             and t.number::text like ${`${handle[2]}%`}
             ${projectId ? tx`and t.project_id = ${projectId}` : tx``}
+            ${since ? tx`and t.created_at >= ${since}` : tx``}
+            ${until ? tx`and t.created_at < ${until}` : tx``}
           order by length(t.number::text), t.number limit 10`),
       )
     }
@@ -97,13 +112,15 @@ search.get('/search', async (c) => {
      */
     const project = projectId ?? null
     if (wants('post')) {
-      add(await tx`select 'post' as type, * from search_posts(${q}, ${project}::uuid)`)
+      add(await tx`select 'post' as type, * from search_posts(${q}, ${project}::uuid, ${since}::timestamptz, ${until}::timestamptz)`)
     }
     if (wants('task')) {
-      add(await tx`select 'task' as type, * from search_tasks(${q}, ${project}::uuid)`)
+      add(await tx`select 'task' as type, * from search_tasks(${q}, ${project}::uuid, ${since}::timestamptz, ${until}::timestamptz)`)
     }
     if (wants('file')) {
-      const found = await tx<{ id: string }[]>`select 'file' as type, * from search_files(${q}, ${project}::uuid)`
+      const found = await tx<
+        { id: string }[]
+      >`select 'file' as type, * from search_files(${q}, ${project}::uuid, ${since}::timestamptz, ${until}::timestamptz)`
       /* And what each wears, so a document is found by the mark it is
          known by — `docs/specs/docs.md`, "A document's mark". Read
          beside the function rather than in it: what it answers is a
@@ -128,13 +145,13 @@ search.get('/search', async (c) => {
        rest. Only when asked for by name: an
        app from before draws a found message as a row it cannot open. */
     if (types.includes('message')) {
-      add(await tx`select 'message' as type, * from search_messages(${q}, ${project}::uuid)`)
+      add(await tx`select 'message' as type, * from search_messages(${q}, ${project}::uuid, ${since}::timestamptz, ${until}::timestamptz)`)
     }
     /* Events, by name and by their notes. Only
        when asked for by name, as messages are: an app from before has no
        screen to open one on. */
     if (types.includes('event')) {
-      add(await tx`select 'event' as type, * from search_events(${q}, ${project}::uuid)`)
+      add(await tx`select 'event' as type, * from search_events(${q}, ${project}::uuid, ${since}::timestamptz, ${until}::timestamptz)`)
     }
     return out
   })
