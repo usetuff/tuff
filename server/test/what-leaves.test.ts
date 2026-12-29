@@ -49,6 +49,7 @@ const NAMED: Record<string, string> = {
   'www.rfc-editor.org': 'a link to the standard a discovery document follows',
   'www.w3.org': "SVG's namespace",
   'tuff.example.com': 'an example address in a message',
+  'here.invalid': 'a base to read a path against, on the page that asks for a closed site’s password; no such name can exist',
   'gitlab.com': "an example repository address in GitLab's connect form and its refusal; requests go only to the host a person connects",
   'gitea.example.com': "an example repository address in Gitea's connect form",
   'app.clickup.com':

@@ -212,6 +212,8 @@ test('the board shows the cards and nothing around them: no Triage, no template,
   await post(`/api/projects/${s.other}/tasks`, s.token, { title: 'The acquisition', list_id: s.elsewhere })
 
   const link = await share(s)
+  // On Duo, whose boards wear no brand; the paid plans' do — `cloud/brand.test.ts`.
+  await asTableOwner()`update workspace set plan = 'solo' where id = ${s.workspaceId}`
   const board = await look(`/api/public/boards/${link}`)
   assert.equal(board.status, 200)
   const said = JSON.stringify(board.body)
@@ -257,7 +259,7 @@ test('the board shows the cards and nothing around them: no Triage, no template,
   ]) {
     assert.ok(!said.includes(kept), `the board says ${kept}`)
   }
-  // Nothing about the workspace: its plan wears no brand.
+  // Nothing about the workspace.
   assert.equal(board.body.brand, null)
   assert.ok(!said.includes('WS '))
 
