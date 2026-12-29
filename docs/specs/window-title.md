@@ -25,7 +25,7 @@ The icon beside the title is the place's mark, as the sidebar draws it:
 the open project's (its glyph in its colour on a wash of that colour, or
 its picture) inside a project. Anywhere else it is what the brand says: a
 branded workspace's mark, or Tuff's, since the
-workspace's own mark on the tab is the Company plan's. A tab whose icon is
+workspace's own mark on the tab is a paid plan's. A tab whose icon is
 the project's is found by colour before it is read. The Mac app's strip draws
 the same icon before each tab's name.
 
