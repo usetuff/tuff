@@ -1,8 +1,8 @@
 import type { InvitePreview } from '@tracker/shared-schema'
 import { now } from './words.js'
 import { API as W } from '../words/api.js'
-import { arrived, clearHere, leaving } from './device.js'
-import { forget } from './memory.js'
+import { arrived, clearHere, hasLeft, leaving } from './device.js'
+import { forget, forgetOnly } from './memory.js'
 import { boardAsProjects, boardPath, boardSecret } from './boardApi.js'
 import { onASharedBoard, SharedRefused, sharedRead } from './sharedBoard.js'
 import { type Ahead, renewAhead, stamped } from './renewAhead.js'
@@ -112,6 +112,16 @@ let ahead: Ahead | null = null
     land after the clear-out of somebody leaving, and must not open the
     writing again. */
 export function setSession(given: Session | null): void {
+  /* One account in another's place with no sign-out between them — an
+     invitation taken with another one, a link confirmed: the first one's
+     goes, and what is on the disk as soon as `/me` says who this is
+     (`scopeTo`). */
+  const was = session ?? stored()
+  if (given && was && was.actor_id !== given.actor_id) {
+    leaving()
+    clearHere()
+    void forgetOnly(`${was.actor_id}:`)
+  }
   if (given) arrived()
   put(given)
 }
@@ -164,7 +174,9 @@ export function whyRemoved(): string | null {
  * renewal written by another tab is taken up here, as long as it is for the
  * same workspace — a tab in another workspace has a session of its own.
  */
-const sameRoom = (a: Session | null, b: Session | null) => Boolean(a && b && a.workspace_id === b.workspace_id)
+/* The person too: somebody else signed in to the same workspace in another
+   tab, and this one went on as them with the last person's screen. */
+const sameRoom = (a: Session | null, b: Session | null) => Boolean(a && b && a.workspace_id === b.workspace_id && a.actor_id === b.actor_id)
 /* Another tab's session, taken up here — and the timer set by its end. */
 function takeUp(s: Session): void {
   session = s
@@ -194,6 +206,26 @@ function handOn(s: Session): void {
     // No storage: left to the grace, as above.
   }
 }
+/*
+ * Signed out in one tab is signed out in all of them.
+ *
+ * The others went on holding the session until a request of theirs was
+ * refused, and until then wrote back what the clear-out had just taken: a
+ * draft, the numbers, the answers waiting to go to the disk. A tab closed
+ * first left them for good. So signing out is told, as a handed session is,
+ * by a key that exists only as the event. Not read from the kept session
+ * going: a refusal takes that too, and a tab in another workspace has a
+ * session of its own that nobody ended.
+ */
+const LEFT = 'session:left'
+function tellOthers(actor: string): void {
+  try {
+    localStorage.setItem(LEFT, actor)
+    localStorage.removeItem(LEFT)
+  } catch {
+    // No storage: nothing was kept there either.
+  }
+}
 function parsed(raw: string | null): Session | null {
   try {
     return raw ? (JSON.parse(raw) as Session) : null
@@ -203,6 +235,10 @@ function parsed(raw: string | null): Session | null {
 }
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
+    if (e.key === LEFT) {
+      if (session && e.newValue === session.actor_id) void out(session).finally(() => onSignedOut?.())
+      return
+    }
     if (e.key !== KEY && e.key !== HANDED) return
     /* The kept session as it is now; a handed one as the event carries it,
        since it is gone from storage by the time the event is heard. */
@@ -520,6 +556,7 @@ async function reach(url: string, init: RequestInit): Promise<Response> {
 }
 
 async function call<T>(path: string, init: RequestInit, raw = false): Promise<T> {
+  const asked = session
   /* On a shared board's page, its public reads and nothing else —
      `data/sharedBoard.ts`. No request is ever sent as somebody there. */
   if (onASharedBoard()) {
@@ -555,8 +592,13 @@ async function call<T>(path: string, init: RequestInit, raw = false): Promise<T>
     if (await renewOnce()) res = await send()
   }
 
+  /* Whoever asked has left since. An answer is nobody's now, and one that
+     carries a session — a workspace switched to in the moment before — would
+     sign them in again. */
+  if (asked && hasLeft()) throw new Error('unauthorized')
+
   if (res.status === 401) {
-    setSession(null)
+    const mine = session ?? asked
     /* Removed: the sign-in says from where, and that what this device kept
        of it is gone — which the line below makes true before it is said. */
     if (removedFrom !== null) {
@@ -569,9 +611,7 @@ async function call<T>(path: string, init: RequestInit, raw = false): Promise<T>
     /* Ended from elsewhere — signed out on another device, removed from
        the workspace, the account gone: what was kept goes as it would on
        signing out here. */
-    void dropPushHere()
-      .then(() => wipe())
-      .finally(() => onSignedOut?.())
+    void out(mine).finally(() => onSignedOut?.())
     throw new Error('unauthorized')
   }
   if (!res.ok) {
@@ -676,10 +716,38 @@ export async function acceptInvite(
  * before the page goes: a session set after it (`setSession`) opens the
  * writing again.
  */
-export async function wipe(): Promise<void> {
+export async function wipe(same = false): Promise<void> {
   leaving()
+  /* Before the disk, which is waited for, so a page closed meanwhile has
+     let go of this much; and after it, for what was written in between by
+     another tab. */
+  clearHere(same)
   await forget()
-  clearHere()
+  clearHere(same)
+}
+
+/**
+ * This tab, out: its session was refused, or ended in another tab.
+ *
+ * What is stored may be another session's by now — this tab was left open in
+ * a workspace the person has left since, or somebody else has signed in —
+ * and that one is not this tab's to end: its key was removed all the same,
+ * with everything it kept, and whoever was working in it was at the sign-in
+ * screen at their next load. Then only what is this tab's goes.
+ */
+async function out(mine: Session | null): Promise<void> {
+  const now = stored()
+  if (now && !sameRoom(now, mine)) {
+    session = null
+    ahead?.reschedule()
+    leaving()
+    if (mine) await forgetOnly(now.actor_id === mine.actor_id ? `${mine.actor_id}:${mine.workspace_id}|` : `${mine.actor_id}:`)
+    return
+  }
+  put(null)
+  leaving()
+  await dropPushHere()
+  await wipe()
 }
 
 /** This device's push subscription, dropped here only — the server's row
@@ -713,6 +781,11 @@ export async function everyPage<T>(path: string, key: string): Promise<{ [k: str
 
 export async function signOut(): Promise<void> {
   const s = session
+  /* First, so a page closed while the rest is waited for has let go. */
+  leaving()
+  setSession(null)
+  clearHere()
+  if (s) tellOthers(s.actor_id)
   /*
    * The server is told, and not waited for.
    *
@@ -751,7 +824,6 @@ export async function signOut(): Promise<void> {
     }).catch(() => {})
   }
   await sub?.unsubscribe().catch(() => false)
-  setSession(null)
   await wipe()
 }
 

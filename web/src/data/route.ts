@@ -2,7 +2,7 @@ import { askedOf, type Asked } from './newTaskLink.js'
 import { useCallback, useEffect, useState } from 'react'
 import { leaveFor } from './host.js'
 import { commentOfHash, hashOfComment } from './commentLinks.js'
-import { keepHere } from './device.js'
+import { keepHere, onLeaving } from './device.js'
 
 /**
  * The sections of Settings.
@@ -741,6 +741,7 @@ const idAt: Map<string, string> = (() => {
   }
 })()
 let keeping: ReturnType<typeof setTimeout> | 0 = 0
+onLeaving(() => idAt.clear())
 function keep(): void {
   if (keeping) return
   keeping = setTimeout(() => {

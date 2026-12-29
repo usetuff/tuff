@@ -269,8 +269,10 @@ export function App() {
             /* No storage: the app, as always. */
           }
           /* Or where the edition kept for the tab a sign-in by Google or
-             Apple comes back to. */
-          back ??= edition.returnTo()
+             Apple comes back to. Taken either way: left behind, it sent
+             whoever signed in next to a board that was not theirs. */
+          const returning = edition.returnTo()
+          back ??= returning
           if (back?.startsWith('/') && !back.startsWith('//')) location.assign(back)
           else setSignedIn(true)
         }}

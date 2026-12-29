@@ -35,8 +35,6 @@ const STAYS = new Set([
   'tasks-shows',
   'tuff:open-in-mac',
   'tuff:stats-shut',
-  /* Written before signing in, for after it — `cloud/data/board.ts`. */
-  'tuff:board-to-save',
 ])
 /* The same for each view, and for each part of Reports. */
 const STAYS_UNDER = ['tasks-shows:', 'tuff:reports-shut-']
@@ -54,8 +52,15 @@ export const stays = (key: string): boolean => STAYS.has(key) || STAYS_UNDER.som
  */
 let left = false
 export const hasLeft = (): boolean => left
+/* What a file keeps in memory and writes out whole would be written out
+   again for the next person: each lets go of its own. */
+const letGo = new Set<() => void>()
+export function onLeaving(fn: () => void): void {
+  letGo.add(fn)
+}
 export function leaving(): void {
   left = true
+  for (const fn of letGo) fn()
 }
 export function arrived(): void {
   left = false
@@ -66,10 +71,14 @@ export function keepHere(key: string, value: string): void {
   if (!left) localStorage.setItem(key, value)
 }
 
-/** Everything of theirs in `localStorage`, gone. */
-export function clearHere(): void {
+/**
+ * Everything of theirs in `localStorage`, gone. Somebody leaving one
+ * workspace and staying signed in (`same`) keeps how they look at the
+ * others: only what stands under `tracker:` goes, drafts and rooms.
+ */
+export function clearHere(same = false): void {
   try {
-    for (const k of Object.keys(localStorage)) if (!stays(k)) localStorage.removeItem(k)
+    for (const k of Object.keys(localStorage)) if (same ? k.startsWith('tracker:') : !stays(k)) localStorage.removeItem(k)
   } catch {
     // Storage refused: nothing was kept there either.
   }

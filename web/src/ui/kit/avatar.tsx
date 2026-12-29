@@ -6,7 +6,7 @@ import { agentFaceWorn } from '../../data/agentFaces.js'
 import { useFace } from '../../data/faces.js'
 import { AgentFaceMark } from './marks.jsx'
 import type { Mood as FaceMood } from './faceLife.js'
-import { keepHere } from '../../data/device.js'
+import { keepHere, onLeaving } from '../../data/device.js'
 
 /** Somebody, at the size a name needs when there is no picture of them. */
 /** Here, away or busy — `docs/specs/presence.md`. */
@@ -39,6 +39,7 @@ const pictureOnScreen = new Map<string, string>(
     }
   })(),
 )
+onLeaving(() => pictureOnScreen.clear())
 function keepPicture(picture: string, url: string) {
   pictureOnScreen.set(picture, url)
   try {

@@ -258,6 +258,25 @@ test('leaving the last workspace lands on No workspaces, where an invitation is 
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
 })
 
+/* How many answers this browser keeps to read offline (`data/memory.ts`). */
+const answersOf = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((done) => {
+        const open = indexedDB.open('tracker-memory', 1)
+        open.onupgradeneeded = () => open.result.createObjectStore('answers')
+        open.onerror = () => done(-1)
+        open.onsuccess = () => {
+          const count = open.result.transaction('answers').objectStore('answers').count()
+          count.onsuccess = () => {
+            open.result.close()
+            done(count.result)
+          }
+          count.onerror = () => done(-1)
+        }
+      }),
+  )
+
 /*
  * An account deleted leaves nothing of the person in the browser it was
  * deleted from — `docs/specs/offline.md`, "What goes when somebody leaves".
@@ -285,23 +304,7 @@ test('deleting an account takes what this browser kept of it', async ({ page, br
   await them.getByTestId('join').click()
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
 
-  const onDisk = () =>
-    them.evaluate(
-      () =>
-        new Promise<number>((done) => {
-          const open = indexedDB.open('tracker-memory', 1)
-          open.onupgradeneeded = () => open.result.createObjectStore('answers')
-          open.onerror = () => done(-1)
-          open.onsuccess = () => {
-            const count = open.result.transaction('answers').objectStore('answers').count()
-            count.onsuccess = () => {
-              open.result.close()
-              done(count.result)
-            }
-            count.onerror = () => done(-1)
-          }
-        }),
-    )
+  const onDisk = () => answersOf(them)
   await expect.poll(onDisk, { timeout: 15_000 }).toBeGreaterThan(0)
   await them.evaluate(() => {
     localStorage.setItem('tracker:draft:some-room', '{"type":"doc"}')
@@ -322,4 +325,67 @@ test('deleting an account takes what this browser kept of it', async ({ page, br
   const left = await them.evaluate(() => Object.keys(localStorage))
   expect(left.filter((k) => k === 'session' || k.startsWith('tracker') || k.startsWith('memory-') || k === 'faces-on-screen')).toEqual([])
   expect(left).toContain('theme')
+})
+
+test('signing out in one tab is signing out in the other, which writes nothing back', async ({ page, context }) => {
+  await login(page)
+  const other = await context.newPage()
+  await other.goto(page.url())
+  await expect(other.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
+  await expect.poll(() => answersOf(page), { timeout: 15_000 }).toBeGreaterThan(0)
+
+  await page.getByTestId('my-presence').click()
+  await page.getByTestId('sign-out').click()
+  await expect(page).toHaveURL(/\/signin$/, { timeout: 15_000 })
+  await expect(other).toHaveURL(/\/signin$/, { timeout: 15_000 })
+  /* Past the second an answer waits before it is written. */
+  await page.waitForTimeout(1500)
+  expect(await answersOf(page)).toBe(0)
+  expect(
+    await page.evaluate(() =>
+      Object.keys(localStorage).filter((k) => k === 'session' || k.startsWith('tracker') || k.startsWith('memory-')),
+    ),
+  ).toEqual([])
+})
+
+test('a tab left open is refused, and whoever has signed in since stays in', async ({ page, context }) => {
+  await login(page)
+  const old = await context.newPage()
+  await old.goto(page.url())
+  await expect(old.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
+
+  const was = await page.evaluate(() => JSON.parse(localStorage.getItem('session')!) as { access_token: string; refresh_token: string })
+  /* Somebody else, signed in from the first tab. The old one is told
+     nothing, as one asleep would be: it finds out by being refused. */
+  const mine = account()
+  const next = (process.env.E2E_EMAIL ?? '').split(',').find((e) => e && e !== mine)!
+  const theirs = browserOf(next)
+  const signed = await page.evaluate(
+    async ({ email, password, theirs }) => {
+      const r = await fetch('/auth/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-device': theirs.device, 'x-device-key': theirs.key },
+        body: JSON.stringify({ email, password }),
+      })
+      const s = (await r.json()) as { actor_id: string }
+      localStorage.setItem('session', JSON.stringify(s))
+      localStorage.setItem('tracker:draft:theirs', '{"type":"doc"}')
+      return s.actor_id
+    },
+    { email: next, password: PASSWORD, theirs },
+  )
+  /* The old session is refused, and only it: the tab goes on to the sign-in
+     page, which finds the new one and opens as whoever that is. */
+  const no = { status: 401, json: { error: { code: 'unauthorized' } } }
+  await old.route('**/api/**', (r) => (r.request().headers().authorization === `Bearer ${was.access_token}` ? r.fulfill(no) : r.fallback()))
+  await old.route('**/auth/refresh', (r) => (r.request().postData()?.includes(was.refresh_token) ? r.fulfill(no) : r.fallback()))
+  const refused = old.waitForResponse('**/auth/refresh')
+  await old.getByTestId('nav-members').click()
+  await refused
+  await old.waitForTimeout(1500)
+  const left = await page.evaluate(() => ({
+    actor: (JSON.parse(localStorage.getItem('session') ?? 'null') as { actor_id: string } | null)?.actor_id,
+    draft: localStorage.getItem('tracker:draft:theirs'),
+  }))
+  expect(left).toEqual({ actor: signed, draft: '{"type":"doc"}' })
 })

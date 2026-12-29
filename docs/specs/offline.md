@@ -103,8 +103,25 @@ stayed on the disk. Deleting signs out as the button does now.
   the page is loaded again or somebody signs in on it. A renewal of the
   session is not somebody signing in. A test names the files that may write
   past it.
-- Leaving a workspace, the next one's session is set first and the clear-out
-  is last, for the same reason.
+- **Every tab.** Signing out is told to the others (`session:left`, a key
+  that exists only as the event), and each clears itself and goes to the
+  sign-in. They held the session until a request was refused, wrote back
+  what had been taken, and closed first left it there for good.
+- **Only what is this tab's.** A tab left open in a workspace somebody has
+  since left, or as somebody who has since signed out, is refused later. If
+  another session is stored by then, that one, and what it kept, stays: the
+  refused tab drops its own answers and goes. It took the stored session with
+  it, and whoever was working was signed out.
+- **An answer to somebody who has left is dropped.** A workspace switched to
+  a moment before signing out answered after it, and signed them in again.
+- **One account in another's place** — an invitation taken with another
+  account, a link confirmed — clears the first. What was left on the disk
+  goes as soon as `/me` says whose browser it is, and that covers a page
+  closed before its clear-out was done.
+- **Leaving a workspace is not leaving.** The person stays signed in: the
+  answers, drafts and rooms go, as before, and how they look at the other
+  workspaces' projects stays. The next one's session is set first and the
+  clear-out is last, so nothing is written between.
 
 ## What is not kept
 

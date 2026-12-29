@@ -77,7 +77,7 @@ function LeaveWorkspaceDialog({ name, onClose }: { name: string; onClose: () => 
          was still being told would be kept again. The last one left lands
          on No workspaces, which `/` is for a session in none. */
       setSession(r.session)
-      await wipe()
+      await wipe(true)
       location.assign(r.workspace ? `/${r.workspace.slug}` : '/')
     } catch (e) {
       setSaid((e as Error).message && (e as Error).message !== 'unauthorized' ? (e as Error).message : W.couldntLeave)

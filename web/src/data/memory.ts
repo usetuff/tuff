@@ -175,6 +175,11 @@ let shelf: string | null = null
 export function scopeTo(next: string): void {
   /* An answer that was on its way when they left — `data/device.ts`. */
   if (hasLeft()) return
+  /* Another account's answers left on this disk — a page closed before its
+     clear-out was done, one account taking another's place — go as soon as
+     it is known whose browser this is. */
+  const account = next.slice(0, next.indexOf(':') + 1)
+  if (scope?.startsWith(account) !== true) void drop((k) => !k.startsWith(account))
   scope = next
   try {
     keepHere(SCOPE_KEY, next)
@@ -384,18 +389,40 @@ export async function forget(): Promise<void> {
   } catch {
     // Nothing to remove.
   }
-  if (typeof indexedDB === 'undefined') return
   /* Waited for: the page reloads after this, and a clear still running
      when it does is a clear that may not have happened. */
+  await drop(() => true)
+}
+
+/**
+ * The same for this tab alone, where another session is signed in on this
+ * browser by now: what this tab holds goes, and on the disk only what was
+ * kept under `prefix`. The rest is that session's.
+ */
+export async function forgetOnly(prefix: string): Promise<void> {
+  last.clear()
+  due.clear()
+  scope = null
+  shelf = null
+  await drop((k) => k.startsWith(prefix))
+}
+
+/** The answers on the disk whose full key `is` one to let go. */
+async function drop(is: (key: string) => boolean): Promise<void> {
+  if (typeof indexedDB === 'undefined') return
   await db()
     .then(
       (d) =>
         new Promise<void>((done) => {
           const tx = d.transaction(STORE, 'readwrite')
-          tx.objectStore(STORE).clear()
           tx.oncomplete = () => done()
           tx.onerror = () => done()
           tx.onabort = () => done()
+          const store = tx.objectStore(STORE)
+          const keys = store.getAllKeys()
+          keys.onsuccess = () => {
+            for (const k of keys.result) if (is(String(k))) store.delete(k)
+          }
         }),
     )
     .catch(() => {})
