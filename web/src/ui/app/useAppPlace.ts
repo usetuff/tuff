@@ -1,6 +1,6 @@
 import { useRef, useEffect, useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import { untilAnswered, api, readsInFlight } from '../../data/api.js'
-import { type Route, type Numbered, carrying, movesMade, numbered, parse } from '../../data/route.js'
+import { type Route, type Numbered, carrying, followHere, movesMade, numbered, parse } from '../../data/route.js'
 import { edition } from '../../edition.jsx'
 import { isKey } from '../../data/keys.js'
 import { faviconDot } from '../../data/favicon.js'
@@ -337,7 +337,11 @@ export function useAppPlace({
     () =>
       signedIn && edition.desktop?.here()
         ? edition.desktop.start({
-            open: (path) => goRef.current(parse(new URL(path, location.origin).href)),
+            open: (path) => {
+              const at = new URL(path, location.origin)
+              /* At a paragraph or a comment, as the same link pressed in a message. */
+              if (!at.hash || !followHere(at.href)) goRef.current(parse(at.href))
+            },
             newTask: () => setMaking(true),
             toggleSidebar: (typed) => sideRef.current(typed),
           })

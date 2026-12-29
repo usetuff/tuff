@@ -20,7 +20,7 @@ import { Icon, type IconName } from './glyphs.jsx'
 import { Avatar, NotTold, usePhone } from './kit.jsx'
 import { DocRef, Mention } from './refs.js'
 import { TaskChip } from './editor/taskChip.jsx'
-import { fingerOn, OpenLink, type Tapped } from './editor/touchLink.jsx'
+import { fingerOn, followLink, OpenLink, type Tapped } from './editor/touchLink.jsx'
 import { cleanLine } from '@tracker/shared-schema'
 import { PersonDoorsContext } from './PersonCard.jsx'
 import { Autolink } from './autolink.js'
@@ -347,8 +347,10 @@ export function Editor({
        * A link is followed with ⌘ (Ctrl elsewhere) held, as in every editor
        * that is also a document: a plain press puts the caret in the words,
        * which is what somebody editing them wants. Read-only, a press is
-       * enough. Opened in a new tab, so the task stays where it was. A
-       * finger, which holds no key, is `fingerOn`'s, in `handleDOMEvents`.
+       * enough, and what is this workspace's own to open here opens here, as
+       * from a message. With a key held it is a new tab, so the task stays
+       * where it was. A finger, which holds no key, is `fingerOn`'s, in
+       * `handleDOMEvents`.
        */
       /*
        * A document it names opens on a press, as a task's chip does: it is
@@ -368,8 +370,9 @@ export function Editor({
         if (!a) return false
         /* A link inside a task's chip is the chip's to follow, on a plain press — `text-to-task.md`. */
         if (a.closest('[data-task-chip]')) return false
-        if (!(event.metaKey || event.ctrlKey) && view.editable) return false
-        window.open(a.href, '_blank', 'noopener,noreferrer')
+        const held = event.metaKey || event.ctrlKey
+        if (!held && view.editable) return false
+        followLink(a.href, held || event.shiftKey || event.altKey)
         return true
       },
       /* And as the press is let go, before ProseMirror puts its own back. */

@@ -19,15 +19,24 @@ const ROW = 32
 export function Fold({
   id,
   whole = false,
+  came = 0,
   children,
 }: {
   /** What it is, for remembering it was opened: a comment's id. */
   id: string
   /** Never folded: the newest comment, one being read beside its words. */
   whole?: boolean
+  /** The arrival that opened at it: opened,
+      and not remembered, since nobody pressed Show all. */
+  came?: number
   children: ReactNode
 }) {
   const [opened, open] = useState(() => isOpened(id))
+  const [cameTo, setCameTo] = useState(0)
+  if (came !== cameTo) {
+    setCameTo(came)
+    if (came) open(true)
+  }
   const [long, setLong] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)

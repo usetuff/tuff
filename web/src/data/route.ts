@@ -1,6 +1,7 @@
 import { askedOf, type Asked } from './newTaskLink.js'
 import { useCallback, useEffect, useState } from 'react'
 import { leaveFor } from './host.js'
+import { commentOfHash, hashOfComment } from './commentLinks.js'
 
 /**
  * The sections of Settings.
@@ -366,10 +367,11 @@ export function goTo(to: Route): void {
 
 /**
  * A link to this product pressed in something somebody wrote — a quote's
- * *View message* (`docs/specs/chat-composer.md`), or a document of this
- * workspace, to one of its paragraphs or not:
- * opened here, as a step in the history, rather than in a new tab. Back
- * returns to where it was pressed. Answers whether it was ours.
+ * *View message* (`docs/specs/chat-composer.md`), a document of this
+ * workspace, to one of its paragraphs or not,
+ * or a comment on anything in it: opened
+ * here, as a step in the history, rather than in a new tab. Back returns to
+ * where it was pressed. Answers whether it was ours.
  */
 export function followHere(href: string): boolean {
   let at: URL
@@ -384,16 +386,80 @@ export function followHere(href: string): boolean {
      routing would go nowhere. */
   if (listeners.size === 0) return false
   const r = parse(at.href)
-  /* A message's address, or a document's in the workspace that is open —
-     another workspace's is a new session, which a new tab asks for. */
-  const doc = r.view === 'projects' && r.tool === 'files' && (r.at !== undefined || r.objectId !== undefined) && askedFor(at.href) === ws
-  if (r.view !== 'chat' && !doc) return false
-  const path = withBeside(at.pathname + at.search)
-  const hash = doc ? at.hash : ''
-  if (path + hash !== location.pathname + location.search + location.hash) history.pushState(doc ? cameFrom() : null, '', path + hash)
+  /* A message's address, or a document's or a comment's in the workspace
+     that is open — another workspace's is a new session, which a new tab
+     asks for. */
+  const thing = r.view === 'projects' && (r.at !== undefined || r.objectId !== undefined) && askedFor(at.href) === ws
+  const doc = thing && r.tool === 'files'
+  const comment = thing && (doc || r.tool === 'tasks' || r.tool === 'posts') && commentOfHash(at.hash) !== null
+  if (r.view !== 'chat' && !doc && !comment) return false
+  const path = comment && r.view === 'projects' ? toComment(at, r) : withBeside(at.pathname + at.search)
+  const hash = doc || comment ? at.hash : ''
+  if (path + hash !== location.pathname + location.search + location.hash) {
+    if (comment) keepPlace()
+    history.pushState(doc || comment ? cameFrom() : null, '', path + hash)
+  }
   for (const said of listeners) said()
   sayAnchor()
   return true
+}
+
+/*
+ * Where a link to a comment goes. On the thing already open, or on another
+ * task of the project whose tasks are open, the address keeps how the window
+ * is looking — a board under the task stays that board, sorted as it was,
+ * and what is beside it stays beside it — with no run over it, which would
+ * cover the comment. Anywhere else a task opens over the view its project
+ * was last looked at in, as one opened from any other door does.
+ */
+function toComment(at: URL, r: ProjectRoute): string {
+  const here = parse(location.href)
+  const sameTasks = here.view === 'projects' && here.tool === 'tasks' && r.tool === 'tasks' && here.projectId === r.projectId
+  if (at.pathname !== location.pathname && !sameTasks) {
+    /* Named by its number, and `overKeptMode` asks only of a task open. */
+    return withBeside(format(overKeptMode({ ...r, objectId: r.objectId ?? String(r.at) })))
+  }
+  const u = new URL(location.href)
+  if (u.searchParams.has('run')) u.searchParams.delete('run')
+  return at.pathname + u.search
+}
+
+/*
+ * How far down the screen a link to a comment is followed from had been
+ * read, kept on the step being left, so Back opens it there and not at its
+ * head.
+ */
+type Place = { of: string; top: number }
+const placesSaid = new Set<() => Place | null>()
+function keepPlace(): void {
+  for (const said of placesSaid) {
+    const place = said()
+    if (place) history.replaceState({ ...(history.state as object | null), place }, '')
+  }
+}
+
+/** A screen that says where it is read to, until it is gone. */
+export function sayPlace(said: () => Place | null): () => void {
+  placesSaid.add(said)
+  return () => void placesSaid.delete(said)
+}
+
+/** Where this thing had been read to when the step the window is on was left; once, so a reload opens it at its head. */
+export function placeLeft(of: string): number | null {
+  const { place, ...rest } = (history.state ?? {}) as { place?: Place }
+  if (place?.of !== of) return null
+  history.replaceState(rest, '')
+  return place.top
+}
+
+/**
+ * The place just settled on, opened at one of the comments on it — for a
+ * door that knows which: a question in Notifications.
+ * In place, as the settling was.
+ */
+export function atComment(id: string): void {
+  history.replaceState(history.state, '', location.pathname + location.search + hashOfComment(id))
+  sayAnchor()
 }
 
 /**
@@ -884,7 +950,8 @@ export function useRoute(): {
     if (next === location.pathname + location.search) return
     moves++
     /* The same place said more precisely keeps the paragraph it was
-       opened at — `/files/<id>#k3j9x2ab` settling on `/files/7#k3j9x2ab`. */
+       or the comment opened at — `/files/<id>#k3j9x2ab` settling on
+       `/files/7#k3j9x2ab`. */
     history.replaceState(null, '', next + location.hash)
     const now = parse(next)
     noteMode(now)
@@ -1026,12 +1093,13 @@ export function useRunOpen(): string | null {
 
 /*
  * The paragraph of a document an address points at — `#k3j9x2ab` after a
- * document's address.
+ * document's address, the block links spec — or the comment on a
+ * task, a document or an announcement, `#comment-<id>`,
  *
  * Not part of the route: `parse` and `format` never read it, so a document
  * is the same place with or without one, a move made with `go` drops it as
  * it drops `?run=`, and `replace` keeps it. The screen that draws the
- * document reads it here and scrolls to the block it names.
+ * thing reads it here and scrolls to what it names.
  */
 const anchorHeard = new Set<() => void>()
 const sayAnchor = () => {

@@ -18,6 +18,7 @@ import { type RoomHistory } from './useRoomHistory.js'
 import { ROOM_KEEPS, useThreadWidth } from './threadWidth.js'
 import { goTo } from '../../data/route.js'
 import { cardsWithin, tasksOnPage } from '../TaskCard.jsx'
+import { markFound } from '../found.js'
 
 /** A window of a room somewhere in its past. */
 type Window = { messages: Message[]; next_cursor?: string | null; newer_cursor?: string | null; at?: string | null }
@@ -341,8 +342,7 @@ export function useRoomTools({
     if (day) day.scrollIntoView({ block: 'start' })
     else row.scrollIntoView({ block: 'center' })
     requestAnimationFrame(() => requestAnimationFrame(() => (pinning.current = false)))
-    row.setAttribute('data-found-at', '')
-    setTimeout(() => row.removeAttribute('data-found-at'), 2000)
+    markFound(row)
     setLit(null)
   }, [lit, messages, pinning, sheet])
 

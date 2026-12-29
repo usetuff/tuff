@@ -3222,6 +3222,14 @@ html[data-follow] .prose-body .ProseMirror a {
     background: transparent;
   }
 }
+/* Reduced motion runs every animation in a millisecond, and the mark was
+   over before it was seen: there it is, and then it is not. */
+@media (prefers-reduced-motion: reduce) {
+  [data-found-at] {
+    animation: none;
+    background: var(--accent-soft);
+  }
+}
 
 /*
  * A thread, or what was shared, beside the room — `docs/specs/chat-threads.md`.

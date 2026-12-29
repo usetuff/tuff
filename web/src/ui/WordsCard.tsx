@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { COMMENTS as W } from '../words/comments.js'
 import { asDoc, withCard } from '../data/doc.js'
 import { Comments, type Comment, type OnWordsThreads } from './Comments.jsx'
+import type { Arrived } from './commentArrival.js'
 import { Avatar, Composer } from './kit.jsx'
 
 /**
@@ -18,7 +19,8 @@ export type CardAt = { top: number; left: number }
 
 export type WordsCardState =
   | { kind: 'new'; at: CardAt; quote: string; send: (body: unknown) => Promise<string> }
-  | { kind: 'thread'; at: CardAt; id: string }
+  /* `settled`: when the thread was resolved, if it was before the card opened. */
+  | { kind: 'thread'; at: CardAt; id: string; settled?: string | null }
 
 export function WordsCard({
   card,
@@ -32,6 +34,8 @@ export function WordsCard({
   onChanged,
   onClose,
   onMade,
+  address,
+  arrived = null,
 }: {
   card: WordsCardState
   comments: Comment[]
@@ -45,6 +49,10 @@ export function WordsCard({
   onClose: () => void
   /** The new thread is made: the card becomes it. */
   onMade: (id: string) => void
+  /** The document's own address, for a comment's link. */
+  address: () => string
+  /** The comment a link opened at, when it is in here. */
+  arrived?: Arrived | null
 }) {
   const box = useRef<HTMLDivElement | null>(null)
   const mine = comments.find((c) => c.author_id === meId)
@@ -94,6 +102,8 @@ export function WordsCard({
           onChanged={onChanged}
           only={card.id}
           words={words}
+          address={address}
+          arrived={arrived}
         />
       ) : (
         <div className="flex flex-col gap-3 p-4">

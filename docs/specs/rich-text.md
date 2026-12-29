@@ -218,7 +218,9 @@ colour is drawn, never stored.
 In the editor a press on a link puts the caret in its words — that is what
 somebody editing them wants — so a link is followed with ⌘ (Ctrl elsewhere)
 held, in a new tab; while the key is down links say so, with a pointer and a
-heavier underline. Where the body is only read, a press is enough.
+heavier underline. Where the body is only read, a press is enough: this
+workspace's own document, message or comment opens here, as from a message
+(`followHere`), and anything else in a new tab.
 
 A finger holds no key, and on a phone a link in a description could not be
 opened at all. So for a finger the body itself says which is

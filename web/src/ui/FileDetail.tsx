@@ -39,6 +39,8 @@ import { UploadInto } from '../data/upload.js'
 import { VersionHistory, nearVersions, readyVersions } from './VersionHistory.jsx'
 import { VERSION_HISTORY } from '../words/versionHistory.js'
 import { format, useAnchorFollowed } from '../data/route.js'
+import { notPointed, readBackTo } from '../data/commentPages.js'
+import { useCommentArrival } from './commentArrival.js'
 import { BlockFlash, BlockLink, copyLineLink, type Flash, useArrival } from './editor/blockLink.jsx'
 
 type Full = {
@@ -89,7 +91,7 @@ type Full = {
   seen?: Seen | null
 }
 
-type Read = { file: Full; comments: Comment[] }
+type Read = { file: Full; comments: Comment[]; comments_earlier?: string | null }
 
 /** With no room to write into, a body is saved this long after the last key:
     each save is a version, so not at every pause for a word. */
@@ -453,6 +455,8 @@ export function FileDetail({
   /* Reads in the order they were asked for, and the last one drawn: an
      answer that comes after a newer one is not news. */
   const reads = useRef({ asked: 0, drawn: 0 })
+  /* The comment the address points at. */
+  const pointed = useRef(notPointed())
   const shared = useRef(false)
   const load = useCallback(async () => {
     /* What points at it, beside it — the section is inside the document,
@@ -460,7 +464,10 @@ export function FileDetail({
     let turn = 0
     const read = () => {
       turn = ++reads.current.asked
-      return Promise.all([api<Read>(`/files/${fileId}`), readLinks('file', fileId).catch(() => [])])
+      return Promise.all([
+        api<Read>(`/files/${fileId}`).then((r) => readBackTo(pointed.current, 'files', fileId, r, api)),
+        readLinks('file', fileId).catch(() => []),
+      ])
     }
     let asked = changes.current
     let [r] = await read()
@@ -713,18 +720,42 @@ export function FileDetail({
   }
   const threads = comments.filter((c) => c.quote && !c.parent_id)
   const openIds = threads.filter((c) => !c.resolved_at).map((c) => c.id)
+  const resolvedAt = (id: string) => threads.find((c) => c.id === id)?.resolved_at ?? null
+  /* A resolved thread's words are tinted only while a card opened on it as
+     it was, from a link or from the list, shows where they are. Resolved in
+     its card, they lose the tint there and then. */
+  const onCard = card?.kind === 'thread' && [null, card.settled].includes(resolvedAt(card.id)) ? card.id : null
   const bound = into.current?.editor?.() ?? null
   const present = bound ? threadsIn(bound) : null
   const lost = new Set(threads.filter((c) => (present ? !present.has(c.id) : c.on_deleted_text)).map((c) => c.id))
-  /** A thread's words, scrolled to, with its card open under them — or under the picture they are the code of. */
-  const showThread = (id: string) => {
+  /** A thread's card opened under its words — or under the picture they are the code of. Answers the words; null while none are drawn. */
+  const openThread = (id: string): HTMLElement | null => {
     const spans = written.current?.querySelectorAll<HTMLElement>(`[data-comment~="${id}"]`)
     const words = [...(spans ?? [])].filter((el) => el.getClientRects().length > 0)
     const last = words[words.length - 1]
-    if (!last) return
-    last.scrollIntoView({ block: 'center' })
-    setCard({ kind: 'thread', id, at: cardAt(last.getBoundingClientRect()) })
+    if (!last) return null
+    const at = cardAt(last.getBoundingClientRect())
+    setCard((c) =>
+      c?.kind === 'thread' && c.id === id && c.at.top === at.top && c.at.left === at.left
+        ? c
+        : { kind: 'thread', id, at, settled: resolvedAt(id) },
+    )
+    return last
   }
+  /** The same, the words scrolled to. */
+  const showThread = (id: string) => openThread(id)?.scrollIntoView({ block: 'center' })
+  /* Opened at a comment: beside its words when it is on some. */
+  const scroller = useRef<HTMLDivElement | null>(null)
+  const arrived = useCommentArrival({
+    pointed,
+    of: fileId,
+    scroller,
+    comments,
+    drawn: Boolean(file && !gone),
+    load,
+    beside: openThread,
+    shut: closeCard,
+  })
   /* A tinted stretch pressed: the newest open thread on it. */
   const pressedWords = (target: EventTarget | null): boolean => {
     const el = (target as HTMLElement | null)?.closest?.('[data-comment]') as HTMLElement | null
@@ -1349,7 +1380,7 @@ export function FileDetail({
         {/* Files held anywhere over it go into the body — `docs/specs/drop-files.md`. */}
         <div className="relative flex min-h-0 flex-1 flex-col" {...drop.handlers}>
           {drop.held && <DropHere bleed said={EDITOR.dropIntoDocument} />}
-          <div data-foot className="reads at-measure min-h-0 flex-1 overflow-y-auto pt-4">
+          <div ref={scroller} data-foot className="reads at-measure min-h-0 flex-1 overflow-y-auto pt-4">
             {/* As wide as a task's column, so a document and a task opened
               one after the other stand in one column — and that
               width is the reading measure, so the words, the pictures, the
@@ -1357,7 +1388,7 @@ export function FileDetail({
             <div ref={column} data-document className="relative max-w-[var(--measure)]">
               {/* The open threads' words tinted, the one whose card is open
                 more. Ids are uuids. */}
-              {openIds.length > 0 && (
+              {(openIds.length > 0 || onCard) && (
                 <style>
                   {openIds
                     .map(
@@ -1365,9 +1396,7 @@ export function FileDetail({
                         `[data-testid="file-body"] [data-comment~="${id}"]{background:var(--comment-tint);box-shadow:inset 0 -2px 0 var(--comment-line);cursor:pointer}`,
                     )
                     .join('')}
-                  {card?.kind === 'thread'
-                    ? `[data-testid="file-body"] [data-comment~="${card.id}"]{background:var(--comment-tint-on)}`
-                    : ''}
+                  {onCard ? `[data-testid="file-body"] [data-comment~="${onCard}"]{background:var(--comment-tint-on)}` : ''}
                 </style>
               )}
               {card && (
@@ -1380,6 +1409,8 @@ export function FileDetail({
                   projectId={projectId}
                   post={`/files/${file.id}/comments`}
                   words={{ show: showThread, gone: lost }}
+                  address={address}
+                  arrived={arrived?.beside ? arrived : null}
                   onChanged={load}
                   onClose={closeCard}
                   onMade={(id) => {
@@ -1625,6 +1656,8 @@ export function FileDetail({
                   post={`/files/${file.id}/comments`}
                   onChanged={load}
                   words={{ show: showThread, gone: lost }}
+                  address={address}
+                  arrived={arrived?.beside ? null : arrived}
                 />
               </div>
             </div>

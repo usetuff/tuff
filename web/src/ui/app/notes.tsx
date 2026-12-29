@@ -44,6 +44,9 @@ export type Note = {
   project_key?: string | null
   project_slug?: string | null
   task_number?: number | null
+  /** The comment it is, for a row that is one: a question. A notification
+      says what it is about and not which comment. */
+  comment_id?: string
   room_name?: string | null
   room_channel?: boolean | null
   room_others?: string | null
@@ -592,6 +595,7 @@ function asNote(q: Question): Note {
     reason: 'asked',
     object_type: 'task',
     object_id: q.task_id,
+    comment_id: q.id,
     project_id: q.project_id,
     title: q.title,
     read_at: q.created_at,

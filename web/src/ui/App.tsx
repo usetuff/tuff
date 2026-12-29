@@ -14,7 +14,7 @@ import { api, AFTER_SIGN_IN, signOut, stored } from '../data/api.js'
 import { Nowhere } from './Nowhere.jsx'
 import { Unconfirmed, type Waiting as Unanswered } from './Unconfirmed.jsx'
 import { useEffect, useState } from 'react'
-import { forget, setBeside, useBeside, type Route } from '../data/route.js'
+import { atComment, forget, setBeside, useBeside, type Route } from '../data/route.js'
 import { Beside } from './app/beside.jsx'
 import { Palette } from './Palette.jsx'
 import { NewDialog } from './New.jsx'
@@ -687,6 +687,7 @@ export function App() {
                     )
                   const tool = n.object_type === 'task' ? 'tasks' : n.object_type === 'post' ? 'posts' : 'files'
                   replace(keepLook({ view: 'projects', projectId: n.project_id, tool, objectId: n.object_id }))
+                  if (n.comment_id) atComment(n.comment_id)
                 }}
               />
               {/*

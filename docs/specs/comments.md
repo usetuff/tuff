@@ -18,7 +18,9 @@ the line under all of them.
 
 Behind a menu on the comment, not two words on its line: they were the
 loudest thing on every comment, in red, for the two things done to one least
-often. Under the pointer on a desk, always there on a touch screen.
+often. Under the pointer on a desk, always there on a touch screen. The menu
+is there for everybody who can read the comment, for **Copy link**;
+these two are in it for whoever may.
 
 Editing is in place — Enter keeps, Escape leaves it. What is not words, a
 picture or a file sent with it, is shown while editing with a way to take it

@@ -27,6 +27,8 @@ import { AgentMessagesThing, AgentReceipt, DeliveryPick, QueueStrip, useDelivery
 import { AddReaction, ReactionPills, reactedBy, turned, type Reaction } from './Reactions.jsx'
 import { used } from '../data/frequent.js'
 import { CHAT } from '../words/chat.js'
+import { commentLink } from '../data/commentLinks.js'
+import type { Arrived } from './commentArrival.js'
 
 /* From the contract — `shared-schema/src/responses.ts`. */
 export type Comment = CommentOnObject
@@ -119,6 +121,8 @@ export function Comments({
   only,
   words,
   agents,
+  address,
+  arrived = null,
 }: {
   /** A task's runs and its list of what was written to its agents. */
   agents?: { thing: Thing; runs: readonly RunRow[] }
@@ -143,6 +147,12 @@ export function Comments({
   only?: string
   /** Threads on words, on a written document. */
   words?: OnWordsThreads
+  /** The address of the thing these are on, for a link to one of them.
+      None on a board's page, which has one
+      address for everything on it. */
+  address?: () => string
+  /** The comment a link opened at: its thread and its words are drawn open. */
+  arrived?: Arrived | null
 }) {
   const [note, setNote] = useState('')
   /* Settled or opened here, before the server has said so. */
@@ -392,6 +402,8 @@ export function Comments({
               projectId={projectId}
               acts={acts}
               {...(people ? { people } : {})}
+              {...(address ? { address } : {})}
+              arrived={arrived}
               pill={<DeliveryPick d={d} />}
             />
           ))}
@@ -414,6 +426,8 @@ function Thread({
   open = false,
   newest,
   pill,
+  address,
+  arrived,
 }: {
   /** How a reply reaches an agent at work on the task. */
   pill?: React.ReactNode
@@ -432,9 +446,20 @@ function Thread({
   projectId: string
   acts: Acts
   people?: readonly Callable[]
+  address?: () => string
+  arrived: Arrived | null
 }) {
   const [reply, setReply] = useState('')
   const [unfolded, setUnfolded] = useState(false)
+  /* A link to something said in it opens it, once per arrival: folded again
+     by hand, it stays folded. */
+  const came = arrived && (arrived.id === top.id || answers.some((a) => a.id === arrived.id)) ? arrived.n : 0
+  const [cameTo, setCameTo] = useState(0)
+  if (came !== cameTo) {
+    setCameTo(came)
+    if (came) setUnfolded(true)
+  }
+  const cameFor = (id: string) => (arrived?.id === id ? arrived.n : 0)
   const quote = top.quote ?? null
   const resolved = Boolean(quote && top.resolved_at)
   const gone = Boolean(quote && (words ? words.gone.has(top.id) : top.on_deleted_text))
@@ -501,6 +526,8 @@ function Thread({
           canApprove={canApprove}
           acts={acts}
           people={people}
+          address={address}
+          came={cameFor(top.id)}
         />
         {answers.map((a) => (
           <div key={a.id} className="contents">
@@ -513,6 +540,8 @@ function Thread({
               canEditAny={canEditAny}
               acts={acts}
               people={people}
+              address={address}
+              came={cameFor(a.id)}
             />
           </div>
         ))}
@@ -577,6 +606,8 @@ function Said({
   canApprove = false,
   acts,
   people,
+  address,
+  came,
 }: {
   comment: Comment
   /** Drawn whole however long it is. */
@@ -590,8 +621,13 @@ function Said({
   canApprove?: boolean
   acts: Acts
   people?: readonly Callable[] | undefined
+  address?: (() => string) | undefined
+  /** Which arrival opened at it, or none. */
+  came: number
 }) {
   const [editing, setEditing] = useState<string | null>(null)
+  /* Said for a moment beside the actions once its link is copied. */
+  const [copied, setCopied] = useState<string | null>(null)
   /* Drawn whole, it stays so while it is on the screen: the next comment
      arriving must not shut the one being read. */
   const [stays] = useState(whole)
@@ -614,6 +650,8 @@ function Said({
   /* Anybody who can read it reacts to it — the chat's rule, and the
      server's policy says so. Not to one still on its way: it has no id. */
   const mayReact = !comment.id.startsWith('pending:')
+  /* And anybody who can read it copies its link: that changes nothing. */
+  const linked = comment.id.startsWith('pending:') ? undefined : address
   const reactions = comment.reactions ?? []
   const react = (e: string) => acts.react(comment, e, !reactions.find((r) => r.emoji === e)?.actors.includes(meId))
   /* Who put it there: the server's names, then the project's people, for
@@ -707,20 +745,32 @@ function Said({
             </span>
           )}
           {/*
-            Edit and delete behind a menu, not two words on the line: they
+            Its link, edit and delete behind a menu, not words on the line: they
             were the loudest thing on every comment, in red, for the two
             things done to one least often. Under the pointer on a desk;
             always there on a touch screen, where there is no pointer to
             bring it.
           */}
           {(may || mayReact) && (
-            <span className="ml-auto flex shrink-0 opacity-0 transition-opacity on-group-hover:opacity-100 group-focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100">
+            <span className="relative ml-auto flex shrink-0 opacity-0 transition-opacity on-group-hover:opacity-100 group-focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100 has-[[role=status]]:opacity-100 [@media(hover:none)]:opacity-100">
+              {/* Over the end of the line rather than in it: in a card beside
+                  a document's words, or on a phone, there is no room for it
+                  and the line would break in two and back. */}
+              {copied && (
+                <span
+                  role="status"
+                  className="absolute top-0 right-full flex h-7 items-center pr-2 pl-6 whitespace-nowrap text-ink-2"
+                  style={{ background: 'linear-gradient(to right, transparent, var(--panel) 16px)' }}
+                >
+                  {copied}
+                </span>
+              )}
               {/* The face first, as on a message's card. */}
               {mayReact && <AddReaction testId="comment-add-reaction" small={false} onPick={react} />}
-              {may && (
+              {(may || linked) && (
                 <Popover
                   shape="bare"
-                  width={160}
+                  width={240}
                   align="right"
                   sheet={false}
                   testId="comment-menu"
@@ -733,8 +783,28 @@ function Said({
                 >
                   {(close) => (
                     <div data-menu className="py-1">
+                      {/* A message's own row, words and all. */}
+                      {linked && (
+                        <button
+                          data-row
+                          data-testid="copy-comment-link"
+                          onClick={() => {
+                            close()
+                            void navigator.clipboard
+                              .writeText(commentLink(linked(), comment.id))
+                              .then(() => setCopied(CHAT.linkCopied))
+                              .catch(() => setCopied(CHAT.couldNotCopy))
+                              .finally(() => setTimeout(() => setCopied(null), 1800))
+                          }}
+                          className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                          style={{ height: 'var(--row-h)' }}
+                        >
+                          <Icon name="link" size={16} className="text-ink-2" />
+                          {CHAT.copyMessageLink}
+                        </button>
+                      )}
                       {/* A copied comment keeps the words said on the original, for everybody. */}
-                      {!comment.copied && (
+                      {may && !comment.copied && (
                         <button
                           data-row
                           data-testid="edit-comment"
@@ -751,19 +821,21 @@ function Said({
                       )}
                       {/* Not asked about: Undo follows it, in the toast and
                         on ⌘Z. */}
-                      <button
-                        data-row
-                        data-testid="delete-comment"
-                        onClick={() => {
-                          close()
-                          void acts.remove(comment.id)
-                        }}
-                        className="flex w-full items-center gap-3 px-3 text-left text-base text-danger"
-                        style={{ height: 'var(--row-h)' }}
-                      >
-                        <Icon name="trash" size={16} />
-                        {ACTS.delete}
-                      </button>
+                      {may && (
+                        <button
+                          data-row
+                          data-testid="delete-comment"
+                          onClick={() => {
+                            close()
+                            void acts.remove(comment.id)
+                          }}
+                          className="flex w-full items-center gap-3 px-3 text-left text-base text-danger"
+                          style={{ height: 'var(--row-h)' }}
+                        >
+                          <Icon name="trash" size={16} />
+                          {ACTS.delete}
+                        </button>
+                      )}
                     </div>
                   )}
                 </Popover>
@@ -777,7 +849,7 @@ function Said({
              one written by a tool or pasted from somewhere can carry
              structure, and `plain()` threw it away silently. */
           <>
-            <Fold id={comment.id} whole={whole || stays}>
+            <Fold id={comment.id} whole={whole || stays} came={came}>
               <Doc body={comment.body} />
             </Fold>
             {/* Each emoji once, the chat's pills. */}

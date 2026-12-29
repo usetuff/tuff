@@ -65,6 +65,8 @@ import { EDITOR } from '../words/editor.js'
 import { Discussion, type Comment } from './Comments.jsx'
 import { setDetail } from '../data/title.js'
 import { format, goTo, numbered } from '../data/route.js'
+import { notPointed, readBackTo } from '../data/commentPages.js'
+import { useCommentArrival } from './commentArrival.js'
 import { CopyTaskDialog } from './CopyTask.jsx'
 import { RemindMe, ahead } from './RemindMe.jsx'
 import {
@@ -648,10 +650,12 @@ export function TaskDetail({
     described.heard(r.task.body ?? null)
     setBody(r.task.body ?? null)
   }
+  const pointed = useRef(notPointed())
   // biome-ignore lint/correctness/useExhaustiveDependencies: show and setBody are new on every render and close over taskId, which is listed
   const load = useCallback(async () => {
     const askedAt = Date.now()
-    const r = await api<Read>(`/tasks/${taskId}`)
+    /* With the comment its address points at. */
+    const r = await readBackTo(pointed.current, 'tasks', taskId, await api<Read>(`/tasks/${taskId}`), api)
     // Before the body is drawn, so its pictures find their links in hand.
     primeUrls(r.files, r.sizes, r.displays)
     /* The screen has gone on to another task, and this answer drawn there
@@ -812,6 +816,17 @@ export function TaskDetail({
        restarting. `docs/specs/not-there.md`. */
     return untilAnswered(load, () => setGone(true))
   }, [taskId, load])
+
+  /* Opened at a comment: after the effect above that puts a new task at its
+     head, so the comment is where it ends. */
+  const arrived = useCommentArrival({
+    pointed,
+    of: taskId,
+    scroller: shell,
+    comments,
+    drawn: Boolean(task && task.id === taskId && whole && !gone),
+    load,
+  })
 
   /*
    * And again when the project says something changed.
@@ -2200,6 +2215,15 @@ export function TaskDetail({
               onChanged={load}
               people={people}
               agents={agentsHere}
+              arrived={arrived}
+              {...(onABoard()
+                ? {}
+                : {
+                    address: () => {
+                      numbered([{ id: taskId, number: task.number, project_id: projectId }], projectId, 'task')
+                      return `${location.origin}${format({ view: 'projects', projectId, tool: 'tasks', objectId: taskId })}`
+                    },
+                  })}
             />
           </div>
 

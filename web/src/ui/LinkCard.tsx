@@ -1,4 +1,5 @@
 import { Picture } from './pictureMark.jsx'
+import { followHere } from '../data/route.js'
 import { LINK_CARD as W } from '../words/linkCard.js'
 
 /** A link's card. */
@@ -14,6 +15,12 @@ export function LinkCard({ card, onRemove }: { card: Card; onRemove?: () => void
         href={card.url}
         target="_blank"
         rel="noreferrer noopener"
+        /* The link it is the card of, followed as the link itself is. Under a
+           line still being written it is a new tab, and the line stays. */
+        onClick={(e) => {
+          if (onRemove || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+          if (followHere(card.url)) e.preventDefault()
+        }}
         className="flex max-w-[400px] flex-col overflow-hidden transition-colors mouse:hover:bg-[var(--hover)]"
         style={{ borderRadius: 12, boxShadow: 'inset 0 0 0 1px var(--line)' }}
       >

@@ -7,6 +7,9 @@ import { EDITOR } from '../words/editor.js'
 import { Discussion, type Comment } from './Comments.jsx'
 import { Avatar, Button, MentionedIn, Popover, Toolbar, readLinks, notALogin } from './kit.jsx'
 import { recall, remember } from '../data/memory.js'
+import { format } from '../data/route.js'
+import { notPointed, readBackTo } from '../data/commentPages.js'
+import { useCommentArrival } from './commentArrival.js'
 import { Round, RoundFace } from './TaskDetail.jsx'
 import { Icon } from './glyphs.jsx'
 import { dayAndClock } from '../data/said.js'
@@ -18,6 +21,7 @@ import { SeenLine, useSeen, type Seen } from './SeenBy.jsx'
 
 type Full = {
   id: string
+  number?: number | null
   title: string
   body: unknown
   category: string | null
@@ -67,7 +71,7 @@ export async function publishPost(id: string): Promise<string | null> {
  * comments belong to the row, the body is edited in place, and a read must
  * never overwrite what somebody is in the middle of writing.
  */
-type PostRead = { post: Full; comments: Comment[] }
+type PostRead = { post: Full; comments: Comment[]; comments_earlier?: string | null }
 
 /*
  * Read ahead while the hand is on the card, as a task and a document are —
@@ -164,10 +168,15 @@ export function PostDetail({
     setUnsaved(false)
   }, [postId])
 
+  /* The comment the address points at. */
+  const pointed = useRef(notPointed())
   const load = useCallback(async () => {
     /* What points at it, asked beside it: the section is drawn inside the
        post, and asked from there it grew in a round trip after the post. */
-    const [r] = await Promise.all([api<PostRead>(`/posts/${postId}`), readLinks('post', postId).catch(() => [])])
+    const [r] = await Promise.all([
+      api<PostRead>(`/posts/${postId}`).then((r) => readBackTo(pointed.current, 'posts', postId, r, api)),
+      readLinks('post', postId).catch(() => []),
+    ])
     remember<PostRead>(`post:${postId}`, r)
     setPost(r.post)
     setComments(r.comments)
@@ -182,6 +191,12 @@ export function PostDetail({
        restart, a 500 — is asked again rather than called a deletion. */
     return untilAnswered(load, () => setGone(true))
   }, [load])
+
+  /* Its own address, for a link to it or to one of its replies. */
+  const address = () =>
+    location.origin + format({ view: 'projects', projectId, tool: 'posts', ...(post?.number ? { at: post.number } : { objectId: postId }) })
+  const scroller = useRef<HTMLDivElement | null>(null)
+  const arrived = useCommentArrival({ pointed, of: postId, scroller, comments, drawn: Boolean(post && !gone), load })
 
   /** The body, for files let go around it. */
   const into = useRef<EditorHandle | null>(null)
@@ -419,7 +434,7 @@ export function PostDetail({
                     onClick={() => {
                       close()
                       void navigator.clipboard
-                        .writeText(location.href)
+                        .writeText(address())
                         .then(() => setCopied(W.linkCopied))
                         .catch(() => setCopied(W.couldNotCopy))
                         .finally(() => setTimeout(() => setCopied(null), 1800))
@@ -501,7 +516,7 @@ export function PostDetail({
       {/* Files held anywhere over it go into the body — `docs/specs/drop-files.md`. */}
       <div className="relative flex min-h-0 flex-1 flex-col" {...drop.handlers}>
         {drop.held && <DropHere bleed said={EDITOR.dropIntoPost} />}
-        <div data-foot className="reads at-measure min-h-0 flex-1 overflow-y-auto pt-4">
+        <div ref={scroller} data-foot className="reads at-measure min-h-0 flex-1 overflow-y-auto pt-4">
           {/* As wide as a task's column and a document's, so the three
             things a project opens stand in one column, at the
             reading measure. */}
@@ -620,6 +635,8 @@ export function PostDetail({
                     return load()
                   }}
                   label={BAR.reply}
+                  address={address}
+                  arrived={arrived}
                 />
               )}
             </div>

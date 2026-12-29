@@ -129,8 +129,8 @@ export function BlockLink({ body, address }: { body: RefObject<HTMLElement | nul
   )
 }
 
-/** Where the block stands once arrived at: this far under the top of what is seen. */
-const UNDER_TOP = 96
+/** Where the block stands once arrived at: this far under the top of what is seen. A comment too (`ui/commentArrival.ts`). */
+export const UNDER_TOP = 96
 /** How long the block is held there while what is above it settles. */
 const SETTLE_MS = 1200
 /** How long a block not yet drawn is waited for — the shared state takes a moment to arrive. */
