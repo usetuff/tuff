@@ -111,6 +111,7 @@ export const CHAT: Words<typeof en.CHAT> = {
   repliedToThread: 'a répondu à un fil de discussion :',
   alsoSentToRoom: 'Également envoyé dans le canal',
   quote: 'Citer',
+  quoteSelected: 'Citer la sélection',
   viewMessage: 'Voir le message',
   app: 'App',
 }

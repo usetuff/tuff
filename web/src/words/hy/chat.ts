@@ -106,6 +106,7 @@ export const CHAT: Words<typeof en.CHAT> = {
   repliedToThread: 'պատասխանեց շղթայում՝',
   alsoSentToRoom: 'Ուղարկված է նաև ալիքում',
   quote: 'Մեջբերել',
+  quoteSelected: 'Մեջբերել ընտրվածը',
   viewMessage: 'Դիտել հաղորդագրությունը',
   app: 'Հավելված',
 }

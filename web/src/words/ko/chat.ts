@@ -100,6 +100,7 @@ export const CHAT: Words<typeof en.CHAT> = {
   repliedToThread: '스레드에 답글:',
   alsoSentToRoom: '채널에도 보냄',
   quote: '인용',
+  quoteSelected: '선택한 텍스트 인용',
   viewMessage: '메시지 보기',
   app: '앱',
 }

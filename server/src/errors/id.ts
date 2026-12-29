@@ -216,6 +216,8 @@ export const ERRORS_ID: ErrorWords = {
     'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
       'Prosesnya terlalu lama, jadi tidak ada yang diubah. Coba lagi, atau berikan sebagian tugas lewat papan terlebih dahulu.',
     'They’re no longer in this workspace.': 'Orang ini sudah tidak ada di ruang kerja ini.',
+    'It’s too late to unsend this message. You can still delete it.':
+      'Sudah terlambat untuk membatalkan pengiriman pesan ini. Anda masih bisa menghapusnya.',
     'You are no longer in this workspace.': 'Anda sudah tidak ada di ruang kerja ini.',
     'Connected tools can’t change how you sign in.': 'Alat yang terhubung tidak dapat mengubah cara Anda masuk.',
     'This sign-in method isn’t set up.': 'Metode masuk ini belum disiapkan.',

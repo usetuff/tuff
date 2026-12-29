@@ -231,6 +231,8 @@ export const ERRORS_RU: ErrorWords = {
     'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
       'Это заняло слишком много времени, поэтому ничего не изменилось. Попробуйте ещё раз или сначала передайте часть задач на доске.',
     'They’re no longer in this workspace.': 'Этого человека больше нет в рабочем пространстве.',
+    'It’s too late to unsend this message. You can still delete it.':
+      'Отменить отправку этого сообщения уже нельзя. Его всё ещё можно удалить.',
     'You are no longer in this workspace.': 'Вас больше нет в этом рабочем пространстве.',
     'Connected tools can’t change how you sign in.': 'Подключённые инструменты не могут менять способ входа.',
     'This sign-in method isn’t set up.': 'Этот способ входа не настроен.',

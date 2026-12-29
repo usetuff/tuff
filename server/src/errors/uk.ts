@@ -222,6 +222,8 @@ export const ERRORS_UK: ErrorWords = {
     'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
       'Це тривало надто довго, тому нічого не змінено. Спробуйте ще раз або спершу передайте частину завдань на дошці.',
     'They’re no longer in this workspace.': 'Цієї людини більше немає в цьому робочому просторі.',
+    'It’s too late to unsend this message. You can still delete it.':
+      'Скасувати надсилання цього повідомлення вже не можна. Його все ще можна видалити.',
     'You are no longer in this workspace.': 'Вас більше немає в цьому робочому просторі.',
     'Connected tools can’t change how you sign in.': 'Підключені інструменти не можуть змінювати спосіб вашого входу.',
     'This sign-in method isn’t set up.': 'Цей спосіб входу не налаштовано.',

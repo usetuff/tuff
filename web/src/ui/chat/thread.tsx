@@ -21,6 +21,8 @@ import { ScheduledOverLine, scheduleFrom } from './scheduledRows.jsx'
 import { pick, roomThing, settle, unpick } from '../../data/agentMessages.js'
 import { AgentField, type TakeDelivery } from './agentField.jsx'
 import { WakesOfLine } from './wakes.jsx'
+import { type Attached } from '../../data/upload.js'
+import { UNDO_MS } from '../UndoToast.jsx'
 
 /**
  * A thread, beside the room rather than instead of it — TRA-102,
@@ -180,7 +182,7 @@ export function ThreadPane({
   // biome-ignore lint/correctness/useExhaustiveDependencies: another thread starts with the box off
   useEffect(() => setAlso(false), [head.id])
   const delivery = useRef<TakeDelivery | null>(null)
-  const send = useSend({
+  const { send, unsend } = useSend({
     delivery,
     roomId,
     parentId: head.id,
@@ -282,7 +284,7 @@ export function ThreadPane({
           onEdit={onEdit}
           onDelete={onDelete}
           atButton={atButton}
-          onQuote={(q) => field.current?.quote(quoteOf(q, roomId))}
+          onQuote={(q, only) => field.current?.quote(quoteOf(q, roomId, only))}
         />
         {/* How many, on a line across: what is above it is what they
             answer, and what is below is the answers. */}
@@ -311,7 +313,7 @@ export function ThreadPane({
               onEdit={editHere}
               onDelete={deleteHere}
               atButton={atButton}
-              onQuote={(q) => field.current?.quote(quoteOf(q, roomId))}
+              onQuote={(q, only) => field.current?.quote(quoteOf(q, roomId, only))}
             />
           )
         })}
@@ -364,6 +366,7 @@ export function ThreadPane({
                     onGif={(g, q) => sharedGif(g.slug, q)}
                     onPaste={(data, back) => attach.take(data, back)}
                     {...(onTyping ? { onTyping } : {})}
+                    onUnsend={unsend}
                     onEditLast={() => editLastIn(bottom.current?.parentElement, () => field.current?.focus())}
                     onSchedule={scheduleFrom({ roomId, parentId: head.id, attach, field, also: alsoNow })}
                     atButton={atButton}
@@ -430,7 +433,10 @@ export function useSend({
   also?: React.RefObject<boolean>
   onAlso?: { put: (m: Message) => void; drop: (id: string) => void }
 }) {
-  return async function send(written: { type: 'doc'; content: unknown[] }, text: string) {
+  const last = useRef<{ id: string; at: number; roomId: string; written: Written; held: Attached[]; drawn: Message; also: boolean } | null>(
+    null,
+  )
+  async function send(written: Written, text: string) {
     // Words, or a file, or both: a picture sent with nothing typed is a
     // thing somebody meant to send.
     const gif = written.content.some((n) => (n as { type?: string }).type === 'gif')
@@ -466,6 +472,7 @@ export function useSend({
       ...(waiting ? { uploading: true } : {}),
     } as Message
     setMessages((had) => [...had, drawn].sort((a, b) => a.created_at.localeCompare(b.created_at)))
+    last.current = { id, at: Date.now(), roomId, written, held, drawn, also: alsoInRoom }
     /* And in the room at once, when it is said there too. */
     if (alsoInRoom) onAlso?.put(drawn)
     /*
@@ -516,6 +523,7 @@ export function useSend({
        * is worse than one that visibly did not, and the draft is the thing
        * somebody actually wants back when the network drops.
        */
+      if (last.current?.id === id) last.current = null
       setMessages((had) => had.filter((m) => m.id !== id))
       if (alsoInRoom) onAlso?.drop(id)
       unpick(roomThing(roomId), id)
@@ -528,4 +536,41 @@ export function useSend({
       landed()
     }
   }
+
+  /**
+   * The last message sent from this line, back into it — ⌘Z, for as long as
+   * a delete's Undo lasts: `docs/specs/message-edit.md`, "Taken back as it
+   * is sent". False when there is none, and the key is the line's own.
+   */
+  function unsend(): boolean {
+    const was = last.current
+    if (!was || was.roomId !== roomId || Date.now() - was.at > UNDO_MS) return false
+    last.current = null
+    const drop = () => {
+      setMessages((had) => had.filter((m) => m.id !== was.id))
+      if (was.also) onAlso?.drop(was.id)
+    }
+    const back = async () => {
+      /* On its way, or held for its file: the server has to have it first. */
+      await afterSent(was.id)
+      drop()
+      field.current?.giveBack(was.written)
+      attach.restore(was.held)
+      try {
+        await api(`/messages/${was.id}/unsend`, { method: 'POST' })
+        /* A read of the room under way can have brought it back meanwhile. */
+        drop()
+        unpick(roomThing(was.roomId), was.id)
+      } catch {
+        /* Still said: the room shows it again, and the words stay in the line. */
+        const put = { ...was.drawn, body: { type: 'doc', content: [...was.written.content, ...asDoc('', was.held).content] } } as Message
+        setMessages((had) => [...had.filter((m) => m.id !== was.id), put].sort((a, b) => a.created_at.localeCompare(b.created_at)))
+      }
+    }
+    void back()
+    return true
+  }
+  return { send, unsend }
 }
+
+type Written = { type: 'doc'; content: unknown[] }

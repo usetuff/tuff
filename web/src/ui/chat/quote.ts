@@ -22,10 +22,42 @@ function words(n: Node): Node | null {
 
 const SAID = new Set(['paragraph', 'bulletList', 'orderedList', 'codeBlock'])
 
-export function quoteOf(m: Message, roomId: string): unknown[] {
+/**
+ * What is selected in the message drawn at `el`, as somebody reads it, or
+ * nothing when the selection is empty or runs out of its words: a quote is
+ * of one message, and what is outside it was not said by its author.
+ */
+export function selectedIn(el: HTMLElement | null): string {
+  const said = el?.querySelector('[data-message-body]')
+  const sel = window.getSelection()
+  if (!said || !sel || sel.isCollapsed || sel.rangeCount === 0) return ''
+  /* Three clicks take a paragraph and end at the start of whatever follows
+     it, so it is the words that must all be the message's, not the ends. */
+  const inside = sel.getRangeAt(0).cloneRange()
+  if (!inside.intersectsNode(said)) return ''
+  const all = document.createRange()
+  all.selectNodeContents(said)
+  if (inside.compareBoundaryPoints(Range.START_TO_START, all) < 0) inside.setStart(all.startContainer, all.startOffset)
+  if (inside.compareBoundaryPoints(Range.END_TO_END, all) > 0) inside.setEnd(all.endContainer, all.endOffset)
+  const bare = (t: string) => t.replace(/\s+/g, '')
+  const text = sel.toString().trim()
+  return bare(inside.toString()) === bare(text) ? text : ''
+}
+
+/** Words as they were selected: a paragraph a line. */
+const lines = (text: string): Node[] =>
+  text
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => ({ type: 'paragraph', content: [{ type: 'text', text: l }] }))
+
+export function quoteOf(m: Message, roomId: string, only = ''): unknown[] {
   const at = format({ view: 'chat', roomId, messageId: m.id, ...(m.parent_id ? { threadId: m.parent_id } : {}) })
   const body = ((m.body as { content?: Node[] } | null)?.content ?? []).filter((n) => SAID.has(n.type ?? ''))
-  const said = body.map(words).filter((n): n is Node => n !== null && !(n.type === 'paragraph' && !(n.content ?? []).length))
+  const said = only
+    ? lines(only)
+    : body.map(words).filter((n): n is Node => n !== null && !(n.type === 'paragraph' && !(n.content ?? []).length))
   return [
     {
       type: 'blockquote',

@@ -1,4 +1,5 @@
 import { Fragment, forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
+import { isKey } from '../data/keys.js'
 import { flushSync } from 'react-dom'
 import { EditorContent, Extension, useEditor, type Editor as Tip } from '@tiptap/react'
 import { DocRef, Mention, TaskRef } from './refs.js'
@@ -78,6 +79,9 @@ type TaskHit = {
 export type ChatComposerHandle = {
   focus: (o?: FocusOptions) => void
   set: (doc: unknown) => void
+  /** A message taken back as it was sent: its words and its GIF, kept as a
+      draft, with the hand after them. */
+  giveBack: (doc: { type: 'doc'; content: unknown[] }) => void
   /** A message quoted into the line, after what is there, with the hand
       after it — `docs/specs/chat-composer.md`, "Quoting a message". */
   quote: (nodes: unknown[]) => void
@@ -119,6 +123,9 @@ type Props = {
   /** ↑ in a line with nothing in it: the last message you wrote here opens
       for editing — `docs/specs/keyboard.md`. True when one did. */
   onEditLast?: () => boolean
+  /** ⌘Z in a line with nothing in it, just after sending: the message comes
+      back into the line — `docs/specs/message-edit.md`. True when one did. */
+  onUnsend?: () => boolean
   /** Sent later rather than now — the chevron beside the arrow and its
       menu of moments. What was written
       leaves the line as a send does. */
@@ -181,6 +188,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
     onGif,
     onTyping,
     onEditLast,
+    onUnsend,
     onSchedule,
     atButton = true,
     beside,
@@ -319,6 +327,8 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
   cancelRef.current = onCancel
   const editLastRef = useRef(onEditLast)
   editLastRef.current = onEditLast
+  const unsendRef = useRef(onUnsend)
+  unsendRef.current = onUnsend
   const holdingRef = useRef(holding)
   holdingRef.current = holding
   /*
@@ -449,6 +459,21 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
           !holdingRef.current &&
           bare(view) &&
           editLastRef.current()
+        ) {
+          e.preventDefault()
+          return true
+        }
+        /* ⌘Z just after sending takes the message back. Anywhere else, and
+           with anything in the line, it is the line's own undo. */
+        if (
+          isKey(e, 'z') &&
+          (e.metaKey || e.ctrlKey) &&
+          !e.shiftKey &&
+          !e.altKey &&
+          !heldRef.current &&
+          !holdingRef.current &&
+          bare(view) &&
+          unsendRef.current?.()
         ) {
           e.preventDefault()
           return true
@@ -617,7 +642,8 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
     if (at && onSchedule) onSchedule(out.doc, out.text, at)
     else onSend(out.doc, out.text)
     if (gif) {
-      onGif?.(gif.gif, gif.q)
+      /* Not again for one taken back and sent once more. */
+      if (gif.gif.slug) onGif?.(gif.gif, gif.q)
       setHeld(null)
     }
     if (editing) return
@@ -698,6 +724,20 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
       restoring.current = false
       wasBare.current = editor ? bare(editor) : true
       setEmpty(wasBare.current)
+    },
+    giveBack: (doc) => {
+      if (!editor) return
+      const isGif = (n: unknown) => (n as { type?: string }).type === 'gif'
+      const gif = doc.content.find(isGif) as { attrs: Pick<Gif, 'url' | 'width' | 'height' | 'title'> } | undefined
+      const words = doc.content.filter((n) => !isGif(n))
+      editor.commands.setContent({ type: 'doc', content: words.length ? words : [{ type: 'paragraph' }] } as never)
+      if (gif) {
+        const { url, width, height, title } = gif.attrs
+        setHeld({ gif: { slug: '', title, url, width, height, thumb: url, thumbWidth: width, thumbHeight: height }, q: '' })
+      }
+      editor.commands.focus('end')
+      setEmpty(bare(editor))
+      keep(editor)
     },
     quote: (nodes) => {
       if (!editor) return

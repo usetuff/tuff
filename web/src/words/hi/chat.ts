@@ -101,6 +101,7 @@ export const CHAT: Words<typeof en.CHAT> = {
   repliedToThread: 'थ्रेड में जवाब दिया:',
   alsoSentToRoom: 'चैनल में भी भेजा गया',
   quote: 'कोट करें',
+  quoteSelected: 'चुना हुआ टेक्स्ट कोट करें',
   viewMessage: 'मैसेज देखें',
   app: 'ऐप',
 }

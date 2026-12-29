@@ -109,6 +109,7 @@ export const CHAT: Words<typeof en.CHAT> = {
   repliedToThread: 'відповів(-ла) у гілці:',
   alsoSentToRoom: 'Також надіслано в канал',
   quote: 'Цитувати',
+  quoteSelected: 'Цитувати виділене',
   viewMessage: 'Переглянути повідомлення',
   app: 'Застосунок',
 }

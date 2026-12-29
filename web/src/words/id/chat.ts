@@ -100,6 +100,7 @@ export const CHAT: Words<typeof en.CHAT> = {
   repliedToThread: 'membalas utas:',
   alsoSentToRoom: 'Juga dikirim ke saluran',
   quote: 'Kutip',
+  quoteSelected: 'Kutip teks yang dipilih',
   viewMessage: 'Lihat pesan',
   app: 'Aplikasi',
 }

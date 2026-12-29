@@ -203,6 +203,8 @@ export const ERRORS_TR: ErrorWords = {
     'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
       'İşlem çok uzun sürdü, bu yüzden hiçbir şey değiştirilmedi. Tekrar deneyin veya önce bazı görevleri panodan başkalarına atayın.',
     'They’re no longer in this workspace.': 'Bu kişi artık bu çalışma alanında değil.',
+    'It’s too late to unsend this message. You can still delete it.':
+      'Bu mesajın gönderimini geri almak için çok geç. Mesajı yine de silebilirsiniz.',
     'You are no longer in this workspace.': 'Artık bu çalışma alanında değilsiniz.',
     'Connected tools can’t change how you sign in.': 'Bağlı araçlar giriş yönteminizi değiştiremez.',
     'This sign-in method isn’t set up.': 'Bu giriş yöntemi ayarlanmamış.',

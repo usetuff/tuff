@@ -46,6 +46,7 @@ export function roomView({
   firstNew,
   attach,
   send,
+  unsend,
   delivery,
   openThread,
   asked,
@@ -98,6 +99,7 @@ export function roomView({
     | 'firstNew'
     | 'attach'
     | 'send'
+    | 'unsend'
     | 'delivery'
     | 'openThread'
     | 'asked'
@@ -307,7 +309,7 @@ export function roomView({
                       onEdit={edit}
                       onDelete={remove}
                       atButton={!oneOther(room)}
-                      {...(roomId ? { onQuote: (q: Message) => field.current?.quote(quoteOf(q, roomId)) } : {})}
+                      {...(roomId ? { onQuote: (q: Message, only?: string) => field.current?.quote(quoteOf(q, roomId, only)) } : {})}
                     />,
                   ]
                 })}
@@ -450,6 +452,7 @@ export function roomView({
                           onGif={(g, q) => sharedGif(g.slug, q)}
                           onPaste={(data, back) => attach.take(data, back)}
                           onTyping={() => sayTyping(null)}
+                          onUnsend={unsend}
                           onEditLast={() => editLastIn(sheet.current, () => field.current?.focus())}
                           onSchedule={scheduleFrom({ roomId, parentId: null, attach, field })}
                           atButton={!oneOther(room)}

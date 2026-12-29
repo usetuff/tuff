@@ -212,6 +212,7 @@ export const ERRORS_KO: ErrorWords = {
     'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
       '시간이 너무 오래 걸려서 아무것도 바꾸지 않았어요. 다시 시도하거나 먼저 보드에서 작업 일부를 넘기세요.',
     'They’re no longer in this workspace.': '이 사람은 더 이상 이 워크스페이스에 없어요.',
+    'It’s too late to unsend this message. You can still delete it.': '이 메시지의 전송을 취소하기에는 늦었습니다. 삭제는 할 수 있습니다.',
     'You are no longer in this workspace.': '더 이상 이 워크스페이스에 속해 있지 않아요.',
     'Connected tools can’t change how you sign in.': '연결된 도구는 로그인 방법을 바꿀 수 없어요.',
     'This sign-in method isn’t set up.': '이 로그인 방법은 설정되어 있지 않아요.',

@@ -99,6 +99,7 @@ export const CHAT: Words<typeof en.CHAT> = {
   repliedToThread: 'スレッドに返信：',
   alsoSentToRoom: 'チャンネルにも送信済み',
   quote: '引用',
+  quoteSelected: '選択したテキストを引用',
   viewMessage: 'メッセージを表示',
   app: 'アプリ',
 }

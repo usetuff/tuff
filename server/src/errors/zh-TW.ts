@@ -201,6 +201,7 @@ export const ERRORS_ZH_TW: ErrorWords = {
     'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
       '花費時間過長，因此沒有變更任何內容。請再試一次，或先在看板上轉交一部分任務。',
     'They’re no longer in this workspace.': '對方已不在這個工作區中。',
+    'It’s too late to unsend this message. You can still delete it.': '已無法收回這則訊息。你仍可以刪除它。',
     'You are no longer in this workspace.': '你已不在這個工作區中。',
     'Connected tools can’t change how you sign in.': '已連結的工具無法變更你的登入方式。',
     'This sign-in method isn’t set up.': '這個登入方式尚未設定。',

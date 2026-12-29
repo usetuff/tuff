@@ -15,6 +15,7 @@ import { Origin } from '../Origin.jsx'
 import { tasksIn, TaskCard } from '../TaskCard.jsx'
 import { frequent } from '../../data/frequent.js'
 import { type Message, gutterClock, clock } from './lines.jsx'
+import { selectedIn } from './quote.js'
 import { readThread } from './threadRead.js'
 import { MessageEditor, MessageMenu } from './messageMenu.jsx'
 import { isKey } from '../../data/keys.js'
@@ -153,7 +154,8 @@ export function MessageRow({
   onEdit?: (m: Message, body: { type: 'doc'; content: unknown[] }) => void
   onDelete?: (m: Message) => void
   /** Into the line it is answered in, as a quote — `docs/specs/chat-composer.md`. */
-  onQuote?: (m: Message) => void
+  /** With the words selected in it, when only they are wanted. */
+  onQuote?: (m: Message, only?: string) => void
   /** The @ button in the line it is edited in: not with one other person. */
   atButton?: boolean
 }) {
@@ -164,6 +166,8 @@ export function MessageRow({
   const [copied, setCopied] = useState<string | null>(null)
   const reactions = m.reactions ?? []
   const [editing, setEditing] = useState(false)
+  /* What was selected in it when its ⋯ was pressed — `quote.ts`. */
+  const [picked, setPicked] = useState('')
   const mine = Boolean(meId) && m.author_id === meId
   const canDelete = Boolean(onDelete) && (mine || mayDelete)
   /*
@@ -369,8 +373,9 @@ export function MessageRow({
       ? {
           onQuote: () => {
             close()
-            onQuote(m)
+            onQuote(m, picked || undefined)
           },
+          quotesPart: picked !== '',
         }
       : {}),
     /* In a room, for whoever reads it: the server asks `message.remind`
@@ -654,7 +659,15 @@ export function MessageRow({
           {hasMenu ? (
             /* Seen by read ahead from here — the ⋯ under the pointer, or
                reached with Tab. */
-            <span className="flex" onPointerEnter={askSeenAhead} onFocus={askSeenAhead}>
+            <span
+              className="flex"
+              onPointerEnter={askSeenAhead}
+              onFocus={askSeenAhead}
+              /* Before the press takes the selection away; not for a press in
+                 the menu it opened, which is out on the page. */
+              onPointerDownCapture={(e) => e.currentTarget.contains(e.target as Node) && setPicked(selectedIn(row.current))}
+              onKeyDownCapture={(e) => e.currentTarget.contains(e.target as Node) && setPicked(selectedIn(row.current))}
+            >
               <Popover
                 shape="bare"
                 width={240}

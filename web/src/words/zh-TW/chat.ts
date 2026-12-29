@@ -99,6 +99,7 @@ export const CHAT: Words<typeof en.CHAT> = {
   repliedToThread: '回覆了討論串：',
   alsoSentToRoom: '也已傳送到頻道',
   quote: '引用',
+  quoteSelected: '引用選取的文字',
   viewMessage: '查看訊息',
   app: '應用程式',
 }

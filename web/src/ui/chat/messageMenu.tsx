@@ -32,6 +32,7 @@ export function MessageMenu({
   onCopyText,
   onSelectText,
   onQuote,
+  quotesPart = false,
   onRemind,
   onUnread,
   reminderAt = null,
@@ -63,6 +64,8 @@ export function MessageMenu({
   onSelectText?: () => void
   /** Into the line as a quote — `docs/specs/chat-composer.md`. */
   onQuote?: () => void
+  /** Words of it are selected, and they alone are quoted. */
+  quotesPart?: boolean
   tall?: boolean
 }) {
   const [sure, setSure] = useState(false)
@@ -128,7 +131,7 @@ export function MessageMenu({
       {seen !== undefined &&
         (seen === null || seen.seen_count + seen.not_yet_count > 0) &&
         row('message-seen', 'eye', seenSaid(seen), () => setList(true), false, seenFaces)}
-      {onQuote && row('quote-message', 'quote', W.quote, onQuote)}
+      {onQuote && row('quote-message', 'quote', quotesPart ? W.quoteSelected : W.quote, onQuote)}
       {onCopyLink && row('copy-message-link', 'link', W.copyMessageLink, onCopyLink)}
       {onUnread && row('mark-unread', 'eyeOff', W.markUnread, onUnread)}
       {onRemind && row('remind-message', 'bell', reminderAt ? REMIND.reminderSet(writtenMoment(reminderAt)) : REMIND.remindMe, onRemind)}

@@ -1,7 +1,7 @@
 import { useRef, useMemo, useEffect, useCallback } from 'react'
 import { api } from '../../data/api.js'
 import { isKey } from '../../data/keys.js'
-import { type Label } from '../kit.jsx'
+import { PUT_ME_ON, type Label } from '../kit.jsx'
 import { type Task } from './model.jsx'
 import { FOLDS_KEY } from './view.jsx'
 import { type CardFns } from './board.jsx'
@@ -47,8 +47,9 @@ export function useTaskKeys({
   take,
   card,
   openId,
+  meId,
   remove,
-}: Pick<TasksProps, 'projectId' | 'projectKey' | 'canWrite' | 'openId'> &
+}: Pick<TasksProps, 'projectId' | 'projectKey' | 'canWrite' | 'openId' | 'meId'> &
   Pick<
     TaskData,
     'tasks' | 'shows' | 'folds' | 'setFoldsState' | 'byKey' | 'setOpen' | 'people' | 'lists' | 'cycles' | 'patch' | 'byColumn'
@@ -167,6 +168,33 @@ export function useTaskKeys({
       if (!control || (control as HTMLButtonElement).disabled) return
       e.preventDefault()
       control.click()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
+
+  /*
+   * `I` puts the reader on the task and, pressed again, takes them off —
+   * `docs/specs/keyboard.md`, "Mine". It may act without opening anything
+   * because it undoes itself. The open task's, or the row the cursor is on;
+   * nothing while tasks are taken, where it would put aside whoever is on
+   * each of them and no second press brings them back.
+   */
+  const mine = useRef({ openId, meId })
+  mine.current = { openId, meId }
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (!isKey(e, 'i') || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.repeat || e.defaultPrevented) return
+      const el = e.target as HTMLElement | null
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return
+      const now = mine.current
+      if (!now.meId || takenNow.current > 0) return
+      if (document.querySelector('[data-over],[data-scrim],[data-lightbox],[role="menu"],[role="dialog"],[data-testid="palette-input"]'))
+        return
+      const face = document.querySelector(now.openId ? '[data-testid="task-assignees"] [data-who]' : '[data-task][data-lit] [data-who]')
+      if (!face) return
+      e.preventDefault()
+      face.dispatchEvent(new CustomEvent(PUT_ME_ON, { detail: now.meId }))
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)

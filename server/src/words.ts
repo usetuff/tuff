@@ -400,6 +400,8 @@ export const ERRORS_FR: Record<string, string> = {
   'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
     'L’opération a pris trop de temps et rien n’a été modifié. Réessayez ou attribuez d’abord une partie des tâches depuis le tableau.',
   'They’re no longer in this workspace.': 'Cette personne ne fait plus partie de cet espace de travail.',
+  'It’s too late to unsend this message. You can still delete it.':
+    'Il est trop tard pour annuler l’envoi de ce message. Vous pouvez toujours le supprimer.',
   'You are no longer in this workspace.': 'Vous ne faites plus partie de cet espace de travail.',
   'Connected tools can’t change how you sign in.': 'Les outils connectés ne peuvent pas changer votre façon de vous connecter.',
   'This sign-in method isn’t set up.': 'Ce moyen de connexion n’est pas configuré.',
@@ -1063,6 +1065,8 @@ export const ERRORS_PT: Record<string, string> = {
   'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
     'Isso demorou demais, e nada foi alterado. Tente novamente ou atribua algumas tarefas pelo quadro primeiro.',
   'They’re no longer in this workspace.': 'Essa pessoa não está mais neste espaço de trabalho.',
+  'It’s too late to unsend this message. You can still delete it.':
+    'É tarde demais para cancelar o envio desta mensagem. Você ainda pode excluí-la.',
   'You are no longer in this workspace.': 'Você não está mais neste espaço de trabalho.',
   'Connected tools can’t change how you sign in.': 'Ferramentas conectadas não podem mudar a forma como você entra.',
   'This sign-in method isn’t set up.': 'Esta forma de entrar não está configurada.',

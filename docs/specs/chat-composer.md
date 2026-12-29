@@ -140,6 +140,14 @@ call in everybody it named. Nothing new on the server: the quote is a
 
 Quoting into a line that already has words puts the quote after them.
 
+**Only the words selected**, when some are: with part of a
+message selected, its ⋯ says **Quote selected text**, and that part is
+what goes into the line, under the same name and link. As plain lines: a
+half of a list or of a code block is not one. A selection that runs out of
+the message into the next is not a part of it, and the row says Quote. On
+a phone the message is held for its sheet and nothing is selected, so
+there it is the whole message.
+
 ## A key in the words
 
 A key, a token or a private key in the line is asked about before anything

@@ -366,6 +366,7 @@ export function Tasks({
       : undefined
   const { cardFns, look, partsSaid, makeLabel, sharedLabels, toAll, fold } = useTaskKeys({
     projectId,
+    meId,
     projectKey,
     canWrite,
     tasks,

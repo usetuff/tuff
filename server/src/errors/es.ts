@@ -225,6 +225,8 @@ export const ERRORS_ES: ErrorWords = {
     'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
       'Tardó demasiado, así que no se cambió nada. Inténtalo de nuevo o asigna primero algunas tareas desde el tablero.',
     'They’re no longer in this workspace.': 'Esta persona ya no está en este espacio de trabajo.',
+    'It’s too late to unsend this message. You can still delete it.':
+      'Es demasiado tarde para anular el envío de este mensaje. Todavía puedes eliminarlo.',
     'You are no longer in this workspace.': 'Ya no estás en este espacio de trabajo.',
     'Connected tools can’t change how you sign in.': 'Las herramientas conectadas no pueden cambiar cómo inicias sesión.',
     'This sign-in method isn’t set up.': 'Este método de inicio de sesión no está configurado.',

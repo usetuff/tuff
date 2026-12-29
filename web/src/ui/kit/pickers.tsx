@@ -30,6 +30,9 @@ export function namesOf(people: PersonInWorkspace[], ids: readonly string[]): st
     .join(', ')
 }
 
+/** Sent to a task's face with an actor's id: put them on it, or take them off. */
+export const PUT_ME_ON = 'tuff:put-me-on'
+
 /**
  * Who has it, changed from the face that shows it.
  *
@@ -142,6 +145,20 @@ export function WhoPick({
     }
     onPick(on.includes(id) ? on.filter((x) => x !== id) : [...on, id])
   }
+  /* `I`: on it, or off it again, with nobody else moved who may stay —
+     `docs/specs/keyboard.md`, "Mine". Asked of the face, so the key takes
+     the same way a press on the row in the menu does. */
+  const meNow = useRef<(id: string) => void>(() => {})
+  meNow.current = (id) => {
+    if (disabled || one || !people.some((p) => p.actor_id === id && (p as { joined?: boolean }).joined !== false)) return
+    onPick(on.includes(id) ? on.filter((x) => x !== id) : whole ? [id] : [...on, id])
+  }
+  useEffect(() => {
+    const el = face.current
+    const mine = (e: Event) => meNow.current((e as CustomEvent<string>).detail)
+    el?.addEventListener(PUT_ME_ON, mine)
+    return () => el?.removeEventListener(PUT_ME_ON, mine)
+  }, [])
   /*
    * Typed to narrow, because a workspace is not a short list.
    *

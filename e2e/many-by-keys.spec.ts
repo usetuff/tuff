@@ -267,3 +267,39 @@ test('⌘⌫ deletes the row under the cursor, or every task taken, and ⌘Z put
   await page.reload()
   for (const t of order) await expect(rowOf(t)).toHaveCount(1, { timeout: 15_000 })
 })
+
+test('I puts the reader on the task the cursor is on or the one open, again takes them off, and does nothing to a selection', async ({
+  page,
+}) => {
+  const { order, rowOf } = await fourTasks(page, 'Mine')
+  const [a, b] = order as [string, string]
+  const who = (t: string) => rowOf(t).locator('[data-who]')
+  await expect(who(a)).toHaveAttribute('data-who', '')
+  await page.keyboard.press('ArrowDown')
+  await expect(rowOf(a)).toHaveAttribute('data-lit', '')
+  await page.keyboard.press('i')
+  await expect(who(a)).not.toHaveAttribute('data-who', '')
+  await page.keyboard.press('i')
+  await expect(who(a)).toHaveAttribute('data-who', '')
+  await page.keyboard.press('i')
+  await expect(who(a)).not.toHaveAttribute('data-who', '')
+
+  /* Taken: nothing. */
+  await walkTo(page, b)
+  await page.keyboard.press('x')
+  await expect(page.locator('[data-taken-bar]')).toBeVisible()
+  await page.keyboard.press('i')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-taken-bar]')).toHaveCount(0)
+  await expect(who(b)).toHaveAttribute('data-who', '')
+
+  /* Open: that one. */
+  await page.keyboard.press('Enter')
+  const face = page.getByTestId('task-assignees').locator('[data-who]')
+  await expect(face).toHaveAttribute('data-who', '')
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.keyboard.press('i')
+  await expect(face).not.toHaveAttribute('data-who', '')
+  await settleThenReload(page)
+  await expect(face).not.toHaveAttribute('data-who', '')
+})

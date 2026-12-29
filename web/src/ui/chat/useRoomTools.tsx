@@ -162,7 +162,7 @@ export function useRoomTools({
   /* The room's line sends at the top level; a thread has its own. */
   /* How the room's line reaches an agent at work, read when it sends. */
   const delivery = useRef<TakeDelivery | null>(null)
-  const send = useSend({ roomId, parentId: null, people: members, meId, attach, setMessages, field, delivery })
+  const { send, unsend } = useSend({ roomId, parentId: null, people: members, meId, attach, setMessages, field, delivery })
 
   /*
    * A thread, beside the room — `docs/specs/chat-threads.md`. The message
@@ -624,6 +624,7 @@ export function useRoomTools({
     firstNew,
     attach,
     send,
+    unsend,
     delivery,
     head,
     shutThread,

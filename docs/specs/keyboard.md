@@ -14,6 +14,7 @@ act on its own.
 | `s` | where it is: the same ring and menu the row draws |
 | `p` | how urgent: the same mark and menu |
 | `a` | who has it |
+| `i` | you: on it, or off it again — "Mine" below; the one letter here that acts |
 | `l` | its labels — only while something is taken, the row having no control for them |
 | `Enter` | open it |
 
@@ -90,6 +91,21 @@ On Reports, `a` does the same for a task in the queue of what nobody has
 or in a person's opened row: it opens
 the task's face, the menu that says how much is on each person — the
 keyboard's way to do what the drag does.
+
+## Mine
+
+**`I` puts you on the task**, and pressed again takes you off:
+the row the cursor is on, or the task that is open. Taking a task is the
+assigning done most often, and it was `a`, the search for your own name,
+and Enter. It is allowed to act rather than open a control for the reason
+the note's `U` is: the second press undoes the first.
+
+Where a task may have several people the rest stay on it. Where it is kept
+to one, you take the place of whoever had it, as a press on your name in
+the menu does, and the second press leaves nobody.
+
+While tasks are taken it does nothing. It would put aside whoever is on
+each of them, and no second press brings them back: that is `a` and a name.
 
 ## What has no letter, and why
 
@@ -287,6 +303,9 @@ it was above the fold, at once — nothing a key does is animated.
 The row is asked by an event on its own element rather than by an id handed
 down to every row: the same message can be drawn in the room and in its
 thread at once, and the one meant is the one in the list the hand is in.
+
+**⌘Z in the empty line, just after sending, takes the message back** into
+the line — `message-edit.md`, "Taken back as it is sent".
 
 ## The ring, on a card's edge
 

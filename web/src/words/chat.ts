@@ -132,6 +132,7 @@ export const CHAT = say('chat', 'CHAT', {
   alsoSentToRoom: 'Also sent to the channel',
   /** A message quoted into the line — `docs/specs/chat-composer.md`. */
   quote: 'Quote',
+  quoteSelected: 'Quote selected text',
   viewMessage: 'View message',
   /** A message posted by an incoming webhook. */
   app: 'App',

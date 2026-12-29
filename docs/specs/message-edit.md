@@ -40,6 +40,33 @@ deleted." — so the thread still has something to hang off; without
 answers it is gone. Its words, files and reactions go with it: the line
 carries nothing of what it said.
 
+## Taken back as it is sent
+
+The wrong room, or Enter pressed too soon, is seen the moment the
+message lands. **⌘Z in the empty line** (Ctrl+Z off a Mac) within ten
+seconds of sending takes that message back: it goes from the room for
+everybody, and its words, its GIF and its files are in the line again, as
+they were. In a room and in a thread. Ten seconds is how long a delete's
+Undo lasts, and how long a direct message waits before it may
+be pushed — so one taken back in time rings nobody's phone.
+
+It is not Delete under another key. A deleted message was said: the note it
+left in an inbox stays, and the file it brought is deleted with it. A
+message taken back was not meant: `POST /api/messages/:id/unsend` takes the
+unread notes with it (`message_unsend`, migration 546) and leaves the files
+loose, to go with the words when they are sent again. A mention is pushed
+at once and a push that has left cannot be recalled; opened, it finds the
+room without the message. An agent the message woke has begun, and finds it
+gone as it does after a delete.
+
+There is no toast: one under every message sent would be on the screen all
+day. With anything typed since, ⌘Z is the line's own undo. Only the last
+message, and only from the line it was sent from: a room left and come back
+to has nothing to take back, and there the ⋯ menu's Delete is the way.
+
+Nor is it the reversibility of everything: it is
+one's own message deleted, for as long as nobody has done anything with it.
+
 ## On the wire
 
 `PATCH /api/messages/:id { body }` and `DELETE /api/messages/:id`. Both

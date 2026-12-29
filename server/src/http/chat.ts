@@ -1844,6 +1844,35 @@ export async function writeMessage(
   return { project_id: conv.project_id, channel: conv.channel }
 }
 
+/** Everybody a word about a room goes to, wherever they are looking. */
+async function hears(actorId: string, workspaceId: string, conversationId: string): Promise<{ actor_id: string }[]> {
+  /* A room of chosen people is theirs alone to hear about: the project's
+     everybody was told that something was said in it, which is how a room
+     one is not in shows how busy it is. */
+  return withActor(
+    actorId,
+    workspaceId,
+    (tx) => tx<{ actor_id: string }[]>`
+    with chosen as (
+      /* A room outside projects is only ever its rows. */
+      select coalesce((select c.chosen or c.project_id is null
+                       from conversation c where c.id = ${conversationId}), true) as yes
+    )
+    select cm.actor_id from conversation_member cm, chosen
+    where cm.conversation_id = ${conversationId} and cm.deleted_at is null
+      and (cm.joined_at is not null or not chosen.yes)
+      /* Nobody removed from the workspace: a socket of theirs heard the
+         room — docs/specs/removing-someone.md. */
+      and exists (select 1 from membership m
+                  where m.workspace_id = ${workspaceId} and m.actor_id = cm.actor_id
+                    and m.deleted_at is null)
+    union
+    select pm.actor_id from project_member pm
+    join conversation c on c.id = ${conversationId} and c.project_id = pm.project_id, chosen
+    where pm.deleted_at is null and not chosen.yes`,
+  )
+}
+
 /**
  * A message is in the room: said round the room's socket, and to everybody
  * who can see the room wherever they are looking. The sender's own words
@@ -1883,31 +1912,7 @@ export async function told(
    * members, or — for a project's channel, which is made with no member rows
    * at all — everybody on the project.
    */
-  /* A room of chosen people is theirs alone to hear about: the project's
-     everybody was told that something was said in it, which is how a room
-     one is not in shows how busy it is. */
-  const heard = await withActor(
-    actorId,
-    workspaceId,
-    (tx) => tx<{ actor_id: string }[]>`
-    with chosen as (
-      /* A room outside projects is only ever its rows. */
-      select coalesce((select c.chosen or c.project_id is null
-                       from conversation c where c.id = ${conversationId}), true) as yes
-    )
-    select cm.actor_id from conversation_member cm, chosen
-    where cm.conversation_id = ${conversationId} and cm.deleted_at is null
-      and (cm.joined_at is not null or not chosen.yes)
-      /* Nobody removed from the workspace: a socket of theirs heard the
-         room — docs/specs/removing-someone.md. */
-      and exists (select 1 from membership m
-                  where m.workspace_id = ${workspaceId} and m.actor_id = cm.actor_id
-                    and m.deleted_at is null)
-    union
-    select pm.actor_id from project_member pm
-    join conversation c on c.id = ${conversationId} and c.project_id = pm.project_id, chosen
-    where pm.deleted_at is null and not chosen.yes`,
-  )
+  const heard = await hears(actorId, workspaceId, conversationId)
   /* One notice for all of them, not one round trip each: a room of a
      thousand made sending wait for a thousand. */
   await publishMany(
@@ -2037,6 +2042,36 @@ chat.delete('/messages/:id', async (c) => {
     }
   })
   await publish(`conversation:${row.conversation_id}`, 'message', { id, conversation_id: row.conversation_id, tab: ctx.tab ?? null })
+  return c.json({ ok: true })
+})
+
+/**
+ * Taken back as it is sent — `docs/specs/message-edit.md`. Its writer's
+ * alone and within seconds, which the database decides
+ * (`message_unsend`, migration 546): the message goes, the unread notes it
+ * made go with it, and its files are loose again to be sent once more.
+ */
+chat.post('/messages/:id/unsend', async (c) => {
+  const ctx = c.get('ctx')
+  const id = c.req.param('id')
+  const row = await heldMessage(ctx, id)
+  if (!row) return c.json(missing, 404)
+  if (row.author_id !== ctx.actorId || !allow(ctx, 'content.edit.own', { inProject: true, isAuthor: true }) || ctx.viaMcp)
+    return c.json(forbidden, 403)
+  const went = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+    const [r] = await tx<{ went: string[] | null }[]>`select message_unsend(${id}) as went`
+    return r?.went ?? null
+  })
+  if (!went) return c.json({ error: { code: 'too_late', message: 'It’s too late to unsend this message. You can still delete it.' } }, 409)
+  await publish(`conversation:${row.conversation_id}`, 'message', { id, conversation_id: row.conversation_id, tab: ctx.tab ?? null })
+  /* Everybody whose count or inbox had it reads both again. A word of its
+     own: `message` is one more unread, and makes a sound. */
+  const heard = await hears(ctx.actorId, ctx.workspaceId, row.conversation_id)
+  await publishMany(
+    [...new Set([...heard.map((h) => h.actor_id), ...went])].filter((a) => a !== ctx.actorId).map((a) => `actor:${a}`),
+    'message.unsent',
+    { conversation_id: row.conversation_id, workspace_id: ctx.workspaceId },
+  )
   return c.json({ ok: true })
 })
 

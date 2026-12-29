@@ -104,6 +104,7 @@ export const CHAT: Words<typeof en.CHAT> = {
   repliedToThread: 'bir ileti dizisine yanıt verdi:',
   alsoSentToRoom: 'Kanala da gönderildi',
   quote: 'Alıntıla',
+  quoteSelected: 'Seçili metni alıntıla',
   viewMessage: 'Mesajı görüntüle',
   app: 'Uygulama',
 }

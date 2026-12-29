@@ -223,6 +223,8 @@ export const ERRORS_HY: ErrorWords = {
     'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
       'Դա չափազանց երկար տևեց, ուստի ոչինչ չի փոխվել։ Նորից փորձեք կամ նախ առաջադրանքների մի մասը փոխանցեք տախտակից։',
     'They’re no longer in this workspace.': 'Նրանք այլևս այս աշխատանքային տարածքում չեն։',
+    'It’s too late to unsend this message. You can still delete it.':
+      'Այս հաղորդագրության ուղարկումը չեղարկելու համար արդեն ուշ է։ Այն դեռ կարելի է ջնջել։',
     'You are no longer in this workspace.': 'Դուք այլևս այս աշխատանքային տարածքում չեք։',
     'Connected tools can’t change how you sign in.': 'Միացված գործիքները չեն կարող փոխել, թե ինչպես եք մուտք գործում։',
     'This sign-in method isn’t set up.': 'Մուտքի այս եղանակը կարգավորված չէ։',

@@ -114,6 +114,7 @@ export const CHAT: Words<typeof en.CHAT> = {
   repliedToThread: 'ha respondido en un hilo:',
   alsoSentToRoom: 'También enviado al canal',
   quote: 'Citar',
+  quoteSelected: 'Citar lo seleccionado',
   viewMessage: 'Ver mensaje',
   app: 'Aplicación',
 }

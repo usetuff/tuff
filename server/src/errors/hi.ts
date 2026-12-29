@@ -205,6 +205,7 @@ export const ERRORS_HI: ErrorWords = {
     'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
       'इसमें बहुत ज़्यादा समय लगा, इसलिए कुछ भी नहीं बदला गया। फिर से कोशिश करें, या पहले बोर्ड से कुछ टास्क किसी और को असाइन करें।',
     'They’re no longer in this workspace.': 'ये अब इस वर्कस्पेस में नहीं हैं।',
+    'It’s too late to unsend this message. You can still delete it.': 'इस संदेश को वापस लेने का समय निकल चुका है। आप इसे अब भी हटा सकते हैं।',
     'You are no longer in this workspace.': 'आप अब इस वर्कस्पेस में नहीं हैं।',
     'Connected tools can’t change how you sign in.': 'कनेक्ट किए गए टूल आपके साइन इन करने का तरीका नहीं बदल सकते।',
     'This sign-in method isn’t set up.': 'साइन इन का यह तरीका सेट अप नहीं है।',

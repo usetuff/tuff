@@ -211,6 +211,9 @@ export function useAppEvents({
       }
       if (word === 'notification' && reason === 'mentioned') chime()
 
+      /* One taken back: its count and its note go, in silence. */
+      if (word === 'message.unsent') soon('both')
+
       if (word === 'message' && room) {
         const known = roomsNow.current.find((r) => r.id === room)
         if (!known || known.hidden) soon('rooms')

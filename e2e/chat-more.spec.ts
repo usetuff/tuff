@@ -401,3 +401,46 @@ test('Quote puts a message into the line with who said it and a way back, in a r
   await page.getByTestId('quote-message').click()
   await expect(pane.getByLabel('Message').locator('blockquote')).toContainText(words)
 })
+
+test('with part of a message selected, Quote takes only that part', async ({ page }) => {
+  await login(page)
+  await openChat(page)
+  const stamp = Date.now()
+  const row = await say(page, `Before the part the middle ${stamp} and the rest`)
+  const next = await say(page, `The one under it ${stamp}`)
+  const select = (from: string, to: string, whole = false) =>
+    page.evaluate(
+      ([a, b, both]) => {
+        const words = (t: string) => {
+          const w = document.createTreeWalker(document.querySelector('[data-history]')!, NodeFilter.SHOW_TEXT)
+          for (let n = w.nextNode(); n; n = w.nextNode()) if (n.textContent!.includes(t)) return n
+          throw new Error(t)
+        }
+        const r = document.createRange()
+        const [x, y] = [words(a as string), words(b as string)]
+        r.setStart(x, x.textContent!.indexOf(a as string))
+        r.setEnd(y, both ? y.textContent!.length : y.textContent!.indexOf(b as string) + (b as string).length)
+        getSelection()!.removeAllRanges()
+        getSelection()!.addRange(r)
+      },
+      [from, to, whole] as const,
+    )
+  const line = page.locator('[data-chat-composer]').first().getByLabel('Message')
+  await select(`the middle ${stamp}`, `the middle ${stamp}`)
+  await row.hover()
+  await row.getByTestId('message-menu').click()
+  await expect(page.getByTestId('quote-message')).toHaveText('Quote selected text')
+  await shot(page, 'quote-part')
+  await page.getByTestId('quote-message').click()
+  await expect(line.locator('blockquote')).toContainText(`the middle ${stamp}`)
+  await expect(line.locator('blockquote')).not.toContainText('Before the part')
+  await expect(line.locator('blockquote')).not.toContainText('and the rest')
+  await line.press('ControlOrMeta+a')
+  await line.press('Backspace')
+
+  /* Running into the next message it is a part of neither. */
+  await select(`the middle ${stamp}`, `The one under it ${stamp}`, true)
+  await next.hover()
+  await next.getByTestId('message-menu').click()
+  await expect(page.getByTestId('quote-message')).toHaveText('Quote')
+})

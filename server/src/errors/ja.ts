@@ -224,6 +224,7 @@ export const ERRORS_JA: ErrorWords = {
     'That took too long, so nothing was changed. Try again, or give some tasks away on the board first.':
       '時間がかかりすぎたため、何も変更されていません。もう一度試すか、先にボードで一部のタスクを別の担当者に割り当ててください。',
     'They’re no longer in this workspace.': 'この人はもうこのワークスペースにいません。',
+    'It’s too late to unsend this message. You can still delete it.': 'このメッセージの送信を取り消すには遅すぎます。削除はできます。',
     'You are no longer in this workspace.': 'あなたはもうこのワークスペースにいません。',
     'Connected tools can’t change how you sign in.': '連携ツールはログイン方法を変更できません。',
     'This sign-in method isn’t set up.': 'このログイン方法は設定されていません。',
