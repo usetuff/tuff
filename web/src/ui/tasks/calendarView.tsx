@@ -13,6 +13,7 @@ import { HOLD_MS, THRESHOLD, useCarrying } from '../useDrag.js'
 import { near } from '../TaskDetail.jsx'
 import type { Week } from '../../data/week.js'
 import { DatesMenu } from './datesMenu.jsx'
+import { edgeHold } from './edgeHold.js'
 import type { CalShow, Calendar } from './calendarBar.jsx'
 import { ShowSwitches } from './calendarShow.jsx'
 import { dateOf, datesFor, dayOf, isoOf, monthStart, nextMonth, todayDay, weekdayOf } from './timeline/scale.js'
@@ -387,6 +388,7 @@ export function CalendarView({
     lastY: number
   } | null>(null)
   const edgeLoop = useRef(0)
+  const atEdge = useRef(edgeHold())
   useCarrying(
     live !== null,
     carry.current && carry.current.grip !== 'body' ? (carry.current.grip === 'draw' ? 'crosshair' : 'ew-resize') : 'grabbing',
@@ -522,7 +524,10 @@ export function CalendarView({
       }
       c.started = true
       /* Held at the grid's top or foot, the month's weeks scroll under it. */
-      if (scrolls && !edgeLoop.current) edgeLoop.current = requestAnimationFrame(edge)
+      if (scrolls && !edgeLoop.current) {
+        atEdge.current = edgeHold()
+        edgeLoop.current = requestAnimationFrame(edge)
+      }
     }
     c.lastX = e.clientX
     c.lastY = e.clientY
@@ -605,7 +610,8 @@ export function CalendarView({
       return
     }
     const box = el.getBoundingClientRect()
-    const step = c.lastY < box.top + EDGE ? -EDGE_SPEED : c.lastY > box.bottom - EDGE ? EDGE_SPEED : 0
+    const near = c.lastY < box.top + EDGE ? -EDGE_SPEED : c.lastY > box.bottom - EDGE ? EDGE_SPEED : 0
+    const step = atEdge.current(near, c.lastY)
     if (step) {
       el.scrollTop += step
       drag({ clientX: c.lastX, clientY: c.lastY, pointerId: c.pointer, pointerType: 'mouse' })

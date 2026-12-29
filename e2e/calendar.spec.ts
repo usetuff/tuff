@@ -1132,6 +1132,25 @@ test('the month scrolls by whole weeks: the head names the month that fills the 
   await expect.poll(() => datesOf(page, copy.id)).toEqual({ starts_on: plus(s.today, 13), due_on: plus(s.today, 15) })
   expect(sent.length).toBe(1)
 
+  /* Let go of at the very foot of the last week in view, it lands on that
+     week: the edge scrolls for a hand that waits there. */
+  const still = (await scrollOf(page)).top
+  const last = await page.locator('[data-calendar-grid]').evaluate((g) => {
+    const box = g.getBoundingClientRect()
+    const cells = [...g.querySelectorAll<HTMLElement>('[data-cal-day]')]
+    const at = cells.filter((el) => {
+      const r = el.getBoundingClientRect()
+      return r.top < box.bottom - 12 && r.bottom >= box.bottom - 12
+    })[2]!
+    const r = at.getBoundingClientRect()
+    return { iso: at.dataset.calDay!, x: r.left + r.width / 2, y: box.bottom - 12 }
+  })
+  const now = (await bar.boundingBox())!
+  await carry(page, { x: now.x + 24, y: now.y + now.height / 2 }, last)
+  await expect.poll(() => datesOf(page, copy.id)).toEqual({ starts_on: last.iso, due_on: plus(last.iso, 2) })
+  expect((await scrollOf(page)).top).toBe(still)
+  await inTheMiddle(page, last.iso)
+
   /* A task held at the grid's foot scrolls the weeks under it. */
   const before = (await scrollOf(page)).top
   const held = (await bar.boundingBox())!
@@ -1142,7 +1161,7 @@ test('the month scrolls by whole weeks: the head names the month that fills the 
   await expect.poll(async () => (await scrollOf(page)).top).toBeGreaterThan(before + row)
   await page.keyboard.press('Escape')
   await page.mouse.up()
-  expect(sent.length).toBe(1)
+  expect(sent.length).toBe(2)
 })
 
 test('Agenda lists the days with something on them from today, a span once with its days, reads more as it scrolls, and ‹ › go a week', async ({

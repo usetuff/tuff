@@ -6,6 +6,7 @@ import { MAKE, monthName as nameOfMonth, weekday } from '../../data/words.js'
 import { TIMELINE as W } from '../../words/timeline.js'
 import { Resizer, WhoPick, useWidth, whoOf, writtenDay } from '../kit.jsx'
 import { DatesMenu } from './datesMenu.jsx'
+import { edgeHold } from './edgeHold.js'
 import { underWay, workingAgent } from '../../data/agentWorking.js'
 import { NewDialog } from '../New.jsx'
 import { CreateButton } from '../Create.jsx'
@@ -433,6 +434,7 @@ export function TimelineView({
     timer: number | null
   } | null>(null)
   const edgeLoop = useRef(0)
+  const atEdge = useRef(edgeHold())
   useCarrying(live !== null, live?.grip === 'start' || live?.grip === 'end' ? 'ew-resize' : 'grabbing')
 
   const markAt = (id: string, m: Mark) => (live?.id === id ? live.mark : m)
@@ -474,7 +476,8 @@ export function TimelineView({
     const left = box.left + names
     /* The scale's own edge, inside the scrollbar. */
     const right = box.left + el.clientWidth
-    const step = x < left + EDGE ? -EDGE_SPEED : x > right - EDGE ? EDGE_SPEED : 0
+    const near = x < left + EDGE ? -EDGE_SPEED : x > right - EDGE ? EDGE_SPEED : 0
+    const step = atEdge.current(near, x)
     if (step) {
       el.scrollLeft += step
       if (c) follow(x)
@@ -568,6 +571,7 @@ export function TimelineView({
       }
       c.started = true
       setLive({ id: c.task.id, mark: c.mark, grip: c.grip })
+      atEdge.current = edgeHold()
       edgeLoop.current = requestAnimationFrame(edge)
     }
     follow(e.clientX)
@@ -725,7 +729,10 @@ export function TimelineView({
         setGhostAt(null)
         const m = drafted(p)
         setDraft(m ? { id: task.id, mark: m } : null)
-        if (!edgeLoop.current) edgeLoop.current = requestAnimationFrame(edge)
+        if (!edgeLoop.current) {
+          atEdge.current = edgeHold()
+          edgeLoop.current = requestAnimationFrame(edge)
+        }
       }
       drawTo(e.clientX)
     },
@@ -823,6 +830,7 @@ export function TimelineView({
   /** A press that carried a row is not also a press that opens it. */
   const carried = useRef(false)
   const liftLoop = useRef(0)
+  const atLiftEdge = useRef(edgeHold())
   useCarrying(lifted !== null)
   /** Where a row let go of at this height would land: which list, and how
       far down the rows that stay. */
@@ -867,7 +875,8 @@ export function TimelineView({
       return
     }
     const box = el.getBoundingClientRect()
-    const step = l.lastY < box.top + HEADER + EDGE ? -EDGE_SPEED : l.lastY > box.bottom - EDGE ? EDGE_SPEED : 0
+    const near = l.lastY < box.top + HEADER + EDGE ? -EDGE_SPEED : l.lastY > box.bottom - EDGE ? EDGE_SPEED : 0
+    const step = atLiftEdge.current(near, l.lastY)
     if (step) {
       el.scrollTop += step
       liftTo(l.lastY)
@@ -929,6 +938,7 @@ export function TimelineView({
         /* Held once it is a carry, not on the press: a press on the name
            still opens the task. */
         l.el.setPointerCapture(l.pointer)
+        atLiftEdge.current = edgeHold()
         liftLoop.current = requestAnimationFrame(liftEdge)
       }
       liftTo(e.clientY)
