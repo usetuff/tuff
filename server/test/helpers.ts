@@ -65,6 +65,20 @@ export async function alone<T>(queue: string, work: () => Promise<T>): Promise<T
   }) as Promise<T>
 }
 
+/**
+ * The same, for a whole file: held from the call until the answer is called,
+ * in the file's `after`. For the imports: the claim takes any running import
+ * in the database, and a file that took another's ran it against its own
+ * stand-in for the product, ended it, and the other's next page was
+ * `forbidden`. `pnpm worker` on the same database takes them too,
+ * so it is stopped for the server's tests, as `pnpm check` does.
+ */
+export async function aloneFrom(queue: string): Promise<() => Promise<void>> {
+  const db = postgres(process.env.DATABASE_URL!, { max: 1, idle_timeout: 0, onnotice: () => {} })
+  await db`select pg_advisory_lock(hashtextextended(${`test-queue:${queue}`}, 0))`
+  return () => db.end()
+}
+
 type Held = AsyncDisposable & {
   waitedOnBy: (n: number) => Promise<void>
   /** More of its work, once somebody waits on it: the second half of two that cross. */

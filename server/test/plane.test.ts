@@ -7,7 +7,7 @@ import { pace, slugOf } from '../src/plane.js'
 import { planeHtmlToMarkdown } from '../src/importText.js'
 import { issueAccessToken } from '../src/auth/tokens.js'
 import { issueApiToken } from '../src/auth/flows.js'
-import { addPerson, bearerFor, closeDb, makeOwner } from './helpers.js'
+import { aloneFrom, addPerson, bearerFor, closeDb, makeOwner } from './helpers.js'
 
 /*
  * Plane Cloud. Nothing here talks to
@@ -19,7 +19,10 @@ import { addPerson, bearerFor, closeDb, makeOwner } from './helpers.js'
 const owner = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
 const real = globalThis.fetch
 const realSleep = pace.sleep
+/* The claim takes any import in the database. */
+const imported = await aloneFrom('imports')
 after(async () => {
+  await imported()
   globalThis.fetch = real
   pace.sleep = realSleep
   await owner.end()

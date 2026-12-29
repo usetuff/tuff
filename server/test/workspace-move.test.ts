@@ -16,7 +16,7 @@ import { ENTRY_NAMES } from '../src/archive.js'
 import { previewLimits } from '../src/http/tuffImport.js'
 import { ZipReader, ZipWriter } from '../src/zip.js'
 import type { Claimed } from '../src/importKit.js'
-import { closeDb, makeOwner, uuidv7 } from './helpers.js'
+import { aloneFrom, closeDb, makeOwner, uuidv7 } from './helpers.js'
 import { spendOn } from '../src/http/limits.js'
 
 /*
@@ -28,7 +28,10 @@ import { spendOn } from '../src/http/limits.js'
  */
 const db = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
 const dir = await mkdtemp(join(tmpdir(), 'export-test-'))
+/* The claim takes any import in the database. */
+const imported = await aloneFrom('imports')
 after(async () => {
+  await imported()
   await rm(dir, { recursive: true, force: true })
   await rm(process.env.STORAGE_DIR!, { recursive: true, force: true })
   await db.end()

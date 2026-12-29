@@ -1,6 +1,6 @@
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { closeDb, withActor, uuidv7, makeOwner, addPerson, makeProject, bearerFor } from './helpers.js'
+import { asTableOwner, closeDb, withActor, uuidv7, makeOwner, addPerson, makeProject, bearerFor } from './helpers.js'
 import { get, put, signKey, verifyKey } from '../src/storage.js'
 import { app } from '../src/http/routes.js'
 
@@ -212,6 +212,35 @@ test('a link signed twice in a row is the same link, and good for at least its w
   assert.ok(expires - now >= 3600)
   assert.ok(expires - now <= 7200)
   assert.ok(verifyKey('ws/k', a))
+})
+
+/* One person is one actor in every workspace they are in, so a tab on each
+   shares the browser's one pass rather than taking it from the other. */
+test('two tabs on two workspaces share one pass, and each one’s pictures open', async () => {
+  const { linkForReader } = await import('../src/storage.js')
+  const { startSession } = await import('../src/auth/flows.js')
+  const [one, two] = [await makeOwner(), await makeOwner()]
+  await asTableOwner()`
+    insert into membership (id, workspace_id, actor_id, role, joined_at)
+    values (gen_random_uuid(), ${two.workspaceId}, ${one.ctx.actorId}, 'member', now())`
+  const other = (await startSession(one.ctx.actorId, two.workspaceId, {}, null)).access_token
+  const ask = (token: string, cookie = '') =>
+    app.request('/api/me', { headers: { authorization: `Bearer ${token}`, ...(cookie ? { cookie } : {}) } })
+  const pass = (await ask(one.token)).headers
+    .getSetCookie()
+    .find((c) => c.startsWith('tracker_files='))!
+    .split(';')[0]!
+  const second = await ask(other, pass)
+  assert.equal(((await second.json()) as { workspace: { id: string } }).workspace.id, two.workspaceId)
+  assert.deepEqual(
+    second.headers.getSetCookie().filter((c) => c.startsWith('tracker_files=')),
+    [],
+    'the pass is left as it is',
+  )
+  for (const ws of [one.workspaceId, two.workspaceId]) {
+    const stored = await put(ws, new TextEncoder().encode('a picture'), 'image/png')
+    assert.equal((await app.request(linkForReader(stored.key, one.ctx.actorId), { headers: { cookie: pass } })).status, 200)
+  }
 })
 
 /**

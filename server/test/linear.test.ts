@@ -8,12 +8,15 @@ import { Later } from '../src/importing.js'
 import { createPool, setMarkdownPool } from '../src/mcp/markdownPool.js'
 import { issueAccessToken } from '../src/auth/tokens.js'
 import { issueApiToken } from '../src/auth/flows.js'
-import { addPerson, bearerFor, closeDb, makeOwner, makeProject, withActor } from './helpers.js'
+import { aloneFrom, addPerson, bearerFor, closeDb, makeOwner, makeProject, withActor } from './helpers.js'
 
 /* Nothing here talks to Linear: its API and
    its file store are answered below, as Linear answers them. */
 const owner = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
+/* The claim takes any import in the database. */
+const imported = await aloneFrom('imports')
 after(async () => {
+  await imported()
   globalThis.fetch = real
   await owner.end()
   await closeDb()
