@@ -4,6 +4,7 @@ import { EVENT_EARLIEST, EVENT_LATEST } from '@tracker/shared-schema'
 import type { AuthContext } from '../auth/context.js'
 import { sql, withActor, withoutActor, type Sql } from '../db.js'
 import { insideHost } from '../tryLocalhost.js'
+import { closedSitePass } from './closedSitePass.js'
 
 /**
  * A ceiling per token and per workspace, which the design asks for by name.
@@ -343,14 +344,16 @@ export function fromOurEdge(c: Asking): boolean {
  * What a request the server makes to itself carries to pass the gate in
  * front of every route. The worker's GitHub calls carried nothing, and with
  * `ORIGIN_SECRET` set on the worker every one of them would have been
- * answered "Not found", in production only and with nothing said.
+ * answered "Not found", in production only and with nothing said. A site
+ * closed by a password (`closedSite.ts`) is the same gate with another key.
  */
 export function fromInside(): Record<string, string> {
   const first = (process.env.ORIGIN_SECRET ?? '')
     .split(',')
     .map((x) => x.trim())
     .find(Boolean)
-  return { ...insideHost(), ...(first ? { 'x-origin-secret': first } : {}) }
+  const closed = process.env.SITE_PASSWORD
+  return { ...insideHost(), ...(first ? { 'x-origin-secret': first } : {}), ...(closed ? { 'x-site-pass': closedSitePass(closed) } : {}) }
 }
 
 /**

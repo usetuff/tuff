@@ -56,6 +56,7 @@ import { home } from './home.js'
 import { places } from './places.js'
 import { labels } from './labels.js'
 import { people } from './people.js'
+import { closedSite } from './closedSite.js'
 import { confirming } from './confirming.js'
 import { tokens } from './tokens.js'
 import { posts } from './posts.js'
@@ -226,6 +227,10 @@ app.use('*', async (c, next) => {
   if (!fromOurEdge(c)) return c.text('Not found', 404)
   return next()
 })
+
+/* A copy of the site that is not for everybody, behind one password while
+   `SITE_PASSWORD` is set — `closedSite.ts`. */
+app.use('*', closedSite)
 
 /*
  * A workspace's own domain, on the service.
