@@ -267,3 +267,33 @@ test('the sweep takes week-old spent rows and expired ones, and keeps what is re
   const [none] = await asWorker((tx) => tx<{ n: number }[]>`select refresh_session_sweep(-1) as n`)
   assert.equal(none!.n, 0)
 })
+
+test('a session in no workspace renewed into the one its person joined is answered again, and only while they are in it', async () => {
+  const device = `moved-${stamp()}`
+  const first = await signedIn('moved', device)
+  const [at] = await owner<{ workspace_id: string }[]>`
+    select workspace_id from membership where actor_id = ${first.actorId} and deleted_at is null`
+  /* The session is in none; the workspace is where they are, as after a Join in another window. */
+  await owner`update refresh_session set workspace_id = null where token_hash = ${hashToken(first.refresh_token)}`
+  const next = await renewed(first.refresh_token, device)
+  const [moved] = await owner<{ workspace_id: string }[]>`
+    select workspace_id from refresh_session where token_hash = ${hashToken(next.refresh_token)}`
+  assert.equal(moved!.workspace_id, at!.workspace_id, 'the refresh moved it')
+
+  const again = await renewed(first.refresh_token, device)
+  assert.equal(again.refresh_token, next.refresh_token)
+  assert.equal(sidOf(again.access_token), sidOf(next.access_token))
+  assert.equal((await renew(first.refresh_token, `${device}-other`)).status, 401, 'another browser')
+
+  /* From one workspace into another: refused as before, whoever is in both. */
+  const elsewhere = await signedIn('elsewhere')
+  const [theirs] = await owner<{ workspace_id: string }[]>`
+    select workspace_id from membership where actor_id = ${elsewhere.actorId} and deleted_at is null`
+  await owner`update refresh_session set workspace_id = ${theirs!.workspace_id} where token_hash = ${hashToken(first.refresh_token)}`
+  assert.equal((await renew(first.refresh_token, device)).status, 401)
+  await owner`update refresh_session set workspace_id = null where token_hash = ${hashToken(first.refresh_token)}`
+
+  /* Out of the workspace, with the session itself left standing: nothing is handed back. */
+  await owner`update membership set deleted_at = now() where actor_id = ${first.actorId} and workspace_id = ${at!.workspace_id}`
+  assert.equal((await renew(first.refresh_token, device)).status, 401)
+})
