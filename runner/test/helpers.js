@@ -1,10 +1,11 @@
 /* A fake Tuff on localhost and stub CLIs in a temp folder. No real
    `claude` or `codex` is ever started, and nothing leaves the machine. */
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { delimiter, isAbsolute, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { binaries, NAMES } from '../src/cli.js'
 import { createRunner } from '../src/runner.js'
 
 /* Git's config by its variables, as a session that started the tests may
@@ -15,6 +16,35 @@ for (const k of Object.keys(process.env)) if (k.startsWith('GIT_CONFIG')) delete
 export const TOKEN = 'tuff_test_token'
 
 export const tmp = () => mkdtempSync(join(tmpdir(), 'tuff-runner-'))
+
+/**
+ * This machine's `PATH` without the agent programs on it. A runner asks
+ * every one it finds for its version before it takes a run, and one
+ * installed here answered in 4.6 seconds on a busy Mac: tests that wait
+ * five failed for a program none of them is about. A folder that
+ * holds one is stood in for by a folder of links to everything else in it,
+ * so `git` and `node` are where they were.
+ */
+export const cleanPath = (path = process.env.PATH ?? '') => {
+  const agents = new Set(NAMES.flatMap(binaries))
+  return path
+    .split(delimiter)
+    .filter(isAbsolute)
+    .map((dir) => {
+      let held = []
+      try {
+        held = readdirSync(dir)
+      } catch {
+        return dir
+      }
+      if (!held.some((f) => agents.has(f))) return dir
+      const own = tmp()
+      for (const f of held) if (!agents.has(f)) symlinkSync(join(dir, f), join(own, f))
+      return own
+    })
+    .join(delimiter)
+}
+const PATH = cleanPath()
 
 export const FAST = {
   helloIdle: 200,
@@ -306,6 +336,7 @@ export function runnerFor(tuff, { cli = 'claude', cliPath, dir = tmp(), settings
     env: {
       ...process.env,
       HOME: tmp(),
+      PATH,
       CLAUDE_CONFIG_DIR: '',
       CODEX_HOME: '',
       XDG_CONFIG_HOME: '',

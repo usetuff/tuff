@@ -9,7 +9,7 @@
 import { execFile } from 'node:child_process'
 import { constants } from 'node:fs'
 import { access, open, readdir, realpath, stat } from 'node:fs/promises'
-import { homedir } from 'node:os'
+import { endianness, homedir } from 'node:os'
 import { basename, delimiter, dirname, isAbsolute, join } from 'node:path'
 import { TRIAL_CLIS } from './fields.js'
 
@@ -62,7 +62,7 @@ export const LOOKED_FOR = ['claude', 'codex', 'grok', 'agy', 'opencode']
  * (`isCursor`).
  */
 export const BINARIES = { cursor: ['cursor-agent', 'agent'] }
-const binaries = (name) => BINARIES[name] ?? [name]
+export const binaries = (name) => BINARIES[name] ?? [name]
 
 /**
  * Whether a program found as Cursor's is Cursor, from where it really is
@@ -294,8 +294,14 @@ async function headOf(path, n) {
   }
 }
 
-/* The 32-bit machine each 64-bit one also runs, by ELF's numbers: x86-64 i386, arm64 arm. */
-const KIN = { 62: 3, 183: 40 }
+/* What each machine loads, by ELF's numbers — a program's class (1 is
+   32-bit, 2 is 64-bit) and its architecture. The two of a pair stand
+   together both ways: a 64-bit system runs the 32-bit kin, and a 32-bit
+   Node is often on a 64-bit one (Raspberry Pi OS), where the CLIs are
+   64-bit. */
+const X86 = ['2:62', '1:3']
+const ARM = ['2:183', '1:40']
+const LOADS = { x64: X86, ia32: X86, arm64: ARM, arm: ARM }
 
 /**
  * Whether a file is one Linux will not load as a program, read from its
@@ -305,26 +311,32 @@ const KIN = { 62: 3, 183: 40 }
  * one that started and answered nothing. And the shell does what it reads:
  * a `>` among the bytes made files in the folder the runner stood in.
  *
- * An ELF file is loadable when it is for the machine this process runs on
- * (`self`: its class, byte order and architecture; nothing is held against
- * it when that cannot be read) or for its 32-bit kin, which most kernels
- * run too, and is not cut before the end of its header and of the table of
- * segments the header points at; one cut later is loaded, and killed
- * (`wontStart`). Anything else is a script when its first line is text, and
+ * An ELF file is loadable when it is for the architecture this Node is
+ * (`arch`; one not in the table has nothing held against it but its byte
+ * order) or for the other of its pair, and is not cut before the end of its
+ * header and of the table of segments the header points at; one cut later
+ * is loaded, and killed (`wontStart`). Anything else is a script when its first line is text, and
  * not one when there is a NUL in it — the shells' own test before they read
  * a file.
+ *
+ * Asked of Node and not read from `/proc/self/exe`: under an emulator (an
+ * x64 container on an arm64 machine) that can be the emulator, and every
+ * program of the container's own was one for another machine. And only a
+ * file is opened: a pipe under a CLI's name would hold the probe for ever.
  */
-export async function unloadable(path, self = '/proc/self/exe') {
+export async function unloadable(path, arch = process.arch) {
+  const what = await stat(path).catch(() => null)
+  if (!what) return false
+  if (!what.isFile()) return true
   const { head, size } = await headOf(path, 80)
   if (!head.subarray(0, 4).equals(Buffer.from('\x7fELF', 'latin1'))) {
     const line = head.indexOf(0x0a)
     return head.subarray(0, line < 0 ? head.length : line).includes(0)
   }
   if (head.length < 64) return true
-  const { head: own } = await headOf(self, 20)
-  if (own.length === 20 && !head.subarray(4, 6).equals(own.subarray(4, 6)))
-    return !(head[4] === 1 && head[5] === own[5] && KIN[own.readUInt16LE(18)] === head.readUInt16LE(18))
-  if (own.length === 20 && head.readUInt16LE(18) !== own.readUInt16LE(18)) return true
+  if (head[5] !== (endianness() === 'LE' ? 1 : 2)) return true
+  const loads = LOADS[arch]
+  if (loads && !loads.includes(`${head[4]}:${head.readUInt16LE(18)}`)) return true
   /* The table of a 64-bit program, in the file's own byte order; a 32-bit one's stands elsewhere and is not looked at. */
   const [far, two] = head[5] === 2 ? ['readBigUInt64BE', 'readUInt16BE'] : ['readBigUInt64LE', 'readUInt16LE']
   return head[4] === 2 && Number(head[far](32)) + head[two](54) * head[two](56) > size

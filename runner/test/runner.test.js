@@ -12,7 +12,7 @@ import { contentKey, hold, stillHeld } from '../src/held.js'
 import { main } from '../src/main.js'
 import { appFolders } from '../src/mcp.js'
 import { tuffProxy } from '../src/proxy.js'
-import { aRun, alive, FAST, fakeTuff, RUN_ID, records, runnerFor, SESSION, stub, TOKEN, tmp, until } from './helpers.js'
+import { cleanPath, aRun, alive, FAST, fakeTuff, RUN_ID, records, runnerFor, SESSION, stub, TOKEN, tmp, until } from './helpers.js'
 
 const CLAUDE_LINES = [
   { type: 'system', subtype: 'init', session_id: SESSION, model: 'claude-opus-5-5', tools: [] },
@@ -1683,7 +1683,7 @@ function oldGit() {
   writeFileSync(join(bin, 'git'), `#!/bin/sh\nif [ "$1" = "--version" ]; then echo "git version 2.34.1"; exit 0; fi\nexec ${real} "$@"\n`, {
     mode: 0o755,
   })
-  return { PATH: `${bin}:${process.env.PATH}` }
+  return { PATH: `${bin}:${cleanPath()}` }
 }
 
 test('The git switch’s re-review (F2): below git 2.38 no run starts, the switch on or off, and it says why', async (t) => {

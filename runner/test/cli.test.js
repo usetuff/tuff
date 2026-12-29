@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -18,7 +19,7 @@ import {
   whichAll,
   wontStart,
 } from '../src/cli.js'
-import { stub, tmp } from './helpers.js'
+import { cleanPath, stub, tmp } from './helpers.js'
 
 test('versions are read from what --version prints and compared as numbers', () => {
   assert.equal(parseVersion('2.1.332 (Claude Code)'), '2.1.332')
@@ -153,7 +154,6 @@ test('a file Linux will not load is told from a script and from a program that o
     return b
   }
   const X64 = 62
-  const self = put('self', elf(X64))
   for (const [name, body] of [
     ['a Mach-O header', Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 7, 0, 0, 1, 3, 0, 0, 0])],
     ['a download of nothing but zeros', Buffer.alloc(3000)],
@@ -165,7 +165,7 @@ test('a file Linux will not load is told from a script and from a program that o
     ['ELF of another class', elf(X64, 200, 1)],
     ['32-bit ELF of another machine', elf(40, 200, 1)],
   ])
-    assert.equal(await unloadable(put('bad', body), self), true, name)
+    assert.equal(await unloadable(put('bad', body), 'x64'), true, name)
   for (const [name, body] of [
     ['a whole program', elf(X64)],
     ['a 32-bit program its 64-bit kin may run', elf(3, 200, 1)],
@@ -175,10 +175,26 @@ test('a file Linux will not load is told from a script and from a program that o
     ['a script that carries a program after its first line', Buffer.concat([Buffer.from('#!/bin/sh\n'), Buffer.alloc(40)])],
     ['an empty file', ''],
   ])
-    assert.equal(await unloadable(put('good', body), self), false, name)
-  assert.equal(await unloadable(join(dir, 'nobody'), self), false, 'a file that is not there is not a broken one')
-  assert.equal(await unloadable(put('good', elf(X64)), join(dir, 'nobody')), false, 'this machine not known, a whole program is let start')
-  assert.equal(await unloadable(put('bad', elf(X64).subarray(0, 100)), join(dir, 'nobody')), true, 'and a cut one is not')
+    assert.equal(await unloadable(put('good', body), 'x64'), false, name)
+  assert.equal(await unloadable(join(dir, 'nobody'), 'x64'), false, 'a file that is not there is not a broken one')
+  assert.equal(await unloadable(put('good', elf(X64)), 'riscv64'), false, 'a machine not in the table, a whole program is let start')
+  assert.equal(await unloadable(put('bad', elf(X64).subarray(0, 100)), 'riscv64'), true, 'and a cut one is not')
+  /* A 32-bit Node on a 64-bit system, where the CLIs are 64-bit; and an x64
+     Node under an emulator on arm64, with x64 programs beside it. */
+  assert.equal(await unloadable(put('good', elf(183)), 'arm'), false, '64-bit arm beside a 32-bit Node')
+  assert.equal(await unloadable(put('good', elf(40, 200, 1)), 'arm'), false, 'and 32-bit arm')
+  assert.equal(await unloadable(put('good', elf(X64)), 'ia32'), false, '64-bit x86 beside a 32-bit Node')
+  assert.equal(await unloadable(put('bad', elf(X64)), 'arm'), true, 'x86 on arm')
+  assert.equal(await unloadable(put('good', elf(X64)), 'x64'), false, 'whatever `/proc/self/exe` is')
+  assert.equal(await unloadable(dir, 'x64'), true, 'a folder is not a program')
+})
+
+test('a pipe under a CLI’s name is not opened, which would wait for ever', {
+  skip: process.platform === 'win32' && 'no named pipes in a folder',
+}, async () => {
+  const pipe = join(tmp(), 'claude')
+  execFileSync('mkfifo', [pipe])
+  assert.equal(await unloadable(pipe, 'x64'), true)
 })
 
 test('on Linux a program cut anywhere, or for another machine, is broken; one that starts and says nothing is not', {
@@ -399,4 +415,17 @@ test('a CLI runs with its own folder and the login shell’s PATH before the run
   )
   assert.equal(pathFor(null, { PATH: '/usr/bin' }, ''), '/usr/bin')
   assert.equal(pathFor('/a/codex', { PATH: 'relative:/usr/bin' }, 'also-relative'), '/a:/usr/bin')
+})
+
+test('the tests’ own PATH has everything on this machine’s but the agents', async () => {
+  const dir = tmp()
+  stub(dir, 'claude')
+  stub(dir, 'codex')
+  const other = stub(dir, 'something')
+  const path = cleanPath(`${dir}:/bin`)
+  assert.deepEqual(await whichAll('claude', path.split(':')), [])
+  assert.deepEqual(await whichAll('codex', path.split(':')), [])
+  const [kept] = await whichAll('something', path.split(':'))
+  assert.equal(readFileSync(kept, 'utf8'), readFileSync(other, 'utf8'))
+  assert.equal(path.split(':')[1], '/bin', 'a folder with none is itself')
 })
