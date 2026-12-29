@@ -1055,3 +1055,104 @@ test('of the tasks given to an agent the ones still being written wait, each its
     [fresh, fresher].map((id) => ({ task_id: id, by_id: me, reason: 'assigned' })),
   )
 })
+
+/* ---------------------------------------------- at the same moment */
+
+test('a task being given to an agent as it is disconnected is waited for, and one after is nobody’s', async () => {
+  const { ws, me, site, bossT, agent, task } = await setUp()
+  const old = await agent('Claude')
+  /* Written and not yet committed: the disconnect waits, and finds it. */
+  const id = uuidv7()
+  await using giving = await held(async (tx) => {
+    await tx`select set_config('app.actor_id', ${me}, true)`
+    await tx`
+      insert into task (id, workspace_id, project_id, author_id, title, sort_key, assignee_ids)
+      values (${id}, ${ws}, ${site}, ${me}, 'Meanwhile', 'a0', ${[old.id]}::uuid[])`
+  })
+  const press = drop(bossT, old.id)
+  await giving.waitedOnBy(1)
+  await giving.commit()
+  assert.equal((await press).status, 200)
+  assert.deepEqual(await on(id), [])
+
+  /* Being disconnected and not yet committed: the task is written without it, and nobody waits. */
+  const next = await agent('Codex')
+  const mine = await task('Mine', [me])
+  await using leaving = await held(async (tx) => {
+    await tx`select agent_end(${next.id}, ${ws})`
+  })
+  const made = await task('Too late', [next.id])
+  assert.deepEqual(await on(made), [])
+  assert.equal((await send('PATCH', `/api/tasks/${mine}`, bossT, { assignee_ids: [next.id] })).status, 200)
+  assert.deepEqual(await on(mine), [])
+  await leaving.commit()
+  /* And one gone already is refused, as before. */
+  assert.equal((await send('PATCH', `/api/tasks/${mine}`, bossT, { assignee_ids: [next.id] })).status, 400)
+})
+
+test('somebody whose leaving did not happen keeps the tasks they are given after it', async () => {
+  const { ws, bossT, agent, task } = await setUp()
+  const kept = await agent('Claude')
+  await assert.rejects(
+    owner().begin(async (tx) => {
+      await tx`select agent_end(${kept.id}, ${ws})`
+      throw new Error('taken back')
+    }),
+  )
+  assert.deepEqual(await on(await task('After', [kept.id])), [kept.id])
+  assert.equal((await drop(bossT, kept.id)).status, 200)
+})
+
+test('tasks made for an agent all through its disconnecting: none is left on it, and nothing fails', async () => {
+  const { bossT, site, agent } = await setUp()
+  for (let round = 0; round < 10; round++) {
+    const old = await agent(`Claude ${round}`)
+    const spare = await send('POST', `/api/projects/${site}/tasks`, bossT, { title: 'Spare' })
+    const press = new Promise((r) => setTimeout(r, round * 3)).then(() => drop(bossT, old.id))
+    const made = await Promise.all(
+      Array.from({ length: 10 }, (_, i) =>
+        i % 2
+          ? send('POST', `/api/projects/${site}/tasks`, bossT, { title: `T${i}`, assignee_ids: [old.id] })
+          : send('PATCH', `/api/tasks/${spare.body.id as string}`, bossT, { assignee_ids: [old.id] }),
+      ),
+    )
+    assert.equal((await press).status, 200)
+    for (const m of made) assert.ok([200, 201, 400].includes(m.status), `${m.status} ${JSON.stringify(m.body)}`)
+    assert.equal(await holds(old.id), 0, `round ${round}`)
+  }
+})
+
+test('an agent disconnected as its list is taken away, or starts finishing work, or its tasks are finished: a hundred times, no 500', async () => {
+  const { boss, ws, me, bossT, agent } = await setUp()
+  let site = ''
+  const lists = async () => {
+    const r = await send('POST', `/api/projects/${site}/lists`, bossT, { name: `L${uuidv7()}` })
+    assert.equal(r.status, 201, JSON.stringify(r.body))
+    return r.body.id as string
+  }
+  for (let round = 0; round < 100; round++) {
+    /* A project holds fifty lists. */
+    if (round % 40 === 0) site = await makeProject(boss.ctx, ws, `Site ${round}`)
+    const [old, list] = [await agent(`Claude ${round}`, bossT, [site]), await lists()]
+    /* Written with the later id first, so a table's order is not the ids'. */
+    const ids = Array.from({ length: 12 }, () => uuidv7())
+      .sort()
+      .reverse()
+    await owner().begin(async (tx) => {
+      await tx`select set_config('app.actor_id', ${me}, true)`
+      for (const [i, id] of ids.entries())
+        await tx`
+          insert into task (id, workspace_id, project_id, author_id, title, sort_key, assignee_ids, list_id, parent_id)
+          values (${id}, ${ws}, ${site}, ${me}, ${`T${i}`}, ${`a${i}`}, ${[old.id]}::uuid[], ${list}, ${i > 5 ? ids[0]! : null})`
+    })
+    const other =
+      round % 3 === 0
+        ? [send('DELETE', `/api/lists/${list}?into=nowhere`, bossT)]
+        : round % 3 === 1
+          ? [send('PATCH', `/api/lists/${list}`, bossT, { finishes: true })]
+          : ids.slice(0, 6).map((id) => send('PATCH', `/api/tasks/${id}`, bossT, { completed: true }))
+    const all = await Promise.all([drop(bossT, old.id), ...other])
+    for (const r of all) assert.equal(r.status, 200, `round ${round}: ${JSON.stringify(r.body)}`)
+    assert.equal(await holds(old.id), 0, `round ${round}`)
+  }
+})

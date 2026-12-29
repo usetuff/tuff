@@ -1878,6 +1878,10 @@ tasks.patch('/tasks/:id', async (c) => {
        and then sees it, instead of both passing (or deadlocking). */
       if (body.data.parent_id) {
         await tx`select id from task where id in (${id}, ${body.data.parent_id}) order by id for update`
+      } else if (body.data.completed !== undefined || body.data.list_id !== undefined) {
+        /* Its subtasks go with it, and are held with it, in the order
+           of their ids — a list being deleted says why, below. */
+        await tx`select id from task where id = ${id} or parent_id = ${id} order by id for update`
       }
       const [row] = await tx<
         {
@@ -3627,6 +3631,8 @@ tasks.delete('/tasks/:id', async (c) => {
   const result = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     /* A template is found here as well, and hidden again at once for a task. */
     await seeTemplates(tx, true)
+    /* With its subtasks, in the order of their ids, as everything that takes them together does. */
+    await tx`select id from task where id = ${id} or parent_id = ${id} order by id for update`
     const [row] = await tx<
       {
         author_id: string
@@ -4285,6 +4291,7 @@ tasks.delete('/cycles/:id', async (c) => {
       select project_id from cycle where id = ${id} and deleted_at is null`
     if (!y) return 'missing' as const
     if (!allowIn(ctx, 'task.create', y.project_id)) return 'forbidden' as const
+    await tx`select 1 from task where cycle_id = ${id} order by id for no key update`
     await tx`update task set cycle_id = null where cycle_id = ${id}`
     await tx`update cycle set deleted_at = now() where id = ${id}`
     return 'ok' as const
@@ -4445,6 +4452,7 @@ tasks.put('/projects/:projectId/triage', async (c) => {
        one restored later would come back into a list that is gone. */
     /* Templates too, which only a transaction that asks can see. */
     await seeTemplates(tx, true)
+    await tx`select 1 from task where list_id = ${intake.id} order by id for no key update`
     await tx`update task set list_id = ${next?.id ?? null}, updated_at = now() where list_id = ${intake.id}`
     await seeTemplates(tx, false)
     await tx`update task_list set deleted_at = now(), updated_at = now() where id = ${intake.id}`
@@ -4574,6 +4582,11 @@ tasks.patch('/lists/:id', async (c) => {
        so for what is in it, not only for what arrives next. One that stops
        reopens the tasks, and each opens the subtasks finished with it. */
     if (body.data.finishes !== undefined) {
+      /* In the order of their ids, as a list taken away holds its own, below. */
+      await tx`
+        select 1 from task where deleted_at is null
+          and (list_id = ${id} or parent_id in (select p.id from task p where p.list_id = ${id} and p.deleted_at is null))
+        order by id for no key update`
       await tx`
         update task set completed_at = ${body.data.finishes ? tx`now()` : null}
         where list_id = ${id} and deleted_at is null
@@ -4661,6 +4674,11 @@ tasks.delete('/lists/:id', async (c) => {
        template's list goes where its tasks went, and nothing is left
        pointing here. */
     await seeTemplates(tx, true)
+    /* Held in the order of their ids, as whoever disconnects an agent or
+       removes somebody holds theirs (`tasks_hold`, migration 539): in the
+       order an update finds them, each held what the other waited for, and
+       one of the two answered 500. */
+    await tx`select 1 from task where list_id = ${id} order by id for no key update`
     await tx`update task set list_id = ${dest} where list_id = ${id}`
     await seeTemplates(tx, false)
     await tx`update task_list set deleted_at = now() where id = ${id}`
