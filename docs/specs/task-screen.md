@@ -164,3 +164,49 @@ waiting, the screen already belongs to the next: Alpha, then Bravo by the
 arrows, a word added to Bravo's title and Back inside half a second wrote
 Bravo's new title over Alpha's, and left Bravo as it was. The
 title is held with the task it belongs to, and sent there.
+
+## Two people in one description
+
+A description was sent whole when the field was left, and the last one to
+leave it won. Two people adding a line each ended with one line, and nobody
+was told. It was sent on every leaving, too, typed in or not: reading a task
+with the caret in its description was enough to put back what somebody else
+had just changed.
+
+What is sent now is the description **and the one it was written on**
+(`base_body`, `docs/api.md`). The server takes the difference between the
+two for this person's change and puts that into what is stored, by the
+rules a document goes by: a block at a time, and a block
+both changed stays as it is there. The answer says what the description
+came to and how many places were left like that. For each, the screen puts
+its own words in after theirs and sends it again, so neither loses a
+sentence, and the two of them can see it and tidy it. Nothing asks the
+person to choose between versions.
+
+- Nothing typed, or typed and put back, sends nothing.
+- One save at a time. What is typed during one waits for the next time the
+  field is left.
+- What others wrote is drawn when the save comes back, and never under a
+  caret: somebody still in the field sees it once they leave.
+- It goes on leaving the field, on leaving the task however that happens,
+  and with the page as it closes.
+- A save that failed keeps the words on the screen and sends them again: on
+  the next leaving, on the next word from the server, and on opening the
+  task again. One whose answer was lost is asked about first, so nothing is
+  written twice.
+- A save with nothing new in it writes no line in the feed.
+
+This is not writing together as a document has it: there are no other
+carets, and a change is seen when it is saved. A task keeps no shared state,
+only its body, and the merge makes one for the moment it needs it.
+
+**Labels and people** go the same way. A press sends what it put on or took
+off (`labels_add`, `labels_remove`, `assignee_ids_add`,
+`assignee_ids_remove`) and not the set as this screen last had it, from the
+task, the list, the board, the timeline, the bar over chosen cards and
+Reports; ⌘Z takes back that change and nothing else. In a project whose tasks have
+one person a pick is still the answer, and the later of two stands.
+
+The iPhone and Android apps, an announcement and a board shared by its link
+still send a whole body and a whole set; for them the last one wins, as
+before.

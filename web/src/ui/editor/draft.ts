@@ -1,5 +1,5 @@
 import type { Node, Schema } from '@tiptap/pm/model'
-import { asStored, docOf, rebased, sameWords, type Rebased } from './handover.js'
+import { asStored, docOf, rebased, sameWords, type Rebased } from './rebase.js'
 
 /*
  * What somebody types into a document while its room has not answered:

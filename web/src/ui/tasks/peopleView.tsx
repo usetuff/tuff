@@ -1,3 +1,4 @@
+import { labelsSent, peopleSent } from '../../data/sets.js'
 import { useCallback, useLayoutEffect, useRef } from 'react'
 import type { PersonInWorkspace } from '@tracker/shared-schema'
 import { MAKE } from '../../data/words.js'
@@ -326,34 +327,41 @@ export function usePeopleMoves({
       }
       if (!moved && !place) return
       const list = place && place.list !== t.list_id ? lists.find((l) => l.id === place.list) : undefined
-      /* For ⌘Z: who had it, its list, and the card above it in that list. */
+      /* Given to the list's agent when it takes the list's new tasks and
+         nobody is on it — as a move on the board says before the server
+         does. */
+      const taken = list ? takenBy(list, { ...t, assignee_ids: next }) : {}
+      /* For ⌘Z: who had it and who has it now, its list, and the card above
+         it in that list. */
       const own = (tasks ?? []).filter((x) => !x.parent_id && x.list_id === t.list_id).sort(inKeyOrder)
       const below = own.findIndex((x) => x.id === task)
       undone.current.push({
         kind: 'assign',
         id: task,
-        ...(by === 'label' ? (relabel ? { labels: hadLabels } : {}) : { before: was }),
+        ...(by === 'label'
+          ? relabel
+            ? { labels: hadLabels, relabelled: nextLabels }
+            : {}
+          : { before: was, gave: taken.assignee_ids ?? next }),
         ...(place ? { after: below > 0 ? own[below - 1]!.id : null, key: t.sort_key } : {}),
         ...(list ? { list: t.list_id } : {}),
       })
       const key = place?.list ? chainKeys(tasks ?? [], place.list, [t], place.after).get(task) : undefined
-      const gave = by === 'who' && moved ? given(next) : {}
+      const gives = by === 'who' && moved
       void patch(
         task,
         {
-          ...gave,
+          ...(gives ? given(next) : {}),
           ...(relabel ? { labels: nextLabels } : {}),
-          /* Given to the list's agent when it takes the list's new tasks and
-             nobody is on it — as a move on the board says before the server
-             does. */
-          ...(list ? { ...takenBy(list, { ...t, assignee_ids: next }), list_id: list.id } : {}),
+          ...taken,
+          ...(list ? { list_id: list.id } : {}),
           ...(list ? { completed_at: list.finishes ? (t.completed_at ?? new Date().toISOString()) : null } : {}),
           ...(key ? { sort_key: key } : {}),
           ...(place ? { decided_at: new Date().toISOString() } : {}),
         },
         {
-          ...gave,
-          ...(relabel ? { labels: nextLabels.map((l) => l.id) } : {}),
+          ...(gives ? peopleSent(was, next, projectId) : {}),
+          ...(relabel ? labelsSent(hadLabels, nextLabels) : {}),
           ...(list ? { list_id: list.id } : {}),
           ...(place ? { after: place.after } : {}),
         },

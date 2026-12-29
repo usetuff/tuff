@@ -1,3 +1,4 @@
+import { peopleSent } from '../../data/sets.js'
 import type { PersonInWorkspace, Report, ReportDashboard, ReportTask } from '@tracker/shared-schema'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../data/api.js'
@@ -169,7 +170,7 @@ export function useHanding({
     const before = chains.current.get(t.id) ?? Promise.resolve()
     const going = before
       .catch(() => {})
-      .then(() => api(`/tasks/${t.id}`, { method: 'PATCH', body: JSON.stringify({ assignee_ids: next }) }))
+      .then(() => api(`/tasks/${t.id}`, { method: 'PATCH', body: JSON.stringify(peopleSent(was, next, t.project_id)) }))
       .then(
         async () => {
           setFailed(false)
@@ -188,12 +189,14 @@ export function useHanding({
     chains.current.set(t.id, going)
   }
 
-  /* ⌘Z's history: each hand-out with who had the task before it. */
-  const undone = useRef<{ task: ReportTask; was: string[] }[]>([])
+  /* ⌘Z's history: each hand-out with who had the task before it, and who
+     it gave it to — the task may be on none of the lists read since, and
+     then nothing else here knows whom to take it off. */
+  const undone = useRef<{ task: ReportTask; was: string[]; gave: string[] }[]>([])
   const assign = (t: ReportTask, next: string[]) => {
     const was = now(t)
     if (same(was, next)) return
-    undone.current.push({ task: t, was })
+    undone.current.push({ task: t, was, gave: next })
     setSaid(next.length ? W.gaveTo(next.map(nameOf).join(', ')) : W.gaveToNobody)
     send(t, was, next)
   }
@@ -214,7 +217,7 @@ export function useHanding({
       e.preventDefault()
       const t = server.get(step.task.id) ?? step.task
       setSaid(W.undone)
-      send(t, now(t), step.was)
+      send(t, step.gave, step.was)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

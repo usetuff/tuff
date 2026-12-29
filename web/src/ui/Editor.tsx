@@ -34,6 +34,7 @@ import { Callout } from './editor/callout.jsx'
 import { Toggle, ToggleKeys } from './editor/toggle.js'
 import { Wraps } from './editor/wraps.js'
 import type { Collab } from './editor/collab.js'
+import { docOf } from './editor/rebase.js'
 import { CommentMark } from './editor/comment.js'
 import { Anchors } from './editor/anchors.js'
 import type { EditorView } from '@tiptap/pm/view'
@@ -1120,6 +1121,14 @@ export function Editor({
      * news to it.
      */
     if (handedUp.current.includes(there)) return
+    /* Nor the same words written another way: a stored body leaves out what
+       the editor fills in, and drawing it again would make every picture in
+       it anew. */
+    try {
+      if (docOf(editor.schema, value).eq(docOf(editor.schema, settled(editor.getJSON())))) return
+    } catch {
+      // A block this editor does not know: drawn as far as it can be, below.
+    }
     editor.commands.setContent(value as never, { emitUpdate: false })
   }, [editor, value, collab])
 

@@ -1,3 +1,4 @@
+import { peopleSent } from '../../data/sets.js'
 import { workingAgent, underWay } from '../../data/agentWorking.js'
 import { HEADS } from '../../data/words.js'
 import { TASKS as W } from '../../words/tasks.js'
@@ -6,7 +7,7 @@ import { useWorkingOn } from '../../data/working.js'
 import type { PersonInWorkspace } from '@tracker/shared-schema'
 import { Icon } from '../glyphs.jsx'
 import { Picture } from '../pictureMark.jsx'
-import { type Task, type TaskPicture, given, days, short, votesOf } from './model.jsx'
+import { type Task, type TaskPicture, days, short, votesOf } from './model.jsx'
 import { VotePill } from '../Votes.jsx'
 import { Waiting, waitingSaid } from './waiting.jsx'
 import { PullMark } from './pullMark.jsx'
@@ -161,7 +162,7 @@ export function cardRenderer({
                 task={t.id}
                 project={projectId}
                 working={workingAgent(t, underWay(lists.find((l) => l.id === t.list_id)?.icon), people)?.name ?? null}
-                onPick={(to) => patch(t.id, { assignee_ids: to }, given(to))}
+                onPick={(to) => patch(t.id, { assignee_ids: to }, peopleSent(whoOf(t), to, projectId))}
               />
             </span>
           )}

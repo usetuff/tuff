@@ -1,7 +1,8 @@
+import { peopleSent } from '../../data/sets.js'
 import { workingAgent, underWay } from '../../data/agentWorking.js'
 import { Status, LabelChip, PriorityPick, DuePick, WhoPick, whoOf, AgentDoing } from '../kit.jsx'
 import { near } from '../TaskDetail.jsx'
-import { type Task, short, given, votesOf } from './model.jsx'
+import { type Task, short, votesOf } from './model.jsx'
 import { VotePill } from '../Votes.jsx'
 import { soon } from './view.jsx'
 import { Waiting, waitingSaid } from './waiting.jsx'
@@ -593,7 +594,7 @@ export function rowRenderer({
                 task={t.id}
                 project={projectId}
                 working={workingAgent(t, underWay(lists.find((l) => l.id === t.list_id)?.icon), people)?.name ?? null}
-                onPick={(to) => patch(t.id, { assignee_ids: to }, given(to))}
+                onPick={(to) => patch(t.id, { assignee_ids: to }, peopleSent(whoOf(t), to, projectId))}
               />
             </span>
           )}

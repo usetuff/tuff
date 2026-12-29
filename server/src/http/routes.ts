@@ -317,7 +317,10 @@ const BODIES: readonly { method: string; path: RegExp; max: number; said: boolea
   { method: 'PATCH', path: /^\/api\/messages\/[^/]+$/, max: BODY_MOST.said, said: true },
   { method: 'POST', path: /^\/api\/board\/(app\/task|tasks)\/[^/]+\/comments$/, max: BODY_MOST.said, said: true },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/(tasks|posts|events)$/, max: BODY_MOST.page, said: false },
-  { method: 'PATCH', path: /^\/api\/(tasks|posts|steps|events)\/[^/]+$/, max: BODY_MOST.page, said: false },
+  /* A description comes with the one it was written on: two of them, and
+     what is stored is weighed again once they are one — `http/tasks.ts`. */
+  { method: 'PATCH', path: /^\/api\/tasks\/[^/]+$/, max: 2 * BODY_MOST.page, said: false },
+  { method: 'PATCH', path: /^\/api\/(posts|steps|events)\/[^/]+$/, max: BODY_MOST.page, said: false },
   { method: 'POST', path: /^\/api\/tasks\/[^/]+\/steps$/, max: BODY_MOST.page, said: false },
   { method: 'POST', path: /^\/api\/board\/(tasks|app\/tasks)$/, max: BODY_MOST.page, said: false },
   { method: 'PATCH', path: /^\/api\/board\/(tasks\/[^/]+|app\/task\/[^/]+)$/, max: BODY_MOST.page, said: false },

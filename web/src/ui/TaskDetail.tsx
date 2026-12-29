@@ -13,6 +13,7 @@ import { isVote, reactionsOn } from './taskDetail/reactions.js'
 import { used } from '../data/frequent.js'
 import { Waiting, waitingSaid } from './tasks/waiting.jsx'
 import { severalIn } from '../data/several.js'
+import { labelsSent, peopleSent, saysWho } from '../data/sets.js'
 import { type PullOnTask, datesInOrder, excerptOf } from '@tracker/shared-schema'
 import { GITHUB } from '../words/github.js'
 import { DOC_TEMPLATE } from '../words/docTemplates.js'
@@ -20,7 +21,7 @@ import { saveAsTemplate } from '../data/taskTemplates.js'
 import { PullsOnTask } from './Github.jsx'
 import { ChangesOnTask } from './Forge.jsx'
 import type { ChangeOnTask } from '@tracker/shared-schema'
-import { api, isGone, untilAnswered } from '../data/api.js'
+import { Refused, api, isGone, untilAnswered } from '../data/api.js'
 import { dropWorking, readWorking, useWorkingOn } from '../data/working.js'
 import { onABoard } from '../data/boardApi.js'
 import {
@@ -87,6 +88,7 @@ import { HistoryPanel } from './taskDetail/history.jsx'
 import { Time } from './taskDetail/time.jsx'
 import { NewSubtask } from './taskDetail/newSubtask.jsx'
 import { Blockers } from './taskDetail/blockers.jsx'
+import { type Description, type Door, describing, doneDescribing } from './taskDetail/describing.js'
 import { RunBlock } from './taskDetail/runs.jsx'
 import { ScheduleBlock, SchedulePick, myZone } from './taskDetail/schedule.jsx'
 import { SCHEDULE } from '../words/schedule.js'
@@ -95,6 +97,9 @@ import type { Run } from '../data/runs.js'
 import { taskThing } from '../data/agentMessages.js'
 export { seen, near, taskReady } from './taskDetail/model.js'
 export { RoundFace, Round, Fact } from './taskDetail/aside.jsx'
+
+/** The most a browser sends for a page that has gone, in bytes. */
+const GOES_WITH_THE_PAGE = 60_000
 
 /** The list behind the task's screen, as the screen writes through it. */
 export type Behind = Pick<TaskData, 'write' | 'lay' | 'takeOff' | 'settle'>
@@ -568,10 +573,13 @@ export function TaskDetail({
     // The scroller exists once the task does.
   }, [task !== null])
 
-  /* Whether what is in the field is the person's and not the server's. The
-     same guard as the document editor, for the same reason: a read landing a
-     moment after the first typed word must not replace the paragraph. */
-  const touched = useRef(false)
+  /* What is typed into the description and not yet kept. While there is
+     any, what is in the field is the person's and not the server's: a read
+     landing a moment after the first typed word must not replace the
+     paragraph. `docs/specs/task-screen.md`, "Two people in one description". */
+  const ownWords = useRef<Description | null>(null)
+  if (ownWords.current?.id !== taskId) ownWords.current = describing(taskId, bodyDoor(taskId))
+  const described = ownWords.current
   /** The body, for the title to hand the caret down to. */
   const into = useRef<EditorHandle | null>(null)
   /* A key in the description, said under it for as long as it is there: it
@@ -596,11 +604,6 @@ export function TaskDetail({
     watch.observe(el.parentElement ?? el)
     return () => watch.disconnect()
   })
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a different task is a different draft
-  useEffect(() => {
-    touched.current = false
-  }, [taskId])
-
   /*
    * A read that did not work has to say so.
    *
@@ -641,7 +644,9 @@ export function TaskDetail({
     setWaking(r.waking ?? [])
     setStoppable(stoppableOf(r))
     known.current = knownOf(r)
-    if (!touched.current) setBody(r.task.body ?? null)
+    if (described.unsaved) return
+    described.heard(r.task.body ?? null)
+    setBody(r.task.body ?? null)
   }
   // biome-ignore lint/correctness/useExhaustiveDependencies: show and setBody are new on every render and close over taskId, which is listed
   const load = useCallback(async () => {
@@ -792,7 +797,15 @@ export function TaskDetail({
     setWaking(had?.waking ?? [])
     setStoppable(stoppableOf(had))
     known.current = knownOf(had)
-    setBody(had?.task.body ?? null)
+    /* Words the server would not take the last time are still here, and are
+       sent again; anything else is what this device remembers of it. */
+    if (described.unsaved) {
+      setBody(described.words)
+      void keepBody(described)
+    } else {
+      described.opened(had?.task.body ?? null)
+      setBody(had?.task.body ?? null)
+    }
     /* Gone only when the server says so — a 404 or a 403. Anything else (a
        restart, a 500, a dropped connection) is asked again: it said "this
        task is not here" about a task that was, whenever the server was busy
@@ -813,13 +826,33 @@ export function TaskDetail({
    * typed and not yet saved, and a refetch under it is the one thing that
    * cannot be undone here.
    */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: described goes with the task, and keepBody is new on every render
   useEffect(() => {
     if (revision === 0) return
-    if (touched.current) return
+    if (described.unsaved) {
+      /* Left as it was by a save that failed: something has been heard from
+         the server since, so it is asked again. Not under somebody's hands. */
+      if (!into.current?.editor?.()?.isFocused) void keepBody(described)
+      return
+    }
     /* A refetch that fails keeps what is on the screen, unless the answer is
        that the task has gone. */
     void load().catch((e: unknown) => isGone(e) && setGone(true))
   }, [revision, load])
+
+  /*
+   * The description is kept when the writing settles, on leaving the task
+   * however that happens, and on the page going away. Escape, Back and a
+   * swipe do not always leave the field first, and a closed tab never does.
+   */
+  useEffect(() => {
+    const away = () => described.close()
+    window.addEventListener('pagehide', away)
+    return () => {
+      window.removeEventListener('pagehide', away)
+      doneDescribing(described)
+    }
+  }, [described])
 
   /*
    * The title is kept as it is typed — half a second after the last key,
@@ -898,6 +931,50 @@ export function TaskDetail({
           },
         }
 
+  /** How a description reaches the server: with what it was written on, so
+      only what was typed goes in. */
+  function bodyDoor(id: string): Door {
+    const send = (body: unknown, base: unknown, stays = true) => {
+      editedAt.set(id, Date.now())
+      const said = JSON.stringify({ body, base_body: base ?? {} })
+      /* A page closed a moment later does not take it with it. */
+      const small = stays && new TextEncoder().encode(said).length < GOES_WITH_THE_PAGE
+      return behind.write(id, asRow({ body: body as Full['body'] }), () =>
+        api<Changed & { body?: unknown; conflicts?: number }>(`/tasks/${id}`, {
+          method: 'PATCH',
+          body: said,
+          ...(small ? { keepalive: true } : {}),
+        }),
+      )
+    }
+    return {
+      read: async () => (await api<Read>(`/tasks/${id}`)).task.body ?? null,
+      send: async (body, base) => {
+        const r = await send(body, base)
+        editedAt.set(id, Date.now())
+        return { body: r.body === undefined ? body : r.body, conflicts: r.conflicts ?? 0 }
+      },
+      /* A browser finishes only so much for a page that has gone, counted
+         for all its requests together: over it, this is refused before it
+         is sent, and goes as any other. */
+      last: (body, base) =>
+        void send(body, base)
+          .catch((e: unknown) => (e instanceof Refused ? null : send(body, base, false)))
+          .catch(() => {}),
+      /* Too many at once, or too slow to arrive, is a "later", not a "no". */
+      refused: (e) => e instanceof Refused && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429,
+    }
+  }
+
+  /** What was typed, kept — and what others wrote meanwhile, drawn once nobody is typing. */
+  async function keepBody(d: Description) {
+    if (!d.unsaved || !(await d.keep()) || showing.current !== d.id) return
+    /* And the history beside it, which has just gained a line about this. */
+    setBeat((n) => n + 1)
+    const news = d.news()
+    if (news !== null && !into.current?.editor?.()?.isFocused) setBody(news)
+  }
+
   async function patch(change: Partial<Full>, sent: Record<string, unknown>, id: string = taskId) {
     /* Written to the task it was made on, which is not always the one on
        the screen by the time it goes — a title left waiting (above). */
@@ -962,7 +1039,7 @@ export function TaskDetail({
     }
     /* Moved: who it is for is the server's to say — a list's agent given
        it, the agent of the list it left taken off. */
-    if (after && 'list_id' in sent && !('assignee_ids' in sent)) {
+    if (after && 'list_id' in sent && !saysWho(sent)) {
       setTask((t) => (t && t.id === id ? { ...t, assignee_ids: after.assignee_ids ?? [], assignee_id: after.assignee_id ?? null } : t))
     }
     /* Given to an agent that waits for the task to be quiet: said beside
@@ -1660,7 +1737,7 @@ export function TaskDetail({
                     task={task.id}
                     project={projectId}
                     working={working?.name ?? null}
-                    onPick={(to) => void patch({ assignee_ids: to }, { assignee_ids: to, assignee_id: to[0] ?? null })}
+                    onPick={(to) => void patch({ assignee_ids: to, assignee_id: to[0] ?? null }, peopleSent(whoOf(task), to, projectId))}
                   />
                   {/* What an agent says it is doing on it, in the same line,
                       while it lasts. */}
@@ -1723,7 +1800,7 @@ export function TaskDetail({
                         }
                       : {})}
                     onMake={onMakeLabel}
-                    onPick={(next) => void patch({ labels: next }, { labels: next.map((l) => l.id) })}
+                    onPick={(next) => void patch({ labels: next }, labelsSent(task.labels ?? [], next))}
                   />
                 </Fact>
                 <Fact chip={chips} icon="flag" label={FACTS.priority}>
@@ -1873,15 +1950,13 @@ export function TaskDetail({
                   people={people}
                   editable={canWrite}
                   placeholder={MAKE.whatIsThisAbout}
-                  onChange={(next) => {
+                  onChange={(next, before) => {
                     editedAt.set(taskId, Date.now())
-                    touched.current = true
+                    const words = into.current?.editor?.()?.schema
+                    if (words) described.typed(words, before, next)
                     setBody(next)
                   }}
-                  onSettle={(next) => {
-                    touched.current = false
-                    void patch({ body: next as Full['body'] }, { body: next })
-                  }}
+                  onSettle={() => void keepBody(described)}
                 />
                 {keysNotKept(taskId, bodyKeys).length > 0 && (
                   <KeyLine

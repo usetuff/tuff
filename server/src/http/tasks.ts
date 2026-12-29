@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono'
 import { z } from 'zod'
-import { BODY_MOST, RichBody, staleBody } from './body.js'
+import { BODY_MOST, RichBody, TOO_LONG_TO_SAVE, staleBody } from './body.js'
+import { mergedBody } from '../bodyMerge.js'
 import { applyEdits, EDITS_MOST, EditRefused, WORDS_MOST } from '../mcp/edits.js'
 import { doneBefore, EditIdReused, editHash } from '../editIds.js'
 import {
@@ -1753,6 +1754,10 @@ const Patch = Body.partial()
     /* The `updated_at` the caller read: a whole `body` written on an older
        read is refused as stale, not written over what people changed since. */
     base_updated_at: z.iso.datetime({ offset: true }).optional(),
+    /* The body a whole `body` was written on: only what differs between the
+       two goes into what is stored now, so a paragraph somebody else wrote
+       meanwhile stays — `docs/specs/task-screen.md`. */
+    base_body: RichBody.nullish(),
   })
 
 tasks.patch('/tasks/:id', async (c) => {
@@ -1762,6 +1767,12 @@ tasks.patch('/tasks/:id', async (c) => {
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
   if (body.data.edits && body.data.body !== undefined)
     return c.json({ error: { code: 'invalid', message: 'Send a body or edits, not both.' } }, 400)
+  /* The request may carry two bodies; the one to store is held to a page. */
+  if (body.data.body && Buffer.byteLength(JSON.stringify(body.data.body)) > BODY_MOST.page)
+    return c.json({ error: { code: 'too_large', message: TOO_LONG_TO_SAVE } }, 413)
+  /* Written on a body, or on a clock: two answers to one question. */
+  const onBody = body.data.base_body !== undefined
+  if (onBody && (!body.data.body || body.data.base_updated_at !== undefined)) return c.json({ error: { code: 'invalid' } }, 400)
   if (
     body.data.undo &&
     (body.data.completed !== false || body.data.list_id !== undefined || body.data.after !== undefined || body.data.parent_id !== undefined)
@@ -1844,6 +1855,19 @@ tasks.patch('/tasks/:id', async (c) => {
         row.updated_at.getTime() !== Date.parse(body.data.base_updated_at)
       )
         return 'stale' as const
+      /* The caller's change put into the description as it is now, under
+         this row's lock; nothing of it left to put in is no change. */
+      let conflicts = 0
+      if (onBody) {
+        const merged = mergedBody(row.body, body.data.base_body, body.data.body)
+        if (merged.changed && Buffer.byteLength(JSON.stringify(merged.body)) > BODY_MOST.page) return 'too_large' as const
+        conflicts = merged.conflicts
+        /* All of it there already, or in places left as they are: the clock
+           does not move and the feed gains no line. */
+        const only = Object.entries(body.data).every(([k, v]) => v === undefined || k === 'body' || k === 'base_body')
+        if (!merged.changed && only) return { ok: true as const, body: row.body ?? null, conflicts }
+        body.data.body = merged.changed ? (merged.body as typeof body.data.body) : undefined
+      }
       /* The sets changed on what the task carries now, under this row's lock. */
       if (changesPeople) {
         const off = new Set(body.data.assignee_ids_remove ?? [])
@@ -2618,6 +2642,9 @@ tasks.patch('/tasks/:id', async (c) => {
         ...(changed ? { task: changed } : {}),
         ...(parts ? { parts } : {}),
         ...(replaced !== undefined ? { replaced } : {}),
+        /* The description with this change in it, and how many places of it
+           were left as somebody else has them. */
+        ...(onBody ? { body: d.body ?? row.body ?? null, conflicts } : {}),
         /* Who waits for it to be quiet now, when anybody was given it. */
         ...(added.length ? { waking: await wakingOn(tx, id) } : {}),
       }
@@ -2630,6 +2657,7 @@ tasks.patch('/tasks/:id', async (c) => {
   if (result === 'missing') return c.json(missing, 404)
   if (result === 'forbidden') return c.json(forbidden, 403)
   if (result === 'stale') return c.json(staleBody('task'), 409)
+  if (result === 'too_large') return c.json({ error: { code: 'too_large', message: TOO_LONG_TO_SAVE } }, 413)
   if (result === 'part_repeat') return c.json(partRepeats, 400)
   if (result === 'schedule_invalid') return c.json(scheduleInvalid, 400)
   if (result === 'by_person') return c.json(BY_PERSON, 403)

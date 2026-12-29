@@ -1,3 +1,4 @@
+import { peopleSent } from '../data/sets.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ACTS, HEADS, MAKE } from '../data/words.js'
 import { TASKS as W } from '../words/tasks.js'
@@ -15,7 +16,7 @@ import { CALENDAR } from '../words/calendar.js'
 import { useWeek } from '../data/week.js'
 import { underWay, workingAgent } from '../data/agentWorking.js'
 import { WhoPick, usePhone, useWide, whoOf } from './kit.jsx'
-import { given, viewOf, drawnSort, holdVotes, letVotesGo, votesOf } from './tasks/model.jsx'
+import { viewOf, drawnSort, holdVotes, letVotesGo, votesOf } from './tasks/model.jsx'
 import { NewButton, NewDialog, type What } from './New.jsx'
 import { PageTitle, Segments, Toolbar } from './kit.jsx'
 import { TaskDetail } from './TaskDetail.jsx'
@@ -555,7 +556,7 @@ export function Tasks({
         task={t.id}
         project={projectId}
         working={workingAgent(t, underWay(c.icon), people)?.name ?? null}
-        onPick={(to) => void patch(t.id, { assignee_ids: to }, given(to))}
+        onPick={(to) => void patch(t.id, { assignee_ids: to }, peopleSent(whoOf(t), to, projectId))}
       />
     )
   }

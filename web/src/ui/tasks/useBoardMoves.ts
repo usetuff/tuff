@@ -1,3 +1,4 @@
+import { labelsSent, peopleSent } from '../../data/sets.js'
 import { useRef, useCallback, useState, useEffect } from 'react'
 import { api } from '../../data/api.js'
 import { isKey } from '../../data/keys.js'
@@ -270,8 +271,11 @@ export function useBoardMoves({
         id: string
         /** Who had it — on the board of members. */
         before?: string[]
+        /** And who the drop gave it to: what is put back is that change. */
+        gave?: string[]
         /** The labels it had — on the board of labels. */
         labels?: Label[]
+        relabelled?: Label[]
         after?: string | null
         key?: string
         list?: string | null
@@ -447,18 +451,17 @@ export function useBoardMoves({
       const placed = step.after !== undefined
       const listed = step.list !== undefined
       /* Whoever had it, or the labels it had — whichever the drop changed. */
-      const who = step.before ? given(step.before) : {}
       void patch(
         step.id,
         {
-          ...who,
+          ...(step.before ? given(step.before) : {}),
           ...(step.labels ? { labels: step.labels } : {}),
           ...(placed && step.key ? { sort_key: step.key } : {}),
           ...(listed ? { list_id: step.list ?? null } : {}),
         },
         {
-          ...who,
-          ...(step.labels ? { labels: step.labels.map((l) => l.id) } : {}),
+          ...(step.before ? peopleSent(step.gave ?? [], step.before, projectId) : {}),
+          ...(step.labels ? labelsSent(step.relabelled ?? [], step.labels) : {}),
           ...(placed ? { after: step.after } : {}),
           ...(listed && step.list ? { list_id: step.list } : {}),
         },

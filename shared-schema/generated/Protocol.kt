@@ -7548,6 +7548,8 @@ data class TaskCardFaceLabel (
 
 @Serializable
 data class TaskChanged (
+    val body: JsonObject? = null,
+    val conflicts: Long? = null,
     val next: TaskInProject? = null,
 
     @SerialName("next_parts")

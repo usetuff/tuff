@@ -1,3 +1,4 @@
+import { labelsSent } from '../../data/sets.js'
 import { MORE, ACTS, FACTS } from '../../data/words.js'
 import { TASKS as W } from '../../words/tasks.js'
 import { Status, PriorityPick, WhoPick, LabelPick, CyclePick } from '../kit.jsx'
@@ -162,7 +163,8 @@ export function takenBar({
                       if (!taken.has(t.id)) continue
                       const own = (t.labels ?? []).filter((l) => !gone.has(l.id))
                       const set = [...own, ...added.filter((l) => !own.some((x) => x.id === l.id))]
-                      void patch(t.id, { labels: set }, { labels: set.map((l) => l.id) })
+                      const sent = labelsSent(t.labels ?? [], set)
+                      if (Object.keys(sent).length > 0) void patch(t.id, { labels: set }, sent)
                     }
                   }}
                 />

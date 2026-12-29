@@ -3975,6 +3975,11 @@ export const TaskChanged = z.object({
   /** The agents given it that wait for it to be quiet before they start,
    *  as `GET /api/tasks/:id` says them. */
   waking: z.array(AgentWaking).optional(),
+  /** Sent with `base_body`: the description with the change in it, and how
+   *  many places of it were left as somebody else has them because both
+   *  changed them — `docs/specs/task-screen.md`. */
+  body: RichText.nullable().optional(),
+  conflicts: z.number().int().optional(),
   /** Its parts, when it moved to another list and took them along. */
   parts: z.array(TaskInProject).optional(),
   /** What takes a finish back, the tick's or a move's into a finishing

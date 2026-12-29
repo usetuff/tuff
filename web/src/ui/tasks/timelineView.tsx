@@ -1,3 +1,4 @@
+import { peopleSent } from '../../data/sets.js'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api, unlessOffline } from '../../data/api.js'
 import { recall, remember } from '../../data/memory.js'
@@ -13,7 +14,7 @@ import { Icon } from '../glyphs.jsx'
 import { HOLD_MS, THRESHOLD, useCarrying } from '../useDrag.js'
 import { datesInOrder } from '@tracker/shared-schema'
 import { useWeek } from '../../data/week.js'
-import { given, type List, type Task } from './model.jsx'
+import { type List, type Task } from './model.jsx'
 import { ViewPanel, type ViewProps } from './view.jsx'
 import type { Timeline } from './timelineBar.jsx'
 import type { TaskData } from './useTaskData.js'
@@ -1433,7 +1434,7 @@ export function TimelineView({
                                 task={r.task.id}
                                 project={projectId}
                                 working={workingAgent(r.task, underWay(r.list.icon), people)?.name ?? null}
-                                onPick={(to) => void patch(r.task.id, { assignee_ids: to }, given(to))}
+                                onPick={(to) => void patch(r.task.id, { assignee_ids: to }, peopleSent(whoOf(r.task), to, projectId))}
                               />
                             </span>
                           )}

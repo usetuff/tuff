@@ -10605,6 +10605,8 @@ public enum API {
 
     // MARK: - TaskChanged
     public struct TaskChanged: Codable, Sendable {
+        public let body: [String: JSONAny]?
+        public let conflicts: Int?
         public let next: TaskInProject?
         public let nextParts: [TaskInProject]?
         public let ok: Bool
@@ -10618,7 +10620,7 @@ public enum API {
         public let withdrawn: String?
 
         public enum CodingKeys: String, CodingKey {
-            case next
+            case body, conflicts, next
             case nextParts = "next_parts"
             case ok, parts
             case taskChangedRepeat = "repeat"
@@ -10627,7 +10629,9 @@ public enum API {
             case task, undo, waking, withdrawn
         }
 
-        public init(next: TaskInProject?, nextParts: [TaskInProject]?, ok: Bool, parts: [TaskInProject]?, taskChangedRepeat: Repeat?, rewaits: [Rewait]?, sortKey: String?, task: TaskInProject?, undo: TaskFinishUndo?, waking: [TaskChangedWaking]?, withdrawn: String?) {
+        public init(body: [String: JSONAny]?, conflicts: Int?, next: TaskInProject?, nextParts: [TaskInProject]?, ok: Bool, parts: [TaskInProject]?, taskChangedRepeat: Repeat?, rewaits: [Rewait]?, sortKey: String?, task: TaskInProject?, undo: TaskFinishUndo?, waking: [TaskChangedWaking]?, withdrawn: String?) {
+            self.body = body
+            self.conflicts = conflicts
             self.next = next
             self.nextParts = nextParts
             self.ok = ok
