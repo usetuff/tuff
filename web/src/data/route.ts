@@ -516,6 +516,15 @@ export function forget(): void {
   slugOf.clear()
   numberOf.clear()
   idAt.clear()
+  /* And the write still waiting (`keep`): signing out within half a second
+     of opening a project put the key back after everything was cleared. */
+  clearTimeout(keeping)
+  keeping = 0
+  try {
+    localStorage.removeItem(KEPT)
+  } catch {
+    // Storage refused: nothing was kept there either.
+  }
   for (const said of listeners) said()
 }
 
