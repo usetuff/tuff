@@ -1,4 +1,4 @@
-import { test, expect, type Browser, type Page } from '@playwright/test'
+import { test, expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 import { login } from './helpers.js'
 
 /*
@@ -23,8 +23,8 @@ async function call(page: Page, method: string, path: string, body?: J): Promise
   )
 }
 
-async function aPage(browser: Browser, deaf = true): Promise<Page> {
-  const page = await (await browser.newContext()).newPage()
+async function aPage(browser: Browser, deaf = true, options: BrowserContextOptions = {}): Promise<Page> {
+  const page = await (await browser.newContext(options)).newPage()
   if (deaf) await page.routeWebSocket(/.*/, () => {})
   await login(page)
   return page
@@ -121,9 +121,49 @@ test('a description opened and left untouched sends nothing over a newer one', a
   expect(await linesOf(page, task.id)).toEqual(['New words'])
 })
 
+test('a description that ends in code sends nothing for the line under it, and keeps what is written there', async ({ browser }) => {
+  test.setTimeout(60_000)
+  const page = await aPage(browser)
+  const task = await aTask(page, `Trace ${Date.now()}`)
+  const code = { type: 'codeBlock', attrs: { language: null }, content: [{ type: 'text', text: 'at submit (app/checkout.ts:42)' }] }
+  await call(page, 'PATCH', `/tasks/${task.id}`, { body: { type: 'doc', content: [p('It broke'), code] } })
+  await open(page, task.at, 'It broke')
+  const sent: string[] = []
+  page.on('request', (r) => {
+    if (r.method() === 'PATCH' && r.url().includes(`/api/tasks/${task.id}`)) sent.push(r.postData() ?? '')
+  })
+  const body = page.getByTestId('task-body')
+  await body.locator('p').first().click()
+  await expect(body.locator('p')).toHaveCount(2)
+  await leave(page)
+  await page.waitForTimeout(1000)
+  expect(sent).toEqual([])
+  await body.locator('p').last().click()
+  await page.keyboard.type('Twice today')
+  await leave(page)
+  await expect.poll(() => linesOf(page, task.id)).toEqual(['It broke', 'at submit (app/checkout.ts:42)', 'Twice today'])
+})
+
+test('a comment said while a word is typed and taken back is drawn when the typing settles', async ({ browser }) => {
+  test.setTimeout(60_000)
+  const [page, other] = [await aPage(browser, false), await aPage(browser)]
+  const task = await aTask(other, `Heard ${Date.now()}`, 'As it was')
+  await open(page, task.at, 'As it was')
+  await typeAfter(page, 'As it was', 'x')
+  await call(other, 'POST', `/tasks/${task.id}/comments`, { body: { type: 'doc', content: [p('Said meanwhile')] } })
+  await page.waitForTimeout(300)
+  await page.keyboard.press('Backspace')
+  await leave(page)
+  await expect(page.locator('[data-comment]').filter({ hasText: 'Said meanwhile' })).toBeVisible({ timeout: 10_000 })
+  expect(await linesOf(other, task.id)).toEqual(['As it was'])
+})
+
 test('words typed go with the task being left, and with a page closed', async ({ browser }) => {
   test.setTimeout(90_000)
   const page = await aPage(browser)
+  /* With the service worker in charge, as on every visit but the first: it
+     stands between the page and the network, and the page is about to go. */
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), { timeout: 15_000 }).toBe(true)
   const task = await aTask(page, `Left typing ${Date.now()}`, 'Begun')
   await open(page, task.at, 'Begun')
   await typeAfter(page, 'Begun', ' and gone back')
@@ -139,7 +179,8 @@ test('words typed go with the task being left, and with a page closed', async ({
 
 test('a save that did not get through keeps the words and sends them the next time', async ({ browser }) => {
   test.setTimeout(60_000)
-  const page = await aPage(browser)
+  /* With no service worker: it sends the saves itself, where a test cannot refuse one. */
+  const page = await aPage(browser, true, { serviceWorkers: 'block' })
   const task = await aTask(page, `No answer ${Date.now()}`, 'Kept')
   await open(page, task.at, 'Kept')
   let refuse = true

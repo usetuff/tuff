@@ -17,11 +17,14 @@ const schema = new Schema({
   nodes: {
     doc: { content: 'block+' },
     paragraph: { group: 'block', content: 'text*' },
+    codeBlock: { group: 'block', content: 'text*', code: true },
     text: {},
   },
 })
 const p = (text: string) => ({ type: 'paragraph', ...(text ? { content: [{ type: 'text', text }] } : {}) })
 const body = (...lines: string[]) => ({ type: 'doc', content: lines.map(p) })
+const code = (text: string) => ({ type: 'codeBlock', content: [{ type: 'text', text }] })
+const blocks = (...content: unknown[]) => ({ type: 'doc', content })
 const lines = (b: unknown) => {
   const out: string[] = []
   docOf(schema, b).forEach((n) => out.push(n.textContent))
@@ -207,4 +210,26 @@ test('opened on what the device remembers, before the server has said anything',
   type(d, body('One', 'Two'), body('One', 'Two, mine'))
   assert.equal(await d.keep(), true)
   assert.deepEqual(s.says(), ['One, newer', 'Two, mine'])
+})
+
+test('the empty line the editor keeps under a last block of code is not a change, and what is written on it is kept', async () => {
+  for (const stored of [blocks(p('Trace'), code('at x')), blocks(p('Trace'), code('at x'), p(''))]) {
+    const s = server(stored)
+    const d = opened(s)
+    const shown = blocks(p('Trace'), code('at x'), p(''))
+    /* A word typed and taken back: the line is all that is left of it. */
+    type(d, shown, shown)
+    assert.equal(await d.keep(), true)
+    assert.equal(s.sends, 0)
+    type(d, shown, blocks(p('Trace'), code('at x'), p('Seen twice')))
+    assert.equal(await d.keep(), true)
+    assert.deepEqual(s.says(), ['Trace', 'at x', 'Seen twice'])
+  }
+  /* And beside what somebody else wrote meanwhile. */
+  const s = server(blocks(p('Trace'), code('at x')))
+  const d = opened(s)
+  s.stored = blocks(p('Theirs'), p('Trace'), code('at x'))
+  type(d, blocks(p('Trace'), code('at x'), p('')), blocks(p('Trace'), code('at x'), p('Seen twice')))
+  assert.equal(await d.keep(), true)
+  assert.deepEqual(s.says(), ['Theirs', 'Trace', 'at x', 'Seen twice'])
 })

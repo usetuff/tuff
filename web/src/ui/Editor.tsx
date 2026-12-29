@@ -34,7 +34,7 @@ import { Callout } from './editor/callout.jsx'
 import { Toggle, ToggleKeys } from './editor/toggle.js'
 import { Wraps } from './editor/wraps.js'
 import type { Collab } from './editor/collab.js'
-import { docOf } from './editor/rebase.js'
+import { docOf, unended } from './editor/rebase.js'
 import { CommentMark } from './editor/comment.js'
 import { Anchors } from './editor/anchors.js'
 import type { EditorView } from '@tiptap/pm/view'
@@ -530,6 +530,10 @@ export function Editor({
       },
     },
     onUpdate: ({ editor: e, transaction }) => {
+      /* The empty line the editor keeps under a last block of code or a
+         table comes with the first press or the caret: nobody wrote it, and
+         a body opened and left is not a body changed. */
+      if (!transaction.docChanged) return watch(e)
       const out = settled(e.getJSON())
       const json = JSON.stringify(out)
       handedUp.current.push(json)
@@ -1128,7 +1132,7 @@ export function Editor({
        the editor fills in, and drawing it again would make every picture in
        it anew. */
     try {
-      if (docOf(editor.schema, value).eq(docOf(editor.schema, settled(editor.getJSON())))) return
+      if (unended(docOf(editor.schema, value)).eq(unended(docOf(editor.schema, settled(editor.getJSON()))))) return
     } catch {
       // A block this editor does not know: drawn as far as it can be, below.
     }

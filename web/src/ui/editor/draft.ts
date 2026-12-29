@@ -1,5 +1,5 @@
 import type { Node, Schema } from '@tiptap/pm/model'
-import { asStored, docOf, rebased, sameWords, type Rebased } from './rebase.js'
+import { asStored, docOf, rebased, sameWords, unended, type Rebased } from './rebase.js'
 
 /*
  * What somebody types into a document while its room has not answered:
@@ -123,7 +123,12 @@ export class Draft {
   private over(schema: Schema, base: unknown, words: unknown, at: unknown): unknown {
     if (same(base, at)) return same(words, base) ? null : words
     const now = docOf(schema, at)
-    const next = rebased(docOf(schema, base), docOf(schema, words), now).doc
+    const was = docOf(schema, base)
+    /* The same but for the empty line the editor keeps under the last block:
+       what was written on that line is written on the document as it is. */
+    const mine = docOf(schema, words)
+    if (unended(was).eq(unended(now))) return unended(mine).eq(unended(now)) ? null : asStored(schema, at, mine)
+    const next = rebased(was, mine, now).doc
     return sameWords(next, now) ? null : asStored(schema, at, next)
   }
 

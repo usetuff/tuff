@@ -184,6 +184,12 @@ sentence, and the two of them can see it and tidy it. Nothing asks the
 person to choose between versions.
 
 - Nothing typed, or typed and put back, sends nothing.
+- The empty line the editor keeps under a last block of code, a table or a
+  picture is not a change. It was one: opening a task made from an error
+  report was enough to write its description again under the reader's name.
+- Something heard of while a save is on its way is read once the save is
+  done, whatever the save came to. A comment said in that moment was not
+  drawn until the next one.
 - One save at a time. What is typed during one waits for the next time the
   field is left.
 - What others wrote is drawn when the save comes back, and never under a

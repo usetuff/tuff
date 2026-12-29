@@ -20,6 +20,14 @@ export function docOf(schema: Schema, body: unknown): Node {
   return schema.nodeFromJSON(body as Json)
 }
 
+/** Without the empty line the editor keeps under a last block that is not a paragraph: it is there to write on, and is not words. */
+export function unended(doc: Node): Node {
+  const last = doc.lastChild
+  const over = doc.childCount > 1 ? doc.child(doc.childCount - 2) : null
+  if (!last || !over || last.type.name !== 'paragraph' || last.content.size > 0 || over.type.name === 'paragraph') return doc
+  return doc.cut(0, doc.content.size - last.nodeSize)
+}
+
 /*
  * Without the blocks' anchors: the server names a block the first time the
  * room is opened and the editor names the ones it writes, so two copies of

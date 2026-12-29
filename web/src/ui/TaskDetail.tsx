@@ -651,6 +651,10 @@ export function TaskDetail({
     setBody(r.task.body ?? null)
   }
   const pointed = useRef(notPointed())
+  /* Something heard of while the description was not kept yet, and so not
+     drawn: read again once it is. The save itself may change nothing, and
+     then nobody says so. */
+  const missed = useRef(false)
   // biome-ignore lint/correctness/useExhaustiveDependencies: show and setBody are new on every render and close over taskId, which is listed
   const load = useCallback(async () => {
     const askedAt = Date.now()
@@ -663,7 +667,11 @@ export function TaskDetail({
     if (showing.current !== taskId) return
     /* Older than a change made here since it was asked for: the screen
        already holds something newer, and so does the memory. */
-    if (!newerThanEdit(taskId, askedAt)) return
+    if (!newerThanEdit(taskId, askedAt)) {
+      missed.current = true
+      return
+    }
+    missed.current = false
     remember<Read>(`task:${taskId}`, { ...r, time: r.time ?? [] })
     show(r)
     setBeat((n) => n + 1)
@@ -845,6 +853,7 @@ export function TaskDetail({
   useEffect(() => {
     if (revision === 0) return
     if (described.unsaved) {
+      missed.current = true
       /* Left as it was by a save that failed: something has been heard from
          the server since, so it is asked again. Not under somebody's hands. */
       if (!into.current?.editor?.()?.isFocused) void keepBody(described)
@@ -988,6 +997,7 @@ export function TaskDetail({
     setBeat((n) => n + 1)
     const news = d.news()
     if (news !== null && !into.current?.editor?.()?.isFocused) setBody(news)
+    if (missed.current) void load().catch((e: unknown) => isGone(e) && setGone(true))
   }
 
   async function patch(change: Partial<Full>, sent: Record<string, unknown>, id: string = taskId) {
