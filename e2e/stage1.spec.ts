@@ -125,6 +125,9 @@ test('an open link says the same to a known email and a new one, and signing in 
   const known = account()
   const fresh = `nobody${Date.now()}@example.com`
   const them = await (await browser.newContext()).newPage()
+  /* The account's own browser (`browserOf`): it signs in below, and from a
+     new one the notice would stand over the next test's composer. */
+  await asTheBrowserOf(them, known)
   const said: string[] = []
   for (const email of [fresh, known]) {
     await them.goto(`/invite/${link}`)
