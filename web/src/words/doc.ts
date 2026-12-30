@@ -4,6 +4,13 @@ import { one, say } from '../data/words.js'
 export const DOC = say('doc', 'DOC', {
   previous: 'Previous',
   next: 'Next',
+  /* Drawing over a picture. */
+  markUp: 'Draw on it',
+  arrow: 'Arrow',
+  box: 'Box',
+  pen: 'Pen',
+  addToReply: 'Add to your reply',
+  markFailed: 'The picture could not be prepared. Try again.',
   gone: (name: string) => `${name} — no longer available`,
   /* A picture the reader may not open — put into a document they cannot
      see, or deleted: the server says the same of both, and must. */

@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { isPersonId, PersonDoorsContext, personOf } from './PersonCard.jsx'
 import { onReach, Unreachable, isGone } from '../data/api.js'
 import { Icon } from './glyphs.jsx'
+import { MarkUp } from './markUp.jsx'
+import { fieldNear, goToField } from '../data/fields.js'
 import { BAR, MORE } from '../data/words.js'
 import { CodeTools, InlineFormula, ReadCode } from './code.jsx'
 import { fileLine } from '../data/bytes.js'
@@ -289,6 +291,19 @@ export function Lightbox({
     }
   }, [quick, url])
   const shutting = useRef(false)
+  /* The line it could be answered on, looked for once it is drawn: by the
+     picture on the page, or by where this window is drawn for one that has
+     no place there. None, and there is no Draw. */
+  const root = useRef<HTMLDivElement>(null)
+  const [field, setField] = useState<ReturnType<typeof fieldNear>>(null)
+  const [marking, setMarking] = useState(false)
+  const markingNow = useRef(marking)
+  markingNow.current = marking
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the picture shown is what changes which line is nearest
+  useLayoutEffect(() => {
+    const by = from?.isConnected ? from : root.current
+    setField(kind === 'image' && by ? fieldNear(by) : null)
+  }, [url, kind])
   /* Where it was on the page when pressed, and its own shape — read once,
      at the press, before anything moved. */
   const [start] = useState(() => (from ? from.getBoundingClientRect() : null))
@@ -396,8 +411,10 @@ export function Lightbox({
         /* Stopped here rather than left to bubble: a task is open behind
            this one on most screens, and one Escape should close one thing. */
         e.stopPropagation()
-        shut()
+        if (markingNow.current) setMarking(false)
+        else shut()
       }
+      if (markingNow.current) return
       if (e.key === 'ArrowLeft' && onPrev) {
         e.stopPropagation()
         onPrev()
@@ -413,6 +430,7 @@ export function Lightbox({
 
   return (
     <div
+      ref={root}
       data-lightbox
       role="dialog"
       aria-modal="true"
@@ -477,7 +495,7 @@ export function Lightbox({
       {/* Through the media of one message: arrows at the window's edges,
           where a thumb or a pointer finds them on any size of picture,
           and the arrow keys. */}
-      {counter && (
+      {counter && !marking && (
         <span
           data-lightbox-counter
           data-lightbox-chrome
@@ -487,7 +505,7 @@ export function Lightbox({
           {counter}
         </span>
       )}
-      {onPrev && (
+      {onPrev && !marking && (
         <button
           data-testid="lightbox-prev"
           data-lightbox-chrome
@@ -501,7 +519,7 @@ export function Lightbox({
           <Icon name="chevL" size={18} />
         </button>
       )}
-      {onNext && (
+      {onNext && !marking && (
         <button
           data-testid="lightbox-next"
           data-lightbox-chrome
@@ -515,7 +533,34 @@ export function Lightbox({
           <Icon name="chevR" size={18} />
         </button>
       )}
-      <div data-lightbox-chrome className="fixed top-4 right-4 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+      {marking && field && pic.current && (
+        <MarkUp
+          picture={pic.current}
+          url={url}
+          name={name}
+          onCancel={() => setMarking(false)}
+          onDone={(file) => {
+            void field.add([file])
+            shut()
+            goToField(field)
+          }}
+        />
+      )}
+      <div
+        data-lightbox-chrome
+        className={`fixed top-4 right-4 flex items-center gap-2 ${marking ? 'hidden' : ''}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {field && (
+          <button
+            data-testid="mark-up"
+            onClick={() => setMarking(true)}
+            className="flex h-8 items-center px-3 text-sm bg-panel text-ink"
+            style={{ borderRadius: 'var(--r-row)' }}
+          >
+            {W.markUp}
+          </button>
+        )}
         {/* A link and not a button, so the browser does the saving: a fetch
             into a blob would hold the whole file in memory to end up in the
             same place. `&download=1` is the header, `&name=` is what lands

@@ -5,6 +5,12 @@ import { count, plural } from './grammar.js'
 export const DOC: Words<typeof en.DOC> = {
   previous: 'Poprzedni',
   next: 'Następny',
+  markUp: 'Rysuj',
+  arrow: 'Strzałka',
+  box: 'Ramka',
+  pen: 'Pióro',
+  addToReply: 'Dodaj do odpowiedzi',
+  markFailed: 'Nie udało się przygotować obrazu. Spróbuj ponownie.',
   gone: (name: string) => `${name} — już niedostępny`,
   privatePicture: 'Obraz niedostępny',
   offline: (name: string) => `${name} — niedostępny offline`,

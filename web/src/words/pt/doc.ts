@@ -5,6 +5,12 @@ import { one } from './grammar.js'
 export const DOC: Words<typeof en.DOC> = {
   previous: 'Anterior',
   next: 'Próximo',
+  markUp: 'Desenhar',
+  arrow: 'Seta',
+  box: 'Caixa',
+  pen: 'Caneta',
+  addToReply: 'Adicionar à sua resposta',
+  markFailed: 'Não foi possível preparar a imagem. Tente de novo.',
   gone: (name: string) => `${name} não está mais disponível`,
   privatePicture: 'Imagem indisponível',
   offline: (name: string) => `${name} não está disponível offline`,

@@ -5,6 +5,7 @@ import { KIT as W } from '../../words/kit.js'
 import { MAX_FILE_BYTES } from '@tracker/shared-schema'
 import { Icon } from '../glyphs.jsx'
 import { api } from '../../data/api.js'
+import { offerField } from '../../data/fields.js'
 import { type Attached, kindOf, upload, measure, UploadInto } from '../../data/upload.js'
 import { held as heldLocally } from '../../data/sending.js'
 import { sayNotSent } from '../../data/notSent.js'
@@ -307,6 +308,9 @@ export function useAttach(projectId: string | null) {
       window.removeEventListener('drop', end)
     }
   }, [over])
+
+  /* A picture marked up in the lightbox comes to the line nearest to it. */
+  useEffect(() => (projectId ? offerField({ at: () => pick.current, add }) : undefined), [projectId, add])
 
   const clip = projectId ? (
     <>

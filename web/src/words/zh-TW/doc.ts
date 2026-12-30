@@ -4,6 +4,12 @@ import type { Words } from '../../data/words.js'
 export const DOC: Words<typeof en.DOC> = {
   previous: '上一個',
   next: '下一個',
+  markUp: '標註',
+  arrow: '箭頭',
+  box: '方框',
+  pen: '畫筆',
+  addToReply: '加到回覆',
+  markFailed: '無法準備圖片，請再試一次。',
   gone: (name: string) => `${name} — 已無法使用`,
   privatePicture: '無法顯示圖片',
   offline: (name: string) => `${name} — 離線時無法使用`,
