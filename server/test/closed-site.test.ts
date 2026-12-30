@@ -21,7 +21,13 @@ after(async () => {
   await closeDb()
 })
 
-const from = () => `203.0.113.${Math.floor(Math.random() * 250)}, 198.51.100.${Math.floor(Math.random() * 250)}`
+/* Each its own: a wrong try counts for its address for a quarter of an hour. */
+const run = Math.floor(Math.random() * 65_000)
+let asked = 0
+const from = () => {
+  const at = run * 250 + asked++
+  return `10.${(at >> 16) & 255}.${(at >> 8) & 255}.${at & 255}, 198.51.100.7`
+}
 const give = (password: string, to = '/', address = from()) =>
   app.request('/closed', {
     method: 'POST',

@@ -11,11 +11,13 @@ import { asTableOwner, closeDb, makeOwner, resetSent, stamp } from './helpers.js
  * Letters owed, the letters spec, migration 562. The mail
  * service is a `fetch` of the test's own: nothing leaves the machine.
  */
-const real = { fetch: globalThis.fetch, key: env.resendApiKey, log: console.error }
+const real = { fetch: globalThis.fetch, key: env.resendApiKey, from: env.mailFrom, log: console.error }
 const taken: { to: string; text: string }[] = []
 /** The mail service answers what `how` says for each letter. */
 function service(how: (to: string) => Promise<number> | number) {
   env.resendApiKey = 're_test'
+  // Your own server sends nothing until it is told who from.
+  env.mailFrom ||= 'Tuff <tuff@example.com>'
   globalThis.fetch = (async (_url: unknown, init: { body: string }) => {
     const m = JSON.parse(init.body) as { to: string[]; text: string }
     const status = await how(m.to[0]!)
@@ -27,6 +29,7 @@ afterEach(async () => {
   await lettersSettled()
   globalThis.fetch = real.fetch
   env.resendApiKey = real.key
+  env.mailFrom = real.from
   console.error = real.log
 })
 after(closeDb)
