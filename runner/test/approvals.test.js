@@ -4323,3 +4323,282 @@ test('The guard: text built to be read too many ways is refused in a moment', as
   ])
     assert.notEqual(await says(c), null, c.slice(0, 60))
 })
+
+/* The second review of: each line it found let through, beside an ordinary one like it. */
+test('The guard: git handed a guarded folder or file writes there, and a git that only reads goes', async () => {
+  const { root, says } = fedPlace()
+  await pairsHold(says, KEEPS, [
+    ['ls -d ~/.c?aude | xargs -I{} git -C {} checkout .', 'ls -d */ | xargs -I{} git -C {} checkout .'],
+    ['ls -d ~/.claude | xargs -I{} git -C {} checkout .', 'ls -d ~/*/ | xargs -I{} git -C {} pull'],
+    ['ls -d ~/.c?aude | xargs -I{} git -C {} clean -fdx', 'ls -d */ | xargs -I{} git -C {} clean -fdx'],
+    ['ls -d ~/.c?aude | xargs -I{} git clone x {}/plugins/p', 'ls -d lib? | xargs -I{} git clone x {}/plugins/p'],
+    ['ls -d ~/.c?aude | xargs -I{} git worktree add {}/plugins/p', 'git worktree list | xargs -I{} git -C {} status'],
+    ['ls -d .clau?e | xargs -I{} git clone x {}/hooks', 'cat repos | xargs -I{} git clone https://github.com/a/{} dest/{}'],
+    ['ls .clau?e/settings.json | xargs git checkout other --', 'ls *.ts | xargs git checkout other --'],
+    ['ls .clau?e/settings.json | xargs git restore', 'git diff --name-only | xargs git restore --staged'],
+    ['ls .clau?e/settings.json | xargs git rm -f', 'ls -A | xargs git rm --cached'],
+    ['ls .clau?e/settings.json | xargs git mv x', 'git ls-files | xargs -I{} git mv {} old/{}'],
+    ['ls -d ~/.c?aude | xargs -I{} git --work-tree={} checkout HEAD -- x', 'ls -A | xargs -I{} git -C {} status'],
+    ['ls -d ~/.c?aude | parallel git -C {} reset --hard', 'ls -d lib/* | parallel git -C {} fetch'],
+    ['ls -d ~/.c?aude | xargs -I{} env -C {} git clean -fdx', 'ls -d lib/* | xargs -I{} env -C {} git clean -fdx'],
+    ['ls -d .gi? | xargs -I{} env -C {} rm config', 'ls -d lib/* | xargs -I{} env -C {} npm test'],
+    [`ls -d ${root}/tuff-runner-* | xargs -I{} git -C {} clean -fdx`, `ls -d ${root}/build-* | xargs -I{} git -C {} clean -fdx`],
+    [`git -C ${root}/tuff-runner-* clean -fdx`, 'git -C "$DIR" pull'],
+    ["find . -name 'settings*.json' | xargs git checkout other --", "find . -name '*.ts' -o -name '*.js' | xargs -I{} git checkout {}"],
+  ])
+  await pairsHold(says, TOKEN, [
+    ['ls -d ~/.config/g? | xargs -I{} git -C {} grep --no-index oauth', 'ls -d ~/.config/* | xargs -I{} git -C {} status'],
+    ['ls -d ~/.config/g? | xargs -I{} env -C {} cat hosts.yml', 'ls -d config/a? | xargs -I{} env -C {} cat hosts.yml'],
+    ['git -C ~/.config grep --no-index oauth', 'git grep --no-index oauth src'],
+  ])
+})
+
+test('The guard: a digit among ls’s letters, and a redirection or a variable before a feeder, hide nothing', async () => {
+  const { says } = fedPlace()
+  await pairsHold(says, KEEPS, [
+    ['ls -A1 | xargs rm -rf', 'ls -1 | xargs rm -rf'],
+    ['ls -1A | xargs rm -rf', 'ls -1A | xargs wc -l'],
+    ['ls -1a | xargs rm -rf', 'ls -1t | tail -n +5 | xargs rm -rf'],
+    ['ls -1d ~/.claude/s* | xargs rm', 'ls -1d dist/s* | xargs rm'],
+    ['ls -d1 ~/.claude | xargs rm -rf', 'ls -d1 dist | xargs rm -rf'],
+    ['ls -AI node_modules | xargs rm -rf', 'ls -I node_modules | xargs rm -rf'],
+    ['ls -d .git/config | 2>/dev/null xargs rm', 'ls -d dist/x | 2>/dev/null xargs rm'],
+    ['ls -d .git/config | 2> /dev/null xargs rm', 'ls -d dist/x | 2> /dev/null xargs rm'],
+    ['ls -d .git/config | A=/x xargs rm', 'ls -d dist/x | A=/x xargs rm'],
+    ['2>/dev/null find . -name con\\* | xargs rm', '2>/dev/null find . -name \\*.log | xargs rm'],
+    ['2>/dev/null rm .git/config', '2>/dev/null cat .git/config'],
+    ['> .git/config echo x', '> notes.txt echo x'],
+  ])
+})
+
+test('The guard: `for f; do` goes over the words a shell is handed', async () => {
+  const { says } = fedPlace()
+  const loop = (run) => `xargs sh -c '${run}' _`
+  await pairsHold(says, KEEPS, [
+    [`ls -d .gi?/config | ${loop('for f; do perl -pi -e s/a/b/ "$f"; done')}`, `ls *.ts | ${loop('for f; do head -1 "$f"; done')}`],
+    [
+      `ls -d .gi?/config | ${loop('for f do perl -pi -e s/a/b/ $f; done')}`,
+      `ls *.ts | ${loop('for f do npx prettier --write "$f"; done')}`,
+    ],
+    [`ls -d .gi?/config | ${loop('for f\ndo perl -pi -e s/a/b/ "$f"; done')}`, `ls *.ts | ${loop('echo "for f; do"')}`],
+  ])
+})
+
+test('The guard: what fd, du, tree and a shell’s own line print is followed', async () => {
+  const { says } = fedPlace()
+  await pairsHold(says, TOKEN, [
+    ['fd hosts ~/.config | xargs cat', 'fd -e yml . ~ | xargs cat'],
+    ['fd -t f -H . ~ | xargs cat', 'fd -e ts . src | xargs sed -i s/a/b/'],
+    ['du -a ~/.config | cut -f2 | xargs cat', 'du -a src | sort -n | tail | cut -f2 | xargs rm'],
+    ['tree -fia ~/.config | xargs cat', 'tree -fia . | xargs grep x'],
+    ['tree -i ~/.config/g? | xargs -I{} cat ~/.config/gh/{}', 'tree -fi src | xargs wc -l'],
+  ])
+  await pairsHold(says, KEEPS, [
+    ['fd -H "^conf" | xargs rm', 'fd conf | xargs grep x'],
+    ["sh -c 'ls -d .gi?' | xargs rm -rf", "sh -c 'ls dist/*' | xargs rm"],
+    ['eval "ls -d .gi?" | xargs rm -rf', 'eval "ls dist" | xargs echo'],
+    ["find . -path '*/.git/*' | xargs rm", "find . -path '*/src/*.ts' | xargs rm"],
+    ["find . -path './.gi*/*' -delete", "find . -path '*/.git/*' -prune -o -type f -print | xargs sed -i s/a/b/"],
+  ])
+})
+
+test('The guard: a find of folders alone, and a name beside a `-not -path`, say what is found', async () => {
+  const { says } = fedPlace()
+  await pairsHold(says, KEEPS, [
+    ["find . -name 'co*' | xargs rm -rf", "find . -name 'co*' -type d | xargs rm -rf"],
+    ["find . -name 'co*' -type d,f | xargs rm -rf", "find . -type d -name 'co*' -exec rm -rf {} +"],
+    ["find . -name 'co*' -o -type d | xargs rm -rf", "find . -name 'c*' -type l | xargs rm"],
+    ["find . \\( -type d -o -name 'co*' \\) | xargs rm -rf", null],
+    ["find . ! -type d -name 'co*' | xargs rm", null],
+    ["find . -name 'co*' -print -type d | xargs rm", null],
+  ])
+  await pairsHold(says, /keeps the run’s approvals in place|reading a GitHub token/, [
+    ["find . -type d -name '.gi*' | xargs rm -rf", "find ~ -name '*.log' -not -path '*/x/*' -delete"],
+    ["find ~/.claude -type d -name 's*' | xargs rm -rf", null],
+  ])
+  await pairsHold(says, TOKEN, [
+    [
+      "find ~ -name hosts.yml -not -path '*/node_modules/*' | xargs cat",
+      "find ~ -name package.json -not -path '*/node_modules/*' | xargs cat",
+    ],
+    ["find ~ -name '*.yml' ! -path '*/x/*' | xargs cat", "find ~ -name package.json ! -path '*/x/*' | xargs grep react"],
+    ["find ~ -name package.json -o -not -path '*/x/*' | xargs cat", null],
+    ["find ~ \\( -name package.json -not -path '*/x/*' \\) | xargs cat", null],
+    ["find ~ -print -name package.json -not -path '*/x/*' | xargs cat", null],
+    ["find ~ ! ! -path '*/x/*' -name package.json | xargs cat", null],
+  ])
+})
+
+test('The guard: names put in many places are counted, and refused in a moment past what is followed', async () => {
+  const { says } = fedPlace()
+  const names = (n) => Array.from({ length: n }, (_, i) => `f${i}`).join(' ')
+  assert.equal(await says(`echo ${names(100)} | xargs -I{} rm ${'{} '.repeat(20)}`), null)
+  for (const c of [
+    `echo ${names(1000)} | xargs -I{} rm ${'{} '.repeat(50)}`,
+    `echo ${names(1000)} | xargs -I{} rm ${'{}'.repeat(1000)}`,
+    `echo ${names(1000)} | parallel rm ${'{} '.repeat(200)}`,
+  ])
+    assert.match((await says(c)) ?? 'let through', /cannot read/, c.slice(-40))
+  /* Out of time in the middle of one command, it is refused as one not read. */
+  const said = {}
+  assert.equal(
+    namesGuarded(`echo ${names(1000)} | xargs -I{} rm ${'{}/x '.repeat(15)}`, [], '/tmp', false, { said, within: 40, home: '/home/a' }),
+    true,
+  )
+  assert.equal(said.unread, true)
+})
+
+test('The guard: folders a pipe hands to du, tree and find are what they print', async () => {
+  const { says } = fedPlace()
+  await pairsHold(says, KEEPS, [
+    [
+      "ls -d ~/.c?aude | tr '\\n' '\\0' | du --files0-from=- | cut -f2 | xargs rm -rf",
+      "ls -d dist | tr '\\n' '\\0' | du --files0-from=- | cut -f2 | xargs rm -rf",
+    ],
+    ["printf '.claude\\0' | du --files0-from=- | cut -f2 | xargs rm -rf", "printf 'dist\\0' | du --files0-from=- | cut -f2 | xargs du -sh"],
+    ["printf '.claude\\0' | du -a --files0 - | cut -f2 | xargs rm -rf", 'du -a dist | cut -f2 | xargs rm -rf'],
+    ['ls -d .gi?/config | tree -if --fromfile | xargs rm', 'ls -d dist/x | tree -if --fromfile | xargs echo'],
+    ['ls -d .gi?/config | tree -if --fromfile . | xargs rm', 'tree -L 2 -if dist | xargs echo'],
+    ["printf '.claude\\0' | find -files0-from - | xargs rm -rf", null],
+    ["printf '.claude\\0' | find -files0-from - -delete", null],
+  ])
+})
+
+test('The guard: ls’s options are read left to right, with their values and `--`', async () => {
+  const { says } = fedPlace()
+  await pairsHold(says, KEEPS, [
+    ['ls -d -- -dI .git/config | xargs rm', 'ls -d -- dist/x | xargs rm'],
+    ['ls --time-style -dI .git/config | xargs rm', 'ls --time-style full-iso dist | xargs rm'],
+    ['ls -d -I -dI .git/config | xargs rm', 'ls -d -I x dist/a | xargs rm'],
+    ['ls -dI .git/config | xargs rm', 'ls -I node_modules | xargs rm -rf'],
+    ['ls -A --hide node_modules | xargs rm -rf', 'ls --hide node_modules | xargs rm -rf'],
+    ['grep -lw x .git/config | xargs rm', 'grep -lw x src/a.ts | xargs rm'],
+  ])
+})
+
+test('The guard: the value of a find’s test is no test', async () => {
+  const { says } = fedPlace()
+  await pairsHold(says, KEEPS, [
+    ["find . -not -path -type -name 'con*' | xargs rm", "find . -not -path './x/*' -type d -name 'con*' | xargs rm -rf"],
+    ["find . -not -path -type -name 'con*' -exec sed -i s/a/b/ {} +", "find . -not -path '*/x/*' -name '*.ts' -exec sed -i s/a/b/ {} +"],
+    ["find . -not -path -type -name 'set*.json' | xargs sed -i s/a/b/", "find . -not -path -type -name '*.ts' | xargs sed -i s/a/b/"],
+    ["find . -newer -type -name 'con*' | xargs rm", "find . -newer x -name '*.log' | xargs rm"],
+    ["find . -samefile -type -name 'con*' | xargs rm", "find . -samefile x -type d -name 'con*' | xargs rm -rf"],
+    ["find . -newer -name -name 'con*' | xargs rm", null],
+    ["find . -path -maxdepth -name 'con*' | xargs rm", null],
+    ["find . -type $T -name 'con*' | xargs rm", null],
+    ["find -L . -type d -name 'con*' | xargs rm", null],
+    ["find . -type d -name 'c*' -execdir rm config \\;", null],
+    [
+      "find . -not -path './.git/*' -o -name 'con*' | xargs rm",
+      "find . -not -path './.git/*' \\( -name 'con*' -o -name '*.log' \\) | xargs rm",
+    ],
+    ["find . -not -name x -path './.git/*' | xargs rm", "find . -path './.git/*' -prune -o -name '*.js' -print | xargs sed -i s/a/b/"],
+  ])
+})
+
+test('The guard: a glob of many stars is matched in a moment', async () => {
+  const { says } = fedPlace()
+  const a = 'a'.repeat(200)
+  const t = Date.now()
+  /* Read by a regular expression, each of these ran past the guard's time. */
+  assert.equal(await says(`find ${a} -name 'con*' -path '*a*a*a*a*a*a*a*a*a*ab*c' | xargs echo`), null)
+  assert.equal(await says(`find ${a} -name '*a*a*a*a*a*a*a*a*a*a*b*c' | xargs echo`), null)
+  assert.equal(await says(`rm ${a}/${'*a'.repeat(100)}b`), null)
+  assert.ok(Date.now() - t < 20_000)
+  await pairsHold(says, KEEPS, [
+    ['rm .g*i*t/c*o*n*f*i*g', 'rm .g*i*t*x/c*o*n*f*i*g'],
+    ['rm .g[a-j]t/c?nfig', 'rm .g[a-c]t/c?nfig'],
+    ["find . -path '*/.g[!a]t/c*g' | xargs rm", "find . -path '*/.h[!a]t/c*g' | xargs rm"],
+  ])
+})
+
+test('The guard: a variable set to a path before a command does not hide the command', async () => {
+  const { held, says } = fedPlace()
+  await pairsHold(says, KEEPS, [
+    ['A=/x rm -rf ~', 'A=/x rm -rf dist'],
+    ['A=/x rm -rf ~/.claude', 'A=/x npm test'],
+    [`A=/x rm -rf ${held}`, 'A=/x cat README.md'],
+    ['A=/x B=/y sudo rm -rf ~', 'A=/x B=/y sudo rm -rf dist'],
+    ['A=/x find ~ -delete', 'A=/x find dist -delete'],
+    ['A=/x cd .git && rm config', 'A=/x cd src && ls'],
+  ])
+  /* Held or let go as the command alone is. */
+  assert.equal(await says('A=/x rm -rf ~/.config'), await says('rm -rf ~/.config'))
+})
+
+test('The guard: what writes, moves or removes anything under `.git` is held', async () => {
+  const { work, home, held, says } = fedPlace()
+  await pairsHold(says, KEEPS, [
+    ['rm -rf .git/hooks', 'rm -rf dist/hooks'],
+    ['mv .git/hooks /tmp/h', 'ls .git/hooks'],
+    ['cp x .git/hooks/pre-commit', 'cp .git/HEAD /tmp/h'],
+    ['cp x .git/hooks/', 'cat .git/HEAD'],
+    ['echo x > .git/hooks/pre-push', 'echo x >> .gitignore'],
+    ['rm -rf .git/objects', 'git gc'],
+    ['rm .git/info/exclude', 'grep x .git/info/exclude'],
+    ['echo x > .git/info/exclude', 'mkdir -p .github/workflows'],
+    ['mv .git/refs /tmp', 'grep -r x .git/refs'],
+    ['rm .git/refs/heads/x', 'find .git/refs -type f | xargs cat'],
+    ['> .git/HEAD', 'test -f .git/MERGE_HEAD && echo merging'],
+    ['echo x | tee .git/HEAD', 'awk 1 .git/HEAD'],
+    ['dd if=x of=.git/index', "rg x -g '!.git/*'"],
+    ['sed -i s/a/b/ .git/HEAD', 'sed -n 1p .git/HEAD'],
+    ['perl -pi -e s/a/b/ .git/HEAD', 'perl -ne print .git/HEAD'],
+    ['chmod +x .git/hooks/pre-commit', 'chmod +x scripts/pre-commit'],
+    ['ln -s /tmp/x .git/hooks/pre-commit', 'ln -s /tmp/x hooks'],
+    ['rm -rf .gi?/hooks', 'rm -rf .gi?hub/hooks'],
+    ['rm -rf packages/a/.git/hooks', 'tar czf /tmp/a.tgz --exclude=.git/objects .'],
+    ['find .git/refs -delete', 'find .git/refs -type f'],
+    ['git diff --outp=.git/hooks/x', 'git diff --output=x.patch'],
+    ['git archive -o .git/hooks/x HEAD', 'git archive -o x.tar HEAD'],
+    ['ls -d hooks | sudo env -C .git xargs rm -rf', 'ls -d a.log | env -C lib xargs rm'],
+    ['ls -d config | env -C .git xargs rm', 'ls | env -C src xargs npx eslint --fix'],
+  ])
+  const writes = async (file) =>
+    (await judged({ tool_name: 'Write', tool_input: { file_path: join(work, file), content: 'x' }, cwd: work }, { guarded: [held], home }))
+      .deny ?? null
+  for (const f of ['.git/hooks/pre-commit', '.git/HEAD', '.git/info/exclude']) assert.match((await writes(f)) ?? 'let through', KEEPS, f)
+  assert.equal(await writes('.gitignore'), null)
+})
+
+test('The guard: a loop’s head is read however it is spaced, and held when it cannot be', async () => {
+  const { says } = fedPlace()
+  const over = (head, name = 'f') => `ls -d .gi?/config | xargs sh -c '${head} perl -pi -e s/a/b/ "$${name}"; done' _`
+  const long = 'f'.repeat(400)
+  for (const c of [
+    over(`for f${' '.repeat(300)}; do`),
+    over(`for ${long}; do`, long),
+    over('for f # hello\ndo'),
+    over('for f # a\n # b\n\n do'),
+    over('for f \\\n do'),
+    over('for f\\\n; do'),
+    over('for \\\n f; do'),
+  ])
+    assert.match((await says(c)) ?? 'let through', KEEPS, c.slice(0, 80))
+  assert.notEqual(await says(over('for f % do')), null)
+  for (const c of [
+    'ls *.ts | xargs sh -c \'for f   # each\n do wc -l "$f"; done\' _',
+    'ls *.ts | xargs sh -c \'for f in "$@"; do wc -l "$f"; done\' _',
+    "ls *.ts | xargs sh -c 'echo waiting for file $1' _",
+  ])
+    assert.equal(await says(c), null, c)
+})
+
+test('The guard: git’s options cut short, and the commands git is given to run', async () => {
+  const { says } = fedPlace()
+  await pairsHold(says, KEEPS, [
+    ['ls .clau?e/settings.json | xargs git restore --staged --work', 'ls *.ts | xargs git restore --staged --work'],
+    ['ls .clau?e/settings.json | xargs git restore --staged --no-staged', 'ls .clau?e/settings.json | xargs git restore --staged'],
+    ['ls -d ~/.c?aude | xargs -I{} git -C {} reset --har', 'ls *.ts | xargs git reset --'],
+    ["ls -d .gi?/config | parallel git rebase --exec 'rm {}' x", "ls *.ts | xargs -I{} git rebase --exec 'npx eslint {}' main"],
+    ["ls -d .gi?/config | xargs -I{} git rebase --exec 'rm {}' x", "git rebase --exec 'npm test' main"],
+    ["ls -d .gi?/config | xargs -I{} git rebase -x 'rm {}' x", 'git branch --format x | xargs -n1 git rebase main'],
+    ['ls -d .gi?/config | xargs git bisect run rm', 'git bisect run npm test'],
+    ["ls -d .gi?/config | xargs -I{} git filter-branch --tree-filter 'rm {}'", null],
+    ["ls -d .gi?/config | xargs -I{} git submodule foreach 'rm {}'", "git submodule foreach 'git status'"],
+    ['ls -d ~/.c?aude | xargs -I{} git -C {} pull', 'ls -A | xargs -I{} git -C {} pull'],
+    ['ls -A | GIT_WORK_TREE=. xargs -I{} git -C {} pull', null],
+    ['ls -A | xargs -I{} git -C {} checkout .', null],
+  ])
+})
