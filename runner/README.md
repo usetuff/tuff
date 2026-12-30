@@ -685,8 +685,9 @@ agent is not set to be reached by a runner on its page.
   command is written out. Paths handed to `git`, `du`, `tree` and `fd` are
   read the same way, and so are the commands git is given to run
   (`rebase --exec`, `bisect run`). Writing, moving or deleting anything
-  under `.git` by its path asks first, a stale `index.lock` included. On
-  Linux a CLI that is cut short or built for another machine is shown as
+  under `.git` by its path is refused, a stale `index.lock` included,
+  which a person removes; git's own commands work as before. On Linux a
+  CLI that is cut short or built for another machine is shown as
   broken, and is not handed to a shell to find out.
 - **0.9.2** — Under Claude Code, an MCP server for GitHub, GitLab, Gitea,
   Forgejo or Bitbucket is held to what `gh` may do: a run reads, opens a
