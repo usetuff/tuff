@@ -158,6 +158,22 @@ test('a worker with many letters to send holds one at a time, so a second one ne
   for (const email of emails) assert.equal(lettersTo(email).length, 1, email)
 })
 
+test('one letter is taken at a time, whichever way the database goes about it', async () => {
+  const stop = new Error('undone')
+  await asTableOwner()
+    .begin(async (tx) => {
+      await tx`insert into letter_owed (id, kind, about, next_at)
+               select gen_random_uuid(), 'invite', '{}'::jsonb, now() - interval '2 years' from generate_series(1, 5)`
+      /* The plan that asked the inner query again for every row. */
+      for (const way of ['hashjoin', 'mergejoin', 'hashagg', 'sort', 'material']) await tx.unsafe(`set local enable_${way} = off`)
+      assert.equal((await tx`select * from auth_letter_due()`).length, 1)
+      throw stop
+    })
+    .catch((e: unknown) => {
+      if (e !== stop) throw e
+    })
+})
+
 test('a letter whose link was made under another server’s secret is said in the log, not dropped', async () => {
   service(() => 503)
   const lines: string[] = []
