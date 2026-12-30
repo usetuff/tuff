@@ -239,6 +239,7 @@ export const ERRORS_ZH_TW: ErrorWords = {
     'You’re not in any workspace yet. Sign in on the web to create one or accept an invitation.':
       '你還不在任何工作區中。請在網頁上登入，建立工作區或接受邀請。',
     'You can’t leave a direct message, but you can hide it.': '你無法離開私訊，但可以隱藏它。',
+    'This chat is between two people. Start a new group to add someone.': '這是兩個人的對話。要新增其他人，請建立新群組。',
     'You’re the only one in this channel. Delete it instead.': '這個頻道只有你一個人。請改為刪除它。',
     'You own this workspace. Hand it over to someone else before you leave.': '你是這個工作區的擁有者。離開前請先將它轉移給其他人。',
     'This workspace isn’t waiting for an answer.': '這個工作區沒有在等待回覆。',

@@ -1,0 +1,30 @@
+import { say } from '../data/words.js'
+
+/** A group chat's people, its name and leaving it — `ui/chat/groupSettings.tsx`. */
+export const GROUPS = say('groups', 'GROUPS', {
+  settingsFor: (room: string) => `Settings for ${room}`,
+  addPeople: 'Add people',
+  everyone: 'Everyone in the workspace',
+  name: 'Group name',
+  remove: 'Remove',
+  removeAgent: (name: string) => `Remove ${name}`,
+  readsAll: 'They’ll see everything said here before.',
+  startsNew: 'This starts a new group chat. What you’ve said here stays between you two.',
+  start: 'Start group',
+  leave: 'Leave group',
+  leaveAsk: 'Leave this group?',
+  leaveSaid: 'You’ll stop seeing it. Someone in the group can add you back.',
+  failed: 'That didn’t work. Try again.',
+  allLeft: 'Everyone else has left this group.',
+  youThem: 'you',
+  added: (who: string, names: string) => `${who} added ${names}`,
+  youAdded: (names: string) => `You added ${names}`,
+  removed: (who: string, names: string) => `${who} removed ${names}`,
+  youRemoved: (names: string) => `You removed ${names}`,
+  left: (who: string) => `${who} left`,
+  youLeft: 'You left',
+  named: (who: string, name: string) => `${who} named the group “${name}”`,
+  youNamed: (name: string) => `You named the group “${name}”`,
+  unnamed: (who: string) => `${who} removed the group’s name`,
+  youUnnamed: 'You removed the group’s name',
+})

@@ -230,7 +230,7 @@ function ChatRow({
            anywhere. */
         <span className={`flex shrink-0 ${gone ? 'opacity-60' : ''}`}>
           <Avatar
-            name={r.others ?? W.direct}
+            name={roomName(r)}
             size={32}
             {...(r.other_id ? { id: r.other_id } : {})}
             url={r.other_avatar_url ?? null}

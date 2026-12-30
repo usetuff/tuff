@@ -251,6 +251,8 @@ export const ERRORS_KO: ErrorWords = {
     'You’re not in any workspace yet. Sign in on the web to create one or accept an invitation.':
       '아직 속한 워크스페이스가 없어요. 웹에서 로그인해 워크스페이스를 만들거나 초대를 수락하세요.',
     'You can’t leave a direct message, but you can hide it.': '다이렉트 메시지는 나갈 수 없지만 숨길 수는 있어요.',
+    'This chat is between two people. Start a new group to add someone.':
+      '두 사람만의 대화예요. 다른 사람을 추가하려면 새 그룹을 만드세요.',
     'You’re the only one in this channel. Delete it instead.': '이 채널에는 나만 있어요. 대신 채널을 삭제하세요.',
     'You own this workspace. Hand it over to someone else before you leave.':
       '이 워크스페이스의 소유자예요. 나가기 전에 다른 사람에게 넘기세요.',

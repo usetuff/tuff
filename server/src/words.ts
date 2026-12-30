@@ -443,6 +443,8 @@ export const ERRORS_FR: Record<string, string> = {
   'You’re not in any workspace yet. Sign in on the web to create one or accept an invitation.':
     'Vous ne faites encore partie d’aucun espace de travail. Connectez-vous sur le web pour en créer un ou accepter une invitation.',
   'You can’t leave a direct message, but you can hide it.': 'Vous ne pouvez pas quitter un message direct, mais vous pouvez le masquer.',
+  'This chat is between two people. Start a new group to add someone.':
+    'Cette conversation est entre deux personnes. Créez un nouveau groupe pour ajouter quelqu’un.',
   'You’re the only one in this channel. Delete it instead.': 'Vous êtes la seule personne de ce canal. Supprimez-le plutôt.',
   'You own this workspace. Hand it over to someone else before you leave.':
     'Vous êtes propriétaire de cet espace de travail. Transférez-le à quelqu’un d’autre avant de partir.',
@@ -1107,6 +1109,8 @@ export const ERRORS_PT: Record<string, string> = {
   'You’re not in any workspace yet. Sign in on the web to create one or accept an invitation.':
     'Você ainda não está em nenhum espaço de trabalho. Entre pela web para criar um ou aceitar um convite.',
   'You can’t leave a direct message, but you can hide it.': 'Você não pode sair de uma mensagem direta, mas pode ocultá-la.',
+  'This chat is between two people. Start a new group to add someone.':
+    'Esta conversa é entre duas pessoas. Crie um novo grupo para adicionar alguém.',
   'You’re the only one in this channel. Delete it instead.': 'Você é a única pessoa neste canal. Exclua o canal.',
   'You own this workspace. Hand it over to someone else before you leave.':
     'Você é o proprietário deste espaço de trabalho. Transfira-o para outra pessoa antes de sair.',

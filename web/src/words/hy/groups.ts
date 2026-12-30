@@ -1,0 +1,30 @@
+import type * as en from '../groups.js'
+import type { Words } from '../../data/words.js'
+
+export const GROUPS: Words<typeof en.GROUPS> = {
+  settingsFor: (room: string) => `${room}՝ կարգավորումներ`,
+  addPeople: 'Ավելացնել մարդկանց',
+  everyone: 'Բոլորը աշխատանքային տարածքում',
+  name: 'Խմբի անունը',
+  remove: 'Հեռացնել',
+  removeAgent: (name: string) => `Հեռացնել՝ ${name}`,
+  readsAll: 'Նրանք կտեսնեն այն ամենը, ինչ այստեղ գրվել է։',
+  startsNew: 'Կսկսվի նոր խմբային զրույց։ Այստեղ գրածը կմնա ձեր երկուսի միջև։',
+  start: 'Ստեղծել խումբ',
+  leave: 'Լքել խումբը',
+  leaveAsk: 'Լքե՞լ այս խումբը',
+  leaveSaid: 'Դուք այլևս չեք տեսնի այն։ Խմբի անդամներից որևէ մեկը կարող է Ձեզ նորից ավելացնել։',
+  failed: 'Չստացվեց։ Փորձեք նորից։',
+  allLeft: 'Մնացած բոլորը լքել են այս խումբը։',
+  youThem: 'Դուք',
+  added: (who: string, names: string) => `${who}-ն խումբ ավելացրեց՝ ${names}`,
+  youAdded: (names: string) => `Դուք խումբ ավելացրիք՝ ${names}`,
+  removed: (who: string, names: string) => `${who}-ն խմբից հեռացրեց՝ ${names}`,
+  youRemoved: (names: string) => `Դուք խմբից հեռացրիք՝ ${names}`,
+  left: (who: string) => `${who}-ն լքեց խումբը`,
+  youLeft: 'Դուք լքեցիք խումբը',
+  named: (who: string, name: string) => `${who}-ն խումբն անվանեց «${name}»`,
+  youNamed: (name: string) => `Դուք խումբն անվանեցիք «${name}»`,
+  unnamed: (who: string) => `${who}-ն հեռացրեց խմբի անունը`,
+  youUnnamed: 'Դուք հեռացրիք խմբի անունը',
+}

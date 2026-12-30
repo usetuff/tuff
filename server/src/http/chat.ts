@@ -18,6 +18,7 @@ import { put, remove } from '../storage.js'
 import { fits, roomFor } from '../ceilings.js'
 import { AN_ID, isMoment, pageSize, timeCursor } from './limits.js'
 import { used } from './used.js'
+import { leaveGroup, nameGroup, toldOfGroup } from './groupChats.js'
 import { listTaker, onTask } from './tasks.js'
 import { momentFor, readAsked } from './reminders.js'
 import { connectorOf, mayGive, othersSaid, workFromSaid, type WorkFrom } from '../intake.js'
@@ -158,6 +159,8 @@ chat.get('/conversations', async (c) => {
                from conversation_member cm3 join actor a on a.id = cm3.actor_id
                where cm3.conversation_id = c.id and cm3.deleted_at is null
                  and cm3.actor_id <> current_actor()
+                 /* Not whoever left a group: */
+                 and cm3.joined_at is not null
                  and not c.channel) as others,
               /*
                * And where that count starts, so the screen can draw the
@@ -177,6 +180,8 @@ chat.get('/conversations', async (c) => {
                from conversation_member cm4
                where cm4.conversation_id = c.id and cm4.deleted_at is null
                  and cm4.actor_id <> current_actor()
+                 and cm4.joined_at is not null
+                 and not is_group_chat(c.id)
                  and not c.channel) as other_id,
               /*
                * And how that one person is -- docs/specs/presence.md.
@@ -201,6 +206,8 @@ chat.get('/conversations', async (c) => {
                join actor a5 on a5.id = cm5.actor_id
                where cm5.conversation_id = c.id and cm5.deleted_at is null
                  and cm5.actor_id <> current_actor()
+                 and cm5.joined_at is not null
+                 and not is_group_chat(c.id)
                  and not c.channel) as other_presence,
               /*
                * Whether everybody else in a direct conversation has been
@@ -208,13 +215,16 @@ chat.get('/conversations', async (c) => {
                * It stays readable and takes no more: what was written to
                * them would reach nobody.
                */
-              (select bool_and(not exists (select 1 from membership mg
+              (select coalesce(bool_and(not exists (select 1 from membership mg
                                            where mg.workspace_id = c.workspace_id
                                              and mg.actor_id = cm9.actor_id
-                                             and mg.deleted_at is null))
+                                             and mg.deleted_at is null)),
+                               /* Or a group everybody else has left. */
+                               is_group_chat(c.id))
                from conversation_member cm9
                where cm9.conversation_id = c.id and cm9.deleted_at is null
                  and cm9.actor_id <> current_actor()
+                 and cm9.joined_at is not null
                  and not c.channel) as others_gone,
               /* And their picture, for the row in the column: a direct
                  conversation is that person, and the column drew their
@@ -224,7 +234,10 @@ chat.get('/conversations', async (c) => {
                join actor a6 on a6.id = cm6b.actor_id
                where cm6b.conversation_id = c.id and cm6b.deleted_at is null
                  and cm6b.actor_id <> current_actor()
-                 and not c.channel) as other_avatar
+                 and cm6b.joined_at is not null
+                 and not is_group_chat(c.id)
+                 and not c.channel) as other_avatar,
+              not c.channel and is_group_chat(c.id) as "group"
        from conversation c
        left join project p on p.id = c.project_id
        /* Where this person keeps it in their own sidebar, if they have ever
@@ -302,6 +315,13 @@ chat.get('/conversations', async (c) => {
           : []),
         /* A channel is anybody's to leave, in person. */
         ...((r as unknown as RoomRow).channel && allow(ctx, 'channel.leave') ? (['leave'] as const) : []),
+        /* Somebody added, which for two people starts a group of its own; and
+           a group named and left. */
+        ...(!(r as unknown as RoomRow).channel && (r as { others: string | null }).others && allow(ctx, 'group.change')
+          ? (r as { group: boolean }).group
+            ? (['people', 'rename', 'leave'] as const)
+            : (['people'] as const)
+          : []),
       ],
     })),
   })
@@ -474,6 +494,7 @@ chat.patch('/conversations/:id', async (c) => {
   const id = c.req.param('id')
   const room = await roomOf(ctx, id)
   if (!room) return c.json(missing, 404)
+  if (!room.channel) return nameGroup(c, ctx, id)
   if (!roomCan(ctx, room).includes('edit')) return c.json(forbidden, 403)
   const body = z
     .object({ name: ChannelName.optional(), ...Mark })
@@ -719,8 +740,8 @@ chat.put('/conversations/:id/hidden', async (c) => {
  * Leaving a channel.
  *
  * Anybody's who can see it, in person (`channel.leave`): never through a
- * token and never by an agent. A direct conversation is not left — it is
- * hidden; its people are who it is with.
+ * token and never by an agent. A conversation of two is not left — it is
+ * hidden; its people are who it is with. A group is left.
  *
  * - A room of chosen people, or a channel outside every project, is its
  *   rows: leaving ends your place, as being unticked does. You stop seeing
@@ -741,7 +762,7 @@ chat.post('/conversations/:id/leave', async (c) => {
     const [room] = await tx<{ project_id: string | null; channel: boolean; chosen: boolean }[]>`
       select project_id, channel, chosen from conversation where id = ${id} and deleted_at is null`
     if (!room) return 'missing' as const
-    if (!room.channel) return 'direct' as const
+    if (!room.channel) return leaveGroup(tx, ctx, id)
     if (!room.project_id || room.chosen) {
       if (!room.project_id) {
         const [n] = await tx<{ others: number }[]>`
@@ -773,6 +794,10 @@ chat.post('/conversations/:id/leave', async (c) => {
   if (result === 'missing') return c.json(missing, 404)
   if (result === 'direct') {
     return c.json({ error: { code: 'invalid', message: 'You can’t leave a direct message, but you can hide it.' } }, 400)
+  }
+  if (result !== 'last' && 'heard' in result) {
+    await toldOfGroup(ctx, id, result.said, result.heard)
+    return c.json({ ok: true, left: 'out' })
   }
   if (result === 'last') {
     return c.json({ error: { code: 'last', message: 'You’re the only one in this channel. Delete it instead.' } }, 409)
@@ -825,6 +850,8 @@ chat.post('/conversations/direct', async (c) => {
     select c.id from conversation c
     where c.workspace_id = ${ctx.workspaceId} and c.project_id is null and not c.channel
       and c.deleted_at is null
+      /* A group two are left in is not the two people's own conversation. */
+      and is_group_chat(c.id) = ${everyone.length > 2}
       and (select array_agg(cm.actor_id order by cm.actor_id) from conversation_member cm
            where cm.conversation_id = c.id and cm.deleted_at is null and cm.joined_at is not null)
           = (select array_agg(a order by a) from unnest(${everyone}::uuid[]) a)
@@ -1448,6 +1475,10 @@ async function roomPage(tx: Tx, actorId: string, room: string, parent: string | 
            m.also_in_room,
            -- The incoming webhook it came through:
            m.hook_id,
+           -- What was done to the group, and to whom:
+           case when m.notice is not null then m.notice || jsonb_build_object('people', coalesce(
+             (select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name) order by p.name)
+              from actor p where m.notice->'people' ? p.id::text), '[]'::jsonb)) end as notice,
            case when m.also_in_room and ${parent === null} then
              (select substr(p.said, 1, 140) from message p
               where p.id = m.parent_id and p.deleted_at is null)
@@ -1784,13 +1815,13 @@ export async function writeMessage(
     select project_id, channel,
            /* A direct conversation whose everybody else was removed:
               what is written there reaches nobody. */
-           (select bool_and(not exists (select 1 from membership mg
+           (select coalesce(bool_and(not exists (select 1 from membership mg
                                         where mg.workspace_id = c.workspace_id
                                           and mg.actor_id = cm.actor_id
-                                          and mg.deleted_at is null))
+                                          and mg.deleted_at is null)), is_group_chat(c.id))
             from conversation_member cm
             where cm.conversation_id = c.id and cm.deleted_at is null
-              and cm.actor_id <> ${ctx.actorId} and not c.channel) as gone
+              and cm.actor_id <> ${ctx.actorId} and cm.joined_at is not null and not c.channel) as gone
     from conversation c
     where id = ${conversationId} and deleted_at is null`
   if (!conv) return null
@@ -1845,7 +1876,7 @@ export async function writeMessage(
 }
 
 /** Everybody a word about a room goes to, wherever they are looking. */
-async function hears(actorId: string, workspaceId: string, conversationId: string): Promise<{ actor_id: string }[]> {
+export async function hears(actorId: string, workspaceId: string, conversationId: string): Promise<{ actor_id: string }[]> {
   /* A room of chosen people is theirs alone to hear about: the project's
      everybody was told that something was said in it, which is how a room
      one is not in shows how busy it is. */
@@ -1933,9 +1964,10 @@ export async function told(
 async function heldMessage(ctx: AuthContext, id: string) {
   return withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     /* A message brought across under somebody's name is that person's,
-       not the importer's — nobody here edits it as their own. */
+       not the importer's — nobody here edits it as their own. Nor a line
+       that says what somebody did to the group. */
     const [row] = await tx<{ author_id: string; conversation_id: string; project_id: string | null; hook_id: string | null }[]>`
-      select coalesce(case when m.said_as is null then m.author_id end, '00000000-0000-0000-0000-000000000000'::uuid) as author_id,
+      select coalesce(case when m.said_as is null and m.notice is null then m.author_id end, '00000000-0000-0000-0000-000000000000'::uuid) as author_id,
              m.conversation_id, cv.project_id, m.hook_id
       from message m join conversation cv on cv.id = m.conversation_id
       where m.id = ${id} and m.deleted_at is null`

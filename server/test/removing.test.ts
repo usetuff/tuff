@@ -350,5 +350,7 @@ test('a direct conversation is with people who left only when nobody else in it 
   await owner`update membership set deleted_at = null where actor_id = ${removed.actorId} and workspace_id = ${boss.workspaceId}`
   now = await gone()
   assert.equal(now[withRemoved]!.others_gone, false)
-  assert.equal(now[groupAllGone]!.others_gone, false)
+  // The group is not: removal took them out of it, and until somebody adds
+  // them again what is written there reaches nobody.
+  assert.equal(now[groupAllGone]!.others_gone, true)
 })

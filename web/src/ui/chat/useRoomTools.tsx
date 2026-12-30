@@ -4,6 +4,7 @@ import { CHAT as W } from '../../words/chat.js'
 import { api, writingNow } from '../../data/api.js'
 import { useAttach } from '../kit.jsx'
 import { RoomSettings } from '../Channels.jsx'
+import { GroupSettings } from './groupSettings.jsx'
 import { oneOther, type Room as Conversation } from '../Sidebar.jsx'
 import { looking } from '../../data/chime.js'
 import { used } from '../../data/frequent.js'
@@ -131,7 +132,9 @@ export function useRoomTools({
      a room: its head is their face and name, and it lists nobody. */
   const alone = Boolean(room && oneOther(room))
   /* A direct conversation with more than one other person. */
-  const group = Boolean(room && !(room.channel ?? Boolean(room.project_id)) && !room.other_id && (room.others ?? '').includes(', '))
+  const group = Boolean(
+    room?.group ?? (room && !(room.channel ?? Boolean(room.project_id)) && !room.other_id && (room.others ?? '').includes(', ')),
+  )
   /* The list asked for again after something about a room changed here. */
   const refreshRooms = async () => {
     const r = await api<{ conversations: Conversation[] }>('/conversations')
@@ -580,7 +583,32 @@ export function useRoomTools({
         />
       </span>
     ) : null
-  const settings = room ? (
+  const left = async () => {
+    /* A room of chosen people, or one outside every project, stops
+       answering once left; an open project channel only moves under
+       More chats and stays readable. */
+    const gone = Boolean(room?.chosen) || !room?.project_id
+    const r = await api<{ conversations: Conversation[] }>('/conversations')
+    setFetched(r.conversations)
+    if (gone) setRoomId(null)
+    await onRoomsChanged?.()
+    if (gone) onRoomGone?.()
+  }
+  const direct = room && !(room.channel ?? Boolean(room.project_id))
+  const settings = direct ? (
+    room.can?.includes('people') && (
+      <GroupSettings
+        key={room.id}
+        room={room}
+        members={members}
+        onChanged={async () => {
+          await refreshRooms()
+          setMembersBeat((b) => b + 1)
+        }}
+        onLeft={left}
+      />
+    )
+  ) : room ? (
     <RoomSettings
       round
       members={members}
@@ -603,17 +631,7 @@ export function useRoomTools({
         await onRoomsChanged?.()
         onRoomGone?.()
       }}
-      onLeft={async () => {
-        /* A room of chosen people, or one outside every project, stops
-           answering once left; an open project channel only moves under
-           More chats and stays readable. */
-        const gone = Boolean(room.chosen) || !room.project_id
-        const r = await api<{ conversations: Conversation[] }>('/conversations')
-        setFetched(r.conversations)
-        if (gone) setRoomId(null)
-        await onRoomsChanged?.()
-        if (gone) onRoomGone?.()
-      }}
+      onLeft={left}
     />
   ) : null
   return {

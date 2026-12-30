@@ -35,6 +35,7 @@ import * as fileDetail from './fileDetail.js'
 import * as firstProject from './firstProject.js'
 import * as forge from './forge.js'
 import * as github from './github.js'
+import * as groups from './groups.js'
 import * as hostJoin from './hostJoin.js'
 import * as hostSignIn from './hostSignIn.js'
 import * as importClickUp from './importClickUp.js'
@@ -136,6 +137,7 @@ const words: Dictionary = {
   firstProject,
   forge,
   github,
+  groups,
   hostJoin,
   hostSignIn,
   importClickUp,

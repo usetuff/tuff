@@ -225,6 +225,10 @@ export const Action = z.enum([
    * depends on a right is a room somebody can be locked in.
    */
   'channel.leave',
+  /* A group chat's people and its name: anybody
+     in it, in person. Somebody added reads everything said there before, so
+     "add me to that chat" is not for a token to do. */
+  'group.change',
   /*
    * A room's incoming webhooks: making
    * one, turning its secret over, removing it. Whoever may rename the room
@@ -560,6 +564,7 @@ const FIXED: Partial<Record<Action, Grant>> = {
   'question.answer': ['owner', 'member'],
   'agent.status': ['owner', 'member'],
   'channel.leave': ['owner', 'member'],
+  'group.change': ['owner', 'member'],
   'time.own': ['owner', 'member'],
   'time.read': ['owner', 'member'],
   'token.issue.own': ['owner', 'member'],
@@ -926,6 +931,7 @@ export const NEVER_VIA_MCP: readonly Action[] = [
   'project.leave',
   /* And out of a channel: "leave every channel" is the same sentence. */
   'channel.leave',
+  'group.change',
   // The widest door there is: every company's accounts, and their plans.
   'operator',
   /* Who may make an account on the server, and who owns it. */
@@ -988,7 +994,7 @@ const NEVER_AN_AGENT: readonly Action[] = [
   'project.create', 'project.member.add', 'project.member.rights', 'project.member.remove', 'project.leave', 'project.archive', 'project.tools', 'project.budget', 'project.share',
   'people.invite', 'people.role', 'members.read', 'reports.read', 'agent.connect', 'agent.manage', 'agent.remove', 'agent.work.read', 'token.issue.own',
   'channel.create', 'channel.create.workspace', 'channel.delete', 'task.delete', 'file.delete', 'event.delete', 'file.share', 'file.editors', 'post.publish', 'time.any', 'feedback.manage',
-  'instance', 'task.remind', 'message.remind', 'post.remind', 'post.seen', 'file.seen', 'message.schedule', 'task.schedule', 'hook.manage', 'question.answer', 'workspace.leave', 'channel.leave', 'list.agent',
+  'instance', 'task.remind', 'message.remind', 'post.remind', 'post.seen', 'file.seen', 'message.schedule', 'task.schedule', 'hook.manage', 'question.answer', 'workspace.leave', 'channel.leave', 'group.change', 'list.agent',
   'file.for_agents', 'approval.answer', 'approval.take_back', 'pull.merge', 'agent.stop', 'agent.restart',
   'agent.git_without_asking', 'agent.git_without_asking.off', 'agents.hold',
   'message.unschedule',

@@ -1,0 +1,30 @@
+import type * as en from '../groups.js'
+import type { Words } from '../../data/words.js'
+
+export const GROUPS: Words<typeof en.GROUPS> = {
+  settingsFor: (room: string) => `${room}の設定`,
+  addPeople: 'メンバーを追加',
+  everyone: 'ワークスペースの全員',
+  name: 'グループ名',
+  remove: '外す',
+  removeAgent: (name: string) => `${name}を外す`,
+  readsAll: '追加した人には、これまでの会話がすべて表示されます。',
+  startsNew: '新しいグループチャットを開始します。ここでの会話は2人だけのままです。',
+  start: 'グループを開始',
+  leave: 'グループから退出',
+  leaveAsk: 'このグループから退出しますか？',
+  leaveSaid: 'グループが表示されなくなります。参加中のメンバーが再追加できます。',
+  failed: 'うまくいきませんでした。もう一度お試しください。',
+  allLeft: 'ほかのメンバーは全員このグループから退出しました。',
+  youThem: 'あなた',
+  added: (who: string, names: string) => `${who}さんが追加しました：${names}`,
+  youAdded: (names: string) => `追加しました：${names}`,
+  removed: (who: string, names: string) => `${who}さんが外しました：${names}`,
+  youRemoved: (names: string) => `外しました：${names}`,
+  left: (who: string) => `${who}さんが退出しました`,
+  youLeft: '退出しました',
+  named: (who: string, name: string) => `${who}さんがグループ名を「${name}」にしました`,
+  youNamed: (name: string) => `グループ名を「${name}」にしました`,
+  unnamed: (who: string) => `${who}さんがグループ名を削除しました`,
+  youUnnamed: 'グループ名を削除しました',
+}

@@ -358,6 +358,14 @@ export const MessageInRoom = Message.partial({
   /** The room's incoming webhook it came through, named by `said_as` —
       drawn with App beside it. Null for everything else. */
   hook_id: z.string().nullable().optional(),
+  /** Not something said: what its author did to the group chat — `added`,
+      `removed`, `left` or `renamed` (`name` absent when the name was taken
+      away), and to whom. `body` says the same in English, for a client that
+      does not know the kind. Null for a message. */
+  notice: z
+    .object({ kind: z.string(), people: z.array(z.object({ id: z.string(), name: z.string() })), name: z.string().optional() })
+    .nullable()
+    .optional(),
   /** When **you** asked to be reminded of it, or null — nobody else's is
       ever said. */
   reminder_at: z.string().nullable().optional(),
@@ -1242,7 +1250,7 @@ export const MyTaskList = z.object({
 export const ConversationInList = z.object({
   id: Uuid,
   project_id: Uuid.nullable(),
-  /** A channel's name; null for a direct conversation, which is its people. */
+  /** A channel's name; null for a direct conversation, which is its people, unless a group was given one. */
   name: z.string().nullable(),
   created_at: z.string().optional(),
   channel: z.boolean().optional(),
@@ -1272,7 +1280,9 @@ export const ConversationInList = z.object({
   chosen: z.boolean().optional(),
   /** An open channel this reader left: put away and muted, and it does not come back out when somebody speaks in it. */
   left: z.boolean().optional(),
-  /** What this reader may do to it: `edit`, `delete`, `hooks`, `leave`. */
+  /** A direct conversation of more than two, or that was: people are added to it, it may have a `name`, and it is left. */
+  group: z.boolean().optional(),
+  /** What this reader may do to it: `edit`, `delete`, `hooks`, `leave`; to a direct conversation `people` (add somebody) and to a group `rename`. */
   can: z.array(z.string()).optional(),
 })
 export const ConversationList = z.object({ conversations: z.array(ConversationInList) })

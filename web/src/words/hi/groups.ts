@@ -1,0 +1,30 @@
+import type * as en from '../groups.js'
+import type { Words } from '../../data/words.js'
+
+export const GROUPS: Words<typeof en.GROUPS> = {
+  settingsFor: (room: string) => `${room} की सेटिंग`,
+  addPeople: 'लोगों को जोड़ें',
+  everyone: 'वर्कस्पेस में सभी',
+  name: 'ग्रुप का नाम',
+  remove: 'हटाएँ',
+  removeAgent: (name: string) => `${name} को हटाएँ`,
+  readsAll: 'उन्हें यहाँ पहले लिखी हर बात दिखेगी।',
+  startsNew: 'इससे नया ग्रुप चैट शुरू होगा। यहाँ की बातचीत आप दोनों के बीच रहेगी।',
+  start: 'ग्रुप शुरू करें',
+  leave: 'ग्रुप छोड़ें',
+  leaveAsk: 'यह ग्रुप छोड़ें?',
+  leaveSaid: 'आपको यह दिखना बंद हो जाएगा। ग्रुप में मौजूद कोई भी आपको फिर से जोड़ सकता है।',
+  failed: 'यह नहीं हो पाया। फिर से कोशिश करें।',
+  allLeft: 'बाकी सभी ने यह ग्रुप छोड़ दिया है।',
+  youThem: 'आप',
+  added: (who: string, names: string) => `${who} ने ग्रुप में जोड़ा: ${names}`,
+  youAdded: (names: string) => `आपने ग्रुप में जोड़ा: ${names}`,
+  removed: (who: string, names: string) => `${who} ने ग्रुप से हटाया: ${names}`,
+  youRemoved: (names: string) => `आपने ग्रुप से हटाया: ${names}`,
+  left: (who: string) => `${who} ने ग्रुप छोड़ दिया`,
+  youLeft: 'आपने ग्रुप छोड़ दिया',
+  named: (who: string, name: string) => `${who} ने ग्रुप का नाम “${name}” रखा`,
+  youNamed: (name: string) => `आपने ग्रुप का नाम “${name}” रखा`,
+  unnamed: (who: string) => `${who} ने ग्रुप का नाम हटा दिया`,
+  youUnnamed: 'आपने ग्रुप का नाम हटा दिया',
+}

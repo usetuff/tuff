@@ -265,6 +265,8 @@ export const ERRORS_HY: ErrorWords = {
     'You’re not in any workspace yet. Sign in on the web to create one or accept an invitation.':
       'Դուք դեռ ոչ մի աշխատանքային տարածքում չեք։ Մուտք գործեք վեբում՝ նորը ստեղծելու կամ հրավեր ընդունելու համար։',
     'You can’t leave a direct message, but you can hide it.': 'Անձնական հաղորդագրությունը հնարավոր չէ լքել, բայց կարող եք թաքցնել այն։',
+    'This chat is between two people. Start a new group to add someone.':
+      'Այս զրույցը երկու հոգու միջև է։ Մեկին ավելացնելու համար ստեղծեք նոր խումբ։',
     'You’re the only one in this channel. Delete it instead.': 'Այս ալիքում միայն Դուք եք։ Փոխարենը ջնջեք այն։',
     'You own this workspace. Hand it over to someone else before you leave.':
       'Այս աշխատանքային տարածքի սեփականատերը Դուք եք։ Լքելուց առաջ փոխանցեք այն մեկ ուրիշին։',

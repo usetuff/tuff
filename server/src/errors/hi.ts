@@ -243,6 +243,7 @@ export const ERRORS_HI: ErrorWords = {
     'You’re not in any workspace yet. Sign in on the web to create one or accept an invitation.':
       'आप अभी किसी वर्कस्पेस में नहीं हैं। नया बनाने या न्योता स्वीकार करने के लिए वेब पर साइन इन करें।',
     'You can’t leave a direct message, but you can hide it.': 'आप डायरेक्ट मैसेज नहीं छोड़ सकते, लेकिन उसे छिपा सकते हैं।',
+    'This chat is between two people. Start a new group to add someone.': 'यह बातचीत दो लोगों के बीच है। किसी को जोड़ने के लिए नया ग्रुप बनाएँ।',
     'You’re the only one in this channel. Delete it instead.': 'इस चैनल में सिर्फ़ आप हैं। इसके बजाय इसे मिटाएं।',
     'You own this workspace. Hand it over to someone else before you leave.': 'आप इस वर्कस्पेस के मालिक हैं। छोड़ने से पहले इसे किसी और को सौंपें।',
     'This workspace isn’t waiting for an answer.': 'यह वर्कस्पेस किसी जवाब का इंतज़ार नहीं कर रहा है।',

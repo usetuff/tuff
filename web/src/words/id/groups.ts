@@ -1,0 +1,30 @@
+import type * as en from '../groups.js'
+import type { Words } from '../../data/words.js'
+
+export const GROUPS: Words<typeof en.GROUPS> = {
+  settingsFor: (room: string) => `Pengaturan ${room}`,
+  addPeople: 'Tambahkan orang',
+  everyone: 'Semua orang di ruang kerja',
+  name: 'Nama grup',
+  remove: 'Keluarkan',
+  removeAgent: (name: string) => `Keluarkan ${name}`,
+  readsAll: 'Mereka akan melihat semua yang pernah ditulis di sini.',
+  startsNew: 'Ini memulai obrolan grup baru. Yang Anda tulis di sini tetap di antara kalian berdua.',
+  start: 'Mulai grup',
+  leave: 'Keluar dari grup',
+  leaveAsk: 'Keluar dari grup ini?',
+  leaveSaid: 'Anda tidak akan melihatnya lagi. Seseorang di grup dapat menambahkan Anda kembali.',
+  failed: 'Tidak berhasil. Coba lagi.',
+  allLeft: 'Semua orang lain sudah keluar dari grup ini.',
+  youThem: 'Anda',
+  added: (who: string, names: string) => `${who} menambahkan ${names}`,
+  youAdded: (names: string) => `Anda menambahkan ${names}`,
+  removed: (who: string, names: string) => `${who} mengeluarkan ${names}`,
+  youRemoved: (names: string) => `Anda mengeluarkan ${names}`,
+  left: (who: string) => `${who} keluar`,
+  youLeft: 'Anda keluar',
+  named: (who: string, name: string) => `${who} menamai grup “${name}”`,
+  youNamed: (name: string) => `Anda menamai grup “${name}”`,
+  unnamed: (who: string) => `${who} menghapus nama grup`,
+  youUnnamed: 'Anda menghapus nama grup',
+}

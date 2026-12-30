@@ -241,6 +241,8 @@ export const ERRORS_TR: ErrorWords = {
     'You’re not in any workspace yet. Sign in on the web to create one or accept an invitation.':
       'Henüz hiçbir çalışma alanında değilsiniz. Bir tane oluşturmak veya bir daveti kabul etmek için web’de giriş yapın.',
     'You can’t leave a direct message, but you can hide it.': 'Doğrudan mesajdan ayrılamazsınız ama gizleyebilirsiniz.',
+    'This chat is between two people. Start a new group to add someone.':
+      'Bu sohbet iki kişi arasında. Birini eklemek için yeni bir grup oluşturun.',
     'You’re the only one in this channel. Delete it instead.': 'Bu kanalda yalnızca siz varsınız. Bunun yerine silin.',
     'You own this workspace. Hand it over to someone else before you leave.':
       'Bu çalışma alanının sahibisiniz. Ayrılmadan önce başka birine devredin.',

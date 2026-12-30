@@ -1,0 +1,30 @@
+import type * as en from '../groups.js'
+import type { Words } from '../../data/words.js'
+
+export const GROUPS: Words<typeof en.GROUPS> = {
+  settingsFor: (room: string) => `${room} ayarları`,
+  addPeople: 'Kişi ekle',
+  everyone: 'Çalışma alanındaki herkes',
+  name: 'Grup adı',
+  remove: 'Çıkar',
+  removeAgent: (name: string) => `Çıkar: ${name}`,
+  readsAll: 'Burada daha önce yazılan her şeyi görecekler.',
+  startsNew: 'Yeni bir grup sohbeti başlar. Burada yazdıklarınız ikinizin arasında kalır.',
+  start: 'Grubu başlat',
+  leave: 'Gruptan ayrıl',
+  leaveAsk: 'Bu gruptan ayrılmak istiyor musunuz?',
+  leaveSaid: 'Grubu artık görmeyeceksiniz. Gruptaki biri sizi yeniden ekleyebilir.',
+  failed: 'Olmadı. Tekrar deneyin.',
+  allLeft: 'Diğer herkes bu gruptan ayrıldı.',
+  youThem: 'siz',
+  added: (who: string, names: string) => `${who} gruba ekledi: ${names}`,
+  youAdded: (names: string) => `Gruba eklediniz: ${names}`,
+  removed: (who: string, names: string) => `${who} gruptan çıkardı: ${names}`,
+  youRemoved: (names: string) => `Gruptan çıkardınız: ${names}`,
+  left: (who: string) => `${who} ayrıldı`,
+  youLeft: 'Ayrıldınız',
+  named: (who: string, name: string) => `${who} gruba “${name}” adını verdi`,
+  youNamed: (name: string) => `Gruba “${name}” adını verdiniz`,
+  unnamed: (who: string) => `${who} grubun adını kaldırdı`,
+  youUnnamed: 'Grubun adını kaldırdınız',
+}

@@ -1,0 +1,30 @@
+import type * as en from '../groups.js'
+import type { Words } from '../../data/words.js'
+
+export const GROUPS: Words<typeof en.GROUPS> = {
+  settingsFor: (room: string) => `Налаштування: ${room}`,
+  addPeople: 'Додати людей',
+  everyone: 'Усі в робочому просторі',
+  name: 'Назва групи',
+  remove: 'Прибрати',
+  removeAgent: (name: string) => `Прибрати: ${name}`,
+  readsAll: 'Вони побачать усе, що тут написано раніше.',
+  startsNew: 'Почнеться новий груповий чат. Ця розмова залишиться між вами двома.',
+  start: 'Створити групу',
+  leave: 'Вийти з групи',
+  leaveAsk: 'Вийти з цієї групи?',
+  leaveSaid: 'Ви більше її не бачитимете. Хтось із групи може додати вас знову.',
+  failed: 'Не вдалося. Спробуйте ще раз.',
+  allLeft: 'Усі інші вийшли з цієї групи.',
+  youThem: 'ви',
+  added: (who: string, names: string) => `${who} додав(-ла) до групи: ${names}`,
+  youAdded: (names: string) => `Ви додали до групи: ${names}`,
+  removed: (who: string, names: string) => `${who} прибрав(-ла) з групи: ${names}`,
+  youRemoved: (names: string) => `Ви прибрали з групи: ${names}`,
+  left: (who: string) => `${who} більше не в групі`,
+  youLeft: 'Ви вийшли з групи',
+  named: (who: string, name: string) => `${who} назвав(-ла) групу «${name}»`,
+  youNamed: (name: string) => `Ви назвали групу «${name}»`,
+  unnamed: (who: string) => `${who} прибрав(-ла) назву групи`,
+  youUnnamed: 'Ви прибрали назву групи',
+}

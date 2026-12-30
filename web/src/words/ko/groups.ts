@@ -1,0 +1,30 @@
+import type * as en from '../groups.js'
+import type { Words } from '../../data/words.js'
+
+export const GROUPS: Words<typeof en.GROUPS> = {
+  settingsFor: (room: string) => `${room} 설정`,
+  addPeople: '사람 추가',
+  everyone: '워크스페이스의 모든 사람',
+  name: '그룹 이름',
+  remove: '내보내기',
+  removeAgent: (name: string) => `${name} 내보내기`,
+  readsAll: '추가된 사람은 이전 대화를 모두 볼 수 있어요.',
+  startsNew: '새 그룹 채팅이 시작돼요. 여기서 나눈 대화는 두 사람만 볼 수 있어요.',
+  start: '그룹 시작',
+  leave: '그룹 나가기',
+  leaveAsk: '이 그룹에서 나갈까요?',
+  leaveSaid: '더 이상 이 그룹이 보이지 않아요. 그룹에 있는 사람이 다시 추가할 수 있어요.',
+  failed: '처리하지 못했어요. 다시 시도해 주세요.',
+  allLeft: '다른 사람이 모두 이 그룹에서 나갔어요.',
+  youThem: '나',
+  added: (who: string, names: string) => `${who} 님이 ${names} 님을 추가했어요`,
+  youAdded: (names: string) => `${names} 님을 추가했어요`,
+  removed: (who: string, names: string) => `${who} 님이 ${names} 님을 내보냈어요`,
+  youRemoved: (names: string) => `${names} 님을 내보냈어요`,
+  left: (who: string) => `${who} 님이 나갔어요`,
+  youLeft: '그룹에서 나갔어요',
+  named: (who: string, name: string) => `${who} 님이 그룹 이름을 ‘${name}’(으)로 정했어요`,
+  youNamed: (name: string) => `그룹 이름을 ‘${name}’(으)로 정했어요`,
+  unnamed: (who: string) => `${who} 님이 그룹 이름을 지웠어요`,
+  youUnnamed: '그룹 이름을 지웠어요',
+}

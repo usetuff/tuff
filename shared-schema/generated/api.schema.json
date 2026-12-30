@@ -2945,6 +2945,7 @@
                   "file.for_agents",
                   "channel.create.workspace",
                   "channel.leave",
+                  "group.change",
                   "hook.manage",
                   "task.remind",
                   "task.vote",
@@ -3632,6 +3633,46 @@
           "type": [
             "string",
             "null"
+          ]
+        },
+        "notice": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "people": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ]
+                  }
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "people"
+              ]
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "reminder_at": {
@@ -6604,6 +6645,9 @@
           "type": "boolean"
         },
         "left": {
+          "type": "boolean"
+        },
+        "group": {
           "type": "boolean"
         },
         "can": {
@@ -20595,6 +20639,7 @@
     "file.for_agents",
     "channel.create.workspace",
     "channel.leave",
+    "group.change",
     "hook.manage",
     "task.remind",
     "task.vote",
@@ -20676,6 +20721,7 @@
     "project.member.rights",
     "project.leave",
     "channel.leave",
+    "group.change",
     "operator",
     "instance",
     "feedback.manage",

@@ -599,6 +599,10 @@ test('leaving the workspace is a member’s, in person, and leaving a channel is
   assert.equal(NEVER_VIA_MCP.includes('channel.leave'), true)
   assert.equal(can('channel.leave', base('member', { viaMcp: true })), false)
   assert.equal(can('channel.leave', base('member', { agent: true, viaMcp: true, plan: 'team' })), false)
+  /* And a group chat's people and its name, by the same reasoning. */
+  for (const who of WHO) assert.equal(can('group.change', base(who)), can('channel.leave', base(who)), who)
+  assert.equal(can('group.change', base('member', { viaMcp: true })), false)
+  assert.equal(can('group.change', base('member', { agent: true })), false)
 })
 
 /*

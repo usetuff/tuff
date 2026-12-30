@@ -213,6 +213,9 @@ export function useAppEvents({
 
       /* One taken back: its count and its note go, in silence. */
       if (word === 'message.unsent') soon('both')
+      /* A group took somebody in, or lost them, or has a name: the list is
+         read again, in silence. */
+      if (word === 'conversation') soon('rooms')
 
       if (word === 'message' && room) {
         const known = roomsNow.current.find((r) => r.id === room)

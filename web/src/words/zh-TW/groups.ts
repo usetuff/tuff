@@ -1,0 +1,30 @@
+import type * as en from '../groups.js'
+import type { Words } from '../../data/words.js'
+
+export const GROUPS: Words<typeof en.GROUPS> = {
+  settingsFor: (room: string) => `${room} 的設定`,
+  addPeople: '新增成員',
+  everyone: '工作區所有人',
+  name: '群組名稱',
+  remove: '移出',
+  removeAgent: (name: string) => `移出 ${name}`,
+  readsAll: '他們會看到這裡先前的所有訊息。',
+  startsNew: '這會開始新的群組聊天。你們在這裡的對話仍只有你們兩人看得到。',
+  start: '開始群組聊天',
+  leave: '離開群組',
+  leaveAsk: '要離開這個群組嗎？',
+  leaveSaid: '你將不再看到它。群組裡的人可以重新加入你。',
+  failed: '操作失敗，請再試一次。',
+  allLeft: '其他人都已離開這個群組。',
+  youThem: '你',
+  added: (who: string, names: string) => `${who} 新增了 ${names}`,
+  youAdded: (names: string) => `你新增了 ${names}`,
+  removed: (who: string, names: string) => `${who} 移出了 ${names}`,
+  youRemoved: (names: string) => `你移出了 ${names}`,
+  left: (who: string) => `${who} 離開了群組`,
+  youLeft: '你離開了群組',
+  named: (who: string, name: string) => `${who} 將群組命名為「${name}」`,
+  youNamed: (name: string) => `你將群組命名為「${name}」`,
+  unnamed: (who: string) => `${who} 移除了群組名稱`,
+  youUnnamed: '你移除了群組名稱',
+}

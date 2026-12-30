@@ -740,6 +740,11 @@ export function useRoomHistory({
         else void agents.read()
         return
       }
+      /* Its people or its name: who is in it is asked again. */
+      if (said?.kind === 'conversation') {
+        setMembersBeat((b) => b + 1)
+        return
+      }
       if (said?.kind === 'message' && said.payload?.author_id) {
         typing.said(said.payload.author_id)
         agents.said(said.payload.author_id)

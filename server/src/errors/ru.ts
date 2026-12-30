@@ -273,6 +273,8 @@ export const ERRORS_RU: ErrorWords = {
     'You’re not in any workspace yet. Sign in on the web to create one or accept an invitation.':
       'Вы пока не состоите ни в одном рабочем пространстве. Войдите в веб-версии, чтобы создать его или принять приглашение.',
     'You can’t leave a direct message, but you can hide it.': 'Из личной переписки нельзя выйти, но её можно скрыть.',
+    'This chat is between two people. Start a new group to add someone.':
+      'Это переписка двух человек. Чтобы добавить кого-то, создайте группу.',
     'You’re the only one in this channel. Delete it instead.': 'В этом канале больше никого нет. Удалите его.',
     'You own this workspace. Hand it over to someone else before you leave.':
       'Вы владелец этого рабочего пространства. Прежде чем выйти, передайте его другому человеку.',

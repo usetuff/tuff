@@ -271,6 +271,7 @@ export const ERRORS_PL: ErrorWords = {
     'You’re not in any workspace yet. Sign in on the web to create one or accept an invitation.':
       'Nie należysz jeszcze do żadnej przestrzeni roboczej. Zaloguj się w przeglądarce, aby ją utworzyć lub przyjąć zaproszenie.',
     'You can’t leave a direct message, but you can hide it.': 'Nie możesz opuścić wiadomości bezpośredniej, ale możesz ją ukryć.',
+    'This chat is between two people. Start a new group to add someone.': 'To rozmowa dwóch osób. Utwórz nową grupę, aby kogoś dodać.',
     'You’re the only one in this channel. Delete it instead.': 'Jesteś jedyną osobą na tym kanale. Zamiast tego usuń go.',
     'You own this workspace. Hand it over to someone else before you leave.':
       'Ta przestrzeń robocza należy do ciebie. Zanim ją opuścisz, przekaż ją komuś innemu.',

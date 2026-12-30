@@ -2379,6 +2379,7 @@ data class ConversationInList (
     @SerialName("created_at")
     val createdAt: String? = null,
 
+    val group: Boolean? = null,
     val hidden: Boolean? = null,
     val id: String,
     val left: Boolean? = null,
@@ -4497,6 +4498,7 @@ data class MessageInRoom (
     @SerialName("last_reply_at")
     val lastReplyAt: String? = null,
 
+    val notice: Notice? = null,
     val origin: Origin,
 
     @SerialName("parent_id")
@@ -4524,6 +4526,19 @@ data class MessageInRoom (
 
     @SerialName("workspace_id")
     val workspaceID: String? = null
+)
+
+@Serializable
+data class Notice (
+    val kind: String,
+    val name: String? = null,
+    val people: List<NoticePerson>
+)
+
+@Serializable
+data class NoticePerson (
+    val id: String,
+    val name: String
 )
 
 @Serializable

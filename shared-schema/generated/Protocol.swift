@@ -3057,7 +3057,7 @@ public enum API {
         public let can: [String]?
         public let channel, chosen: Bool?
         public let createdAt: String?
-        public let hidden: Bool?
+        public let group, hidden: Bool?
         public let id: String
         public let conversationInListLeft: Bool?
         public let markIcon: String?
@@ -3078,7 +3078,7 @@ public enum API {
         public enum CodingKeys: String, CodingKey {
             case can, channel, chosen
             case createdAt = "created_at"
-            case hidden, id
+            case group, hidden, id
             case conversationInListLeft = "left"
             case markIcon = "mark_icon"
             case markTint = "mark_tint"
@@ -3097,11 +3097,12 @@ public enum API {
             case unread
         }
 
-        public init(can: [String]?, channel: Bool?, chosen: Bool?, createdAt: String?, hidden: Bool?, id: String, conversationInListLeft: Bool?, markIcon: String?, markTint: Int?, mentions: Count?, mutedUntil: String?, name: String?, notify: String?, otherAvatarURL: String?, otherID: String?, otherPresence: String?, others: String?, othersGone: Bool?, projectArchived: Bool?, projectID: String?, projectSlug: String?, readThrough: String?, unread: Count?) {
+        public init(can: [String]?, channel: Bool?, chosen: Bool?, createdAt: String?, group: Bool?, hidden: Bool?, id: String, conversationInListLeft: Bool?, markIcon: String?, markTint: Int?, mentions: Count?, mutedUntil: String?, name: String?, notify: String?, otherAvatarURL: String?, otherID: String?, otherPresence: String?, others: String?, othersGone: Bool?, projectArchived: Bool?, projectID: String?, projectSlug: String?, readThrough: String?, unread: Count?) {
             self.can = can
             self.channel = channel
             self.chosen = chosen
             self.createdAt = createdAt
+            self.group = group
             self.hidden = hidden
             self.id = id
             self.conversationInListLeft = conversationInListLeft
@@ -6095,6 +6096,7 @@ public enum API {
         public let editedAt, hookID: String?
         public let id: String
         public let lastReplyAt: String?
+        public let notice: Notice?
         public let origin: Origin
         public let parentID: String?
         public let promotedTaskID: String?
@@ -6120,7 +6122,7 @@ public enum API {
             case hookID = "hook_id"
             case id
             case lastReplyAt = "last_reply_at"
-            case origin
+            case notice, origin
             case parentID = "parent_id"
             case promotedTaskID = "promoted_task_id"
             case reactions
@@ -6132,7 +6134,7 @@ public enum API {
             case workspaceID = "workspace_id"
         }
 
-        public init(alsoInRoom: Bool?, authorAvatarURL: String?, authorID: String?, authorName: String, body: [String: JSONAny]?, conversationID: String?, createdAt: String, deleted: Bool?, deletedAt: String?, editedAt: String?, hookID: String?, id: String, lastReplyAt: String?, origin: Origin, parentID: String?, promotedTaskID: String?, reactions: [MessageInRoomReaction]?, reminderAt: String?, repliers: [Replier]?, replies: Count?, saidAs: String?, threadSaid: String?, updatedAt: String?, workspaceID: String?) {
+        public init(alsoInRoom: Bool?, authorAvatarURL: String?, authorID: String?, authorName: String, body: [String: JSONAny]?, conversationID: String?, createdAt: String, deleted: Bool?, deletedAt: String?, editedAt: String?, hookID: String?, id: String, lastReplyAt: String?, notice: Notice?, origin: Origin, parentID: String?, promotedTaskID: String?, reactions: [MessageInRoomReaction]?, reminderAt: String?, repliers: [Replier]?, replies: Count?, saidAs: String?, threadSaid: String?, updatedAt: String?, workspaceID: String?) {
             self.alsoInRoom = alsoInRoom
             self.authorAvatarURL = authorAvatarURL
             self.authorID = authorID
@@ -6146,6 +6148,7 @@ public enum API {
             self.hookID = hookID
             self.id = id
             self.lastReplyAt = lastReplyAt
+            self.notice = notice
             self.origin = origin
             self.parentID = parentID
             self.promotedTaskID = promotedTaskID
@@ -6157,6 +6160,29 @@ public enum API {
             self.threadSaid = threadSaid
             self.updatedAt = updatedAt
             self.workspaceID = workspaceID
+        }
+    }
+
+    // MARK: - Notice
+    public struct Notice: Codable, Sendable {
+        public let kind: String
+        public let name: String?
+        public let people: [NoticePerson]
+
+        public init(kind: String, name: String?, people: [NoticePerson]) {
+            self.kind = kind
+            self.name = name
+            self.people = people
+        }
+    }
+
+    // MARK: - NoticePerson
+    public struct NoticePerson: Codable, Sendable {
+        public let id, name: String
+
+        public init(id: String, name: String) {
+            self.id = id
+            self.name = name
         }
     }
 

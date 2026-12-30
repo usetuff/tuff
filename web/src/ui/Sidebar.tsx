@@ -73,7 +73,9 @@ export type Room = {
   created_at?: string
   /** What this reader may do to it: rename and choose its people, throw it
       away, and its incoming webhooks. */
-  can?: ('edit' | 'delete' | 'hooks' | 'leave')[]
+  can?: ('edit' | 'delete' | 'hooks' | 'leave' | 'people' | 'rename')[]
+  /** A direct conversation of more than two, or that was. */
+  group?: boolean
   /** A project's channel open only to the people in it. */
   chosen?: boolean
   /** An open channel this reader left: put away, muted, staying away. */
@@ -201,11 +203,11 @@ export function roomCount(r: Pick<Room, 'unread' | 'mentions' | 'notify' | 'mute
  *
  * A channel the way Slack writes one, on one line: the project's name and
  * the room's, `acme-rebrand-main`; a channel outside every project by its
- * own name. A direct conversation is the people in it.
+ * own name. A direct conversation is the people in it, or a group's name.
  */
 export function roomName(r: Pick<Room, 'channel' | 'project_id' | 'project_slug' | 'name' | 'others'>): string {
   const isChannel = r.channel ?? Boolean(r.project_id)
-  if (!isChannel) return r.others ?? W.direct
+  if (!isChannel) return r.name || r.others || W.direct
   const own = (r.name ?? 'main').toLowerCase().replace(/\s+/g, '-')
   return r.project_slug ? `${r.project_slug}-${own}` : own
 }

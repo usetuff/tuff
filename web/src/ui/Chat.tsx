@@ -343,7 +343,7 @@ export function Chat({
         className={`display min-w-px ${pad} text-lg font-medium ${marked ? 'flex items-center gap-2' : group && phone ? 'flex' : 'truncate'} text-ink`}
       >
         {marked && <RoomMark room={room} size={20} />}
-        {group && phone ? (
+        {group && phone && !room.name ? (
           <FirstAndMore names={(room.others ?? '').split(', ')} />
         ) : marked ? (
           <span className="min-w-px truncate">{inProject ? asChannelName(room.name ?? 'main') : roomName(room)}</span>
@@ -362,7 +362,7 @@ export function Chat({
           <Find value={words} onChange={setWords} label={inProject ? W.findInChannel : W.findInConversation} testId="find-room" />
           {sharedButton()}
           <RoomNotify round room={room} onChanged={refreshRooms} />
-          {!alone && settings}
+          {settings}
         </>
       )}
     </span>

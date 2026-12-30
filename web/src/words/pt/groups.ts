@@ -1,0 +1,30 @@
+import type * as en from '../groups.js'
+import type { Words } from '../../data/words.js'
+
+export const GROUPS: Words<typeof en.GROUPS> = {
+  settingsFor: (room: string) => `Configurações de ${room}`,
+  addPeople: 'Adicionar pessoas',
+  everyone: 'Todos no espaço de trabalho',
+  name: 'Nome do grupo',
+  remove: 'Remover',
+  removeAgent: (name: string) => `Remover ${name}`,
+  readsAll: 'Essas pessoas verão tudo o que já foi dito aqui.',
+  startsNew: 'Isso cria um novo grupo. O que vocês disseram aqui fica entre vocês dois.',
+  start: 'Criar grupo',
+  leave: 'Sair do grupo',
+  leaveAsk: 'Sair deste grupo?',
+  leaveSaid: 'Você deixará de vê-lo. Alguém do grupo pode adicionar você de novo.',
+  failed: 'Não funcionou. Tente de novo.',
+  allLeft: 'Todos os outros saíram deste grupo.',
+  youThem: 'você',
+  added: (who: string, names: string) => `${who} adicionou ${names}`,
+  youAdded: (names: string) => `Você adicionou ${names}`,
+  removed: (who: string, names: string) => `${who} removeu ${names}`,
+  youRemoved: (names: string) => `Você removeu ${names}`,
+  left: (who: string) => `${who} saiu`,
+  youLeft: 'Você saiu',
+  named: (who: string, name: string) => `${who} deu ao grupo o nome “${name}”`,
+  youNamed: (name: string) => `Você deu ao grupo o nome “${name}”`,
+  unnamed: (who: string) => `${who} removeu o nome do grupo`,
+  youUnnamed: 'Você removeu o nome do grupo',
+}

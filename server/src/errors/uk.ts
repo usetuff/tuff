@@ -263,6 +263,7 @@ export const ERRORS_UK: ErrorWords = {
     'You’re not in any workspace yet. Sign in on the web to create one or accept an invitation.':
       'Ви ще не входите в жоден робочий простір. Увійдіть у браузері, щоб створити його або прийняти запрошення.',
     'You can’t leave a direct message, but you can hide it.': 'Вийти з особистих повідомлень не можна, але їх можна приховати.',
+    'This chat is between two people. Start a new group to add someone.': 'Це розмова двох людей. Щоб додати когось, створіть групу.',
     'You’re the only one in this channel. Delete it instead.': 'Ви єдиний учасник цього каналу. Натомість видаліть його.',
     'You own this workspace. Hand it over to someone else before you leave.':
       'Ви власник цього робочого простору. Передайте його комусь іншому, перш ніж вийти.',

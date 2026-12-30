@@ -15,6 +15,8 @@ import { ScheduledOverLine, scheduleFrom } from './scheduledRows.jsx'
 import { AgentField } from './agentField.jsx'
 import { WakesOfLine } from './wakes.jsx'
 import { type Message } from './lines.jsx'
+import { GROUPS as G } from '../../words/groups.js'
+import { GroupNotice } from './groupSettings.jsx'
 import { oneOther } from '../Sidebar.jsx'
 import { type ChatProps } from '../Chat.jsx'
 import { type RoomHistory } from './useRoomHistory.js'
@@ -239,6 +241,7 @@ export function roomView({
                     // A run broken by the line is two runs: the message under it
                     // says who again, or the line reads as pointing at nothing.
                     !opens &&
+                    !before?.notice &&
                     hand(before) === hand(m) &&
                     Date.parse(m.created_at) - Date.parse(before?.created_at ?? '') < 5 * 60_000
 
@@ -288,29 +291,33 @@ export function roomView({
                         <DayPill iso={m.created_at} onDay={(d) => void jumpToDay(d)} />
                       </div>
                     ),
-                    <MessageRow
-                      key={m.id}
-                      m={m}
-                      sameHand={sameHand}
-                      meId={meId}
-                      people={members}
-                      /* A reply said here opens the thread it is in. */
-                      onThread={() => (m.parent_id ? void reach(m) : openThread(m))}
-                      threadOpen={thread === m.id}
-                      onReact={react}
-                      onUnread={markUnread}
-                      {...(canPromote ? { onPromote: promote } : {})}
-                      made={made[m.id]}
-                      /* A webhook's message, too, for whoever manages the
+                    m.notice ? (
+                      <GroupNotice key={m.id} m={m} meId={meId} />
+                    ) : (
+                      <MessageRow
+                        key={m.id}
+                        m={m}
+                        sameHand={sameHand}
+                        meId={meId}
+                        people={members}
+                        /* A reply said here opens the thread it is in. */
+                        onThread={() => (m.parent_id ? void reach(m) : openThread(m))}
+                        threadOpen={thread === m.id}
+                        onReact={react}
+                        onUnread={markUnread}
+                        {...(canPromote ? { onPromote: promote } : {})}
+                        made={made[m.id]}
+                        /* A webhook's message, too, for whoever manages the
                            room's webhooks. */
-                      mayDelete={mayDeleteSaid || (Boolean(m.hook_id) && Boolean(room.can?.includes('hooks')))}
-                      projectId={room?.project_id ?? null}
-                      roomId={roomId}
-                      onEdit={edit}
-                      onDelete={remove}
-                      atButton={!oneOther(room)}
-                      {...(roomId ? { onQuote: (q: Message, only?: string) => field.current?.quote(quoteOf(q, roomId, only)) } : {})}
-                    />,
+                        mayDelete={mayDeleteSaid || (Boolean(m.hook_id) && Boolean(room.can?.includes('hooks')))}
+                        projectId={room?.project_id ?? null}
+                        roomId={roomId}
+                        onEdit={edit}
+                        onDelete={remove}
+                        atButton={!oneOther(room)}
+                        {...(roomId ? { onQuote: (q: Message, only?: string) => field.current?.quote(quoteOf(q, roomId, only)) } : {})}
+                      />
+                    ),
                   ]
                 })}
               <div ref={bottom} />
@@ -414,7 +421,7 @@ export function roomView({
                     data-testid="room-gone"
                     className="mx-[var(--gutter)] mb-3 flex min-h-[48px] items-center rounded-[var(--r-field)] px-4 text-base bg-sunken text-ink-2"
                   >
-                    {W.noLongerHere(room.others ?? '')}
+                    {room.others ? W.noLongerHere(room.others) : G.allLeft}
                   </div>
                 ) : (
                   /* The clip in every room: a project's puts the file in its Docs,

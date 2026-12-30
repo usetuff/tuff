@@ -259,6 +259,8 @@ export const ERRORS_ID: ErrorWords = {
       'Anda belum berada di ruang kerja mana pun. Masuk di web untuk membuat ruang kerja atau menerima undangan.',
     'You can’t leave a direct message, but you can hide it.':
       'Anda tidak dapat keluar dari pesan langsung, tetapi dapat menyembunyikannya.',
+    'This chat is between two people. Start a new group to add someone.':
+      'Obrolan ini hanya untuk dua orang. Buat grup baru untuk menambahkan seseorang.',
     'You’re the only one in this channel. Delete it instead.': 'Hanya Anda yang ada di saluran ini. Hapus saluran ini saja.',
     'You own this workspace. Hand it over to someone else before you leave.':
       'Anda pemilik ruang kerja ini. Serahkan kepada orang lain sebelum Anda keluar.',

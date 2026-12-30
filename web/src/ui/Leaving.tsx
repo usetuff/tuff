@@ -124,10 +124,13 @@ function LeaveWorkspaceDialog({ name, onClose }: { name: string; onClose: () => 
  */
 export function LeaveChannelDialog({
   room,
+  said: asks,
   onClose,
   onLeft,
 }: {
   room: { id: string; name: string; chosen: boolean }
+  /** What it asks, where it is a group chat and not a channel. */
+  said?: { title: string; body: string } | undefined
   onClose: () => void
   onLeft: () => void
 }) {
@@ -146,7 +149,7 @@ export function LeaveChannelDialog({
   }
   return (
     <Dialog
-      title={S.leaveName(room.name)}
+      title={asks?.title ?? S.leaveName(room.name)}
       testId="leave-channel-dialog"
       onClose={onClose}
       footer={
@@ -168,7 +171,9 @@ export function LeaveChannelDialog({
         </div>
       }
     >
-      <p className="px-4 pt-2 pb-4 text-base leading-5 text-ink-2">{room.chosen ? S.leaveChosen(room.name) : S.leaveOpen(room.name)}</p>
+      <p className="px-4 pt-2 pb-4 text-base leading-5 text-ink-2">
+        {asks?.body ?? (room.chosen ? S.leaveChosen(room.name) : S.leaveOpen(room.name))}
+      </p>
     </Dialog>
   )
 }

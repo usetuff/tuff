@@ -72,6 +72,7 @@ import { versions } from './versions.js'
 import { search } from './search.js'
 import { authLimit, clientOf, fromOurEdge, guess, metaOf, onThisMachine, rateLimit, reask, spendOn } from './limits.js'
 import { workspaces } from './workspaces.js'
+import { groupChats } from './groupChats.js'
 import { chat } from './chat.js'
 import { shared } from './shared.js'
 import { inbox } from './inbox.js'
@@ -1490,6 +1491,7 @@ app.route('/api', files)
 app.route('/api', versions)
 app.route('/api', search)
 app.route('/api', chat)
+app.route('/api', groupChats)
 /* What was shared in a room. */
 app.route('/api', shared)
 app.route('/api', roomHooks)

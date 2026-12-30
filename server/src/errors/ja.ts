@@ -265,6 +265,8 @@ export const ERRORS_JA: ErrorWords = {
     'You’re not in any workspace yet. Sign in on the web to create one or accept an invitation.':
       'まだ参加しているワークスペースがありません。Webでログインして、ワークスペースを作成するか招待を承諾してください。',
     'You can’t leave a direct message, but you can hide it.': 'ダイレクトメッセージからは退出できませんが、非表示にはできます。',
+    'This chat is between two people. Start a new group to add someone.':
+      'これは2人の会話です。誰かを追加するには新しいグループを作成してください。',
     'You’re the only one in this channel. Delete it instead.': 'このチャンネルにいるのはあなただけです。代わりに削除してください。',
     'You own this workspace. Hand it over to someone else before you leave.':
       'あなたはこのワークスペースのオーナーです。退出する前に、ほかの人に引き継いでください。',
