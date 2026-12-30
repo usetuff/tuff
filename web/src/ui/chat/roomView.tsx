@@ -383,7 +383,9 @@ export function roomView({
                         {W.hitWhen(dayLabel(h.created_at), clock(h.created_at), Boolean(h.parent_id))}
                       </span>
                     </span>
-                    <span className="line-clamp-3 text-base text-ink-2">{litLine(h.body, asked)}</span>
+                    <span className="line-clamp-3 text-base text-ink-2">
+                      {litLine(h.forwarded ? { content: [h.body, h.forwarded.body] } : h.body, asked)}
+                    </span>
                   </span>
                 </button>
               ))}

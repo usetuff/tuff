@@ -1,5 +1,7 @@
 import { membersSaid } from '../data/membersSaid.js'
 import { solo } from '../data/solo.js'
+import { threadsNear, useThreadsUnread } from '../data/threads.js'
+import { THREADS } from '../words/threads.js'
 import { Fragment, useContext, useLayoutEffect, useRef, useState } from 'react'
 import { membersDoor, reportsDoor } from '../data/doors.js'
 import { warm, membersReads, reportsReads } from '../data/ahead.js'
@@ -234,6 +236,8 @@ export function Sidebar({
   onProject,
   onProjectNear,
   onRoom,
+  threads,
+  onThreads,
   onRoomNear,
   onRoomBeside,
   besideRoom,
@@ -302,6 +306,9 @@ export function Sidebar({
   /** The same, for a room: its conversation is what takes the longest. */
   onRoomNear: (id: string) => void
   onRoom: (id: string) => void
+  /** The list of the reader's threads is on the screen. */
+  threads: boolean
+  onThreads: () => void
   /** A room opened beside the work: ⌥-pressed, or from its menu. */
   onRoomBeside?: ((id: string) => void) | undefined
   /** Whether a room is one that opens beside. */
@@ -753,6 +760,7 @@ export function Sidebar({
                 {W.chat}
               </button>
             </Heading>
+            <ThreadsRow on={threads} size={glyphSize} onClick={() => leaving(onThreads)(undefined)} />
             <Capped
               items={rooms.filter((r) => !r.hidden)}
               cap={caps.rooms}
@@ -1148,6 +1156,28 @@ const Heading = ({ children, action }: { children: React.ReactNode; action?: Rea
   </>
 )
 const Empty = ({ children }: { children: React.ReactNode }) => <div className="px-2 py-1 text-base text-ink-3">{children}</div>
+
+/* Its own component, so a word from the socket draws this row and not the
+   whole column. */
+function ThreadsRow({ on, size, onClick }: { on: boolean; size: number; onClick: () => void }) {
+  const unread = useThreadsUnread()
+  return (
+    <Item
+      testId="nav-threads"
+      label={THREADS.head}
+      badge={unread}
+      fresh={unread > 0}
+      on={on}
+      onClick={onClick}
+      onNear={threadsNear}
+      glyph={
+        <span className="flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
+          <Icon name="reply" size={16} />
+        </span>
+      }
+    />
+  )
+}
 
 function Item({
   label,

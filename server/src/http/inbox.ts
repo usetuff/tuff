@@ -250,7 +250,7 @@ inbox.get('/inbox', async (c) => {
       left join event ev on ev.id = n.object_id and n.object_type = 'event'
       left join lateral (
         select m.id, m.parent_id, m.conversation_id, coalesce(m.said_as, a.name) as author,
-               (select string_agg(x #>> '{}', '') from jsonb_path_query(m.body, 'strict $.**.text') x) as text
+               message_told(m.body, m.forwarded) as text
         from message m join actor a on a.id = m.author_id
         where n.object_type = 'message' and m.id = n.object_id and m.deleted_at is null
       ) mm on true
@@ -277,8 +277,8 @@ inbox.get('/inbox', async (c) => {
          naming this person by the time they were told. */
       left join lateral (
         select a.name as author, m.id, m.parent_id,
-               (select string_agg(x #>> '{}', '') from jsonb_path_query(m.body, 'strict $.**.text') x) as text,
-               (select array_agg(distinct x #>> '{}') from jsonb_path_query(m.body, 'strict $.**.fileId') x
+               message_told(m.body, m.forwarded) as text,
+               (select array_agg(distinct x #>> '{}') from jsonb_path_query(message_whole(m.body, m.forwarded), 'strict $.**.fileId') x
                 where jsonb_typeof(x) = 'string') as files
         from message m join actor a on a.id = m.author_id
         where n.object_type = 'conversation' and n.reason = 'mentioned'

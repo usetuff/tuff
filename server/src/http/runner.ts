@@ -241,12 +241,14 @@ type Handed = { id: string; run_id: string; by_name: string | null; text: string
  * Read as the agent, under row-level security — a message it cannot read
  * is not handed, and goes back to the queue when the run ends. The text is
  * the message's words, at most 4 000 characters; the runner flattens it
- * and passes it as data.
+ * and passes it as data. What the message forwards is quoted in it under
+ * its own author's name and as no request of the sender's (`message_told`).
  */
 function waiting(tx: Tx, ctx: AuthContext) {
   return tx<Handed[]>`
     select h.id, h.run_id, coalesce(m.said_as, c.said_as, a.name) as by_name,
-           left((select string_agg(x #>> '{}', '') from jsonb_path_query(coalesce(m.body, c.body), 'strict $.**.text') x), 4000) as text,
+           left(coalesce(case when m.forwarded is not null then message_told(m.body, m.forwarded, true) end,
+                          (select string_agg(x #>> '{}', '') from jsonb_path_query(coalesce(m.body, c.body), 'strict $.**.text') x)), 4000) as text,
            case when m.id is not null then r.path || '/' || m.id else r.path end as path
     from agent_run_message h
     join agent_run r on r.id = h.run_id
@@ -661,7 +663,8 @@ function takeRun(ctx: AuthContext, b: z.infer<typeof Claim>): Promise<Taken | nu
        read is not carried; at most ten, oldest first. */
     r.messages = await tx<Taken['messages']>`
       select h.id, coalesce(m.said_as, c.said_as, a.name) as by_name,
-             left((select string_agg(x #>> '{}', '') from jsonb_path_query(coalesce(m.body, c.body), 'strict $.**.text') x), 4000) as text,
+             left(coalesce(case when m.forwarded is not null then message_told(m.body, m.forwarded, true) end,
+                          (select string_agg(x #>> '{}', '') from jsonb_path_query(coalesce(m.body, c.body), 'strict $.**.text') x)), 4000) as text,
              case when m.id is not null then ${r.path ?? ''}::text || '/' || m.id else ${r.path ?? ''}::text end as path,
              h.mode = 'restart' as restart
       from agent_run_message h
@@ -1943,7 +1946,8 @@ async function agentMessages(tx: Tx, ctx: AuthContext, objectId: string, cursor:
                 else 'dropped' end as state,
            case when h.taken_at is null and h.removed_at is null and h.fell_back_at is null
                      and (r.state = 'queued' or pa.carried)
-                then left((select string_agg(x #>> '{}', '') from jsonb_path_query(coalesce(m.body, c.body), 'strict $.**.text') x), 200) end as excerpt,
+                then left(coalesce(case when m.forwarded is not null then message_told(m.body, m.forwarded, false) end,
+                          (select string_agg(x #>> '{}', '') from jsonb_path_query(coalesce(m.body, c.body), 'strict $.**.text') x)), 200) end as excerpt,
            ${tx.unsafe(at('h.handed_at'))} as handed_at, ${tx.unsafe(at('h.taken_at'))} as taken_at
     from agent_run_message h
     join agent_run r on r.id = h.run_id

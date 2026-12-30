@@ -16,6 +16,8 @@ import { tasksIn, TaskCard } from '../TaskCard.jsx'
 import { frequent } from '../../data/frequent.js'
 import { type Message, gutterClock, clock } from './lines.jsx'
 import { selectedIn } from './quote.js'
+import { ForwardedBlock, hasNote, saidIn } from './forwarded.jsx'
+import { askForward } from './forwardWindow.jsx'
 import { readThread } from './threadRead.js'
 import { MessageEditor, MessageMenu } from './messageMenu.jsx'
 import { isKey } from '../../data/keys.js'
@@ -378,6 +380,15 @@ export function MessageRow({
           quotesPart: picked !== '',
         }
       : {}),
+    /* Sent on, by whoever reads it; the window says to whom. */
+    ...(roomId && !m.deleted && !(m as Message & { uploading?: boolean }).uploading
+      ? {
+          onForward: () => {
+            close()
+            askForward(m, roomId)
+          },
+        }
+      : {}),
     /* In a room, for whoever reads it: the server asks `message.remind`
        and the message's own policies. */
     ...(roomId
@@ -554,10 +565,11 @@ export function MessageRow({
               <LinkHostsContext.Provider value={Boolean(m.hook_id)}>
                 {/* Code as chat has always drawn it: no bar over a message. */}
                 <CodeTools.Provider value={false}>
-                  <Doc body={m.body} className="whitespace-pre-wrap [color:var(--ink-2)]" />
+                  {(!m.forwarded || hasNote(m)) && <Doc body={m.body} className="whitespace-pre-wrap [color:var(--ink-2)]" />}
                 </CodeTools.Provider>
               </LinkHostsContext.Provider>
             </div>
+            {m.forwarded && <ForwardedBlock f={m.forwarded} />}
             {/* Each task it names, as the board draws it — `chat-tasks.md`. */}
             {tasksIn(m.body).map((t) => (
               <TaskCard key={t.id} id={t.id} />
@@ -712,7 +724,7 @@ export function MessageRow({
                   : {})}
                 onCopyText={() => {
                   close()
-                  const text = said.current?.innerText.trim() || wordsOf(m.body)
+                  const text = said.current?.innerText.trim() || wordsOf(saidIn(m))
                   void navigator.clipboard
                     .writeText(text)
                     .then(() => setCopied(W.textCopied))

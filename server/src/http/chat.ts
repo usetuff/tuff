@@ -23,6 +23,8 @@ import { listTaker, onTask } from './tasks.js'
 import { momentFor, readAsked } from './reminders.js'
 import { connectorOf, mayGive, othersSaid, workFromSaid, type WorkFrom } from '../intake.js'
 import { provedHere } from '../importBase.js'
+import { threadTold } from './threads.js'
+import { forwardedOf, forwardedSaid, type Kept, quoted, roomProjects } from './forward.js'
 
 type Vars = { ctx: AuthContext }
 export const chat = new Hono<{ Variables: Vars }>()
@@ -1429,7 +1431,16 @@ type PageRow = { id: string; created_at: string; total: number; at_key: string; 
  * a ceiling cannot make an answer of gigabytes:
  * Weighed in the page alone, never across the room.
  */
-async function roomPage(tx: Tx, actorId: string, room: string, parent: string | null, edge: Edge, limit: number) {
+async function roomPage(
+  tx: Tx,
+  actorId: string,
+  room: string,
+  parent: string | null,
+  edge: Edge,
+  limit: number,
+  /** These messages and not a page of a room — `messagesById`. */
+  only: readonly string[] | null = null,
+) {
   const on = edge?.way === 'on'
   const way = on ? tx`asc` : tx`desc`
   const bound = !edge
@@ -1449,13 +1460,14 @@ async function roomPage(tx: Tx, actorId: string, room: string, parent: string | 
        make an answer of gigabytes: Weighed in
        the page alone, never across the room. */
     with page as (
-      select m.id, m.created_at, octet_length(m.body::text) as weight from message m
-      where m.conversation_id = ${room}
+      select m.id, m.created_at,
+             octet_length(m.body::text) + coalesce(octet_length(m.forwarded::text), 0) as weight from message m
+      where ${only ? tx`m.id = any(${only}::uuid[])` : tx`m.conversation_id = ${room}`}
         -- A deleted message stays as a line while it has answers, so the
         -- thread has something to hang off: docs/specs/message-edit.md.
         and (m.deleted_at is null or (${parent === null} and exists (
           select 1 from message r where r.parent_id = m.id and r.deleted_at is null)))
-        ${parent ? tx`and m.parent_id = ${parent}` : tx`and (m.parent_id is null or m.also_in_room)`}
+        ${only ? tx`` : parent ? tx`and m.parent_id = ${parent}` : tx`and (m.parent_id is null or m.also_in_room)`}
         ${bound}
       order by m.created_at ${way}, m.id ${way}
       limit ${limit}
@@ -1484,7 +1496,7 @@ async function roomPage(tx: Tx, actorId: string, room: string, parent: string | 
              (select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name) order by p.name)
               from actor p where m.notice->'people' ? p.id::text), '[]'::jsonb)) end as notice,
            case when m.also_in_room and ${parent === null} then
-             (select substr(p.said, 1, 140) from message p
+             (select substr(coalesce(nullif(p.said, ''), p.forwarded_said, ''), 1, 140) from message p
               where p.id = m.parent_id and p.deleted_at is null)
            end as thread_said,
            (select count(*) from message r
@@ -1526,7 +1538,8 @@ async function roomPage(tx: Tx, actorId: string, room: string, parent: string | 
            -- Your own reminder on it, by the key the table is kept by:
            -- Nobody else's is said.
            (select r.at from message_reminder r
-            where r.message_id = m.id and r.actor_id = ${actorId}) as reminder_at
+            where r.message_id = m.id and r.actor_id = ${actorId}) as reminder_at,
+           ${forwardedOf(tx)} as forwarded
     from kept k
     join message m on m.id = k.id
     join actor a on a.id = m.author_id
@@ -1538,8 +1551,13 @@ async function roomPage(tx: Tx, actorId: string, room: string, parent: string | 
   return { rows, more, cursor: more && last ? `${last.at_key}_${last.id}` : null }
 }
 
+/** Messages by their ids, each as its room's history draws it — for a list that is not one room's (`threads.ts`). */
+export async function messagesById(tx: Tx, actorId: string, ids: readonly string[]) {
+  return ids.length ? (await roomPage(tx, actorId, '', null, null, ids.length, ids)).rows : []
+}
+
 /** A page's rows as the answer carries them, given oldest first. */
-function asSaid(rows: readonly PageRow[]) {
+export function asSaid(rows: readonly PageRow[]) {
   return (
     rows
       .map(({ total: _total, at_key: _at, ...r }) => r)
@@ -1553,7 +1571,9 @@ function asSaid(rows: readonly PageRow[]) {
          files or who reacted to it. */
       .map((r) => {
         const row = r as Record<string, unknown>
-        return row.deleted_at ? { ...row, body: null, reactions: [], deleted: true } : row
+        return row.deleted_at
+          ? { ...row, body: null, reactions: [], forwarded: null, deleted: true }
+          : { ...row, forwarded: forwardedSaid(row.forwarded) }
       })
   )
 }
@@ -1603,8 +1623,25 @@ chat.get('/conversations/:id/messages', async (c) => {
           ${from?.id ?? null}::uuid, ${Math.min(limit, 30)}) f`,
     )
     const last = found[found.length - 1]
+    /* A forward is found by the words it carries, so they come with it. */
+    const carried = new Map(
+      found.length
+        ? (
+            await withActor(
+              ctx.actorId,
+              ctx.workspaceId,
+              (tx) => tx<{ id: string; forwarded: unknown }[]>`
+                select m.id, ${forwardedOf(tx)} as forwarded from message m
+                where m.id = any(${found.map((f) => f.id)}::uuid[]) and m.forwarded is not null`,
+            )
+          ).map((r) => [r.id, forwardedSaid(r.forwarded)])
+        : [],
+    )
     return c.json({
-      messages: found.map(({ at_key: _, ...r }) => facedAs(r, 'author_avatar', 'author_avatar_url')),
+      messages: found.map(({ at_key: _, ...r }) => ({
+        ...facedAs(r, 'author_avatar', 'author_avatar_url'),
+        ...(carried.has(r.id) ? { forwarded: carried.get(r.id) } : {}),
+      })),
       next_cursor: found.length === Math.min(limit, 30) && last ? `${last.at_key}_${last.id}` : null,
     })
   }
@@ -1824,7 +1861,15 @@ export async function writeMessage(
   tx: Tx,
   ctx: AuthContext,
   conversationId: string,
-  m: { id: string; body: Record<string, unknown>; parentId: string | null; alsoInRoom: boolean; delivery?: Delivery | null },
+  m: {
+    id: string
+    body: Record<string, unknown>
+    parentId: string | null
+    alsoInRoom: boolean
+    delivery?: Delivery | null
+    /** What it sends on from another room. Nobody named in it is told. */
+    forwarded?: { kept: Kept; from: string }
+  },
 ): Promise<{ project_id: string | null; channel: boolean } | 'gone' | null> {
   const alsoInRoom = Boolean(m.parentId && m.alsoInRoom)
   const [conv] = await tx<{ project_id: string | null; channel: boolean; gone: boolean | null }[]>`
@@ -1835,10 +1880,11 @@ export async function writeMessage(
   if (!conv) return null
   if (conv.gone) return 'gone' as const
   await tx`
-    insert into message (id, workspace_id, conversation_id, author_id, parent_id, body, origin, also_in_room)
+    insert into message (id, workspace_id, conversation_id, author_id, parent_id, body, origin, also_in_room, forwarded, forwarded_from)
     values (${m.id}, ${ctx.workspaceId}, ${conversationId}, ${ctx.actorId},
             ${m.parentId}, ${tx.json((await veilDocrefs(tx, m.body)) as never)},
-            ${ctx.viaMcp ? 'mcp' : 'web'}::origin_kind, ${alsoInRoom})`
+            ${ctx.viaMcp ? 'mcp' : 'web'}::origin_kind, ${alsoInRoom},
+            ${m.forwarded ? tx.json(m.forwarded.kept as never) : null}, ${m.forwarded?.from ?? null})`
   /* A room somebody put away comes back out when something is said in
      it, and stands at the head of their list — sidebar-hide.md. Not
      for whoever said it: their own words are not news to them, though
@@ -1968,6 +2014,8 @@ export async function told(
     'message',
     { conversation_id: conversationId, workspace_id: workspaceId },
   )
+  /* And, for an answer, the people whose Threads it moves. */
+  await threadTold(actorId, workspaceId, id)
 }
 
 /**
@@ -1983,9 +2031,11 @@ async function heldMessage(ctx: AuthContext, id: string) {
     /* A message brought across under somebody's name is that person's,
        not the importer's — nobody here edits it as their own. Nor a line
        that says what somebody did to the group. */
-    const [row] = await tx<{ author_id: string; conversation_id: string; project_id: string | null; hook_id: string | null }[]>`
+    const [row] = await tx<
+      { author_id: string; conversation_id: string; project_id: string | null; hook_id: string | null; forwards: boolean }[]
+    >`
       select coalesce(case when m.said_as is null and m.notice is null then m.author_id end, '00000000-0000-0000-0000-000000000000'::uuid) as author_id,
-             m.conversation_id, cv.project_id, m.hook_id
+             m.conversation_id, cv.project_id, m.hook_id, m.forwarded is not null as forwards
       from message m join conversation cv on cv.id = m.conversation_id
       where m.id = ${id} and m.deleted_at is null`
     return row ?? null
@@ -2008,11 +2058,11 @@ chat.get('/messages/:id', async (c) => {
     (tx) => tx`
       select m.id, m.conversation_id, m.parent_id,
              case when m.said_as is null then m.author_id end as author_id,
-             m.body, m.created_at, m.edited_at
+             m.body, m.created_at, m.edited_at, ${forwardedOf(tx)} as forwarded
       from message m where m.id = ${id} and m.deleted_at is null`,
   )
   if (!message) return c.json(missing, 404)
-  return c.json({ message })
+  return c.json({ message: { ...message, forwarded: forwardedSaid(message.forwarded) } })
 })
 
 chat.patch('/messages/:id', async (c) => {
@@ -2031,6 +2081,7 @@ chat.patch('/messages/:id', async (c) => {
     await claimFiles(tx, { type: 'message', id }, body.data.body)
   })
   await publish(`conversation:${row.conversation_id}`, 'message', { id, conversation_id: row.conversation_id, tab: ctx.tab ?? null })
+  await threadTold(ctx.actorId, ctx.workspaceId, id)
   return c.json({ ok: true })
 })
 
@@ -2091,6 +2142,7 @@ chat.delete('/messages/:id', async (c) => {
     }
   })
   await publish(`conversation:${row.conversation_id}`, 'message', { id, conversation_id: row.conversation_id, tab: ctx.tab ?? null })
+  await threadTold(ctx.actorId, ctx.workspaceId, id)
   return c.json({ ok: true })
 })
 
@@ -2107,12 +2159,15 @@ chat.post('/messages/:id/unsend', async (c) => {
   if (!row) return c.json(missing, 404)
   if (row.author_id !== ctx.actorId || !allow(ctx, 'content.edit.own', { inProject: true, isAuthor: true }) || ctx.viaMcp)
     return c.json(forbidden, 403)
+  /* It came from no line to go back into; it is deleted instead. */
+  if (row.forwards) return c.json({ error: { code: 'too_late' } }, 409)
   const went = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     const [r] = await tx<{ went: string[] | null }[]>`select message_unsend(${id}) as went`
     return r?.went ?? null
   })
   if (!went) return c.json({ error: { code: 'too_late', message: 'It’s too late to unsend this message. You can still delete it.' } }, 409)
   await publish(`conversation:${row.conversation_id}`, 'message', { id, conversation_id: row.conversation_id, tab: ctx.tab ?? null })
+  await threadTold(ctx.actorId, ctx.workspaceId, id)
   /* Everybody whose count or inbox had it reads both again. A word of its
      own: `message` is one more unread, and makes a sound. */
   const heard = await hears(ctx.actorId, ctx.workspaceId, row.conversation_id)
@@ -2243,20 +2298,7 @@ chat.get('/conversations/:id/tasks', async (c) => {
     const [conv] = await tx<{ project_id: string | null }[]>`
       select project_id from conversation where id = ${room} and deleted_at is null`
     if (!conv) return null
-    /* The projects every one of the room's people is on. */
-    const projects = conv.project_id
-      ? [conv.project_id]
-      : (
-          await tx<{ project_id: string }[]>`
-            select pm.project_id from project_member pm
-            join conversation_member cm on cm.actor_id = pm.actor_id
-              and cm.conversation_id = ${room} and cm.deleted_at is null and cm.joined_at is not null
-            where pm.deleted_at is null
-            group by pm.project_id
-            having count(distinct pm.actor_id) = (
-              select count(*) from conversation_member
-              where conversation_id = ${room} and deleted_at is null and joined_at is not null)`
-        ).map((r) => r.project_id)
+    const projects = await roomProjects(tx, room, conv.project_id)
     return nameable(tx, projects, c.req.query('q') ?? '', c.req.query('kind'))
   })
   if (rows === null) return c.json(missing, 404)
@@ -2289,9 +2331,10 @@ chat.post('/messages/:id/promote', async (c) => {
 
   const newId = uuidv7()
   const result = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
-    const [m] = await tx<{ conversation_id: string; body: unknown }[]>`
-      select conversation_id, body from message
-      where id = ${messageId} and deleted_at is null`
+    const [m] = await tx<{ conversation_id: string; body: unknown; forwarded: Kept | null; forwarded_by: string | null }[]>`
+      select m.conversation_id, m.body, m.forwarded,
+             coalesce(m.forwarded ->> 'said_as', (select a.name from actor a where a.id = (m.forwarded ->> 'author_id')::uuid)) as forwarded_by
+      from message m where m.id = ${messageId} and m.deleted_at is null`
     if (!m) return 'missing' as const
     const [conv] = await tx<{ project_id: string | null }[]>`
       select project_id from conversation where id = ${m.conversation_id}`
@@ -2307,7 +2350,7 @@ chat.post('/messages/:id/promote', async (c) => {
 
     /* As a task or an announcement is written: a draft it names without
        its title, and its files recorded. */
-    const said = await veilDocrefs(tx, m.body)
+    const said = await veilDocrefs(tx, m.forwarded ? quoted(m.body, m.forwarded, m.forwarded_by) : m.body)
     if (body.data.to === 'task') {
       /*
        * Where `POST /projects/:id/tasks` would put it: the project's first

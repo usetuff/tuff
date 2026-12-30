@@ -107,11 +107,13 @@ export async function warmRoom(roomId: string): Promise<void> {
      still grew its row of people after the words were drawn. */
   const people = recall(`room-members:${roomId}`) === null ? warmPeople(roomId) : Promise.resolve()
   const [r] = await Promise.all([
-    api<{ messages: { body: unknown; promoted_task_id?: string | null }[] }>(`/conversations/${roomId}/messages`),
+    api<{ messages: { body: unknown; forwarded?: { body: unknown } | null; promoted_task_id?: string | null }[] }>(
+      `/conversations/${roomId}/messages`,
+    ),
     people,
   ])
   remember(`room-messages:${roomId}`, r.messages)
-  const recent = r.messages.slice(-8).flatMap((m) => picturesOf(m.body))
+  const recent = r.messages.slice(-8).flatMap((m) => [...picturesOf(m.body), ...picturesOf(m.forwarded?.body)])
   /* And the cards of the tasks its messages name: a room opened on what is
      kept here draws its cards with it, and waits up to 400 ms for any it
      has not read. */

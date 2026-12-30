@@ -122,7 +122,8 @@ home.get('/projects/:id/home', async (c) => {
                    case when m.said_as is null then m.author_id end as author_id,
                    coalesce(m.said_as, a.name) as author_name,
                    case when m.said_as is null then a.avatar_key end as author_avatar,
-                   excerpt_of(m.body) as excerpt,
+                   case when m.forwarded is null then excerpt_of(m.body)
+                        else left(message_told(m.body, m.forwarded), 200) end as excerpt,
                    to_char(m.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as created_at
             from (
               select * from message

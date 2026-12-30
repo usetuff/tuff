@@ -53,6 +53,7 @@ import {
 } from '../archive.js'
 import { DISK_KEPT } from '../disk.js'
 import { BODY_MOST, cleanChips } from './body.js'
+import type { Kept } from './forward.js'
 import { ZipBad, ZipReader } from '../zip.js'
 import { record } from './activity.js'
 import { forbidden } from './objects.js'
@@ -1735,13 +1736,29 @@ tuffImport.post('/import/tuff/messages', async (c) => {
     let n = 0
     for (const m of messages) {
       if (known.has(m.ref)) continue
-      const doc = await bodyOf(tx, it.print, { projectId: room.project_id, roomId: room.id }, people, m.body, BODY_MOST.said)
+      const where = { projectId: room.project_id, roomId: room.id }
+      const own = await bodyOf(tx, it.print, where, people, m.body, BODY_MOST.said)
+      /* What it forwards, held to the limit apart from the words above it —
+         one of them too long is said in its place and the other is kept —
+         and under the name of whoever said it. */
+      const passed = m.forwarded ? await bodyOf(tx, it.print, where, people, m.forwarded.body, BODY_MOST.said) : null
+      const doc = own ?? (passed ? { type: 'doc', content: [] } : null)
       if (!doc) continue
+      const forwarded: Kept | null =
+        m.forwarded && passed
+          ? {
+              body: passed,
+              author_id: null,
+              said_as: saidAs(m.forwarded.author),
+              at: (when(m.forwarded.at) ?? when(m.created_at) ?? new Date()).toISOString(),
+            }
+          : null
       const id = uuidv7()
       /* A reply under a message of the same room, or on its own. */
       const parent = m.parent ? (known.get(m.parent) ?? null) : null
       await tx`select import_message(${id}, ${ctx.workspaceId}, ${room.id}, ${ctx.actorId}, ${parent},
-                                     ${tx.json(doc as never)}, ${saidAs(m.author)}, ${when(m.created_at) ?? new Date()})`
+                                     ${tx.json(doc as never)}, ${saidAs(m.author)}, ${when(m.created_at) ?? new Date()},
+                                     ${forwarded ? tx.json(forwarded as never) : null})`
       await remember(tx, ctx, it.print, 'message', m.ref, id)
       known.set(m.ref, id)
       n++

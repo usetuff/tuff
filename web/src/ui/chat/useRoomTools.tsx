@@ -8,6 +8,7 @@ import { GroupSettings } from './groupSettings.jsx'
 import { oneOther, type Room as Conversation } from '../Sidebar.jsx'
 import { looking } from '../../data/chime.js'
 import { used } from '../../data/frequent.js'
+import { saidIn } from './forwarded.jsx'
 import { type Message } from './lines.jsx'
 import { useSend, afterSent } from './thread.jsx'
 import { threadReady } from './threadRead.js'
@@ -489,7 +490,7 @@ export function useRoomTools({
   const [made, setMade] = useState<Record<string, string>>({})
   const canPromote = canMakeTask && Boolean(room?.project_id)
   async function promote(m: Message) {
-    const title = wordsOf(m.body).slice(0, 120) || W.messageFrom(m.author_name)
+    const title = wordsOf(saidIn(m)).slice(0, 120) || W.messageFrom(m.author_name)
     /* A write from the press, not from when the message lands: the Tasks
        tab opened meanwhile reads after it (`afterWrites`). */
     const r = await writingNow(

@@ -163,6 +163,33 @@ await owner`
          now() - (i || ' seconds')::interval
   from generate_series(1, 1000000) i`
 
+/* And five thousand threads of this person's in it, five answers each, an
+   answer a moment after the one before. The
+   rows of `thread_follow` are the trigger's, as they are in use. */
+console.log('  five thousand threads of one person’s in it…')
+/* A few first, so that the rest are planned on a table that is not empty,
+   as every answer after a workspace's first is. */
+await owner`analyze message`
+for (const [from, to] of [
+  [1, 100],
+  [101, 5000],
+] as const) {
+  await owner`
+    insert into message (id, workspace_id, conversation_id, author_id, parent_id, body, created_at)
+    select gen_random_uuid(), ${ws}, ${room},
+           case when n = 1 then ${me}::uuid else (${people}::uuid[])[((h.i * 7 + n) % ${people.length}) + 1] end, h.id,
+           jsonb_build_object('type', 'doc', 'content',
+             jsonb_build_array(jsonb_build_object('type', 'paragraph', 'content',
+               jsonb_build_array(jsonb_build_object('type', 'text', 'text', 'Answer ' || n))))),
+           h.created_at + (n * 100 || ' milliseconds')::interval
+    from (select id, created_at, row_number() over (order by created_at desc) as i from message
+          where conversation_id = ${room} order by created_at desc limit 5000) h
+    cross join generate_series(1, 5) n
+    where h.i between ${from} and ${to}
+    order by h.created_at, n`
+  await owner`analyze thread_follow`
+}
+
 /* A year of the rest: a hundred thousand comments on the big project's
    tasks, three hundred thousand lines in the feed, fifty thousand of one
    person's notifications, most of them read. */
@@ -456,6 +483,12 @@ const [deepRow] = await owner<{ key: string; made: string }[]>`
 const deepKey = deepRow!.key
 const deepMade = deepRow!.made
 
+/* And where a page deep in this person's threads starts. */
+const [deepThread] = await owner<{ key: string }[]>`
+  select to_char(last_reply_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '_' || head_id as key
+  from thread_follow where actor_id = ${me} and last_reply_at is not null order by last_reply_at desc, head_id desc offset 4000 limit 1`
+const threadsDeep = deepThread!.key
+
 /* A write that tells everybody: the press of Publish waits for the notes. */
 const announced = async () => {
   const r = await app.request(`/api/projects/${townHall}/posts`, {
@@ -701,6 +734,9 @@ const budget: [string, number, () => Promise<unknown>][] = [
     200,
     asked(`/conversations/${room}/messages?after=${encodeURIComponent(`${deep}_00000000-0000-0000-0000-000000000000`)}`),
   ],
+  ['chat: my threads, the newest page of five thousand', 200, asked('/threads')],
+  ['chat: my threads, a page deep in them', 200, asked(`/threads?cursor=${encodeURIComponent(threadsDeep)}`)],
+  ['chat: how many of my threads have something new', 200, asked('/threads/unread')],
   ['chat: words in the room', 200, asked(`/conversations/${room}/messages?q=${encodeURIComponent('Message 4242')}`)],
   /* Everything a room asks when it opens, beside its newest page —
      `useRoomHistory.ts`, `roomRuns.tsx`, `typing.tsx`, `agentMessages.ts`:

@@ -286,6 +286,12 @@ export const Action = z.enum([
    */
   'message.unschedule',
   /*
+   * A message sent on to another room. Which rooms,
+   * the one it is in and the one it goes to, is the database's to say. In
+   * person only: it decides who may know what was said.
+   */
+  'message.forward',
+  /*
    * A time on a task's repeat, which wakes the agents on it by itself at
    * each time, as whoever set it — and Run now.
    * Something left running in somebody's name: a person's own press, as a
@@ -559,6 +565,7 @@ const FIXED: Partial<Record<Action, Grant>> = {
   'message.seen': ['owner', 'member'],
   'message.schedule': ['owner', 'member'],
   'message.unschedule': ['owner', 'member'],
+  'message.forward': ['owner', 'member'],
   'task.schedule': ['owner', 'member'],
   'question.ask': ['owner', 'member'],
   'question.answer': ['owner', 'member'],
@@ -859,6 +866,9 @@ export const NEVER_VIA_MCP: readonly Action[] = [
      the same person's press. */
   'message.schedule',
   'message.unschedule',
+  /* Out of one room into another, a closed one's words included: "forward
+     this to #general" is a sentence anybody can write in a message. */
+  'message.forward',
   /* A vote is a person saying they want something, not a tool counting
      itself in for them. */
   'task.vote',
@@ -998,6 +1008,7 @@ const NEVER_AN_AGENT: readonly Action[] = [
   'file.for_agents', 'approval.answer', 'approval.take_back', 'pull.merge', 'agent.stop', 'agent.restart',
   'agent.git_without_asking', 'agent.git_without_asking.off', 'agents.hold',
   'message.unschedule',
+  'message.forward',
   'agent.pause',
   /* A calendar is a person's. */
   'calendar.feed',

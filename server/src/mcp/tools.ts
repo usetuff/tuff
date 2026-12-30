@@ -2420,6 +2420,7 @@ export function tuffServer(
        * they were told; when it is not found there, its words as before.
        */
       const spoken = new Map<string, string>()
+      const passedOn = new Map<string, { author: string | null; at: string; text: string }>()
       const asked = said.notifications.filter(
         (n) => n.object_type === 'conversation' && n.said_id && (n.reason === 'mentioned' || n.reason === 'replied'),
       )
@@ -2428,10 +2429,18 @@ export function tuffServer(
           const q = new URLSearchParams({ limit: '30', cursor: new Date(Date.parse(n.created_at) + 6000).toISOString() })
           if (n.said_thread && n.said_thread !== n.said_id) q.set('thread', n.said_thread)
           const page = (await call(`/api/conversations/${n.object_id}/messages?${q}`).catch(() => null)) as {
-            messages: { id: string; body: unknown; deleted_at: string | null }[]
+            messages: {
+              id: string
+              body: unknown
+              deleted_at: string | null
+              forwarded?: { body: unknown; author_name: string | null; at: string } | null
+            }[]
           } | null
           const m = page?.messages.find((x) => x.id === n.said_id)
           if (m && !m.deleted_at && isDoc(m.body)) spoken.set(n.id, asMarkdown(m.body))
+          /* Somebody else's words apart from the sender's, as `read_messages` gives them. */
+          if (m?.forwarded && !m.deleted_at)
+            passedOn.set(n.id, { author: m.forwarded.author_name, at: m.forwarded.at, text: asMarkdown(m.forwarded.body) })
         }),
       )
       const ws = await workspace()
@@ -2455,6 +2464,7 @@ export function tuffServer(
                   thread_id: n.said_thread,
                   by: n.said_by,
                   said: spoken.get(n.id) ?? n.said,
+                  ...(passedOn.has(n.id) ? { forwarded: passedOn.get(n.id) } : {}),
                   ...filesOf(n),
                   at: n.created_at,
                   url: `${site}/${ws}/chat/${n.object_id}${n.said_thread ? `/${n.said_thread}` : ''}`,
@@ -2556,23 +2566,33 @@ export function tuffServer(
           edited_at: string | null
           deleted_at: string | null
           replies?: number
+          forwarded?: { body: unknown; author_name: string | null; at: string } | null
         }[]
         next_cursor: string | null
       }
       /* Its pictures and files as links, each asked for as the person. */
-      const links = await linksFor(said.messages.flatMap((m) => (m.deleted_at ? [] : fileIdsIn(m.body))))
+      const links = await linksFor(
+        said.messages.flatMap((m) => (m.deleted_at ? [] : [...fileIdsIn(m.body), ...fileIdsIn(m.forwarded?.body)])),
+      )
       /* The room's page comes oldest first, as a screen draws it; an agent
          is told newest first, so the first message is the last thing said. */
       const messages = said.messages
         .slice()
         .reverse()
         .map((m) => {
-          const shown = m.deleted_at ? [] : [...new Set(fileIdsIn(m.body))].flatMap((id) => (links.has(id) ? [links.get(id)!] : []))
+          const shown = m.deleted_at
+            ? []
+            : [...new Set([...fileIdsIn(m.body), ...fileIdsIn(m.forwarded?.body)])].flatMap((id) => (links.has(id) ? [links.get(id)!] : []))
           return {
             id: m.id,
             author: m.author_name,
             at: m.created_at,
             text: m.deleted_at ? '(deleted)' : asMarkdown(m.body),
+            /* Somebody else's words, sent on by this message's author.
+               Apart, so neither is taken for the other. */
+            ...(m.forwarded && !m.deleted_at
+              ? { forwarded: { author: m.forwarded.author_name, at: m.forwarded.at, text: asMarkdown(m.forwarded.body) } }
+              : {}),
             ...(shown.length ? { attachments: shown } : {}),
             ...(m.edited_at ? { edited: true } : {}),
             ...(m.replies ? { replies: Number(m.replies) } : {}),

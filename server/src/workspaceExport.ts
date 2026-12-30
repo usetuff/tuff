@@ -219,9 +219,24 @@ async function write(job: Job, zip: ZipWriter): Promise<{ counts: Record<string,
     let after = '00000000-0000-0000-0000-000000000000'
     for (;;) {
       const rows = await read(
-        (tx) => tx<(Said & { said: string | null })[]>`
-        select m.id, m.parent_id, m.author_id, a.name as author_name, m.said_as, m.body, m.created_at, m.said
+        (tx) => tx<
+          (Said & {
+            said: string | null
+            forwarded: { author_id: string | null; author_name: string | null; at: string; body: unknown } | null
+          })[]
+        >`
+        select m.id, m.parent_id, m.author_id, a.name as author_name, m.said_as,
+               m.body, m.created_at, m.said,
+               /* What was forwarded, apart from the sender's own words, with who
+                  said it and when. The room it came from
+                  is not in the file: it may be one the reader is not in. */
+               case when m.forwarded is not null then json_build_object(
+                 'author_id', m.forwarded ->> 'author_id',
+                 'author_name', coalesce(m.forwarded ->> 'said_as', fa.name),
+                 'at', m.forwarded ->> 'at',
+                 'body', m.forwarded -> 'body') end as forwarded
         from message m join actor a on a.id = m.author_id
+        left join actor fa on fa.id = (m.forwarded ->> 'author_id')::uuid
         where m.conversation_id = ${conversationId} and m.deleted_at is null
           and (m.created_at, m.id) > (${at}::timestamptz, ${after}::uuid)
         order by m.created_at, m.id
@@ -234,6 +249,17 @@ async function write(job: Job, zip: ZipWriter): Promise<{ counts: Record<string,
           parent: r.parent_id,
           author: r.said_as ? { name: r.said_as, email: null } : who(r.author_id, r.author_name),
           body: r.body,
+          ...(r.forwarded
+            ? {
+                forwarded: {
+                  author: r.forwarded.author_id
+                    ? who(r.forwarded.author_id, r.forwarded.author_name ?? '')
+                    : { name: r.forwarded.author_name, email: null },
+                  at: r.forwarded.at,
+                  body: r.forwarded.body,
+                },
+              }
+            : {}),
           created_at: iso(r.created_at),
         })}\n`
       }

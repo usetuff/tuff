@@ -58,6 +58,7 @@ const MATRIX: [Action, Record<Who, boolean>][] = [
   ['post.seen', { owner: true, member: true }],
   ['file.seen', { owner: true, member: true }],
   ['message.schedule', { owner: true, member: true }],
+  ['message.forward', { owner: true, member: true }],
   ['task.schedule', { owner: true, member: true }],
 ]
 
@@ -735,6 +736,16 @@ test('a task’s time is a person’s own press: never a token’s, an agent’s
     assert.equal(can('task.schedule', base(role, { feedbackPage: true, onItsPage: true })), false, `${role} on a feedback page`)
     assert.equal(can('task.schedule', base(role, { unproved: true })), false, `${role} unproved`)
     assert.equal(can('task.schedule', base(role, { inProject: true, viaTool: true })), false, `${role} through GitHub or an import`)
+  }
+})
+
+test('a message is forwarded by a person, never through a token or by an agent', () => {
+  for (const role of Role.options) {
+    assert.equal(can('message.forward', base(role, { inProject: false })), true, `${role}`)
+    assert.equal(can('message.forward', base(role, { viaMcp: true, plan: 'team' })), false, `${role} through a token`)
+    assert.equal(can('message.forward', base(role, { agent: true })), false, `${role} as an agent`)
+    assert.equal(can('message.forward', base(role, { board: true })), false, `${role} on a board`)
+    assert.equal(can('message.forward', base(role, { feedbackPage: true, onItsPage: true })), false, `${role} on a feedback page`)
   }
 })
 

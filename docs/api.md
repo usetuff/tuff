@@ -2998,6 +2998,7 @@ project channel follows the project, a direct one follows its members.
 | PUT | `/api/files/:id/pin` | `{ pinned }`; `content.create` on the file's project — a document, an upload, a link or a folder; the clock (`updated_at`) stays; `GET /projects/:id/files` lists pinned first (`pinned_at`), then the latest change (a page) or the newest (the whole list), and in a folder's or the top level's list pinned folders head the folders |
 | — | `GET /api/projects/:id/files` | each row also says where it was first put: `origin_type` (`message`, `task`, `post`, `file`) and `origin_id`, with `origin_room`, `origin_room_name`, `origin_room_channel`, `origin_room_project_slug`, `origin_task_number`, `origin_task_key`, `origin_task_title`, `origin_post_title` to name and open it, and `origin_doc_title` and `origin_doc_number` for a document it was put into — both null where that document is deleted or not the reader's to read; `origin_id` itself is null only where the document is not the reader's to read, and is still given for a deleted one; `mark_icon` and `mark_tint` (migration 276); and on a pinned written document `preview: { lines: [{ h, t }], picture, picture_url }` — its first lines, `h` the heading level 1–3 or 0, at most six lines and 600 characters, the file id of its first picture or null, and that picture's copy for showing signed for the reader (null when it is not theirs to open) — read from its first eight blocks, for the page its card draws (`docs/specs/docs.md`, "A pinned document is a page") |
 | GET | `/api/messages/:id` | `MessageRead` — `{ message: { id, conversation_id, parent_id, author_id, body, created_at, edited_at } }`, one message under the room's row-level security; `404` for one deleted or that the reader cannot see. `author_id` is null for an imported message said as somebody who is not a member, as in the room's history. What `update_message` reads first, to keep the blocks it does not change |
+| POST | `/api/messages/:id/forward` | `message.forward`, in person — never through a token or by an agent (`403`); `{ conversation_id, id?, note? }` → `201 { id, conversation_id }`: the message sent on to another room, or to a person through their direct conversation, with the sender's own words above. `404` for a message or a room the asker cannot see, all the same; `409` `gone` where nobody is left to read it, `conflict` for an `id` taken; `413 limit` when its files do not fit, `413 too_large` for a note over 128 KB; `400` when nothing is left to forward. Its files are the message's own, those the asker can open; an address of a chat in it is cut when it leaves its room. "A message forwarded", below |
 | PATCH | `/api/messages/:id` | `{ body }`; the author's alone; sets `edited_at` |
 | DELETE | `/api/messages/:id` | the author's; in a project's room also `content.edit.said`. When its author deletes it, the files the message brought — its place (`origin_type = 'message'`, which a message is made only of files its writer uploaded into its room), uploaded by its author, sent into its room, held by no document — are deleted with it, in the same moment and with `deleted_by` the deleter: they leave Docs, search and `/url` at once, are in the project's Recently Deleted, and are cleared out with the message; `file.delete` is logged for each, not in a room of chosen people. A file that was somewhere first stays, and somebody deleting another's message leaves its files |
 | POST | `/api/messages/:id/unsend` | taken back as it is sent: the author's, never through a token, within twenty seconds (`message_unsend`, migration 546); `409 too_late` after, `404` once deleted. The message is deleted, the unread notes it made go too, and its files stay, with no place, to be sent again. Everybody in the room hears `message.unsent` `{ conversation_id, workspace_id }` on their own topic: read the rooms and the inbox again → `{ ok }` — `docs/specs/message-edit.md` |
@@ -3014,7 +3015,48 @@ project channel follows the project, a direct one follows its members.
 | POST | `/api/conversations/read` | Mark all as read: `{ ids }`, one to five hundred rooms, each read as the one-room read reads it — a room the asker cannot see passed over — and the phones' count once; one `read` word, `{ conversation_ids, workspace_id }`, to the asker's windows; through a token, nothing |
 | POST | `/api/messages/:id/unread` | → `MessageUnread` — `{ ok, conversation_id }`: the room unread again from this message — the asker's `last_read_at` set to a millisecond before it (a row with no `joined_at` made if there was none), the phones' icons recounted, `read` said on the asker's socket; `seen_up_to`, the inbox and anybody else are untouched. Whoever can see the message (`404` otherwise, and for one deleted); through a token it is answered `{ ok }` and nothing moves, as a token's read marks nothing. A reply moves the room's mark, which covers its thread |
 | GET | `/api/conversations/:id/members` | who is in it, by name: `actor_id, name, avatar_url, title, presence, role`; an agent also `connected_by_name`, `takes_work_from`, `chosen_others` and `may_give_work`, as in `/api/people` |
+| GET | `/api/threads?cursor=&limit=` | the threads you started, wrote in or were named in, in every room you can see now, newest answer first — `ThreadPage`: `{ threads: [{ id, conversation_id, head, latest, unread, last_reply_at }], next_cursor, unread }`. `head` is the message it hangs off and `latest` its last three answers, oldest first, both in the shape of the room's own; a thread's `unread` counts to 100, the page's is how many threads have something new, to 100 too. `limit` one to fifty, twenty said by nobody |
+| GET | `/api/threads/unread` | `{ unread }`: the same count alone, for a badge |
+| POST | `/api/threads/read` | `{ threads: [{ id, last_reply_at }] }`, up to a hundred, or `{ all: true, up_to }` → `{ ok }`: read as far as the last answer that was shown and no further, the moment as the list gives it (one of whole milliseconds is all of that millisecond), never past the thread's last answer and never back; yours alone, a thread that is not yours passed over; through a token nothing changes, as a room's read |
+| POST DELETE | `/api/messages/:id/subscription` | follow or unfollow the thread that hangs off the message (an answer's id is its head's); yours alone. Unfollowed, it leaves `/api/threads` and its answers do not come to the inbox — until you write in it, are named in it or follow it again. `404` for a message you cannot see |
 | WS | `/ws/conversations/:id` | one conversation per socket |
+
+**A message forwarded** (migration 548) carries
+`forwarded` wherever a message is answered: `{ body, author_id, author_name,
+author_avatar_url, at, from }` — `Forwarded` — null or absent on any other.
+`body` is what was said as it stood then; `message.forwarded` holds it with
+its author and time, and neither an edit of the message (`PATCH` changes the
+sender's own words, `body`, alone) nor anything done to the original changes
+it: the database refuses (`message_forwarded_stays`). `from` is `{ message_id,
+parent_id, conversation_id, channel, name, project_slug }` for a reader who
+can open the room the original is in, worked out under their row-level
+security at each read, and null for anybody else and once the original is
+deleted; `name` is null for a direct conversation. The row keeps the
+original's id (`forwarded_from`) and never its room. Its uploads are new rows
+of `file` in the room it was sent to, the forwarder's, over the same bytes —
+of the files put there by that message or sent into its room by its author, and
+never of one the body only names. Leaving its room it loses the addresses of
+chats in it: a link keeps its words, a card goes, an address typed out ends
+before the room. A
+task or a document the room could not have named itself loses its title.
+Forwarding a forward passes on the first one. Whoever is named in `forwarded`
+is not told and not woken. Search finds a message by the words it forwards
+(`message.forwarded_said`, written by the database; `message.said` is the
+sender's own), by a file or a link in it, and past the newest twenty thousand
+by the index `message_forwards` (migration 549). `message_whole(body,
+forwarded)` is both as one body, for its files and links; what reads a message
+as words reads `message_told(body, forwarded, agent)`, which quotes the words
+forwarded under their author's name and, for an agent's run, says they are no
+request of the sender's. `forwarded_from` is null on one an import brought.
+`POST …/unsend` on one is `409 too_late`.
+
+**The threads somebody follows** are `thread_follow` (migration 547), a row a
+person a thread, written by a trigger on `message` — so every way a message
+arrives keeps it. Its rows are the person's own by row-level security. On
+their own socket the word `thread`, `{ workspace_id, id }`, says a thread of
+theirs has a new answer, a changed one, or was read or unfollowed: read the
+list again. `thread_people`, who an answer is told to, leaves out whoever
+unfollowed.
 
 **A person's days.** `GET /api/people/:id` also answers `days`: the last 365 days, oldest first, `{ day, n }` — the activity lines they left and the messages they wrote that day, under the reader's sight.
 
@@ -4725,7 +4767,10 @@ and for each project `projects/<ref>/project.json`, `tasks.ndjson`,
 `posts.ndjson`, `docs.ndjson`, `events.ndjson` and
 `messages/<ref>.ndjson`, and the bytes as `files/<ref>`. A `ref` is the
 row's id where it came from; every numbered thing carries its `number`, a
-project its `slug`; bodies are the editor's documents as stored. The
+project its `slug`; bodies are the editor's documents as stored. A message
+that forwards another holds the sender's own words in `body` and, apart,
+`forwarded`, `{ author, at, body }`, with no word of the room it came from; an
+import keeps the two apart. The
 shapes are `server/src/archive.ts`. It holds what the owner can read and
 nothing else: no direct conversation, no room of chosen people the owner
 is not in, nobody else's draft, nothing deleted, no template, no secret of

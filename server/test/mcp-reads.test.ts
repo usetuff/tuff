@@ -2,7 +2,7 @@ import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { app } from '../src/http/routes.js'
 import { issueApiToken } from '../src/auth/flows.js'
-import { addPerson, asTableOwner, closeDb, makeOwner, severalOn } from './helpers.js'
+import { addPerson, asTableOwner, bearerFor, closeDb, makeOwner, severalOn } from './helpers.js'
 
 after(async () => {
   await closeDb()
@@ -807,4 +807,53 @@ test('a document is read and changed by one number, and a base_rev ahead of it i
   const edited = await ok(w.token, 'edit_doc', { doc_id: made.id, base_rev: read.file.rev, edits: [{ old: 'First', new: 'Second' }] })
   assert.equal('version' in edited, false)
   assert.equal(typeof edited.rev, 'number')
+})
+
+test('a forward is read apart from the note above it, with who said it and its files', async () => {
+  // An agent reads one and never makes one.
+  const w = await world()
+  const rooms = (await rest(w.owner.token, 'GET', '/api/conversations')).body.conversations as { id: string; project_id: string | null }[]
+  const room = rooms.find((c) => c.project_id === w.project.id)!
+  /* Sent into the room, which is what makes it the message's to pass on. */
+  const form = new FormData()
+  form.set('file', new File([Buffer.from(PNG, 'base64')], 'menu.png', { type: 'image/png' }))
+  const up = await app.request(`/api/conversations/${room.id}/uploads`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${w.owner.token}` },
+    body: form,
+  })
+  const picture = ((await up.json()) as { id: string }).id
+  const first = (
+    await rest(w.owner.token, 'POST', `/api/conversations/${room.id}/messages`, {
+      body: doc(p(t('Forty a month')), { type: 'attachment', attrs: { fileId: picture, name: 'menu.png', kind: 'image' } }),
+    })
+  ).body as { id: string }
+  const sent = await rest(w.owner.token, 'POST', `/api/messages/${first.id}/forward`, {
+    conversation_id: room.id,
+    note: doc(p(t('Agreed?'))),
+  })
+  assert.equal(sent.status, 201, JSON.stringify(sent.body))
+  const read = (await ok(w.token, 'read_messages', { conversation_id: room.id, limit: 1 })) as {
+    messages: { text: string; forwarded: { author: string; text: string }; attachments: unknown[] }[]
+  }
+  const m = read.messages[0]!
+  assert.equal(m.text.trim(), 'Agreed?')
+  assert.match(m.forwarded.text, /^Forty a month/)
+  assert.ok(m.forwarded.author)
+  assert.equal(m.attachments.length, 1)
+  assert.equal((await rest(w.token, 'POST', `/api/messages/${first.id}/forward`, { conversation_id: room.id })).status, 403)
+
+  /* And in my_mentions, where one of Ben's names the person: apart again. */
+  const bens = await bearerFor(w.ben.actorId, w.owner.workspaceId)
+  const named = await rest(bens, 'POST', `/api/messages/${first.id}/forward`, {
+    conversation_id: room.id,
+    note: doc(p(t('Look '), { type: 'mention', attrs: { id: w.owner.ctx.actorId, label: 'Me' } })),
+  })
+  assert.equal(named.status, 201, JSON.stringify(named.body))
+  const told = (await ok(w.token, 'my_mentions', {})) as unknown as { said: string; forwarded?: { author: string; text: string } }[]
+  const one = (Array.isArray(told) ? told : (Object.values(told)[0] as typeof told)).find((x) => x.forwarded)
+  assert.ok(one, JSON.stringify(told))
+  assert.match(one.said, /^Look/)
+  assert.ok(!one.said.includes('Forty'))
+  assert.match(one.forwarded!.text, /^Forty a month/)
 })

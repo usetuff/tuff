@@ -214,8 +214,19 @@ await db`insert into conversation (id, workspace_id, project_id, name, channel, 
 await db`insert into conversation_member (id, workspace_id, conversation_id, actor_id, joined_at)
          values (gen_random_uuid(), ${a.workspaceId}, ${lobby}, ${a.ctx.actorId}, now()),
                 (gen_random_uuid(), ${a.workspaceId}, ${lobby}, ${colleague.ctx.actorId}, now())`
-await db`insert into message (id, workspace_id, conversation_id, author_id, body, created_at)
-         values (gen_random_uuid(), ${a.workspaceId}, ${lobby}, ${colleague.ctx.actorId}, ${db.json(doc('Hello lobby') as never)}, now() - interval '1 hour')`
+/* It forwards a word from the room of chosen people. */
+const forwardedFrom = uuidv7()
+await db`update actor set name = 'Somebody Else' where id = ${outsider.ctx.actorId}`
+await db`insert into message (id, workspace_id, conversation_id, author_id, body, created_at, forwarded, forwarded_from)
+         values (gen_random_uuid(), ${a.workspaceId}, ${lobby}, ${colleague.ctx.actorId}, ${db.json(doc('Hello lobby') as never)}, now() - interval '1 hour',
+                 ${db.json({ body: doc('PASSED ALONG'), author_id: outsider.ctx.actorId, said_as: null, at: '2026-01-02T10:00:00.000Z' } as never)}, ${forwardedFrom})`
+
+/* And one whose note and forward are each within a message's limit and
+   together past it. */
+const LONG = 'x'.repeat(100 * 1024)
+await db`insert into message (id, workspace_id, conversation_id, author_id, body, created_at, forwarded, forwarded_from)
+         values (gen_random_uuid(), ${a.workspaceId}, ${lobby}, ${colleague.ctx.actorId}, ${db.json(doc(`note ${LONG}`) as never)}, now() - interval '30 minutes',
+                 ${db.json({ body: doc(`passed ${LONG}`), author_id: outsider.ctx.actorId, said_as: null, at: '2026-01-02T10:00:00.000Z' } as never)}, ${forwardedFrom})`
 
 /* ----------------------------------------------------------------- rights */
 
@@ -330,6 +341,12 @@ test('it holds the work, and nothing the owner could not read or should not take
   assert.doesNotMatch(text, /A DIRECT WORD/, 'a direct conversation')
   assert.doesNotMatch(text, /IN THE BIN/, 'a deleted task')
   assert.doesNotMatch(text, /THEIR DRAFT/, 'somebody else’s draft')
+  const lobbys = (await zip.read(`channels/${lobby}.ndjson`)).toString('utf8').trim().split('\n')
+  const passed = JSON.parse(lobbys[0]!) as { body: unknown; forwarded: Record<string, unknown> }
+  assert.deepEqual(passed.body, doc('Hello lobby'), 'the sender’s own words')
+  assert.deepEqual(Object.keys(passed.forwarded).sort(), ['at', 'author', 'body'])
+  assert.deepEqual(passed.forwarded.body, doc('PASSED ALONG'), 'and the other’s, apart')
+  assert.ok(!text.includes(forwardedFrom), 'and no word of where it was from')
   assert.match(text, /My own draft/)
   assert.ok(!zip.has(`projects/${projectId}/messages/${secretRoom}.ndjson`))
   assert.doesNotMatch(text, /password|token_hash|totp|refresh|key_enc|storage_key/i)
@@ -698,8 +715,20 @@ test('exported here and imported there, the work is the same', async () => {
   assert.deepEqual([lobbyHere.mark_icon, lobbyHere.mark_tint], [null, 0], 'a colour alone comes alone')
   const members = await db<{ actor_id: string }[]>`select actor_id from conversation_member where conversation_id = ${lobbyHere!.id}`
   assert.deepEqual(new Set(members.map((m) => m.actor_id)), new Set([b.ctx.actorId, colleague.ctx.actorId]))
-  const [hello] = await db`select 1 from message where conversation_id = ${lobbyHere!.id}`
-  assert.ok(hello)
+  const [hello] = await db<{ body: unknown; said_as: string; forwarded: Record<string, unknown>; forwarded_from: string | null }[]>`
+    select body, said_as, forwarded, forwarded_from from message where conversation_id = ${lobbyHere!.id} order by created_at`
+  assert.deepEqual(hello!.body, doc('Hello lobby'))
+  const [who] = await db<{ name: string }[]>`select name from actor where id = ${outsider.ctx.actorId}`
+  assert.deepEqual(
+    hello!.forwarded,
+    { body: doc('PASSED ALONG'), author_id: null, said_as: who!.name, at: '2026-01-02T10:00:00.000Z' },
+    'what was forwarded is still said by whoever said it',
+  )
+  assert.notEqual(hello!.said_as, who!.name)
+  assert.equal(hello!.forwarded_from, null)
+  const [, long] = await db<{ body: unknown; forwarded: { body: unknown } }[]>`
+    select body, forwarded from message where conversation_id = ${lobbyHere!.id} order by created_at`
+  assert.deepEqual([long!.body, long!.forwarded.body], [doc(`note ${LONG}`), doc(`passed ${LONG}`)], 'neither is dropped for the other')
 
   /* The colleague, on the project, with the rights they had there. */
   const [on] = await db<

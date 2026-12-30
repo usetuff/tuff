@@ -413,7 +413,13 @@ export async function tuffTurn(job: Claimed, archiveKey: string): Promise<number
               'message',
               batch.map((m) => m.ref),
             )
-            const left = batch.filter((m) => !brought.has(m.ref)).map((m) => ({ ...m, body: withEmails(m.body) }))
+            const left = batch
+              .filter((m) => !brought.has(m.ref))
+              .map((m) => ({
+                ...m,
+                body: withEmails(m.body),
+                ...(m.forwarded ? { forwarded: { ...m.forwarded, body: withEmails(m.forwarded.body) } } : {}),
+              }))
             if (left.length) {
               at.issues = (at.issues ?? 0) + (await pageAll('/import/tuff/messages', { conversation_id: room.id }, 'messages', left))
             }

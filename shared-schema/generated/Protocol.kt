@@ -306,6 +306,12 @@ data class Contract (
     @SerialName("ForgeLink")
     val forgeLink: ForgeLink? = null,
 
+    @SerialName("Forwarded")
+    val forwarded: Forwarded? = null,
+
+    @SerialName("ForwardedFrom")
+    val forwardedFrom: ForwardedFrom? = null,
+
     @SerialName("GifKey")
     val gifKey: GIFKey? = null,
 
@@ -971,6 +977,15 @@ data class Contract (
 
     @SerialName("TemplateChanged")
     val templateChanged: TemplateChanged? = null,
+
+    @SerialName("ThreadInList")
+    val threadInList: ThreadInList? = null,
+
+    @SerialName("ThreadPage")
+    val threadPage: ThreadPage? = null,
+
+    @SerialName("ThreadsUnread")
+    val threadsUnread: ThreadsUnread? = null,
 
     @SerialName("TimeLogEntry")
     val timeLogEntry: TimeLogEntry? = null,
@@ -3368,6 +3383,42 @@ data class ForgeLink (
 )
 
 @Serializable
+data class Forwarded (
+    val at: String,
+
+    @SerialName("author_avatar_url")
+    val authorAvatarURL: String? = null,
+
+    @SerialName("author_id")
+    val authorID: String? = null,
+
+    @SerialName("author_name")
+    val authorName: String? = null,
+
+    val body: JsonObject,
+    val from: ForwardedFrom? = null
+)
+
+@Serializable
+data class ForwardedFrom (
+    val channel: Boolean,
+
+    @SerialName("conversation_id")
+    val conversationID: String,
+
+    @SerialName("message_id")
+    val messageID: String,
+
+    val name: String? = null,
+
+    @SerialName("parent_id")
+    val parentID: String? = null,
+
+    @SerialName("project_slug")
+    val projectSlug: String? = null
+)
+
+@Serializable
 data class GIFKey (
     val key: String? = null
 )
@@ -4493,6 +4544,8 @@ data class MessageInRoom (
     @SerialName("edited_at")
     val editedAt: String? = null,
 
+    val forwarded: Forwarded? = null,
+
     @SerialName("hook_id")
     val hookID: String? = null,
 
@@ -4592,6 +4645,7 @@ data class MessageReadMessage (
     @SerialName("edited_at")
     val editedAt: String? = null,
 
+    val forwarded: Forwarded? = null,
     val id: String,
 
     @SerialName("parent_id")
@@ -8221,6 +8275,35 @@ data class TemplateChanged (
 
     @SerialName("template_at")
     val templateAt: String? = null
+)
+
+@Serializable
+data class ThreadInList (
+    @SerialName("conversation_id")
+    val conversationID: String,
+
+    val head: MessageInRoom,
+    val id: String,
+
+    @SerialName("last_reply_at")
+    val lastReplyAt: String,
+
+    val latest: List<MessageInRoom>,
+    val unread: Long
+)
+
+@Serializable
+data class ThreadPage (
+    @SerialName("next_cursor")
+    val nextCursor: String? = null,
+
+    val threads: List<ThreadInList>,
+    val unread: Long
+)
+
+@Serializable
+data class ThreadsUnread (
+    val unread: Long
 )
 
 @Serializable

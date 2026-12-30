@@ -14,6 +14,7 @@ import { sharedGif } from '../../data/gifs.js'
 import { type Message, hand } from './lines.jsx'
 import { MessageRow, editLastIn } from './messageRow.jsx'
 import { readThread, knownThread } from './threadRead.js'
+import { useThreadReadHere } from './threadReadHere.js'
 import { type Typist, TypingLine } from './typing.jsx'
 import type { RoomRuns } from './roomRuns.jsx'
 import { quoteOf } from './quote.js'
@@ -37,6 +38,7 @@ export function ThreadPane({
   roomId,
   head,
   roomName,
+  backSaid = MORE.backToTheChannel,
   meId,
   people,
   projectId,
@@ -65,6 +67,8 @@ export function ThreadPane({
   roomId: string
   head: Message
   roomName: string
+  /** What the head says as the way back, where it is not a room that is under it. */
+  backSaid?: string
   meId?: string | undefined
   people: PersonInWorkspace[]
   projectId: string | null
@@ -167,6 +171,10 @@ export function ThreadPane({
     bottom.current?.scrollIntoView({ block: 'end' })
   }, [replies.length])
 
+  /* Somebody else's last one: an answer of one's own is read as it is sent,
+     and is dated by this machine until the server has it. */
+  useThreadReadHere(head.id, replies.findLast((m) => m.author_id !== meId)?.created_at ?? null, bottom)
+
   /* The hand goes to the thread's line, as it goes to a room's on arrival. */
   // biome-ignore lint/correctness/useExhaustiveDependencies: the hand goes to the line of each thread opened
   useEffect(() => {
@@ -241,8 +249,8 @@ export function ThreadPane({
           <button
             type="button"
             data-testid="close-thread"
-            aria-label={MORE.backToTheChannel}
-            title={MORE.backToTheChannel}
+            aria-label={backSaid}
+            title={backSaid}
             onClick={onClose}
             className="-ml-2 flex h-8 min-w-px items-center gap-2 rounded-full pr-3 pl-2 transition-colors mouse:hover:bg-[var(--hover)]"
           >

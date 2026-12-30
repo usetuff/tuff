@@ -8,6 +8,7 @@ import { Doc } from '../Doc.jsx'
 import { asDoc } from '../../data/doc.js'
 import { ChatComposer } from '../ChatComposer.jsx'
 import { type Message } from './lines.jsx'
+import { FORWARD } from '../../words/forward.js'
 import { REMIND } from '../../words/remind.js'
 import { writtenMoment } from '../RemindMe.jsx'
 import type { MessageSeen } from '@tracker/shared-schema'
@@ -33,6 +34,7 @@ export function MessageMenu({
   onSelectText,
   onQuote,
   quotesPart = false,
+  onForward,
   onRemind,
   onUnread,
   reminderAt = null,
@@ -45,6 +47,8 @@ export function MessageMenu({
    * row drawn at its height with its words to come.
    */
   seen?: MessageSeen | null
+  /** Sent on to another channel or person. */
+  onForward?: () => void
   /** A reminder for yourself on it. */
   onRemind?: () => void
   /** The room unread again from here. */
@@ -132,6 +136,7 @@ export function MessageMenu({
         (seen === null || seen.seen_count + seen.not_yet_count > 0) &&
         row('message-seen', 'eye', seenSaid(seen), () => setList(true), false, seenFaces)}
       {onQuote && row('quote-message', 'quote', quotesPart ? W.quoteSelected : W.quote, onQuote)}
+      {onForward && row('forward-message', 'forward', FORWARD.forward, onForward)}
       {onCopyLink && row('copy-message-link', 'link', W.copyMessageLink, onCopyLink)}
       {onUnread && row('mark-unread', 'eyeOff', W.markUnread, onUnread)}
       {onRemind && row('remind-message', 'bell', reminderAt ? REMIND.reminderSet(writtenMoment(reminderAt)) : REMIND.remindMe, onRemind)}

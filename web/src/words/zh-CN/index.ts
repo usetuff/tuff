@@ -34,6 +34,7 @@ import * as feedback from './feedback.js'
 import * as fileDetail from './fileDetail.js'
 import * as firstProject from './firstProject.js'
 import * as forge from './forge.js'
+import * as forward from './forward.js'
 import * as github from './github.js'
 import * as groups from './groups.js'
 import * as hostJoin from './hostJoin.js'
@@ -91,6 +92,7 @@ import * as stats from './stats.js'
 import * as taskCard from './taskCard.js'
 import * as taskDetail from './taskDetail.js'
 import * as tasks from './tasks.js'
+import * as threads from './threads.js'
 import * as timeLog from './timeLog.js'
 import * as timeline from './timeline.js'
 import * as tools from './tools.js'
@@ -136,6 +138,7 @@ const words: Dictionary = {
   fileDetail,
   firstProject,
   forge,
+  forward,
   github,
   groups,
   hostJoin,
@@ -193,6 +196,7 @@ const words: Dictionary = {
   taskCard,
   taskDetail,
   tasks,
+  threads,
   timeLog,
   timeline,
   tools,

@@ -63,6 +63,8 @@ import { posts } from './posts.js'
 import { tasks } from './tasks.js'
 import { events } from './events.js'
 import { reminders } from './reminders.js'
+import { threads } from './threads.js'
+import { forward } from './forward.js'
 import { seen } from './seen.js'
 import { scheduled } from './scheduled.js'
 import { keysInText } from './secrets.js'
@@ -321,6 +323,7 @@ const BODIES: readonly { method: string; path: RegExp; max: number; said: boolea
   { method: 'PATCH', path: /^\/api\/comments\/[^/]+$/, max: BODY_MOST.said, said: true },
   { method: 'POST', path: /^\/api\/conversations\/[^/]+\/messages$/, max: BODY_MOST.said, said: true },
   { method: 'PATCH', path: /^\/api\/messages\/[^/]+$/, max: BODY_MOST.said, said: true },
+  { method: 'POST', path: /^\/api\/messages\/[^/]+\/forward$/, max: BODY_MOST.said, said: true },
   { method: 'POST', path: /^\/api\/board\/(app\/task|tasks)\/[^/]+\/comments$/, max: BODY_MOST.said, said: true },
   { method: 'POST', path: /^\/api\/projects\/[^/]+\/(tasks|posts|events)$/, max: BODY_MOST.page, said: false },
   /* A description comes with the one it was written on: two of them, and
@@ -1490,6 +1493,8 @@ app.route('/api', blocks)
 app.route('/api', files)
 app.route('/api', versions)
 app.route('/api', search)
+app.route('/api', threads)
+app.route('/api', forward)
 app.route('/api', chat)
 app.route('/api', groupChats)
 /* What was shared in a room. */

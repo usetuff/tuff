@@ -156,12 +156,24 @@ shared.get('/conversations/:id/shared', async (c) => {
     for (let round = 0; round < 4 && taken < limit; round++) {
       const want = limit - taken
       const rows = await tx<Record<string, unknown>[]>`
-        select m.id, m.parent_id, m.created_at, m.body, to_char(m.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as at_key, ${author}
-        from message m
+        select m.id, m.parent_id, m.created_at, message_whole(m.body, m.forwarded) as body, to_char(m.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as at_key, ${author}
+        from (
+          (select o.* from message o
+           where o.workspace_id = ${ctx.workspaceId} and o.conversation_id = ${id}
+             and o.deleted_at is null and may_hold_address(o.body)
+             ${after ? tx`and (o.created_at, o.id) < (${after.at}::text::timestamptz, ${after.id}::uuid)` : tx``}
+           order by o.created_at desc, o.id desc limit ${want + 1})
+          union all
+          /* And those whose address is in what they forward, by the index of
+             the forwards: */
+          (select f.* from message f
+           where f.workspace_id = ${ctx.workspaceId} and f.conversation_id = ${id}
+             and f.deleted_at is null and f.forwarded is not null
+             and may_hold_address(f.forwarded -> 'body') and not may_hold_address(f.body)
+             ${after ? tx`and (f.created_at, f.id) < (${after.at}::text::timestamptz, ${after.id}::uuid)` : tx``}
+           order by f.created_at desc, f.id desc limit ${want + 1})
+        ) m
         join actor a on a.id = m.author_id
-        where m.workspace_id = ${ctx.workspaceId} and m.conversation_id = ${id}
-          and m.deleted_at is null and may_hold_address(m.body)
-          ${after ? tx`and (m.created_at, m.id) < (${after.at}::text::timestamptz, ${after.id}::uuid)` : tx``}
         order by m.created_at desc, m.id desc
         limit ${want + 1}`
       const page = rows.slice(0, want)

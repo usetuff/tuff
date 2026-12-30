@@ -8,6 +8,7 @@ import { APP as W } from '../../words/app.js'
 import { api } from '../../data/api.js'
 import { type Route, setBeside } from '../../data/route.js'
 import { ProjectMark, markOf } from '../icons.jsx'
+import { THREADS } from '../../words/threads.js'
 import { type Destination } from '../Palette.jsx'
 import { type IconName } from '../glyphs.jsx'
 import { type Room, leftRoom, roomMarked, roomName as nameOfRoom } from '../Sidebar.jsx'
@@ -75,6 +76,8 @@ export function shellParts({
 
   const current = beneath.view === 'projects' ? (beneath.projectId ?? null) : null
   const room = beneath.view === 'chat' ? (beneath.roomId ?? null) : null
+  /** The list of the reader's threads. */
+  const threads = beneath.view === 'chat' && Boolean(beneath.threads)
   /*
    * The room on the screen, wherever it was opened from: the column's room,
    * or a project's Chat tab, whose address names its room too. One row lit
@@ -220,7 +223,9 @@ export function shellParts({
             : view === 'projects-all'
               ? HEADS.projects
               : view === 'chat'
-                ? (roomTitle ?? W.chat)
+                ? threads
+                  ? THREADS.head
+                  : (roomTitle ?? W.chat)
                 : view === 'settings'
                   ? settingsTitle
                   : view === 'notifications'
@@ -250,7 +255,9 @@ export function shellParts({
         ? (onRoom.channel ?? Boolean(onRoom.project_id))
           ? `# ${roomTitle}`
           : (roomTitle ?? W.chat)
-        : W.chat
+        : threads
+          ? THREADS.head
+          : W.chat
       : view === 'reports'
         ? PLACES.reports
         : view === 'members'
@@ -362,6 +369,7 @@ export function shellParts({
     current,
     room,
     reading,
+    threads,
     project,
     reloadRooms,
     startDirect,

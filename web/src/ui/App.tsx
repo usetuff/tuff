@@ -7,6 +7,8 @@ import { NotSentToast } from './NotSentToast.jsx'
 import { FinishAsk } from './TaskTick.jsx'
 import { MorePage, PhoneTabs } from './PhoneTabs.jsx'
 import { Chats } from './chat/Chats.jsx'
+import { Threads } from './chat/Threads.jsx'
+import { ForwardHost } from './chat/forwardWindow.jsx'
 import { membersDoor, reportsDoor } from '../data/doors.js'
 import { mayReadLoad } from '../data/load.js'
 import { APP as W } from '../words/app.js'
@@ -303,6 +305,7 @@ export function App() {
     current,
     room,
     reading,
+    threads,
     project,
     reloadRooms,
     startDirect,
@@ -407,7 +410,7 @@ export function App() {
                 onBack={
                   !phone
                     ? undefined
-                    : view === 'chat' && room
+                    : view === 'chat' && (room || threads)
                       ? () => navigate({ view: 'chat' })
                       : /* A project back to all of them, and Projects forgets it. */
                         /* The Chat tab's room is the tab's own state said in the
@@ -734,6 +737,7 @@ export function App() {
                 created,
                 current,
                 reading,
+                threads,
                 reloadRooms,
                 startDirect,
                 roomBeside,
@@ -945,6 +949,14 @@ export function App() {
                         onShared={(k) => navigate(k ? { view: 'chat', roomId: room, shared: k } : { view: 'chat', roomId: room })}
                       />
                     </RoomBar>
+                  ) : threads ? (
+                    <Threads
+                      rooms={rooms}
+                      people={people}
+                      meId={me.actor.id}
+                      mayTask={(id) => (projects.find((p) => p.id === id)?.can ?? []).includes('task.create')}
+                      mayDelete={(id) => (projects.find((p) => p.id === id)?.can ?? []).includes('content.edit.said')}
+                    />
                   ) : (
                     /* Every room, and the ones with people who left at the
                        foot: the column's Chat heading opens it, and on a
@@ -956,6 +968,7 @@ export function App() {
                       onOpen={pressRoom}
                       onNear={roomNear}
                       onNew={() => setChannelDraft(true)}
+                      onThreads={() => navigate({ view: 'chat', threads: true })}
                     />
                   ))}
 
@@ -1089,6 +1102,8 @@ export function App() {
             <NotSentToast />
             {/* A task ticked where it is named, taking sub-tasks with it. */}
             <FinishAsk />
+            {/* A message on its way to another room. */}
+            <ForwardHost rooms={rooms} people={people} meId={me.actor.id} />
             {/* A sign-in on another device, said once here — `docs/specs/new-sign-in.md`. */}
             <SignInNotice
               notes={notes}

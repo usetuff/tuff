@@ -127,6 +127,8 @@ export type Route =
       roomId?: string
       messageId?: string
       threadId?: string
+      /** `/chat/threads`, the reader's threads across every room. */
+      threads?: true
       /** What was shared in the room, beside it — `/chat/:room/shared?kind=`, */
       shared?: SharedKind
     }
@@ -628,6 +630,8 @@ export function parse(url: string): Route {
   if (a === 'projects') return { view: 'projects-all' }
   if (a === 'chat') {
     const id = (s?: string) => (s && /^[0-9a-f-]{36}$/i.test(s) ? s : undefined)
+    /* A word where a room's id stands, so it is never one. */
+    if (b === 'threads') return { view: 'chat', threads: true }
     const room = id(b)
     if (!room) return { view: 'chat' }
     if (c === 'shared') return { view: 'chat', roomId: room, shared: sharedOf(q) }
@@ -802,6 +806,7 @@ export function format(r: Route): string {
     case 'projects-all':
       return `${here}/projects`
     case 'chat':
+      if (r.threads) return `${here}/chat/threads`
       if (!r.roomId) return `${here}/chat`
       if (r.shared) return `${here}/chat/${r.roomId}${sharedSaid(r.shared)}`
       return [`${here}/chat/${r.roomId}`, r.messageId && r.threadId, r.messageId].filter(Boolean).join('/')

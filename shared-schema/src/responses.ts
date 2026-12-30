@@ -325,6 +325,30 @@ export const TaskInList = Task.partial({
 })
 
 /** A message, with its author's face — `docs/specs/avatar.md`. */
+/**
+ * What a message forwards, as it stood when it was.
+ * `from` is where it was said, for a reader who can open that room and null
+ * for everybody else: a client says nothing about a room it is not told of.
+ */
+export const ForwardedFrom = z.object({
+  message_id: z.string(),
+  parent_id: z.string().nullable(),
+  conversation_id: z.string(),
+  channel: z.boolean(),
+  /** A channel's; null for a direct conversation, which has none. */
+  name: z.string().nullable(),
+  project_slug: z.string().nullable(),
+})
+export const Forwarded = z.object({
+  body: z.record(z.string(), z.unknown()),
+  /** Null for words said under the name of somebody who is not here. */
+  author_id: z.string().nullable(),
+  author_name: z.string().nullable(),
+  author_avatar_url: SignedLink.nullable().optional(),
+  at: z.string(),
+  from: ForwardedFrom.nullable(),
+})
+
 export const MessageInRoom = Message.partial({
   updated_at: true,
   deleted_at: true,
@@ -375,6 +399,9 @@ export const MessageInRoom = Message.partial({
   /** When **you** asked to be reminded of it, or null — nobody else's is
       ever said. */
   reminder_at: z.string().nullable().optional(),
+  /** What it forwards, under the words of whoever sent it — absent or null on
+      a message that forwards nothing. */
+  forwarded: Forwarded.nullable().optional(),
 })
 
 /** One answer a question offers. */
@@ -616,7 +643,11 @@ export type AgentInRoom = z.infer<typeof AgentInRoom>
 export type PersonInProject = z.infer<typeof PersonInProject>
 export type ProjectInList = z.infer<typeof ProjectInList>
 export type TaskInList = z.infer<typeof TaskInList>
+export type ForwardedFrom = z.infer<typeof ForwardedFrom>
+export type Forwarded = z.infer<typeof Forwarded>
 export type MessageInRoom = z.infer<typeof MessageInRoom>
+export type ThreadInList = z.infer<typeof ThreadInList>
+export type ThreadPage = z.infer<typeof ThreadPage>
 export type CommentOnObject = z.infer<typeof CommentOnObject>
 export type QuestionChoice = z.infer<typeof QuestionChoice>
 export type QuestionApproval = z.infer<typeof QuestionApproval>
@@ -1306,6 +1337,28 @@ export const MessagePage = z.object({
   /** Asked `from=`, `at=` or `after=`: where the page after it starts, null once the newest message is in. */
   newer_cursor: z.string().nullable().optional(),
 })
+
+/**
+ * One of the reader's threads: the message it
+ * hangs off, its last three answers oldest first, and how many of its
+ * answers they have not read, counted to 100. `id` is the message's.
+ */
+export const ThreadInList = z.object({
+  id: Uuid,
+  conversation_id: Uuid,
+  head: MessageInRoom,
+  latest: z.array(MessageInRoom),
+  unread: z.number().int(),
+  last_reply_at: z.string(),
+})
+/** `GET /api/threads`, newest answer first; `unread` is how many threads have something new, to 100. */
+export const ThreadPage = z.object({
+  threads: z.array(ThreadInList),
+  next_cursor: z.string().nullable(),
+  unread: z.number().int(),
+})
+/** `GET /api/threads/unread`. */
+export const ThreadsUnread = z.object({ unread: z.number().int() })
 
 /**
  * `GET /api/conversations/:id/shared?kind=media|files|links` — what was
@@ -2822,6 +2875,8 @@ export const MessageRead = z.object({
     /** Null for a message brought in from another tool, said as somebody
         who is not a member here — never the person who brought it in. */
     author_id: Uuid.nullable(),
+    /** What it forwards. */
+    forwarded: Forwarded.nullable().optional(),
   }),
 })
 /** `GET /api/comments/:id`: one comment as the reader may see it. */

@@ -86,7 +86,7 @@ yourData.get('/me/export', async (c) => {
          from my_comments() order by said_at`,
       ),
       messages: await tx.unsafe(
-        `select coalesce(c.name, 'direct') as room, ${words('m.body')} as words, m.created_at
+        `select coalesce(c.name, 'direct') as room, case when m.forwarded is null then ${words('m.body')} else message_told(m.body, m.forwarded) end as words, m.created_at
          from message m join conversation c on c.id = m.conversation_id
          where m.author_id = $1 and m.workspace_id = $2 and m.deleted_at is null order by m.created_at`,
         [me, w.id],

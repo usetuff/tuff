@@ -2962,6 +2962,7 @@
                   "message.seen",
                   "message.schedule",
                   "message.unschedule",
+                  "message.forward",
                   "task.schedule",
                   "question.ask",
                   "question.answer",
@@ -3492,6 +3493,98 @@
         "parent_id"
       ]
     },
+    "ForwardedFrom": {
+      "title": "ForwardedFrom",
+      "type": "object",
+      "properties": {
+        "message_id": {
+          "type": "string"
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "conversation_id": {
+          "type": "string"
+        },
+        "channel": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "project_slug": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "message_id",
+        "parent_id",
+        "conversation_id",
+        "channel",
+        "name",
+        "project_slug"
+      ]
+    },
+    "Forwarded": {
+      "title": "Forwarded",
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {}
+        },
+        "author_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "author_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "author_avatar_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "at": {
+          "type": "string"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ForwardedFrom"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "body",
+        "author_id",
+        "author_name",
+        "at",
+        "from"
+      ]
+    },
     "MessageInRoom": {
       "title": "MessageInRoom",
       "type": "object",
@@ -3726,6 +3819,16 @@
           "type": [
             "string",
             "null"
+          ]
+        },
+        "forwarded": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Forwarded"
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       },
@@ -4120,6 +4223,16 @@
                   "type": "string",
                   "format": "uuid",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "forwarded": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Forwarded"
                 },
                 {
                   "type": "null"
@@ -6780,6 +6893,89 @@
       },
       "required": [
         "messages"
+      ]
+    },
+    "ThreadInList": {
+      "title": "ThreadInList",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "head": {
+          "$ref": "#/$defs/MessageInRoom"
+        },
+        "latest": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MessageInRoom"
+          }
+        },
+        "unread": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "last_reply_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "conversation_id",
+        "head",
+        "latest",
+        "unread",
+        "last_reply_at"
+      ]
+    },
+    "ThreadPage": {
+      "title": "ThreadPage",
+      "type": "object",
+      "properties": {
+        "threads": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ThreadInList"
+          }
+        },
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unread": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "threads",
+        "next_cursor",
+        "unread"
+      ]
+    },
+    "ThreadsUnread": {
+      "title": "ThreadsUnread",
+      "type": "object",
+      "properties": {
+        "unread": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "unread"
       ]
     },
     "SharedInRoom": {
@@ -20762,6 +20958,7 @@
     "message.seen",
     "message.schedule",
     "message.unschedule",
+    "message.forward",
     "task.schedule",
     "question.ask",
     "question.answer",
@@ -20802,6 +20999,7 @@
   "x-never-via-mcp": [
     "message.schedule",
     "message.unschedule",
+    "message.forward",
     "task.vote",
     "task.schedule",
     "workspace.create",

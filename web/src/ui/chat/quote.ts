@@ -1,5 +1,6 @@
 import { format } from '../../data/route.js'
 import { CHAT as W } from '../../words/chat.js'
+import { saidIn } from './forwarded.jsx'
 import { type Message } from './lines.jsx'
 
 /*
@@ -54,7 +55,10 @@ const lines = (text: string): Node[] =>
 
 export function quoteOf(m: Message, roomId: string, only = ''): unknown[] {
   const at = format({ view: 'chat', roomId, messageId: m.id, ...(m.parent_id ? { threadId: m.parent_id } : {}) })
-  const body = ((m.body as { content?: Node[] } | null)?.content ?? []).filter((n) => SAID.has(n.type ?? ''))
+  /* With no words of the sender's own, what it forwards is what is quoted,
+     under the name of whoever said it. */
+  const carried = m.forwarded && saidIn(m) === m.forwarded.body ? m.forwarded : null
+  const body = ((saidIn(m) as { content?: Node[] } | null)?.content ?? []).filter((n) => SAID.has(n.type ?? ''))
   const said = only
     ? lines(only)
     : body.map(words).filter((n): n is Node => n !== null && !(n.type === 'paragraph' && !(n.content ?? []).length))
@@ -65,7 +69,7 @@ export function quoteOf(m: Message, roomId: string, only = ''): unknown[] {
         {
           type: 'paragraph',
           content: [
-            { type: 'text', text: m.author_name || W.someone, marks: [{ type: 'bold' }] },
+            { type: 'text', text: (carried ? carried.author_name : m.author_name) || W.someone, marks: [{ type: 'bold' }] },
             { type: 'text', text: ' · ' },
             { type: 'text', text: W.viewMessage, marks: [{ type: 'link', attrs: { href: `${location.origin}${at}` } }] },
           ],

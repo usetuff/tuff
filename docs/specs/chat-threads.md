@@ -182,3 +182,5 @@ carry it — the database refuses it on a message with no thread
 
 Nobody is told twice: the thread's people hear of a reply as they always
 did, and the room's count counts it once, as the message it is.
+
+**Every thread somebody is in, in one list**, is the my threads spec.

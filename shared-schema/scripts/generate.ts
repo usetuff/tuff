@@ -67,6 +67,8 @@ const RESPONSES: Record<string, z.ZodType> = {
   PersonInProject: S.PersonInProject,
   ProjectInList: S.ProjectInList,
   TaskInList: S.TaskInList,
+  ForwardedFrom: S.ForwardedFrom,
+  Forwarded: S.Forwarded,
   MessageInRoom: S.MessageInRoom,
   CommentOnObject: S.CommentOnObject,
   // One message or comment read alone.
@@ -129,6 +131,10 @@ const RESPONSES: Record<string, z.ZodType> = {
   ConversationInList: S.ConversationInList,
   ConversationList: S.ConversationList,
   MessagePage: S.MessagePage,
+  // My threads in one list.
+  ThreadInList: S.ThreadInList,
+  ThreadPage: S.ThreadPage,
+  ThreadsUnread: S.ThreadsUnread,
   // What was shared in a room.
   SharedInRoom: S.SharedInRoom,
   SharedInRoomPage: S.SharedInRoomPage,

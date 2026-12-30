@@ -325,7 +325,7 @@ export function useRoomHistory({
     if (drawnOnce.current && heardHere.current) {
       const fresh = r.messages.filter((m) => !drawn.current.has(m.id) && m.author_id !== meId)
       await warmWithin(
-        fresh.flatMap((m) => picturesOf(m.body)),
+        fresh.flatMap((m) => [...picturesOf(m.body), ...picturesOf(m.forwarded?.body)]),
         1500,
       )
     }

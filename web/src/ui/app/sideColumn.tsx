@@ -36,6 +36,7 @@ export function sideColumn({
   created,
   current,
   reading,
+  threads,
   reloadRooms,
   startDirect,
   roomBeside,
@@ -62,7 +63,7 @@ export function sideColumn({
 > & { me: NonNullable<AppState['me']> } & Pick<AppPlace, 'onProject' | 'projectNear' | 'roomNear' | 'pressRoom' | 'pressing'> &
   Pick<
     ShellParts,
-    'created' | 'current' | 'reading' | 'reloadRooms' | 'startDirect' | 'roomBeside' | 'besideRoom' | 'listed' | 'tabTitle'
+    'created' | 'current' | 'reading' | 'threads' | 'reloadRooms' | 'startDirect' | 'roomBeside' | 'besideRoom' | 'listed' | 'tabTitle'
   >): React.ReactNode {
   return (
     <div
@@ -208,6 +209,8 @@ export function sideColumn({
           )
         }
         onRoom={pressRoom}
+        threads={threads}
+        onThreads={() => navigate({ view: 'chat', threads: true })}
         onRoomNear={roomNear}
         onRoomBeside={wide ? roomBeside : undefined}
         besideRoom={besideRoom}

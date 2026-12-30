@@ -8,6 +8,9 @@ import { levelOf, RoomMark, roomCount, roomName, type Room } from '../Sidebar.js
 import { SCHEDULED as WS } from '../../words/scheduled.js'
 import { useScheduled } from '../../data/scheduled.js'
 import { ScheduledRow, unsentWhy } from './scheduledRows.jsx'
+import { threadsNear, useThreadsUnread } from '../../data/threads.js'
+import { THREADS } from '../../words/threads.js'
+import { Icon } from '../icons.jsx'
 import { keepHere } from '../../data/device.js'
 
 /** Whether the list shows only rooms with something new — on this device. */
@@ -33,6 +36,7 @@ export function Chats({
   onOpen,
   onNear,
   onNew,
+  onThreads,
 }: {
   /** The rooms the column lists, those put away under "more" included. */
   rooms: Room[]
@@ -43,8 +47,11 @@ export function Chats({
   /** The pointer on a row: its room read ahead, as the column's are. */
   onNear?: ((id: string) => void) | undefined
   onNew: () => void
+  /** The threads the reader is in. On a phone this is the way to them. */
+  onThreads: () => void
 }) {
   const scheduled = useScheduled()
+  const threads = useThreadsUnread()
   /*
    * Only the rooms with something new in them.
    * Kept on this device. Which rooms is decided when the list opens or the
@@ -125,6 +132,32 @@ export function Chats({
           >
             {W.head}
           </PageTitle>
+          <Panel>
+            <button
+              type="button"
+              data-row
+              data-testid="chats-threads"
+              onClick={onThreads}
+              onPointerEnter={threadsNear}
+              className="flex w-full items-center gap-3 px-4 text-left"
+              style={{ minHeight: 56 }}
+            >
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-track text-ink-2">
+                <Icon name="reply" size={16} />
+              </span>
+              <span className={`min-w-px flex-1 truncate text-base text-ink ${threads > 0 ? 'font-semibold' : 'font-medium'}`}>
+                {THREADS.head}
+              </span>
+              {threads > 0 && (
+                <span
+                  data-threads-count
+                  className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-track px-2 text-xs font-semibold text-ink-2 tabular-nums"
+                >
+                  {threads}
+                </span>
+              )}
+            </button>
+          </Panel>
           {/* What you scheduled, everywhere.
               Only when there is one; where one that could not go waits. */}
           {scheduled.length > 0 && (

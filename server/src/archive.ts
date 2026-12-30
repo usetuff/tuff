@@ -251,6 +251,8 @@ export const Message = z.object({
   parent: Ref.nullable(),
   author: Who,
   body: Body,
+  /** What it forwards, and whose words they are. Never where from. */
+  forwarded: z.object({ author: Who, at: When, body: Body }).nullable().optional(),
   created_at: When,
 })
 export type Message = z.infer<typeof Message>
