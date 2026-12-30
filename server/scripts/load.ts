@@ -459,14 +459,24 @@ const asked = (path: string) => async () => {
   await r.arrayBuffer()
 }
 
+/*
+ * Once to warm the cache, then the middle of five. A cold first read
+ * measures the disk, not the query. And one number measured whatever else
+ * the machine did in that moment: a runner's machines differ by a quarter
+ * from one night to the next, and a pause in one of ninety questions turned
+ * the night red. The budget is not raised for it — a question that got
+ * slower is slower all five times.
+ */
+const TIMES = 5
 async function time(label: string, fn: () => Promise<unknown>): Promise<number> {
-  // Once to warm the cache, then the number that is reported: a cold first
-  // read measures the disk, not the query, and reporting it flatters or
-  // damns the wrong thing.
   await fn()
-  const started = performance.now()
-  await fn()
-  const ms = performance.now() - started
+  const took: number[] = []
+  for (let i = 0; i < TIMES; i++) {
+    const started = performance.now()
+    await fn()
+    took.push(performance.now() - started)
+  }
+  const ms = took.sort((a, b) => a - b)[Math.floor(TIMES / 2)]!
   console.log(`  ${ms.toFixed(1).padStart(7)} ms  ${label}`)
   return ms
 }
@@ -528,7 +538,7 @@ const moved = (completed: boolean) => async () => {
   const said = (await r.json()) as { rewaits?: unknown[] }
   if ((said.rewaits?.length ?? 0) !== 20) throw new Error(`moving answered ${said.rewaits?.length} rewaits`)
 }
-/* Reopened on the warming run, finished on the measured one. */
+/* Reopened and finished in turn: each is the same reading. */
 let finished = true
 const reopenOrFinish = async () => {
   finished = !finished
@@ -538,13 +548,13 @@ const reopenOrFinish = async () => {
 /*
  * A repeating task finished on the big project.
  * The answer carries the next one, its parts and the rule, so the screen
- * puts it in place rather than reading ten thousand rows again. Two of
- * them, one for the warming run and one for the measured one, since a
- * task finished once is not finished again.
+ * puts it in place rather than reading ten thousand rows again. One for
+ * the warming run and one for each measured, since a task finished once is
+ * not finished again.
  */
 const repeating = await owner<{ id: string }[]>`
   select id from task where project_id = ${big} and parent_id is null and completed_at is null
-  order by sort_key offset 40 limit 2`
+  order by sort_key offset 40 limit ${1 + TIMES}`
 for (const r of repeating) {
   const set = await app.request(`/api/tasks/${r.id}`, {
     method: 'PATCH',
@@ -573,7 +583,7 @@ const finishRepeating = async () => {
  */
 const [edited] = await owner<{ id: string; list_id: string }[]>`
   select id, list_id from task where project_id = ${big} and parent_id is null and completed_at is null
-  order by sort_key offset 60 limit 1`
+  order by sort_key offset 80 limit 1`
 const bigLists = await owner<{ id: string }[]>`
   select id from task_list where project_id = ${big} and not finishes order by sort_key`
 const editTask = (body: Record<string, unknown>, check: (row: { title: string; list_id: string }) => boolean) => async () => {

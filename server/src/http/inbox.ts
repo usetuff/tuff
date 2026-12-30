@@ -28,6 +28,10 @@ export const inbox = new Hono<{ Variables: Vars }>()
  * whose project did, opened onto "Can't find this task"; and an unread one
  * was a count on the bell that reading could never clear. Asked of the row
  * itself, under the reader's own policies, so what is listed is what opens.
+ *
+ * `offset 0` on each keeps it a question asked of one note at a time. Left
+ * to choose, Postgres read every message there is into a table first, a
+ * million of them, to say which fifty notes stand.
  */
 const standing = (tx: Tx) => tx`(
   n.object_type not in ('task', 'post', 'file', 'conversation', 'message', 'event')
@@ -38,19 +42,19 @@ const standing = (tx: Tx) => tx`(
      there, in a room they may still open. */
   or exists (select 1 from message x join conversation xc on xc.id = x.conversation_id and xc.deleted_at is null
              where n.object_type = 'message' and x.id = n.object_id and x.deleted_at is null
-               and x.conversation_id in (select visible_conversations()))
+               and x.conversation_id in (select visible_conversations()) offset 0)
   or exists (select 1 from task x join project xp on xp.id = x.project_id
-             where n.object_type = 'task' and x.id = n.object_id and x.deleted_at is null and xp.deleted_at is null)
+             where n.object_type = 'task' and x.id = n.object_id and x.deleted_at is null and xp.deleted_at is null offset 0)
   or exists (select 1 from post x join project xp on xp.id = x.project_id
-             where n.object_type = 'post' and x.id = n.object_id and x.deleted_at is null and xp.deleted_at is null)
+             where n.object_type = 'post' and x.id = n.object_id and x.deleted_at is null and xp.deleted_at is null offset 0)
   or exists (select 1 from file x left join project xp on xp.id = x.project_id
-             where n.object_type = 'file' and x.id = n.object_id and x.deleted_at is null and xp.deleted_at is null)
+             where n.object_type = 'file' and x.id = n.object_id and x.deleted_at is null and xp.deleted_at is null offset 0)
   /* An event while it stands — and its cancellation while the row waits
      for the clear-out, which is the one note about a thing gone that is
      news: */
   or exists (select 1 from event x join project xp on xp.id = x.project_id
              where n.object_type = 'event' and x.id = n.object_id and xp.deleted_at is null
-               and (x.deleted_at is null or n.kind = 'cancelled'))
+               and (x.deleted_at is null or n.kind = 'cancelled') offset 0)
 )`
 
 /*
@@ -226,8 +230,11 @@ inbox.get('/inbox', async (c) => {
           and ${standing(tx)}
           and ${notOwn(tx, ctx.actorId, ctx.sessionId ?? null)}
           /* A direct message is read in its conversation; its notification
-             is for the phone. */
-          and n.reason <> 'messaged'
+             is for the phone. Asked as text: of the
+             enum itself Postgres guesses by how many reasons there are,
+             and on a server with one it guessed no row at all, and read
+             and sorted every note for the first fifty. */
+          and n.reason::text <> 'messaged'
           and n.deliver_after <= now()
           ${unreadOnly ? tx`and n.read_at is null` : tx``}
           /* <moment>_<id>, the time as text to the microsecond and the
