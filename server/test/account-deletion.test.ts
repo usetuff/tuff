@@ -5,7 +5,7 @@ import { app } from '../src/http/routes.js'
 import { closeRealtime } from '../src/realtime.js'
 import { issueApiToken, newWorkspace, startSession } from '../src/auth/flows.js'
 import { hashPassword } from '../src/auth/crypto.js'
-import { asTableOwner, closeDb, makeOwner, makeProject, stamp, uuidv7 } from './helpers.js'
+import { asTableOwner, closeDb, makeOwner, makeProject, stamp, uuidv7, joinByLink } from './helpers.js'
 
 /*
  * A deleted account ends, in every workspace it stays out of, what leaving
@@ -43,7 +43,7 @@ async function aMemberWithThings(tag: string) {
   const project = await makeProject(boss.ctx, boss.workspaceId, `Bridge ${tag}`)
   const s = stamp()
   const inv = await send('POST', '/api/invites', boss.token, { role: 'member', project_ids: [project] })
-  const joined = await send('POST', `/auth/invite/${inv.body.token as string}/accept`, null, {
+  const joined = await joinByLink(inv.body.token as string, {
     name: 'Mo',
     email: `${tag}${s}@example.com`,
     password: PASSWORD,

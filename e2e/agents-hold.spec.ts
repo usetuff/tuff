@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { drawnWhole, login, PASSWORD } from './helpers.js'
+import { drawnWhole, login, PASSWORD, joinsByLink } from './helpers.js'
 
 /**
  * Every agent in a workspace stopped by one press, and turned back on.
@@ -89,11 +89,7 @@ test('the owner stops all agents from Settings, everybody sees the band without 
   let joined: string | null = null
   try {
     /* Somebody else in it, with no right to press. */
-    await them.goto(`/invite/${made.into}`)
-    await them.getByTestId('join-name').fill(`Ren ${stamp}`)
-    await them.getByTestId('join-email').fill(`ren-hold${stamp}@example.com`)
-    await them.getByTestId('join-password').fill(PASSWORD)
-    await them.getByTestId('join').click()
+    await joinsByLink(them, made.into, { name: `Ren ${stamp}`, email: `ren-hold${stamp}@example.com`, password: PASSWORD })
     await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
     joined = await them.evaluate(async () => {
       const s = JSON.parse(localStorage.getItem('session') ?? '{}') as { access_token?: string }

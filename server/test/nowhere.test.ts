@@ -6,7 +6,7 @@ import { app } from '../src/http/routes.js'
 import { closeRealtime } from '../src/realtime.js'
 import { startSession } from '../src/auth/flows.js'
 import { hashPassword } from '../src/auth/crypto.js'
-import { closeDb, makeOwner, makeProject, stamp } from './helpers.js'
+import { closeDb, makeOwner, makeProject, stamp, joinByLink } from './helpers.js'
 
 /*
  * A session in no workspace.
@@ -49,7 +49,7 @@ function totp(secret: string, step = 0): string {
 async function leftEverything(boss: Awaited<ReturnType<typeof makeOwner>>, name: string) {
   const email = `${name.toLowerCase()}${stamp()}@example.com`
   const invite = await send('POST', '/api/invites', boss.token, { role: 'member', project_ids: [], rights: [] })
-  const joined = await send('POST', `/auth/invite/${invite.body.token as string}/accept`, null, { name, email, password: PASSWORD })
+  const joined = await joinByLink(invite.body.token as string, { name, email, password: PASSWORD })
   assert.equal(joined.status, 200, JSON.stringify(joined.body))
   const actor = joined.body.actor_id as string
   await owner`update app_user set email_verified_at = now(), password_hash = ${await hashPassword(PASSWORD)} where actor_id = ${actor}`

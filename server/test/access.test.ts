@@ -4,7 +4,7 @@ import { app } from '../src/http/routes.js'
 import { whoIs } from '../src/http/access.js'
 import { outbox } from '../src/mail.js'
 import { registerUser } from '../src/auth/flows.js'
-import { closeDb, resetSent } from './helpers.js'
+import { closeDb, resetSent, withLetters } from './helpers.js'
 import postgres from 'postgres'
 /* The sign-in role's connection: the tickets, links and passwords these
    fixtures make by hand are its definers' alone (migration 308). */
@@ -128,11 +128,13 @@ test('an API token cannot enter a workspace and come away with a session', async
 })
 
 const register = (email: string, extra: Record<string, unknown> = {}, cookie?: string) =>
-  app.request('/auth/register', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
-    body: JSON.stringify({ email, name: 'Sam Signup', ...extra }),
-  })
+  withLetters(
+    app.request('/auth/register', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+      body: JSON.stringify({ email, name: 'Sam Signup', ...extra }),
+    }),
+  )
 const linkIn = (to: string, path: 'verify' | 'reset') => {
   const mail = outbox.filter((m) => m.to === to).at(-1)
   const found = mail && new RegExp(`/${path}/([^\\s"<]+)`).exec(mail.text)

@@ -730,7 +730,8 @@ export async function previewInvite(token: string): Promise<InvitePreview> {
  */
 export async function acceptInvite(
   token: string,
-  input: { name: string; email: string; password: string; totp?: string },
+  /** No name when signing in to join by an open link: the account has one. */
+  input: { name?: string; email: string; password: string; totp?: string },
 ): Promise<Session> {
   const res = await fetch(`/auth/invite/${encodeURIComponent(token)}/accept`, {
     method: 'POST',
@@ -745,6 +746,22 @@ export async function acceptInvite(
   }
   setSession(body)
   return body
+}
+
+/**
+ * An invitation of this address's own, asked for from an open link: mailed to
+ * it, whoever's it is, and answered alike.
+ * Throws the server's message.
+ */
+export async function askInvite(token: string, email: string): Promise<void> {
+  const res = await fetch(`/auth/invite/${encodeURIComponent(token)}/accept`, {
+    method: 'POST',
+    headers: signInHeaders(),
+    body: JSON.stringify({ email }),
+  })
+  if (res.ok) return
+  const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } }
+  throw new Error(body.error?.message ?? W.couldNotJoin)
 }
 
 /**

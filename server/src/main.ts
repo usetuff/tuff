@@ -27,6 +27,7 @@ import * as coedit from './coedit.js'
 import { BackupFailed, migrateWithBackup, noteVersion } from './backup.js'
 import { running } from './updates.js'
 import { edition } from './edition.js'
+import { lettersSettled } from './letters.js'
 import { serverClaimed, signUpOpen } from './instance.js'
 import { readMarkdown } from './mcp/markdownPool.js'
 import { startWatchdog } from './watchdog.js'
@@ -714,6 +715,7 @@ injectWebSocket(server)
 process.once('SIGTERM', () => {
   const out = () => process.exit(0)
   setTimeout(out, 5000).unref()
-  /* And the feature counts not yet written. */
-  void Promise.allSettled([coedit.settleAll(), edition.usedFlush()]).finally(out)
+  /* And the feature counts not yet written — and the
+     letters being sent; one that does not make it is the worker's. */
+  void Promise.allSettled([coedit.settleAll(), edition.usedFlush(), lettersSettled()]).finally(out)
 })

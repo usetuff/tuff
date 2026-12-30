@@ -4,7 +4,7 @@ import { app } from '../src/http/routes.js'
 import { outbox } from '../src/mail.js'
 import { hashToken } from '../src/auth/crypto.js'
 import { whoIs, joinByProvider } from '../src/http/access.js'
-import { asAuth, asTableOwner, closeDb, makeOwner, stamp, uuidv7, withActor } from './helpers.js'
+import { asAuth, asTableOwner, closeDb, makeOwner, stamp, uuidv7, withActor, withNoMail } from './helpers.js'
 
 /*
  * What following an invitation proves about an address,
@@ -63,7 +63,7 @@ test('an invitation written as the application role, never delivered, confirms n
   const token = await planted(mallory.ctx.actorId, mallory.workspaceId, victim)
   const before = outbox.length
 
-  const joined = await call(`/auth/invite/${token}/accept`, null, { name: 'Victim', email: victim, password: PASSWORD })
+  const joined = await withNoMail(() => call(`/auth/invite/${token}/accept`, null, { name: 'Victim', email: victim, password: PASSWORD }))
   /* In, as a link with no address lets its holder in: one session. */
   assert.equal(joined.status, 200, JSON.stringify(joined.body))
   assert.equal(joined.body.created_account, true)
@@ -123,7 +123,9 @@ test('an invitation the server mailed confirms the address it was mailed to, in 
 
   const letter = outbox.filter((m) => m.to === to).at(-1)!
   const link = decodeURIComponent(/\/invite\/([^\s"<]+)/.exec(letter.text)![1]!)
-  const joined = await call(`/auth/invite/${link}/accept`, null, { name: 'Mai', email: to.toUpperCase(), password: PASSWORD })
+  const joined = await withNoMail(() =>
+    call(`/auth/invite/${link}/accept`, null, { name: 'Mai', email: to.toUpperCase(), password: PASSWORD }),
+  )
   assert.equal(joined.status, 200, JSON.stringify(joined.body))
   const u = await account(to)
   assert.equal(u?.confirmed, true)
@@ -142,7 +144,10 @@ test('a resent invitation is stamped for its new link, and the old one never was
   assert.equal(rows.find((r) => r.id === again.body.id)?.mailed_to, to)
   const letter = outbox.filter((m) => m.to === to).at(-1)!
   const link = decodeURIComponent(/\/invite\/([^\s"<]+)/.exec(letter.text)![1]!)
-  assert.equal((await call(`/auth/invite/${link}/accept`, null, { name: 'Ag', email: to, password: PASSWORD })).status, 200)
+  assert.equal(
+    (await withNoMail(() => call(`/auth/invite/${link}/accept`, null, { name: 'Ag', email: to, password: PASSWORD }))).status,
+    200,
+  )
   assert.equal((await login(to)).status, 200)
 })
 
@@ -168,7 +173,7 @@ test('a provider vouching for the address takes the planted account, password an
   const mallory = await makeOwner()
   const victim = `bob-${stamp()}@gmail.com`
   const token = await planted(mallory.ctx.actorId, mallory.workspaceId, victim)
-  const squat = await call(`/auth/invite/${token}/accept`, null, { name: 'Bob', email: victim, password: PASSWORD })
+  const squat = await withNoMail(() => call(`/auth/invite/${token}/accept`, null, { name: 'Bob', email: victim, password: PASSWORD }))
   assert.equal(squat.status, 200)
 
   /* Bob signs in with Google, which owns gmail.com addresses. */
@@ -186,7 +191,7 @@ test('and arriving by another invitation through a provider, the same', async ()
   const mallory = await makeOwner()
   const victim = `ann-${stamp()}@gmail.com`
   const token = await planted(mallory.ctx.actorId, mallory.workspaceId, victim)
-  const squat = await call(`/auth/invite/${token}/accept`, null, { name: 'Ann', email: victim, password: PASSWORD })
+  const squat = await withNoMail(() => call(`/auth/invite/${token}/accept`, null, { name: 'Ann', email: victim, password: PASSWORD }))
   assert.equal(squat.status, 200)
   const other = await makeOwner()
   const link = await call('/api/invites', other.token, { role: 'member', rights: [] })
@@ -199,7 +204,10 @@ test('a provider that does not own the address links nothing to the planted acco
   const mallory = await makeOwner()
   const victim = `cy-${stamp()}@corp.example`
   const token = await planted(mallory.ctx.actorId, mallory.workspaceId, victim)
-  assert.equal((await call(`/auth/invite/${token}/accept`, null, { name: 'Cy', email: victim, password: PASSWORD })).status, 200)
+  assert.equal(
+    (await withNoMail(() => call(`/auth/invite/${token}/accept`, null, { name: 'Cy', email: victim, password: PASSWORD }))).status,
+    200,
+  )
   /* Google on a company domain without `hd`, or GitHub: seen, not owned. */
   assert.equal(await whoIs('google', `g-${stamp()}`, victim, true, 'Cy', false), 'conflict')
   assert.equal(await whoIs('github', `gh-${stamp()}`, victim, true, 'Cy', false), 'conflict')
@@ -226,7 +234,7 @@ test('a look-alike address is not the address: no delivery mark, no confirmation
     assert.equal(await deliver(real), false, `${real} is not ${lookalike}`)
     /* Delivered to the look-alike, as if a letter had gone there; followed with the real address. */
     assert.equal(await deliver(lookalike), true)
-    const joined = await call(`/auth/invite/${token}/accept`, null, { name: 'Vic', email: real, password: PASSWORD })
+    const joined = await withNoMail(() => call(`/auth/invite/${token}/accept`, null, { name: 'Vic', email: real, password: PASSWORD }))
     assert.equal(joined.status, 200, JSON.stringify(joined.body))
     assert.equal((await account(real))?.confirmed, false, `a letter to ${lookalike} does not prove ${real}`)
   }

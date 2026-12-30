@@ -6,7 +6,7 @@ import { whoIs } from '../src/http/access.js'
 import { outbox } from '../src/mail.js'
 import { issueApiToken, registerUser } from '../src/auth/flows.js'
 import { hashToken } from '../src/auth/crypto.js'
-import { asAuth, asTableOwner, closeDb, makeOwner, stamp as fresh, uuidv7 } from './helpers.js'
+import { asAuth, asTableOwner, closeDb, makeOwner, stamp as fresh, uuidv7, withLetters, withNoMail } from './helpers.js'
 
 after(async () => {
   await closeDb()
@@ -24,11 +24,13 @@ after(async () => {
 
 const PASSWORD = 'correct-horse-battery-staple'
 const post = (path: string, body: unknown, token?: string) =>
-  app.request(path, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify(body),
-  })
+  withLetters(
+    app.request(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
+    }),
+  )
 const get = (path: string, token?: string) => app.request(path, { headers: token ? { authorization: `Bearer ${token}` } : {} })
 const linkIn = (to: string) => {
   const mail = outbox.filter((m) => m.to === to).at(-1)
@@ -255,7 +257,7 @@ test('an unproved account’s new address is confirmed by the press alone, from 
   const stamp = fresh()
   const typed = `typo${stamp}@example.com`
   const link = (await (await post('/api/invites', { role: 'member', rights: [] }, boss.token)).json()) as { token: string }
-  const joined = await post(`/auth/invite/${link.token}/accept`, { name: 'Moe', email: typed, password: PASSWORD })
+  const joined = await withNoMail(() => post(`/auth/invite/${link.token}/accept`, { name: 'Moe', email: typed, password: PASSWORD }))
   assert.equal(joined.status, 200)
   const acc = (await joined.json()) as { actor_id: string; access_token: string }
   // Signing in anywhere else is refused: the only session is the one it joined with.
@@ -357,7 +359,7 @@ test('a refresh in flight while an unproved account is confirmed does not leave 
   const stamp = fresh()
   const typed = `race${stamp}@example.com`
   const link = (await (await post('/api/invites', { role: 'member', rights: [] }, boss.token)).json()) as { token: string }
-  const joined = await post(`/auth/invite/${link.token}/accept`, { name: 'Rae', email: typed, password: PASSWORD })
+  const joined = await withNoMail(() => post(`/auth/invite/${link.token}/accept`, { name: 'Rae', email: typed, password: PASSWORD }))
   const acc = (await joined.json()) as { actor_id: string; access_token: string }
   const to = `race-real${stamp}@example.com`
   assert.equal((await post('/api/me/email', { email: to, password: PASSWORD }, acc.access_token)).status, 202)

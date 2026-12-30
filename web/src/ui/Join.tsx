@@ -1,7 +1,18 @@
 import { useEffect, useState } from 'react'
-import { acceptInvite, api, previewInvite, setSession, stored, type Session } from '../data/api.js'
-import { AuthShell, PasswordField, ProviderButtons, field, fieldLook, primaryLook, providerTrouble, useNoMail } from './Access.jsx'
-import { JOIN as W } from '../words/join.js'
+import { acceptInvite, api, askInvite, previewInvite, setSession, stored, type Session } from '../data/api.js'
+import {
+  AuthShell,
+  CheckEmail,
+  PasswordField,
+  ProviderButtons,
+  field,
+  fieldLook,
+  primaryLook,
+  providerTrouble,
+  useNoMail,
+} from './Access.jsx'
+import { JOIN as W } from '../words/join.jsx'
+import { SIGN_UP } from '../words/signUp.jsx'
 import type { Brand } from '@tracker/shared-schema'
 import { WorkspaceMark } from './WorkspaceMark.jsx'
 import { wearBrand } from '../data/brand.js'
@@ -19,6 +30,10 @@ import { HostJoin } from './app/hostJoin.jsx'
  * into the workspace — or a name, an email and a password, where an email
  * that has an account joins as that account, with its own password and its
  * code when it has one.
+ *
+ * That form is for an invitation sent to an address. A link with none on it
+ * asks for the email alone and mails the invitation there, and says the same
+ * to every address; somebody with an account may sign in and join instead.
  */
 type Seen = {
   workspace_name?: string | null | undefined
@@ -35,6 +50,8 @@ type Seen = {
   host?: string | undefined
 }
 
+const sameAs = (a: string | null | undefined, b: string) => a?.trim().toLowerCase() === b.trim().toLowerCase()
+
 export function Join({ token }: { token: string }) {
   const [seen, setSeen] = useState<Seen | null>(null)
   const noMail = useNoMail()
@@ -48,6 +65,9 @@ export function Join({ token }: { token: string }) {
   /* What a provider said when it sent somebody back here without joining. */
   const [said, setSaid] = useState<string | null>(() => providerTrouble(new URLSearchParams(location.search).get('oauth')))
   const [busy, setBusy] = useState(false)
+  /* An open link: signing in to join, and the letter it sent. */
+  const [signingIn, setSigningIn] = useState(false)
+  const [mailed, setMailed] = useState(false)
 
   useEffect(() => {
     /* Read as whoever is signed in here, when somebody is; a session that
@@ -95,17 +115,32 @@ export function Join({ token }: { token: string }) {
     }
   }
 
+  /* No address on it, and this server can write to one. Your own server with
+     no mail takes the form as it is, there being no letter to wait for. */
+  const open = seen !== null && !seen.email && !noMail
+
   async function submit() {
     if (busy) return
     setSaid(null)
-    if (!name.trim() || !email.trim() || !password) {
-      setSaid(W.enterAll)
-      return
-    }
+    const missing = open
+      ? !email.trim()
+        ? W.enterEmail
+        : signingIn && !password
+          ? W.enterBoth
+          : null
+      : !name.trim() || !email.trim() || !password
+        ? W.enterAll
+        : null
+    if (missing) return setSaid(missing)
     setBusy(true)
     try {
+      if (open && !signingIn) {
+        await askInvite(token, email.trim())
+        setMailed(true)
+        return
+      }
       await acceptInvite(token, {
-        name: name.trim(),
+        ...(open ? {} : { name: name.trim() }),
         email: email.trim(),
         password,
         ...(asking && code.trim() ? { totp: code.trim() } : {}),
@@ -116,6 +151,10 @@ export function Join({ token }: { token: string }) {
       if (why === 'totp_required') {
         if (asking) setSaid(W.codeMismatch)
         setAsking(true)
+      } else if (why === 'email_unverified' && (open || !sameAs(seen?.email, email))) {
+        /* Nobody proved this address: the invitation went to it. */
+        if (open) setSaid(W.notSignedIn)
+        setMailed(true)
       } else {
         setSaid((e as Error).message)
       }
@@ -123,6 +162,13 @@ export function Join({ token }: { token: string }) {
       setBusy(false)
     }
   }
+
+  /* Asked again: the same letter, however many times. */
+  const again = () =>
+    askInvite(token, email.trim()).then(
+      () => true,
+      (e: unknown) => ({ why: (e as Error).message }),
+    )
 
   /* Whose mark stands above: nobody's until the link is read, then the
      workspace's where it wears one, else Tuff's. */
@@ -211,6 +257,126 @@ export function Join({ token }: { token: string }) {
       </AuthShell>
     )
   }
+
+  const haveAccount = (
+    <p className="text-center text-base text-ink-3">
+      {SIGN_UP.haveAccount}{' '}
+      <button
+        type="button"
+        data-testid="join-sign-in"
+        className="text-accent"
+        onClick={() => {
+          setSaid(null)
+          setMailed(false)
+          setSigningIn(true)
+        }}
+      >
+        {SIGN_UP.signIn}
+      </button>
+    </p>
+  )
+
+  if (mailed)
+    return (
+      <AuthShell title={SIGN_UP.checkEmail} mark={mark}>
+        <div data-join className="flex flex-col gap-4">
+          {said && (
+            <p data-join-said role="alert" className="text-center text-base text-danger">
+              {said}
+            </p>
+          )}
+          <CheckEmail
+            email={email.trim()}
+            says={{ sent: W.sentToOpen(<strong className="text-ink">{email.trim()}</strong>), works: W.linkLasts }}
+            resend={again}
+            back={{
+              label: SIGN_UP.differentEmail,
+              go: () => {
+                setSaid(null)
+                setSigningIn(false)
+                setMailed(false)
+              },
+            }}
+          />
+          {open && haveAccount}
+        </div>
+      </AuthShell>
+    )
+
+  if (open)
+    return (
+      <AuthShell title={W.join(where)} mark={mark}>
+        <form
+          data-join
+          method="post"
+          noValidate
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void submit()
+          }}
+        >
+          <ProviderButtons invite={token} />
+          {!signingIn && <p className="pb-1 text-center text-md leading-[1.5] text-ink-2">{W.byEmail}</p>}
+          <input
+            data-testid="join-email"
+            autoFocus
+            className={field}
+            style={fieldLook}
+            aria-label={W.email}
+            placeholder={W.email}
+            type="email"
+            name="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          {signingIn && <PasswordField rule={false} testId="join-password" value={password} onChange={setPassword} />}
+          {signingIn && asking && (
+            <input
+              data-testid="join-code"
+              autoFocus
+              className={field}
+              style={fieldLook}
+              placeholder={W.code}
+              name="code"
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+          )}
+          {said && (
+            <p data-join-said role="alert" className="text-base text-danger">
+              {said}
+            </p>
+          )}
+          <button
+            type="submit"
+            data-testid="join"
+            disabled={busy}
+            className="mt-2 h-11 rounded-full text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
+            style={primaryLook}
+          >
+            {signingIn ? W.signInJoin : W.sendLink}
+          </button>
+          {signingIn ? (
+            <button
+              type="button"
+              data-testid="join-by-link"
+              className="text-base text-accent"
+              onClick={() => {
+                setSaid(null)
+                setSigningIn(false)
+              }}
+            >
+              {W.linkInstead}
+            </button>
+          ) : (
+            haveAccount
+          )}
+        </form>
+      </AuthShell>
+    )
 
   return (
     <AuthShell title={W.join(where)} mark={mark}>

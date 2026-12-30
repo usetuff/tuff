@@ -1,5 +1,5 @@
 import { test, expect, type Locator } from '@playwright/test'
-import { drawnWhole, login } from './helpers.js'
+import { drawnWhole, login, joinsByLink } from './helpers.js'
 
 /*
  * What the owner says about one person, said on the invitation —
@@ -63,11 +63,11 @@ test('the owner says on an invitation what the person may, and their page says i
   expect(link).toContain('/invite/')
 
   const them = await (await browser.newContext()).newPage()
-  await them.goto(link)
-  await them.getByTestId('join-name').fill(`Lee ${stamp}`)
-  await them.getByTestId('join-email').fill(`lee-said${stamp}@example.com`)
-  await them.getByTestId('join-password').fill('correct-horse-battery-staple')
-  await them.getByTestId('join').click()
+  await joinsByLink(them, link.split('/invite/')[1]!, {
+    name: `Lee ${stamp}`,
+    email: `lee-said${stamp}@example.com`,
+    password: 'correct-horse-battery-staple',
+  })
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
   await them.context().close()
 

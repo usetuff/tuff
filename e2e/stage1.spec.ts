@@ -12,6 +12,7 @@ import {
   PASSWORD,
   withoutMail,
   asTheBrowserOf,
+  joinsByLink,
 } from './helpers.js'
 
 test('signing in lands on a workspace with its projects', async ({ page }) => {
@@ -97,10 +98,7 @@ test('an invitation link opens a way in, and joining signs in', async ({ page, b
   await them.goto(`/invite/${token}`)
   await expect(them.getByText(/^Join /)).toBeVisible({ timeout: 15_000 })
   const stamp = Date.now()
-  await them.getByTestId('join-name').fill('Test Person')
-  await them.getByTestId('join-email').fill(`joined${stamp}@example.com`)
-  await them.getByTestId('join-password').fill('correct-horse-battery-staple')
-  await them.getByTestId('join').click()
+  await joinsByLink(them, token, { name: 'Test Person', email: `joined${stamp}@example.com`, password: 'correct-horse-battery-staple' })
   // In, and in the workspace that invited them.
   await expect(them.locator('aside [data-project]').first()).toBeVisible({ timeout: 20_000 })
 
@@ -109,6 +107,83 @@ test('an invitation link opens a way in, and joining signs in', async ({ page, b
   await late.goto(`/invite/${token}`)
   await expect(late.getByText('This link is no longer valid')).toBeVisible({ timeout: 15_000 })
   await stranger.close()
+})
+
+test('an open link says the same to a known email and a new one, and signing in joins', async ({ page, browser }) => {
+  test.skip(await withoutMail(), NEEDS_MAIL)
+  await login(page)
+  await page.goto('/')
+  const link = await page.evaluate(async () => {
+    const s = JSON.parse(localStorage.getItem('session') ?? 'null') as { access_token: string }
+    const r = await fetch('/api/invites', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${s.access_token}`, 'x-api-version': '1', 'content-type': 'application/json' },
+      body: JSON.stringify({ role: 'member', project_ids: [], rights: [] }),
+    })
+    return ((await r.json()) as { token: string }).token
+  })
+  const known = account()
+  const fresh = `nobody${Date.now()}@example.com`
+  const them = await (await browser.newContext()).newPage()
+  const said: string[] = []
+  for (const email of [fresh, known]) {
+    await them.goto(`/invite/${link}`)
+    await expect(them.getByTestId('join-password')).toHaveCount(0)
+    await expect(them.getByTestId('join-sign-in')).toBeVisible({ timeout: 15_000 })
+    await them.getByTestId('join-email').fill(email)
+    await them.getByTestId('join').click()
+    await expect(them.getByTestId('check-email')).toContainText(email, { timeout: 15_000 })
+    await expect(them.getByTestId('join-sign-in')).toBeVisible()
+    said.push((await them.locator('[data-join]').innerText()).replace(email, 'EMAIL').replace(/\d+s/, 'Ns'))
+  }
+  expect(said[1]).toBe(said[0])
+
+  /* Signing in from there: a wrong password says the letter went, the right one is in. */
+  await them.getByTestId('join-sign-in').click()
+  await expect(them.getByTestId('join-email')).toHaveValue(known)
+  await them.getByTestId('join-password').fill('not-my-password-at-all')
+  await them.getByTestId('join').click()
+  await expect(them.locator('[data-join-said]')).toContainText('didn’t work', { timeout: 15_000 })
+  await expect(them.getByTestId('check-email')).toBeVisible()
+  await them.getByTestId('join-sign-in').click()
+  await them.getByTestId('join-password').fill(PASSWORD)
+  await them.getByTestId('join').click()
+  await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
+})
+
+test('an open link that will send no more letters says so, on the form and under Check your email', async ({ page, browser }) => {
+  test.skip(await withoutMail(), NEEDS_MAIL)
+  await login(page)
+  await page.goto('/')
+  const link = await page.evaluate(async () => {
+    const s = JSON.parse(localStorage.getItem('session') ?? 'null') as { access_token: string }
+    const r = await fetch('/api/invites', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${s.access_token}`, 'x-api-version': '1', 'content-type': 'application/json' },
+      body: JSON.stringify({ role: 'member', project_ids: [], rights: [] }),
+    })
+    return ((await r.json()) as { token: string }).token
+  })
+  const email = `often${Date.now()}@example.com`
+  const them = await (await browser.newContext()).newPage()
+  await them.clock.install()
+  await them.goto(`/invite/${link}`)
+  await them.getByTestId('join-email').fill(email)
+  await them.getByTestId('join').click()
+  await expect(them.getByTestId('check-email')).toBeVisible({ timeout: 15_000 })
+  // The address's other four, asked for from somewhere else.
+  for (let i = 0; i < 4; i++) {
+    expect((await page.request.post(`/auth/invite/${link}/accept`, { data: { email } })).status()).toBe(202)
+  }
+  const spent = 'Too many links sent to this email today. Try again tomorrow.'
+  await them.clock.runFor(31_000)
+  await them.getByTestId('check-email-again').click()
+  await expect(them.getByTestId('check-email').getByRole('alert')).toHaveText(spent, { timeout: 15_000 })
+  await them.goto(`/invite/${link}`)
+  await them.getByTestId('join-email').fill(email)
+  await them.getByTestId('join').click()
+  await expect(them.locator('[data-join-said]')).toHaveText(spent, { timeout: 15_000 })
+  await expect(them.getByTestId('check-email')).toHaveCount(0)
 })
 
 test('somebody signed in joins a second workspace with one press, and the owner hands it to them', async ({ page, browser }) => {
@@ -138,36 +213,7 @@ test('somebody signed in joins a second workspace with one press, and the owner 
 
   // Somebody new comes in by the first link and is signed in.
   const them = await (await browser.newContext()).newPage()
-  await them.goto(`/invite/${made.into}`)
-  await them.getByTestId('join-name').fill(`Kit ${stamp}`)
-  await them.getByTestId('join-email').fill(`kit${stamp}@example.com`)
-  await them.getByTestId('join-password').fill('correct-horse-battery-staple')
-  await them.getByTestId('join').click()
-  await expect(them.locator('aside [data-project]').first()).toBeVisible({ timeout: 20_000 })
-
-  /* A link with no address proves nothing about the one typed: until Kit
-     confirms it, the second invitation says so plainly and stays unspent. */
-  await them.goto(`/invite/${made.there}`)
-  await them.getByTestId('join-as-me').click()
-  await expect(them.locator('[data-join-said]')).toHaveText(
-    'Confirm your email first. Open the link we sent you to choose a password, then join.',
-    { timeout: 15_000 },
-  )
-  // Kit opens the letter, chooses a password, and signs in with it.
-  await them.goto(await letterTo(`kit${stamp}@example.com`, 'reset'))
-  await them.getByTestId('reset-password').fill('kits-own-password-now')
-  await them.getByRole('button', { name: 'Set password' }).click()
-  await expect(them.getByTestId('reset-done')).toBeVisible({ timeout: 15_000 })
-  // Choosing it ended the session the link gave: signed in again, by password.
-  await them.evaluate(() => localStorage.removeItem('session'))
-  await them.goto('/signin')
-  await them.getByPlaceholder('Email').fill(`kit${stamp}@example.com`)
-  await them.getByPlaceholder('Password').fill('kits-own-password-now')
-  await them.getByRole('button', { name: 'Sign in' }).click()
-  /* The studio was joined before the address was confirmed, so it is asked
-     about first. Kit joins it. */
-  await expect(them.getByTestId('unconfirmed')).toBeVisible({ timeout: 20_000 })
-  await them.getByTestId('unconfirmed-join').click()
+  await joinsByLink(them, made.into, { name: `Kit ${stamp}`, email: `kit${stamp}@example.com`, password: 'correct-horse-battery-staple' })
   await expect(them.locator('aside [data-project]').first()).toBeVisible({ timeout: 20_000 })
 
   // The second link, signed in: one press, no password.

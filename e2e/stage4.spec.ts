@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { add, drawnWhole, login, openProject, stillBox, swipeUp } from './helpers.js'
+import { add, drawnWhole, login, openProject, stillBox, swipeUp, joinsByLink } from './helpers.js'
 
 test('one place for everything addressed to me, split by why it arrived', async ({ page }) => {
   await login(page)
@@ -81,11 +81,7 @@ test('a note shows who did it and stays new while the panel is open', async ({ p
 
   // Somebody else, in by the link, says something to the owner on the task.
   const them = await (await browser.newContext()).newPage()
-  await them.goto(`/invite/${made.invite}`)
-  await them.getByTestId('join-name').fill(`Kit ${stamp}`)
-  await them.getByTestId('join-email').fill(`kit${stamp}@example.com`)
-  await them.getByTestId('join-password').fill('correct-horse-battery-staple')
-  await them.getByTestId('join').click()
+  await joinsByLink(them, made.invite, { name: `Kit ${stamp}`, email: `kit${stamp}@example.com`, password: 'correct-horse-battery-staple' })
   await expect(them.locator('aside [data-project]').first()).toBeVisible({ timeout: 20_000 })
   const say = (words: string) =>
     them.evaluate(

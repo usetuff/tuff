@@ -120,7 +120,9 @@ export type Hosts = {
  * of their data the person who signed up takes.
  */
 export type CameFrom = {
-  /** The sign-up form made this workspace; `body` is what it sent, whole. */
+  /** The marks in what the form sent, cleaned, to be kept until its workspace is made; null for none. */
+  said(body: unknown): Record<string, string | null> | null
+  /** The sign-up form made this workspace; `body` is what it sent, or its marks as `came_from`. */
   byForm(workspaceId: string, body: unknown): Promise<void>
   /** A provider's sign-in sets off under this state, from a start with this query. */
   setOff(state: string, query: Record<string, string>, network: string): Promise<void>

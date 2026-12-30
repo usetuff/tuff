@@ -162,7 +162,7 @@ nowhere.get(
   only(async (c, who) => {
     const rows = await withoutActor(
       (tx) => tx<{ id: string; workspace_name: string; token_hash: string }[]>`
-        select id, workspace_name, token_hash from invites_waiting(${who.actorId})`,
+        select id, workspace_name, token_hash from invites_waiting(${who.actorId}) where place = 1 limit 20`,
     )
     /* One mailed to a workspace's own domain is taken there, from its letter:
        said with the host while it answers, left out once it does not —

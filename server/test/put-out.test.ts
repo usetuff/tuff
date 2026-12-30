@@ -8,7 +8,18 @@ import { outbox } from '../src/mail.js'
 import { asAuthActor, bounded, withActor as inWorkspaceOf, withoutActor } from '../src/db.js'
 import { checkedNow, issueApiToken, login, startSession } from '../src/auth/flows.js'
 import { hashPassword, hashToken } from '../src/auth/crypto.js'
-import { asAuth, asTableOwner, closeDb, makeOwner, makeProject, stamp as fresh, uuidv7, withActor } from './helpers.js'
+import {
+  asAuth,
+  asTableOwner,
+  closeDb,
+  makeOwner,
+  makeProject,
+  stamp as fresh,
+  uuidv7,
+  withActor,
+  withLetters,
+  withNoMail,
+} from './helpers.js'
 
 /* Connections of the owner's to hold open — a refresh, a sign-in, a put-out
    in flight — beside the helpers' pool of two. */
@@ -45,7 +56,7 @@ async function holderIn(boss: { token: string }, tag: string) {
   const s = fresh()
   const link = (await (await call('POST', '/api/invites', { role: 'member', rights: [] }, boss.token)).json()) as { token: string }
   const email = `${tag}${s}@example.com`
-  const r = await call('POST', `/auth/invite/${link.token}/accept`, { name: 'Mallory', email, password: PASSWORD })
+  const r = await withNoMail(() => call('POST', `/auth/invite/${link.token}/accept`, { name: 'Mallory', email, password: PASSWORD }))
   assert.equal(r.status, 200)
   const acc = (await r.json()) as { actor_id: string; access_token: string; refresh_token: string; workspace_id: string }
   return { ...acc, email, sid: decodeJwt(acc.access_token).sid as string }
@@ -305,7 +316,7 @@ const PATHS: Record<string, (w: World) => Promise<void>> = {
   /* A new address confirmed for an unproved account, by the press alone (316). */
   auth_email_confirm: async (w) => {
     const to = `confirmed${fresh()}@example.com`
-    assert.equal((await call('POST', '/api/me/email', { email: to, password: PASSWORD }, w.h.access_token)).status, 202)
+    assert.equal((await withLetters(call('POST', '/api/me/email', { email: to, password: PASSWORD }, w.h.access_token))).status, 202)
     await factorOn(w.h.actor_id)
     const mail = outbox.filter((m) => m.to === to).at(-1)
     const token = decodeURIComponent(/\/verify\/([^\s"<]+)/.exec(mail!.text)![1]!)

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { login } from './helpers.js'
+import { login, joinsByLink } from './helpers.js'
 
 /*
  * A note put back to unread — `docs/specs/inbox.md`, "Unread again".
@@ -35,11 +35,7 @@ test('a note is put back to unread from its row and with U, and the bell follows
 
   // Somebody else names the owner on the task: one note to keep.
   const them = await (await browser.newContext()).newPage()
-  await them.goto(`/invite/${made.invite}`)
-  await them.getByTestId('join-name').fill(`Rae ${stamp}`)
-  await them.getByTestId('join-email').fill(`rae${stamp}@example.com`)
-  await them.getByTestId('join-password').fill('correct-horse-battery-staple')
-  await them.getByTestId('join').click()
+  await joinsByLink(them, made.invite, { name: `Rae ${stamp}`, email: `rae${stamp}@example.com`, password: 'correct-horse-battery-staple' })
   await expect(them.locator('aside [data-project]').first()).toBeVisible({ timeout: 20_000 })
   const heard = page.waitForResponse(
     async (r) => r.url().endsWith('/api/inbox') && (await r.text().catch(() => '')).includes(`Unread again ${stamp}`),

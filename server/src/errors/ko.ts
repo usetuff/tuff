@@ -145,7 +145,6 @@ export const ERRORS_KO: ErrorWords = {
     'Too many requests. Try again in a minute.': '요청이 너무 많아요. 1분 후에 다시 시도해 주세요.',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': '읽고 있는 링크가 너무 많아요. 잠시 후 다시 시도해 주세요.',
-    'Couldn’t create your account. Try again.': '계정을 만들지 못했어요. 다시 시도해 주세요.',
     'Couldn’t create that workspace. Try again.': '워크스페이스를 만들지 못했어요. 다시 시도해 주세요.',
     'Enter the code from your authenticator app.': '인증 앱의 코드를 입력하세요.',
     'That code didn’t match. Try again.': '코드가 맞지 않아요. 다시 시도해 주세요.',
@@ -479,6 +478,11 @@ export const ERRORS_KO: ErrorWords = {
     /* A link's address — `docs/specs/docs.md`. */
     'Only a link has an address to change.': '주소를 바꿀 수 있는 것은 링크뿐이에요.',
     /* An invitation sent again. */
+    'This link has sent too many emails today. Try again tomorrow, or ask for a new link.':
+      '오늘 이 링크로 이메일이 너무 많이 발송됐어요. 내일 다시 시도하거나 새 링크를 요청하세요.',
+    'Too many links sent to this email today. Try again tomorrow.': '오늘 이 이메일로 링크를 너무 많이 보냈어요. 내일 다시 시도하세요.',
+    'That email and password didn’t work. We can’t send another link today, so check them and try again.':
+      '이 이메일과 비밀번호로는 로그인하지 못했어요. 오늘은 링크를 더 보낼 수 없으니 확인한 뒤 다시 시도하세요.',
     'Too many invitations sent today. Try again tomorrow.': '오늘 보낸 초대가 너무 많아요. 내일 다시 시도해 주세요.',
     'Couldn’t send the invitation. Try again.': '초대를 보내지 못했어요. 다시 시도해 주세요.',
     'This invitation’s email address isn’t valid. Revoke it and invite again.':

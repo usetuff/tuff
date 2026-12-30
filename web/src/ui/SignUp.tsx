@@ -93,7 +93,7 @@ export function SignUp() {
   }
 
   /* Another letter: the same sign-up again. The address has an account by
-     now, unconfirmed, and that is the letter it gets — three an hour at
+     now, unconfirmed, and that is the letter it gets — four an hour at
      most, however often anybody asks. */
   async function again(): Promise<boolean> {
     const r = await ask().catch(() => null)

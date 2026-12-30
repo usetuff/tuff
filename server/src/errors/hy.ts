@@ -152,7 +152,6 @@ export const ERRORS_HY: ErrorWords = {
     'Too many requests. Try again in a minute.': 'Չափազանց շատ հարցումներ։ Նորից փորձեք մեկ րոպեից։',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': 'Չափազանց շատ հղումներ են կարդացվում։ Նորից փորձեք մի պահից։',
-    'Couldn’t create your account. Try again.': 'Չհաջողվեց ստեղծել Ձեր հաշիվը։ Նորից փորձեք։',
     'Couldn’t create that workspace. Try again.': 'Չհաջողվեց ստեղծել այդ աշխատանքային տարածքը։ Նորից փորձեք։',
     'Enter the code from your authenticator app.': 'Մուտքագրեք Ձեր նույնականացման հավելվածի կոդը։',
     'That code didn’t match. Try again.': 'Այդ կոդը չհամընկավ։ Նորից փորձեք։',
@@ -499,6 +498,11 @@ export const ERRORS_HY: ErrorWords = {
     /* A link's address — `docs/specs/docs.md`. */
     'Only a link has an address to change.': 'Միայն հղումն ունի փոխելու հասցե։',
     /* An invitation sent again. */
+    'This link has sent too many emails today. Try again tomorrow, or ask for a new link.':
+      'Այս հղումով այսօր չափազանց շատ նամակ է ուղարկվել։ Փորձեք վաղը կամ խնդրեք նոր հղում։',
+    'Too many links sent to this email today. Try again tomorrow.': 'Այս էլ. հասցեին այսօր չափազանց շատ հղում է ուղարկվել։ Փորձեք վաղը։',
+    'That email and password didn’t work. We can’t send another link today, so check them and try again.':
+      'Այդ էլ. հասցեով և գաղտնաբառով չհաջողվեց մուտք գործել։ Այսօր այլևս չենք կարող հղում ուղարկել. ստուգեք դրանք և նորից փորձեք։',
     'Too many invitations sent today. Try again tomorrow.': 'Այսօր չափազանց շատ հրավերներ են ուղարկվել։ Նորից փորձեք վաղը։',
     'Couldn’t send the invitation. Try again.': 'Չհաջողվեց ուղարկել հրավերը։ Նորից փորձեք։',
     'This invitation’s email address isn’t valid. Revoke it and invite again.':

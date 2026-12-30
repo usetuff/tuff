@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { PASSWORD, account, browserOf, letterTo, login, openAccount, openProject } from './helpers.js'
+import { PASSWORD, account, browserOf, login, openAccount, openProject, joinsByLink } from './helpers.js'
 
 /*
  * Three ways to leave: the workspace, a channel,
@@ -201,26 +201,9 @@ test('leaving the last workspace lands on No workspaces, where an invitation is 
     return ((await r.json()) as { token: string }).token
   }, h)
 
-  /* Somebody new joins by the link, proves the address, and signs in. */
+  /* Somebody new joins by the link, the address proved by the letter to it. */
   const them = await (await browser.newContext()).newPage()
-  await them.goto(`/invite/${link}`)
-  await them.getByTestId('join-name').fill(`Drifter ${stamp}`)
-  await them.getByTestId('join-email').fill(email)
-  await them.getByTestId('join-password').fill(PASSWORD)
-  await them.getByTestId('join').click()
-  await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
-  await them.goto(await letterTo(email, 'reset'))
-  await them.getByTestId('reset-password').fill('drifters-own-password')
-  await them.getByRole('button', { name: 'Set password' }).click()
-  await expect(them.getByTestId('reset-done')).toBeVisible({ timeout: 15_000 })
-  await them.evaluate(() => localStorage.removeItem('session'))
-  await them.goto('/signin')
-  await them.getByPlaceholder('Email').fill(email)
-  await them.getByPlaceholder('Password').fill('drifters-own-password')
-  await them.getByRole('button', { name: 'Sign in' }).click()
-  /* Joined before the address was confirmed: asked about first, and joined. */
-  await expect(them.getByTestId('unconfirmed')).toBeVisible({ timeout: 20_000 })
-  await them.getByTestId('unconfirmed-join').click()
+  await joinsByLink(them, link, { name: `Drifter ${stamp}`, email: email, password: PASSWORD })
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
 
   /* Their only workspace, left: the screen for no workspace. */
@@ -236,7 +219,7 @@ test('leaving the last workspace lands on No workspaces, where an invitation is 
   await them.getByTestId('nowhere-sign-out').click()
   await them.waitForURL(/\/signin/, { timeout: 15_000 })
   await them.getByPlaceholder('Email').fill(email)
-  await them.getByPlaceholder('Password').fill('drifters-own-password')
+  await them.getByPlaceholder('Password').fill(PASSWORD)
   await them.getByRole('button', { name: 'Sign in' }).click()
   await expect(them.getByTestId('nowhere')).toBeVisible({ timeout: 20_000 })
 
@@ -297,11 +280,7 @@ test('deleting an account takes what this browser kept of it', async ({ page, br
     return ((await r.json()) as { token: string }).token
   }, h)
   const them = await (await browser.newContext()).newPage()
-  await them.goto(`/invite/${link}`)
-  await them.getByTestId('join-name').fill(`Goner ${stamp}`)
-  await them.getByTestId('join-email').fill(`goner${stamp}@example.com`)
-  await them.getByTestId('join-password').fill(PASSWORD)
-  await them.getByTestId('join').click()
+  await joinsByLink(them, link, { name: `Goner ${stamp}`, email: `goner${stamp}@example.com`, password: PASSWORD })
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
 
   const onDisk = () => answersOf(them)

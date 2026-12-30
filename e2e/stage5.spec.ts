@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { drawnWhole, login, openAccount, openProject, openSettings } from './helpers.js'
+import { drawnWhole, login, openAccount, openProject, openSettings, joinsByLink, joinedByLink } from './helpers.js'
 
 test('a link can put somebody on one project, holding what it says', async ({ page }) => {
   await login(page)
@@ -64,11 +64,7 @@ test('Members can be kept to the owner, and nobody leaves the pickers', async ({
   }, stamp)
 
   const them = await (await browser.newContext()).newPage()
-  await them.goto(`/invite/${made.into}`)
-  await them.getByTestId('join-name').fill(`Lee ${stamp}`)
-  await them.getByTestId('join-email').fill(`lee${stamp}@example.com`)
-  await them.getByTestId('join-password').fill('correct-horse-battery-staple')
-  await them.getByTestId('join').click()
+  await joinsByLink(them, made.into, { name: `Lee ${stamp}`, email: `lee${stamp}@example.com`, password: 'correct-horse-battery-staple' })
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
 
   // No door to the screen, and its address says whose it is.
@@ -138,11 +134,7 @@ test('the palette connects an agent for whoever may, found by what they type', a
     return (await ask('/api/invites', ws.access_token, { rights: [] })).token as string
   }, stamp)
   const them = await (await browser.newContext()).newPage()
-  await them.goto(`/invite/${into}`)
-  await them.getByTestId('join-name').fill(`Kim ${stamp}`)
-  await them.getByTestId('join-email').fill(`kim${stamp}@example.com`)
-  await them.getByTestId('join-password').fill('correct-horse-battery-staple')
-  await them.getByTestId('join').click()
+  await joinsByLink(them, into, { name: `Kim ${stamp}`, email: `kim${stamp}@example.com`, password: 'correct-horse-battery-staple' })
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
   await them.keyboard.press('ControlOrMeta+k')
   await them.getByTestId('palette-input').fill('agent')
@@ -190,11 +182,7 @@ test('a member leaves a project from the projects index, after a window that say
   }, stamp)
 
   const them = await (await browser.newContext()).newPage()
-  await them.goto(`/invite/${made.into}`)
-  await them.getByTestId('join-name').fill(`Ren ${stamp}`)
-  await them.getByTestId('join-email').fill(`ren${stamp}@example.com`)
-  await them.getByTestId('join-password').fill('correct-horse-battery-staple')
-  await them.getByTestId('join').click()
+  await joinsByLink(them, made.into, { name: `Ren ${stamp}`, email: `ren${stamp}@example.com`, password: 'correct-horse-battery-staple' })
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
   await openProject(them, made.name)
   // Not somebody who runs it: no Settings tab, and no way out from inside it —
@@ -246,7 +234,7 @@ test('the owner finds in the audit log who removed a person and who changed thei
   /* A workspace of its own, so nobody is removed from a studio the rest of
      the suite counts on; somebody joins it, has their rights changed and is
      taken out, through the endpoints the screens use. */
-  const made = await page.evaluate(async (n) => {
+  const begun = await page.evaluate(async (n) => {
     const s = JSON.parse(localStorage.getItem('session') ?? 'null') as { access_token: string }
     const ask = async (path: string, token: string | null, body?: unknown, method?: string) => {
       const r = await fetch(path, {
@@ -263,15 +251,20 @@ test('the owner finds in the audit log who removed a person and who changed thei
     const ws = await ask('/api/workspaces', s.access_token, { name: `Audited ${n}` })
     const me = await ask('/api/me', ws.access_token)
     const into = (await ask('/api/invites', ws.access_token, { rights: [] })).token as string
-    const lee = await ask(`/auth/invite/${into}/accept`, null, {
-      name: `Lee ${n}`,
-      email: `lee${n}@example.com`,
-      password: 'correct-horse-battery-staple',
-    })
-    await ask(`/api/people/${lee.actor_id}`, ws.access_token, { may_create_projects: false }, 'PATCH')
-    await ask(`/api/people/${lee.actor_id}`, ws.access_token, undefined, 'DELETE')
-    return { session: ws, slug: me.workspace.slug as string, owner: me.actor.name as string, lee: lee.actor_id as string }
+    return { session: ws, slug: me.workspace.slug as string, owner: me.actor.name as string, into }
   }, stamp)
+  const lee = (
+    await joinedByLink(begun.into, { name: `Lee ${stamp}`, email: `lee${stamp}@example.com`, password: 'correct-horse-battery-staple' })
+  ).actor_id as string
+  await page.evaluate(
+    async ([id, token]) => {
+      const headers = { authorization: `Bearer ${token}`, 'x-api-version': '1', 'content-type': 'application/json' }
+      await fetch(`/api/people/${id}`, { method: 'PATCH', headers, body: JSON.stringify({ may_create_projects: false }) })
+      await fetch(`/api/people/${id}`, { method: 'DELETE', headers })
+    },
+    [lee, (begun.session as { access_token: string }).access_token],
+  )
+  const made = { ...begun, lee }
 
   /* Closed again afterwards: a second workspace on this account turns the
      switcher's first choice into this one for the tests that come after. */

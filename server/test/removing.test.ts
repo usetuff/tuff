@@ -5,7 +5,7 @@ import { app } from '../src/http/routes.js'
 import { closeRealtime } from '../src/realtime.js'
 import { issueApiToken } from '../src/auth/flows.js'
 import { hashPassword } from '../src/auth/crypto.js'
-import { closeDb, inWorkspace, makeOwner, makeProject, severalOn, stamp } from './helpers.js'
+import { closeDb, inWorkspace, makeOwner, makeProject, severalOn, stamp, joinByLink } from './helpers.js'
 
 /* As the tables' owner, for what only a fixture writes or reads. */
 const owner = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
@@ -41,7 +41,7 @@ test('a removed person keeps nothing in the workspace, and comes back only by a 
   const s = stamp()
   const email = `kit${s}@example.com`
   const first = await send('POST', '/api/invites', boss.token, { role: 'member', project_ids: [project] })
-  const joined = await send('POST', `/auth/invite/${first.body.token as string}/accept`, null, { name: 'Kit', email, password: PASSWORD })
+  const joined = await joinByLink(first.body.token as string, { name: 'Kit', email, password: PASSWORD })
   assert.equal(joined.status, 200)
   const kit = joined.body.actor_id as string
   const kitToken = joined.body.access_token as string
@@ -160,12 +160,12 @@ test('a removed person keeps nothing in the workspace, and comes back only by a 
   assert.ok(!people.some((p) => p.actor_id === kit))
 
   // Their own invitation is withdrawn, and the one kept from before is no way back.
-  const own = await send('POST', `/auth/invite/${theirs.body.token as string}/accept`, null, { name: 'Kit', email, password: PASSWORD })
+  const own = await joinByLink(theirs.body.token as string, { name: 'Kit', email, password: PASSWORD })
   assert.equal(own.status, 404, JSON.stringify(own.body))
-  const old = await send('POST', `/auth/invite/${kept.body.token as string}/accept`, null, { name: 'Kit', email, password: PASSWORD })
+  const old = await joinByLink(kept.body.token as string, { name: 'Kit', email, password: PASSWORD })
   assert.equal(old.status, 404, JSON.stringify(old.body))
   // It was not spent on them: it is still somebody else's to use.
-  const other = await send('POST', `/auth/invite/${kept.body.token as string}/accept`, null, {
+  const other = await joinByLink(kept.body.token as string, {
     name: 'Robin',
     email: `robin${s}@example.com`,
     password: PASSWORD,
@@ -173,7 +173,7 @@ test('a removed person keeps nothing in the workspace, and comes back only by a 
   assert.equal(other.status, 200)
   // An invitation made since brings them back, with nothing of before.
   const again = await send('POST', '/api/invites', boss.token, { role: 'member', project_ids: [], rights: [] })
-  const back = await send('POST', `/auth/invite/${again.body.token as string}/accept`, null, { name: 'Kit', email, password: PASSWORD })
+  const back = await joinByLink(again.body.token as string, { name: 'Kit', email, password: PASSWORD })
   assert.equal(back.status, 200, JSON.stringify(back.body))
   assert.equal((await send('GET', '/api/projects', tool)).status, 401)
   // A device that slept through the removal does not wake up signed in —

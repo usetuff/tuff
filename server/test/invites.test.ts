@@ -1,7 +1,7 @@
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { app } from '../src/http/routes.js'
-import { closeDb, withActor, makeOwner, makeProject, stamp } from './helpers.js'
+import { closeDb, withActor, makeOwner, makeProject, stamp, joinByLink, withNoMail } from './helpers.js'
 import type { Session } from '../src/auth/flows.js'
 
 after(async () => {
@@ -63,7 +63,7 @@ test('an invite carries what the person may do, and they arrive holding it', asy
   assert.equal(preview.body.state, 'open')
 
   const s = stamp()
-  const joined = await send(`/auth/invite/${link}/accept`, null, {
+  const joined = await joinByLink(link, {
     name: 'Robin',
     email: `robin${s}@example.com`,
     password: 'correct-horse-battery-staple',
@@ -95,14 +95,14 @@ test('a spent link is spent, and says the same thing a wrong one says', async ()
   const link = made.body.token as string
 
   const s = stamp()
-  const first = await send(`/auth/invite/${link}/accept`, null, {
+  const first = await joinByLink(link, {
     name: 'First',
     email: `first${s}@example.com`,
     password: 'correct-horse-battery-staple',
   })
   assert.equal(first.status, 200)
 
-  const second = await send(`/auth/invite/${link}/accept`, null, {
+  const second = await joinByLink(link, {
     name: 'Second',
     email: `second${s}@example.com`,
     password: 'correct-horse-battery-staple',
@@ -257,12 +257,13 @@ test('an existing account joins by an invite only with its own password', async 
   const other = await makeOwner()
   const otherProject = await makeProject(other.ctx, other.workspaceId, 'Elsewhere')
   const link = (await send('/api/invites', other.token, { role: 'member', project_ids: [otherProject] })).body.token as string
+  // One word for a wrong password and for no account: `open-link.test.ts`.
   const taken = await send(`/auth/invite/${link}/accept`, null, {
     name: 'Not Sam',
     email,
     password: 'a-different-password-entirely',
   })
-  assert.equal(taken.status, 401)
+  assert.equal(taken.status, 403)
   assert.equal(taken.body.access_token, undefined)
 
   // The link was not spent by the refusal, and Sam can use it.
@@ -320,8 +321,7 @@ test('an invitation reads as a note from the person who sent it', async () => {
  * An account made by following an invitation is confirmed only when the
  * invitation was sent to its address.
  */
-test('joining by an invitation sent to the address confirms it; by a link handed round it asks', async () => {
-  const { outbox } = await import('../src/mail.js')
+test('joining by an invitation sent to the address confirms it; by a link handed round, the letter does', async () => {
   const { token } = await makeOwner()
   const login = (email: string) =>
     app.request('/auth/login', {
@@ -341,19 +341,16 @@ test('joining by an invitation sent to the address confirms it; by a link handed
   assert.equal(one.status, 200)
   assert.equal((await login(asked)).status, 200)
 
-  // A link with no address: in now, but the address waits for its link.
+  // A link with no address: the address is proved on the way in, by the letter to it.
   const typed = `typed-${stamp()}@example.com`
   const link = await send('/api/invites', token, { role: 'member', rights: [] })
-  const two = await send(`/auth/invite/${link.body.token as string}/accept`, null, {
+  const two = await joinByLink(link.body.token as string, {
     name: 'Tom',
     email: typed,
     password: 'correct-horse-battery-staple',
   })
   assert.equal(two.status, 200)
-  assert.ok(two.body.access_token, 'the holder of the link is let in')
-  const letter = outbox.filter((m) => m.to === typed).at(-1)?.text ?? ''
-  assert.ok(/\/reset\/chs_/.test(letter), 'the letter that asks for a password went')
-  assert.equal((await login(typed)).status, 403)
+  assert.equal((await login(typed)).status, 200)
 })
 
 /* A link with no address, followed
@@ -365,11 +362,13 @@ test('a link with no address, followed with somebody else’s, leaves the owner 
   const other = await makeOwner()
   const victim = `victim-${stamp()}@example.com`
   const link = await send('/api/invites', owner.token, { role: 'member', rights: [] })
-  const took = await send(`/auth/invite/${link.body.token as string}/accept`, null, {
-    name: 'Not Victim',
-    email: victim,
-    password: 'the-strangers-password',
-  })
+  const took = await withNoMail(() =>
+    send(`/auth/invite/${link.body.token as string}/accept`, null, {
+      name: 'Not Victim',
+      email: victim,
+      password: 'the-strangers-password',
+    }),
+  )
   assert.equal(took.status, 200)
   const strangers = took.body.access_token as string
   // Unconfirmed: no second factor (a way in, in `ways-in.test.ts`), and no
@@ -466,7 +465,7 @@ test('the person who sent an invitation is told when it is followed', async () =
   assert.equal((await joins()).unread.joined, '0')
 
   const s = stamp()
-  const fresh = await send(`/auth/invite/${await link()}/accept`, null, {
+  const fresh = await joinByLink(await link(), {
     name: 'Robin',
     email: `robin-told${s}@example.com`,
     password: 'correct-horse-battery-staple',
@@ -635,7 +634,7 @@ test('the owner says on an invitation what the person may, and they arrive with 
   const row = listed.find((i) => i.id === made.body.id)!
   assert.deepEqual(Object.fromEntries(WORDS.map((w) => [w, row[w]])), SAID)
 
-  const joined = await send(`/auth/invite/${made.body.token as string}/accept`, null, {
+  const joined = await joinByLink(made.body.token as string, {
     name: 'Robin',
     email: `robin-said${stamp()}@example.com`,
     password: 'correct-horse-battery-staple',
@@ -661,7 +660,7 @@ test('the owner says on an invitation what the person may, and they arrive with 
 test('an invitation that says nothing makes the membership it always made', async () => {
   const { workspaceId, token } = await makeOwner()
   const made = await send('/api/invites', token, { rights: [] })
-  const joined = await send(`/auth/invite/${made.body.token as string}/accept`, null, {
+  const joined = await joinByLink(made.body.token as string, {
     name: 'Plain',
     email: `plain${stamp()}@example.com`,
     password: 'correct-horse-battery-staple',
@@ -740,7 +739,7 @@ test('sent again, an invitation still says what the person may', async () => {
   const row = listed.find((i) => i.id === again.body.id)!
   assert.deepEqual(Object.fromEntries(WORDS.map((w) => [w, row[w]])), SAID)
 
-  const joined = await send(`/auth/invite/${again.body.token as string}/accept`, null, {
+  const joined = await joinByLink(again.body.token as string, {
     name: 'Again',
     email: `again-said${stamp()}@example.com`,
     password: 'correct-horse-battery-staple',
@@ -768,7 +767,7 @@ test('the owner invites a client, who arrives as one; sent again it still says s
   assert.equal(again.status, 200, JSON.stringify(again.body))
   const listed = (await send('/api/invites', token)).body.invites as { id: string; client: boolean | null }[]
   assert.equal(listed.find((i) => i.id === again.body.id)?.client, true)
-  const joined = await send(`/auth/invite/${again.body.token as string}/accept`, null, {
+  const joined = await joinByLink(again.body.token as string, {
     name: 'Client',
     email: `client${stamp()}@example.com`,
     password: 'correct-horse-battery-staple',
@@ -783,7 +782,7 @@ test('the owner invites a client, who arrives as one; sent again it still says s
       ?.client,
     null,
   )
-  const them = await send(`/auth/invite/${plain.body.token as string}/accept`, null, {
+  const them = await joinByLink(plain.body.token as string, {
     name: 'Colleague',
     email: `colleague${stamp()}@example.com`,
     password: 'correct-horse-battery-staple',

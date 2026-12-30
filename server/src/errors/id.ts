@@ -146,7 +146,6 @@ export const ERRORS_ID: ErrorWords = {
     'Too many requests. Try again in a minute.': 'Terlalu banyak permintaan. Coba lagi dalam satu menit.',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': 'Terlalu banyak tautan yang sedang dibaca. Coba lagi sebentar lagi.',
-    'Couldn’t create your account. Try again.': 'Tidak dapat membuat akun Anda. Coba lagi.',
     'Couldn’t create that workspace. Try again.': 'Tidak dapat membuat ruang kerja itu. Coba lagi.',
     'Enter the code from your authenticator app.': 'Masukkan kode dari aplikasi autentikator Anda.',
     'That code didn’t match. Try again.': 'Kode itu tidak cocok. Coba lagi.',
@@ -498,6 +497,11 @@ export const ERRORS_ID: ErrorWords = {
     /* A link's address — `docs/specs/docs.md`. */
     'Only a link has an address to change.': 'Hanya tautan yang memiliki alamat untuk diubah.',
     /* An invitation sent again. */
+    'This link has sent too many emails today. Try again tomorrow, or ask for a new link.':
+      'Tautan ini sudah mengirim terlalu banyak email hari ini. Coba lagi besok, atau minta tautan baru.',
+    'Too many links sent to this email today. Try again tomorrow.': 'Terlalu banyak tautan dikirim ke email ini hari ini. Coba lagi besok.',
+    'That email and password didn’t work. We can’t send another link today, so check them and try again.':
+      'Email dan kata sandi itu tidak berhasil. Kami tidak bisa mengirim tautan lagi hari ini, jadi periksa keduanya dan coba lagi.',
     'Too many invitations sent today. Try again tomorrow.': 'Terlalu banyak undangan dikirim hari ini. Coba lagi besok.',
     'Couldn’t send the invitation. Try again.': 'Tidak dapat mengirim undangan. Coba lagi.',
     'This invitation’s email address isn’t valid. Revoke it and invite again.':

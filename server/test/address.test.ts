@@ -6,7 +6,10 @@ import { whoIs } from '../src/http/access.js'
 import { outbox } from '../src/mail.js'
 import { issueApiToken, registerUser } from '../src/auth/flows.js'
 import { asAuth } from '../src/db.js'
-import { closeDb, resetSent, stamp as fresh, withActor } from './helpers.js'
+import { hashToken } from '../src/auth/crypto.js'
+import { emailOf, sendForApproval } from '../src/auth/address.js'
+import { spendOn } from '../src/http/limits.js'
+import { closeDb, resetSent, stamp as fresh, withActor, withLetters } from './helpers.js'
 
 after(async () => {
   await closeDb()
@@ -14,13 +17,17 @@ after(async () => {
 
 const PASSWORD = 'correct-horse-battery-staple'
 const post = (path: string, body: unknown, token?: string) =>
-  app.request(path, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify(body),
-  })
+  withLetters(
+    app.request(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
+    }),
+  )
 const as = (token: string, path: string, init: RequestInit = {}) =>
-  app.request(path, { ...init, headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, ...init.headers } })
+  withLetters(
+    app.request(path, { ...init, headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, ...init.headers } }),
+  )
 const linkIn = (to: string) => {
   const mail = outbox.filter((m) => m.to === to).at(-1)
   const found = mail && /\/verify\/([^\s"<]+)/.exec(mail.text)
@@ -282,4 +289,30 @@ test('the second factor is turned off with the password and a code from it', asy
   assert.deepEqual(await off({ password: PASSWORD, code: '000000' }), [403, 'wrong_code'])
   assert.deepEqual(await off({ password: 'not the password', code: code(secret, Math.floor(Date.now() / 1000)) }), [403, 'wrong_password'])
   assert.deepEqual(await off({ password: PASSWORD, code: code(secret, Math.floor(Date.now() / 1000)) }), [200, 'ok'])
+})
+
+test('an address written to enough this hour is said to be, taken or free, and what was waiting still waits', async () => {
+  const [a, b, c] = [await someone(fresh(), 'spa'), await someone(fresh(), 'spb'), await someone(fresh(), 'spc')]
+  const taken = (await someone(fresh(), 'spt')).email
+  const said: unknown[] = []
+  for (const to of [`free${fresh()}@example.com`, taken]) {
+    for (let i = 0; i < 5; i++) await spendOn(`mail:new-address:${hashToken(to)}`, 5, 3600)
+    const before = `before${fresh()}@example.com`
+    const who = to === taken ? a : b
+    assert.equal((await post('/api/me/email', { email: before, password: PASSWORD }, who.access_token)).status, 202)
+    const r = await post('/api/me/email', { email: to, password: PASSWORD }, who.access_token)
+    said.push([r.status, await r.json()])
+    assert.equal(mailTo(to).length, 0)
+    assert.equal((await emailOf(who.actor_id)).pending?.email, before)
+  }
+  assert.deepEqual(said[0], [429, { error: { code: 'rate_limited', message: 'Too many links sent this hour. Try again later.' } }])
+  assert.deepEqual(said[1], said[0])
+
+  // The old address's yes is not used up by a new one that cannot be written to.
+  const later = `later${fresh()}@example.com`
+  for (let i = 0; i < 5; i++) await spendOn(`mail:new-address:${hashToken(later)}`, 5, 3600)
+  await sendForApproval('http://localhost', c.actor_id, c.email, later)
+  const link = decodeURIComponent(/\/verify\/([^\s"<]+)/.exec(mailTo(c.email).at(-1)!.text)![1]!)
+  assert.equal((await post('/auth/verify', { token: link, pressed: true })).status, 429)
+  assert.equal((await post('/auth/verify/peek', { token: link })).status, 200)
 })

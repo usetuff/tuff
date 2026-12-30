@@ -39,6 +39,8 @@ export type Purpose =
   | 'export-link'
   /* A browser let past a shared board's password. */
   | 'board-grant'
+  /* A link's token worked out from the letter owed. */
+  | 'letter-owed'
 
 const made = new Map<Purpose, Buffer>()
 

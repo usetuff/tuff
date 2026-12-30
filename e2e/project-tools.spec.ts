@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { login, viewAnswers } from './helpers.js'
+import { login, viewAnswers, joinsByLink } from './helpers.js'
 
 /**
  * A project's tools, "Show"
@@ -448,11 +448,7 @@ test('somebody else on the project sees its order and cannot carry it', async ({
   }, stamp)
 
   const them = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
-  await them.goto(`/invite/${made.into}`)
-  await them.getByTestId('join-name').fill(`Ana ${stamp}`)
-  await them.getByTestId('join-email').fill(`ana${stamp}@example.com`)
-  await them.getByTestId('join-password').fill('correct-horse-battery-staple')
-  await them.getByTestId('join').click()
+  await joinsByLink(them, made.into, { name: `Ana ${stamp}`, email: `ana${stamp}@example.com`, password: 'correct-horse-battery-staple' })
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
   await them.goto(`/${made.slug}/${made.project}/tasks`)
   await expect(them.locator('[data-tools-column] [data-tool="tasks"]')).toBeVisible()

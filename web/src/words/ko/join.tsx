@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type * as en from '../join.js'
 import type { Words } from '../../data/words.js'
 import { josa } from './grammar.js'
@@ -22,6 +23,15 @@ export const JOIN: Words<typeof en.JOIN> = {
   sentTo: (email: string) => `이 초대는 ${email}(으)로 보낸 거예요.`,
   joining: '참여하는 중…',
   anotherAccount: '다른 계정 사용',
+  byEmail: '이메일을 입력하세요. 참여할 수 있는 링크를 보내 드려요.',
+  sendLink: '링크 보내기',
+  enterEmail: '이메일을 입력하세요.',
+  sentToOpen: (email: ReactNode) => <>{email}(으)로 링크를 보냈어요. 링크를 열어 참여하세요.</>,
+  linkLasts: '찾을 수 없나요? 스팸함을 확인하거나 다시 보내세요.',
+  signInJoin: '로그인하고 참여',
+  enterBoth: '이메일과 비밀번호를 입력하세요.',
+  linkInstead: '이메일로 링크 받기',
+  notSignedIn: '이 이메일과 비밀번호로는 로그인하지 못했어요. 보내 드린 링크로 참여하거나 다시 시도해 주세요.',
   newOrNot: 'Tuff가 처음인가요? 비밀번호를 정하세요. 이미 계정이 있나요? 그 계정의 이메일과 비밀번호를 사용하세요.',
   yourName: '이름',
   email: '이메일',

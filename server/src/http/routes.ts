@@ -18,7 +18,7 @@ import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
 import { v7 as uuidv7 } from 'uuid'
 import { API_VERSION, MAX_FILE_BYTES, MarkIcon, MarkTint, WorkspaceSettings } from '@tracker/shared-schema'
-import { asAuth, asAuthActor, authSql, bounded, sql, withActor } from '../db.js'
+import { asAuth, asAuthActor, bounded, sql, withActor } from '../db.js'
 import { digestOffValid } from '../digest.js'
 import { env } from '../env.js'
 import { COMMIT, VERSION } from '../version.js'
@@ -29,8 +29,6 @@ import { UNPROVED, authenticate, allow, allowedActions, offHostActions, planSaid
 import { agentsHeld } from '../ceilings.js'
 import { AGENTS_STOPPED, agentsHoldOf, agentsStopped, writesAsAgent } from '../agentsHold.js'
 import {
-  emailTaken,
-  signUp,
   login,
   startNowhereSession,
   refresh,
@@ -47,7 +45,8 @@ import { publicDocs } from './publicDocs.js'
 import { boardSharing, publicBoards } from './publicBoard.js'
 import { calendarFeed, calendarFeedPublic } from './calendarFeed.js'
 import { calendarLinksEnded, calendarLinksOf } from '../calendarNotice.js'
-import { access, bindBrowser, origin, sendAlreadyHere, sendChoosePassword } from './access.js'
+import { access, askedIn, bindBrowser, nameBrowser, origin, sendChoosePassword, SIGN_UP_LETTERS, type SignUpAsked } from './access.js'
+import { owe } from '../letters.js'
 import { setup } from './setup.js'
 import { addCookies } from './afterward.js'
 import { asksOf, codeFromInbox, itIsThem, tellFactorOn } from '../auth/address.js'
@@ -106,7 +105,8 @@ import { discovery } from './discovery.js'
 import { BadShape } from './badShape.js'
 import { Busy, busy, TooComplex, tooComplex } from '../mcp/markdownPool.js'
 import { edition } from '../edition.js'
-import { isClosed, SIGN_UP_CLOSED, signUpOpen } from '../instance.js'
+import { hashToken } from '../auth/crypto.js'
+import { isClosed, SIGN_UP_CLOSED, signUpOpenTo } from '../instance.js'
 import { instanceApi } from './instance.js'
 import { serverVersion } from '../updates.js'
 import { feedback, feedbackPublic } from './feedback.js'
@@ -540,10 +540,6 @@ const Register = z.object({
    another `{ email, approve }` — `Pending` in `shared-schema`. */
 const pending = (email: string) => ({ pending: true, email, approve: false })
 
-const NO_ACCOUNT_MADE = {
-  error: { code: 'busy', message: 'Couldn’t create your account. Try again.' },
-} as const
-
 const PASSWORD_NOT_HERE = {
   error: { code: 'password_not_here', message: 'Passwords aren’t used here. Sign in with a code sent to your email.' },
 } as const
@@ -554,9 +550,13 @@ const PASSWORD_NOT_HERE = {
  * goes to the address, and choosing a password from it is what signs in.
  * The answer is the same whether the address is new or already has an
  * account, which is told so in its own inbox rather than on the screen of
- * whoever typed it. Either way this browser is named (`bindBrowser`), so
+ * whoever typed it. Either way this browser is named (`tuff_bind`), so
  * the password chosen here signs in here — and so the answer's headers say
  * nothing about which it was.
+ *
+ * Nor does its time: nothing here asks whether there is an account. What
+ * was typed is written down and answered, and the look-up, the account and
+ * the letter come after (`signUpAsked`).
  */
 app.post('/auth/register', async (c) => {
   const sent: unknown = await c.req.json().catch(() => ({}))
@@ -572,48 +572,22 @@ app.post('/auth/register', async (c) => {
   }
   /* Closed on your own server: said before whether the address has an
      account, so the answer is the same for every address. */
-  if (!(await signUpOpen())) return c.json(SIGN_UP_CLOSED, 403)
+  if (!(await signUpOpenTo(body.data.email))) return c.json(SIGN_UP_CLOSED, 403)
   const email = body.data.email.toLowerCase()
-  const [had] = await authSql()<{ actor_id: string }[]>`select actor_id from auth_lookup_user(${email})`
-  if (had) {
-    await sendAlreadyHere(c, had.actor_id, email)
-    await bindBrowser(c, had.actor_id)
-    return c.json(pending(email), 202)
-  }
-  const asked = {
+  /* Four letters an hour to one address, counted before anybody knows
+     whose it is: the form and three more, for a new address and a known one
+     alike. Past them the rest is done and no letter goes. */
+  const mail = await spendOn(`mail:sign-up:${hashToken(email)}`, SIGN_UP_LETTERS, 3600)
+  const marks = edition.cameFrom?.said(sent)
+  await owe('sign_up', {
     email,
     name: body.data.name,
     workspace_name: body.data.workspace_name ?? ownWorkspaceName(body.data.name),
-  }
-  /* The workspace's address is not taken here: it waits for the proof,
-     random until then, so that what stands afterwards says no more than the
-     answer does (migration 534). The same email made a moment ago by
-     another request is a known address: by this form, which has sent the
-     letter, or by a provider or an invitation, which send none — so the
-     address is told here, as a known one is. */
-  let made: { actorId: string; workspaceId: string }
-  try {
-    made = await signUp(asked)
-  } catch (e) {
-    /* Closed between the question above and the account: the database's
-       answer is the one that counts. */
-    if (isClosed(e)) return c.json(SIGN_UP_CLOSED, 403)
-    if (emailTaken(e)) {
-      const [now] = await authSql()<{ actor_id: string }[]>`select actor_id from auth_lookup_user(${email})`
-      if (now) {
-        if (await confirmed(now.actor_id)) await sendAlreadyHere(c, now.actor_id, email)
-        await bindBrowser(c, now.actor_id)
-        return c.json(pending(email), 202)
-      }
-    }
-    /* No account and no letter coming: said, never "check your email". */
-    if (emailTaken(e)) return c.json(NO_ACCOUNT_MADE, 503, { 'retry-after': '1' })
-    throw e
-  }
-  /* With the workspace, before the letter: it may be opened anywhere. */
-  await edition.cameFrom?.byForm(made.workspaceId, sent)
-  await sendChoosePassword(c, made.actorId, email)
-  await bindBrowser(c, made.actorId)
+    bind: nameBrowser(c),
+    letter: mail,
+    ...(marks ? { came_from: marks } : {}),
+    ...askedIn(c),
+  } satisfies SignUpAsked)
   return c.json(pending(email), 202)
 })
 

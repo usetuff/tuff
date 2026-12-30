@@ -27,6 +27,7 @@ import {
   browserOf,
   letterTo,
   NEEDS_MAIL,
+  joinedByLink,
 } from './helpers.js'
 
 test('the keyboard reaches every project without touching the sidebar', async ({ page }) => {
@@ -12144,11 +12145,12 @@ test('the bell counts a note whose word was lost, once the window is back', asyn
     data: { rights: [] },
   })
   expect(invite.status()).toBeLessThan(300)
-  const joined = await page.request.post(`/auth/invite/${(await invite.json()).token}/accept`, {
-    headers: { 'x-api-version': '1' },
-    data: { name: `Lost ${stamp}`, email: `lost${stamp}@example.com`, password: PASSWORD },
+  const joined = await joinedByLink((await invite.json()).token, {
+    name: `Lost ${stamp}`,
+    email: `lost${stamp}@example.com`,
+    password: PASSWORD,
   })
-  expect(joined.status()).toBeLessThan(300)
+  expect(joined.access_token).toBeTruthy()
 
   /* Long enough for a word to have been read, had there been one. */
   await page.waitForTimeout(6_000)

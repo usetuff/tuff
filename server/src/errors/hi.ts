@@ -140,7 +140,6 @@ export const ERRORS_HI: ErrorWords = {
     'Too many requests. Try again in a minute.': 'बहुत ज़्यादा अनुरोध। एक मिनट बाद फिर से कोशिश करें।',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': 'बहुत सारे लिंक पढ़े जा रहे हैं। थोड़ी देर में फिर से कोशिश करें।',
-    'Couldn’t create your account. Try again.': 'आपका खाता नहीं बन सका। फिर से कोशिश करें।',
     'Couldn’t create that workspace. Try again.': 'यह वर्कस्पेस नहीं बन सका। फिर से कोशिश करें।',
     'Enter the code from your authenticator app.': 'अपने ऑथेंटिकेटर ऐप का कोड डालें।',
     'That code didn’t match. Try again.': 'यह कोड मेल नहीं खाया। फिर से कोशिश करें।',
@@ -468,6 +467,11 @@ export const ERRORS_HI: ErrorWords = {
     /* A link's address — `docs/specs/docs.md`. */
     'Only a link has an address to change.': 'बदलने के लिए पता सिर्फ़ लिंक में होता है।',
     /* An invitation sent again. */
+    'This link has sent too many emails today. Try again tomorrow, or ask for a new link.':
+      'इस लिंक से आज बहुत ज़्यादा ईमेल भेजे जा चुके हैं। कल फिर से कोशिश करें या नया लिंक माँगें।',
+    'Too many links sent to this email today. Try again tomorrow.': 'इस ईमेल पर आज बहुत ज़्यादा लिंक भेजे जा चुके हैं। कल फिर से कोशिश करें।',
+    'That email and password didn’t work. We can’t send another link today, so check them and try again.':
+      'यह ईमेल और पासवर्ड काम नहीं किए। आज हम और लिंक नहीं भेज सकते, इसलिए इन्हें जाँचें और फिर से कोशिश करें।',
     'Too many invitations sent today. Try again tomorrow.': 'आज बहुत ज़्यादा न्योते भेजे गए हैं। कल फिर से कोशिश करें।',
     'Couldn’t send the invitation. Try again.': 'न्योता भेजा नहीं जा सका। फिर से कोशिश करें।',
     'This invitation’s email address isn’t valid. Revoke it and invite again.':

@@ -4,7 +4,7 @@ import postgres from 'postgres'
 import { app } from '../src/http/routes.js'
 import { closeRealtime } from '../src/realtime.js'
 import { withActor } from '../src/db.js'
-import { addPerson, bearerFor, closeDb, makeOwner, makeProject } from './helpers.js'
+import { addPerson, bearerFor, closeDb, makeOwner, makeProject, joinByLink } from './helpers.js'
 import { issueApiToken } from '../src/auth/flows.js'
 import { issueAccessToken } from '../src/auth/tokens.js'
 
@@ -154,7 +154,7 @@ test('taking an invitation is a sign-in written in the workspace it is to, once'
   const boss = await makeOwner()
   const into = await send('POST', '/api/invites', boss.token, { role: 'member', project_ids: [], rights: [] })
   const s = Date.now().toString(36)
-  const joined = await send('POST', `/auth/invite/${into.body.token as string}/accept`, null, {
+  const joined = await joinByLink(into.body.token as string, {
     name: 'Ivy',
     email: `ivy${s}@example.com`,
     password: 'correct-horse-battery-staple',

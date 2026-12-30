@@ -47,7 +47,7 @@ const { sameToken } = await import('../src/http/setup.js')
 const { mailHost } = await import('../src/http/mailSettings.js')
 const { smtpResolving, mailServerAddress } = await import('../src/outbound.js')
 const { send } = await import('../src/mail.js')
-const { closeDb, heldAddress } = await import('./helpers.js')
+const { closeDb, heldAddress, withLetters } = await import('./helpers.js')
 
 /* Mail servers' names, as this test's DNS answers them — no real lookup. */
 const DNS: Record<string, string> = {
@@ -103,16 +103,18 @@ async function call(
   path: string,
   init: { method?: string; token?: string | null; setup?: string | null; body?: unknown; from?: string } = {},
 ) {
-  const r = await app.request(path, {
-    method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
-    headers: {
-      'content-type': 'application/json',
-      'x-forwarded-for': init.from ?? '198.51.100.7, 10.0.0.1',
-      ...(init.token ? { authorization: `Bearer ${init.token}` } : {}),
-      ...(init.setup ? { 'x-setup-token': init.setup } : {}),
-    },
-    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
-  })
+  const r = await withLetters(
+    app.request(path, {
+      method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
+      headers: {
+        'content-type': 'application/json',
+        'x-forwarded-for': init.from ?? '198.51.100.7, 10.0.0.1',
+        ...(init.token ? { authorization: `Bearer ${init.token}` } : {}),
+        ...(init.setup ? { 'x-setup-token': init.setup } : {}),
+      },
+      ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+    }),
+  )
   const text = await r.text()
   let body: Record<string, any> = {}
   try {

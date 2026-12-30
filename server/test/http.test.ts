@@ -2,7 +2,7 @@ import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { app } from '../src/http/routes.js'
 import { linkMentionedObjects } from '../src/notify.js'
-import { addManager, addPerson, bearerFor, closeDb, withActor, uuidv7, makeOwner, makeProject } from './helpers.js'
+import { addManager, addPerson, bearerFor, closeDb, withActor, uuidv7, makeOwner, makeProject, withLetters } from './helpers.js'
 
 after(async () => {
   await closeDb()
@@ -742,11 +742,13 @@ test('a label from another project is refused on a task', async () => {
 test('a workspace registered without an address gets the next free one from its name', async () => {
   const stamp = Date.now().toString(36)
   const make = async (email: string) => {
-    const r = await app.request('/auth/register', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email, password: 'correct-horse-battery-staple', name: 'Ann', workspace_name: `Studio ${stamp}` }),
-    })
+    const r = await withLetters(
+      app.request('/auth/register', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, password: 'correct-horse-battery-staple', name: 'Ann', workspace_name: `Studio ${stamp}` }),
+      }),
+    )
     return r.status
   }
   assert.equal(await make(`a${stamp}@example.com`), 202)

@@ -179,9 +179,9 @@ Guaranteed, against somebody who has the password and signs in:
   saying another browser's id — takes them away. The worker sends within
   its next pass.
 - **The mail**, within its caps: decided and stamped in the same request.
-  It is sent from that request, at once; the server has no mail queue, so
-  a mail service down at that moment loses it, as it does every other
-  letter the server sends.
+  It is sent from that request, at once, and is not one of the letters
+  kept until they go: a mail service down at that moment
+  loses it.
 
 Best effort:
 

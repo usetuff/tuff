@@ -150,7 +150,6 @@ export const ERRORS_IT: ErrorWords = {
     'Too many requests. Try again in a minute.': 'Troppe richieste. Riprova tra un minuto.',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': 'Si stanno leggendo troppi link. Riprova tra un momento.',
-    'Couldn’t create your account. Try again.': 'Impossibile creare il tuo account. Riprova.',
     'Couldn’t create that workspace. Try again.': 'Impossibile creare questa area di lavoro. Riprova.',
     'Enter the code from your authenticator app.': 'Inserisci il codice della tua app di autenticazione.',
     'That code didn’t match. Try again.': 'Il codice non corrisponde. Riprova.',
@@ -501,6 +500,11 @@ export const ERRORS_IT: ErrorWords = {
     /* A link's address — `docs/specs/docs.md`. */
     'Only a link has an address to change.': 'Solo un link ha un indirizzo da cambiare.',
     /* An invitation sent again. */
+    'This link has sent too many emails today. Try again tomorrow, or ask for a new link.':
+      'Questo link ha già inviato troppe email oggi. Riprova domani o chiedi un nuovo link.',
+    'Too many links sent to this email today. Try again tomorrow.': 'Troppi link inviati a questa email oggi. Riprova domani.',
+    'That email and password didn’t work. We can’t send another link today, so check them and try again.':
+      'Email e password non hanno funzionato. Oggi non possiamo inviare un altro link: controllale e riprova.',
     'Too many invitations sent today. Try again tomorrow.': 'Troppi inviti inviati oggi. Riprova domani.',
     'Couldn’t send the invitation. Try again.': 'Impossibile inviare l’invito. Riprova.',
     'This invitation’s email address isn’t valid. Revoke it and invite again.':

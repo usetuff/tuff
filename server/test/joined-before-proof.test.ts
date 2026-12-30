@@ -7,7 +7,19 @@ import { startNowhereSession, startSession, takeInvite } from '../src/auth/flows
 import { joinByProvider, whoIs } from '../src/http/access.js'
 import { hashToken } from '../src/auth/crypto.js'
 import { withActor as inWs } from '../src/db.js'
-import { asAuth, asTableOwner, closeDb, makeOwner, makeProject, resetSent, stamp, uuidv7, withActor } from './helpers.js'
+import {
+  asAuth,
+  asTableOwner,
+  closeDb,
+  makeOwner,
+  makeProject,
+  resetSent,
+  stamp,
+  uuidv7,
+  withActor,
+  withLetters,
+  withNoMail,
+} from './helpers.js'
 
 /*
  * Workspaces joined before the proof, migration 315,
@@ -27,15 +39,17 @@ const PASSWORD = 'correct-horse-battery-staple'
 const NEXT = 'a-different-long-password'
 
 async function send(method: string, path: string, token: string | null, body?: unknown, cookie?: string) {
-  const r = await app.request(path, {
-    method,
-    headers: {
-      'content-type': 'application/json',
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-      ...(cookie ? { cookie } : {}),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  })
+  const r = await withLetters(
+    app.request(path, {
+      method,
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(cookie ? { cookie } : {}),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }),
+  )
   const text = await r.text()
   return { status: r.status, body: (text ? JSON.parse(text) : {}) as Record<string, any>, cookie: r.headers.get('set-cookie') }
 }
@@ -47,7 +61,9 @@ type Owner = Awaited<ReturnType<typeof makeOwner>>
 async function squat(mallory: Owner, email: string, name = 'Bob') {
   const invite = await send('POST', '/api/invites', mallory.token, { role: 'member', project_ids: [], rights: [] })
   assert.equal(invite.status, 200, JSON.stringify(invite.body))
-  const joined = await send('POST', `/auth/invite/${invite.body.token as string}/accept`, null, { name, email, password: PASSWORD })
+  const joined = await withNoMail(() =>
+    send('POST', `/auth/invite/${invite.body.token as string}/accept`, null, { name, email, password: PASSWORD }),
+  )
   assert.equal(joined.status, 200, JSON.stringify(joined.body))
   return { actor: joined.body.actor_id as string, refresh: joined.body.refresh_token as string }
 }
@@ -442,7 +458,9 @@ test('a workspace is handed over only to an address proved for real, and one the
   const email = `bob-${stamp()}@gmail.com`
   const invite = await send('POST', '/api/invites', mallory.token, { role: 'member', project_ids: [], rights: [] })
   await asTableOwner()`update invite set email = ${email}, by_hand = true, mailed_to = null where token_hash = ${hashToken(invite.body.token as string)}`
-  const joined = await send('POST', `/auth/invite/${invite.body.token as string}/accept`, null, { name: 'Bob', email, password: PASSWORD })
+  const joined = await withNoMail(() =>
+    send('POST', `/auth/invite/${invite.body.token as string}/accept`, null, { name: 'Bob', email, password: PASSWORD }),
+  )
   assert.equal(joined.status, 200, JSON.stringify(joined.body))
   const planted = joined.body.actor_id as string
   const [u] = await asTableOwner()<{ by_hand: boolean }[]>`select email_by_hand as by_hand from app_user where actor_id = ${planted}`

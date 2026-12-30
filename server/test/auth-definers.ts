@@ -42,8 +42,15 @@ export const AUTH_DEFINERS = [
   'auth_identity_link',
   'auth_identity_remove',
   /* 328: an invitation bound to the workspace's own domain before its letter goes. */
+  /* 563: what an open link is to an address, and the invitation mailed from it. */
+  'auth_invite_asked',
   'auth_invite_bind',
   'auth_invite_delivered',
+  /* 562: a letter owed, written down before the answer and sent after it. */
+  'auth_invite_from',
+  'auth_letter_done',
+  'auth_letter_due',
+  'auth_letter_owe',
   'auth_lookup_user',
   /* 315: Join or Leave a workspace joined before the proof. */
   'auth_membership_answer',

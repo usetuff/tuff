@@ -1,8 +1,10 @@
 import { asAuth } from '../db.js'
 import { letter, send } from '../mail.js'
+import { OtherSecret, owe, tokenOf, writes, type Owed } from '../letters.js'
 import { edition } from '../edition.js'
 import { spendOn } from '../http/limits.js'
 import { randomInt } from 'node:crypto'
+import { v7 as uuidv7 } from 'uuid'
 import { generateToken, hashToken, verifyPassword } from './crypto.js'
 import { secondFactor } from './flows.js'
 import { oidcName } from './oidc.js'
@@ -207,34 +209,60 @@ const link = (base: string, token: string) => `${base}/verify/${encodeURICompone
  *
  * An address with an account of its own is sent a note instead, and the
  * ticket is made all the same and never sent: the screen goes on saying a
- * link is waiting there, as it would for any address.
+ * link is waiting there, as it would for any address. Which it is, is
+ * found out after the answer, so the time does
+ * not say either; the ticket is made here, because the screen reads it.
+ *
+ * Asked only once `mayWriteTo` has said yes.
  */
 export async function sendToNew(base: string, actorId: string, to: string, screen: Tongue = 'en'): Promise<void> {
-  const token = generateToken('eml')
-  await asAuth((tx) => tx`select auth_email_ticket(${hashToken(token)}, 'email', ${actorId}, ${to}, interval '1 day')`)
+  const id = uuidv7()
+  await asAuth((tx) => tx`select auth_email_ticket(${hashToken(tokenOf('eml', id))}, 'email', ${actorId}, ${to}, interval '1 day')`)
+  await owe('new_address', { site: base, actorId, to, language: screen } satisfies NewAddress, id)
+}
+
+/**
+ * Whether one more letter may go to a new address, spending it if so —
+ * asked before anything waiting is called off. Five an hour to one address,
+ * as many as an account may ask for, so this is not a way to fill an inbox.
+ * Counted alike for every address and before anybody knows whether it has
+ * an account, so saying no says only that it was asked about five times.
+ */
+export const mayWriteTo = (to: string): Promise<boolean> => spendOn(`mail:new-address:${hashToken(to.toLowerCase())}`, 5, 3600)
+
+type NewAddress = { site: string; actorId: string; to: string; language: Tongue }
+
+/** The letter to the new address, once the request has been answered: which one it is depends on whose the address is. */
+async function newAddressLetter({ id, about, ours }: Owed<NewAddress>): Promise<boolean> {
+  const { site: base, actorId, to, language: screen } = about
+  const token = tokenOf('eml', id)
+  /* Called off, or used, since: nothing to send. */
+  const [still] = await asAuth((tx) => tx`select 1 from auth_email_ticket_peek(${hashToken(token)})`)
+  if (!still) {
+    if (!ours) throw new OtherSecret()
+    return true
+  }
   const [taken] = await asAuth((tx) => tx<{ actor_id: string }[]>`select actor_id from auth_lookup_user(${to})`)
   if (taken) {
-    // Three an hour to one address, so this is not a way to fill an inbox.
-    if (!(await spendOn(`mail:taken:${to}`, 3, 3600))) return
     /* Read by whoever has that account, in their language and not in the
        asker's screen's. */
     const language = await languageFor(taken.actor_id)
     const w = sentIn(language).emailTaken
-    await send({
+    return send({
       to,
       subject: w.subject,
       ...letter([w.what, w.then], { label: w.signIn, url: `${base}/signin` }, language),
     })
-    return
   }
   const language = await languageFor(actorId, screen)
   const w = sentIn(language).emailConfirm
-  await send({
+  return send({
     to,
     subject: w.subject,
     ...letter([w.what, w.then, w.forward], { label: w.confirm, url: link(base, token) }, language),
   })
 }
+writes('new_address', newAddressLetter)
 
 /** For an account with nothing to type: its current address says yes first. */
 export async function sendForApproval(base: string, actorId: string, current: string, to: string, screen: Tongue = 'en'): Promise<void> {
@@ -297,15 +325,17 @@ export async function peekLink(token: string): Promise<{
  * it was mailed to is the account — it is how an account with nothing to
  * type proves it is the person — so no session is asked; and it changes
  * nothing yet, since the new address is still confirmed from the account.
- * Null when the token is not an approval still good.
+ * Null when the token is not an approval still good; `limited` when the new
+ * address has had its letters for the hour, and the yes is still good after.
  */
-export async function approveLink(base: string, token: string, screen: Tongue = 'en'): Promise<{ email: string } | null> {
+export async function approveLink(base: string, token: string, screen: Tongue = 'en'): Promise<{ email: string } | 'limited' | null> {
   const hash = hashToken(token)
   const [t] = await asAuth(
     (tx) => tx<{ kind: 'approve' | 'email'; actor_id: string; email: string }[]>`
       select * from auth_email_ticket_peek(${hash})`,
   )
   if (t?.kind !== 'approve') return null
+  if (!(await mayWriteTo(t.email))) return 'limited'
   const [spent] = await asAuth((tx) => tx<{ ok: boolean }[]>`select auth_ticket_spend(${hash}, 'approve') as ok`)
   if (!spent?.ok) return null
   await sendToNew(base, t.actor_id, t.email, screen)

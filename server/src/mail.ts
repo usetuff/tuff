@@ -376,6 +376,8 @@ export async function send(mail: Mail): Promise<boolean> {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { authorization: `Bearer ${way.key}`, 'content-type': 'application/json' },
+      /* Not for ever: a letter owed is somebody else's to try after two minutes (`letters.ts`). */
+      signal: AbortSignal.timeout(30_000),
       body: JSON.stringify({
         from: fromPerson(mail.fromName ?? '', way.from, mail.via, { bare: mail.bare === true, someone: mail.someone ?? '' }),
         to: [mail.to],

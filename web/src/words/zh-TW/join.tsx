@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type * as en from '../join.js'
 import type { Words } from '../../data/words.js'
 
@@ -20,6 +21,15 @@ export const JOIN: Words<typeof en.JOIN> = {
   sentTo: (email: string) => `這個邀請是傳送給 ${email} 的。`,
   joining: '正在加入…',
   anotherAccount: '使用其他帳號',
+  byEmail: '請輸入你的電子郵件。我們會寄給你用來加入的連結。',
+  sendLink: '傳送連結',
+  enterEmail: '請輸入你的電子郵件。',
+  sentToOpen: (email: ReactNode) => <>我們已將連結傳送到 {email}。開啟連結即可加入。</>,
+  linkLasts: '找不到郵件？請查看垃圾郵件資料夾，或重新傳送。',
+  signInJoin: '登入並加入',
+  enterBoth: '請輸入你的電子郵件和密碼。',
+  linkInstead: '透過電子郵件取得連結',
+  notSignedIn: '該電子郵件和密碼無法登入。請使用我們傳送的連結加入，或再試一次。',
   newOrNot: '第一次使用 Tuff？請設定密碼。已經有帳號了？請使用該帳號的電子郵件和密碼。',
   yourName: '你的名字',
   email: '電子郵件',

@@ -62,7 +62,9 @@ const { SignUpClosed } = await import('../src/instance.js')
 const { authenticate, allowedActions } = await import('../src/auth/context.js')
 const { outbox } = await import('../src/mail.js')
 const { generateToken, hashPassword, hashToken } = await import('../src/auth/crypto.js')
-const { closeDb, withoutActor, withActor, inWorkspace, bearerFor, makeProject, asAuth, asAuthEverywhere } = await import('./helpers.js')
+const { closeDb, withoutActor, withActor, inWorkspace, bearerFor, makeProject, asAuth, asAuthEverywhere, withLetters } = await import(
+  './helpers.js'
+)
 
 /* The service's edition, where this tree has it. The edition's own tree
    has only the community's (`edition.ts` is it there), so the service is
@@ -106,14 +108,16 @@ async function logged(start: () => Promise<unknown>): Promise<string[]> {
 }
 
 async function call(path: string, init: { method?: string; token?: string | null; body?: unknown } = {}) {
-  const r = await app.request(path, {
-    method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
-    headers: {
-      'content-type': 'application/json',
-      ...(init.token ? { authorization: `Bearer ${init.token}` } : {}),
-    },
-    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
-  })
+  const r = await withLetters(
+    app.request(path, {
+      method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
+      headers: {
+        'content-type': 'application/json',
+        ...(init.token ? { authorization: `Bearer ${init.token}` } : {}),
+      },
+      ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+    }),
+  )
   const text = await r.text()
   return { status: r.status, body: (text ? JSON.parse(text) : {}) as Record<string, any>, headers: r.headers }
 }

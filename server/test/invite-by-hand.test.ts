@@ -7,7 +7,7 @@ import { edition as community } from '../src/edition.js'
 import { env } from '../src/env.js'
 import { outbox } from '../src/mail.js'
 import { handsOver } from '../src/http/invites.js'
-import { addPerson, bearerFor, closeDb, makeOwner, makeProject, stamp } from './helpers.js'
+import { addPerson, bearerFor, closeDb, makeOwner, makeProject, stamp, withNoMail } from './helpers.js'
 
 /*
  * An invitation handed over by hand.
@@ -141,7 +141,7 @@ test('without mail the inviter gets the link, and following it confirms the addr
   assert.equal(preview.body.state, 'open')
   assert.equal(preview.body.email, to)
 
-  const joined = await call(`/auth/invite/${made.token}/accept`, null, { name: 'Hana', email: to, password: PASSWORD })
+  const joined = await withNoMail(() => call(`/auth/invite/${made.token}/accept`, null, { name: 'Hana', email: to, password: PASSWORD }))
   assert.equal(joined.status, 200, JSON.stringify(joined.body))
   assert.equal(joined.body.created_account, true)
   assert.equal(joined.body.workspace_id, workspaceId)
@@ -158,15 +158,18 @@ test('a handed link is spent once, expires, and is for its own address', async (
   /* Reused. */
   const once = `once-${stamp()}@example.com`
   const a = await handed(token, once)
-  assert.equal((await call(`/auth/invite/${a.token}/accept`, null, { name: 'Once', email: once, password: PASSWORD })).status, 200)
-  const again = await call(`/auth/invite/${a.token}/accept`, null, { name: 'Once', email: once, password: PASSWORD })
+  assert.equal(
+    (await withNoMail(() => call(`/auth/invite/${a.token}/accept`, null, { name: 'Once', email: once, password: PASSWORD }))).status,
+    200,
+  )
+  const again = await withNoMail(() => call(`/auth/invite/${a.token}/accept`, null, { name: 'Once', email: once, password: PASSWORD }))
   assert.equal(again.status, 404)
 
   /* Expired. */
   const late = `late-${stamp()}@example.com`
   const b = await handed(token, late)
   await db`update invite set expires_at = now() - interval '1 minute' where id = ${b.id}`
-  const expired = await call(`/auth/invite/${b.token}/accept`, null, { name: 'Late', email: late, password: PASSWORD })
+  const expired = await withNoMail(() => call(`/auth/invite/${b.token}/accept`, null, { name: 'Late', email: late, password: PASSWORD }))
   assert.equal(expired.status, 404)
   assert.equal((await call(`/auth/invite/${b.token}`, null)).body.state, 'expired')
 
@@ -174,7 +177,7 @@ test('a handed link is spent once, expires, and is for its own address', async (
   const meant = `meant-${stamp()}@example.com`
   const c = await handed(token, meant)
   const other = `other-${stamp()}@example.com`
-  const wrong = await call(`/auth/invite/${c.token}/accept`, null, { name: 'Other', email: other, password: PASSWORD })
+  const wrong = await withNoMail(() => call(`/auth/invite/${c.token}/accept`, null, { name: 'Other', email: other, password: PASSWORD }))
   assert.equal(wrong.status, 403)
   assert.equal(wrong.body.error.code, 'wrong_email')
   assert.equal(wrong.body.access_token, undefined)
@@ -189,7 +192,9 @@ test('a handed link is spent once, expires, and is for its own address', async (
   const { joinByProvider } = await import('../src/http/access.js')
   assert.equal(await joinByProvider('google', c.token, `g-${stamp()}`, `prov-${stamp()}@example.com`, true, 'Prov'), 'elsewhere')
   assert.equal((await call(`/auth/invite/${c.token}`, null)).body.state, 'open')
-  const right = await call(`/auth/invite/${c.token}/accept`, null, { name: 'Meant', email: meant.toUpperCase(), password: PASSWORD })
+  const right = await withNoMail(() =>
+    call(`/auth/invite/${c.token}/accept`, null, { name: 'Meant', email: meant.toUpperCase(), password: PASSWORD }),
+  )
   assert.equal(right.status, 200, 'the address it names, in any case')
 
   /* Another workspace: the link takes them into its own and nowhere else. */
@@ -201,7 +206,7 @@ test('a handed link is spent once, expires, and is for its own address', async (
   assert.equal(elsewhere.status, 404, 'spent: no second workspace is reached through it')
 })
 
-test('a mailed invitation is unchanged: its link still lets whoever holds it in with another address', async () => {
+test('a mailed invitation without mail any more still lets whoever holds it in with another address', async () => {
   const { outbox: sent } = await import('../src/mail.js')
   const { token } = await makeOwner()
   const to = `mailed-${stamp()}@example.com`
@@ -209,7 +214,9 @@ test('a mailed invitation is unchanged: its link still lets whoever holds it in 
   const letter = sent.filter((m) => m.to === to).at(-1)!
   const link = /\/invite\/([^\s"<]+)/.exec(letter.text)![1]!
   const typed = `forwarded-${stamp()}@example.com`
-  const joined = await call(`/auth/invite/${decodeURIComponent(link)}/accept`, null, { name: 'Fwd', email: typed, password: PASSWORD })
+  const joined = await withNoMail(() =>
+    call(`/auth/invite/${decodeURIComponent(link)}/accept`, null, { name: 'Fwd', email: typed, password: PASSWORD }),
+  )
   assert.equal(joined.status, 200, 'in, as before')
   assert.equal((await login(typed)).status, 403, 'but the typed address still waits for its own link')
 })
@@ -243,7 +250,7 @@ test('an address proved only by a handed link is taken by a provider that vouche
   const mallory = await makeOwner()
   const victim = `bob-${stamp()}@corp.example`
   const made = await handed(mallory.token, victim)
-  const squat = await call(`/auth/invite/${made.token}/accept`, null, { name: 'Bob', email: victim, password: PASSWORD })
+  const squat = await withNoMail(() => call(`/auth/invite/${made.token}/accept`, null, { name: 'Bob', email: victim, password: PASSWORD }))
   assert.equal(squat.status, 200)
   /* Signing in by password works, as for any confirmed account. */
   assert.equal((await login(victim)).status, 200)
@@ -268,7 +275,7 @@ test('a squatter’s own provider sign-in and open tickets go with the weak proo
   const mallory = await makeOwner()
   const victim = `ann-${stamp()}@corp.example`
   const made = await handed(mallory.token, victim)
-  const squat = await call(`/auth/invite/${made.token}/accept`, null, { name: 'Ann', email: victim, password: PASSWORD })
+  const squat = await withNoMail(() => call(`/auth/invite/${made.token}/accept`, null, { name: 'Ann', email: victim, password: PASSWORD }))
   assert.equal(squat.status, 200)
   const actor = squat.body.actor_id as string
   /* While the account is hers, Mallory links her own Apple sign-in and asks
@@ -299,7 +306,10 @@ test('an address proved only by a handed link is not one a server is handed to',
   const mallory = await makeOwner()
   const victim = `admin-${stamp()}@corp.example`
   const made = await handed(mallory.token, victim)
-  assert.equal((await call(`/auth/invite/${made.token}/accept`, null, { name: 'Admin', email: victim, password: PASSWORD })).status, 200)
+  assert.equal(
+    (await withNoMail(() => call(`/auth/invite/${made.token}/accept`, null, { name: 'Admin', email: victim, password: PASSWORD }))).status,
+    200,
+  )
   /* As an owner of the server, in a transaction put back: the shared
      database keeps no owner row of this test's. */
   const said = await db

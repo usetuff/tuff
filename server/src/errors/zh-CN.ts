@@ -135,7 +135,6 @@ export const ERRORS_ZH_CN: ErrorWords = {
     'Too many requests. Try again in a minute.': '请求过多。请一分钟后重试。',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': '正在读取的链接太多。请稍后重试。',
-    'Couldn’t create your account. Try again.': '无法创建账号，请重试。',
     'Couldn’t create that workspace. Try again.': '无法创建该工作区，请重试。',
     'Enter the code from your authenticator app.': '请输入验证器应用中的验证码。',
     'That code didn’t match. Try again.': '验证码不正确，请重试。',
@@ -453,6 +452,11 @@ export const ERRORS_ZH_CN: ErrorWords = {
     /* A link's address — `docs/specs/docs.md`. */
     'Only a link has an address to change.': '只有链接才有可更改的地址。',
     /* An invitation sent again. */
+    'This link has sent too many emails today. Try again tomorrow, or ask for a new link.':
+      '此链接今天发送的邮件过多。请明天再试，或索取新链接。',
+    'Too many links sent to this email today. Try again tomorrow.': '今天向此邮箱发送的链接过多。请明天再试。',
+    'That email and password didn’t work. We can’t send another link today, so check them and try again.':
+      '该邮箱和密码无法登录。今天无法再发送链接，请检查后重试。',
     'Too many invitations sent today. Try again tomorrow.': '今天发送的邀请太多。请明天再试。',
     'Couldn’t send the invitation. Try again.': '无法发送邀请，请重试。',
     'This invitation’s email address isn’t valid. Revoke it and invite again.': '此邀请的邮箱地址无效。请撤销后重新邀请。',

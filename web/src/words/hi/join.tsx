@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type * as en from '../join.js'
 import type { Words } from '../../data/words.js'
 
@@ -21,6 +22,15 @@ export const JOIN: Words<typeof en.JOIN> = {
   sentTo: (email: string) => `यह न्योता ${email} को भेजा गया था।`,
   joining: 'जुड़ रहे हैं…',
   anotherAccount: 'दूसरा खाता इस्तेमाल करें',
+  byEmail: 'अपना ईमेल डालें। हम आपको जुड़ने के लिए एक लिंक भेजेंगे।',
+  sendLink: 'लिंक भेजें',
+  enterEmail: 'अपना ईमेल डालें।',
+  sentToOpen: (email: ReactNode) => <>हमने {email} पर एक लिंक भेजा है। जुड़ने के लिए उसे खोलें।</>,
+  linkLasts: 'नहीं मिल रहा? स्पैम फ़ोल्डर देखें या एक और भेजें।',
+  signInJoin: 'साइन इन करें और जुड़ें',
+  enterBoth: 'अपना ईमेल और पासवर्ड डालें।',
+  linkInstead: 'ईमेल से लिंक पाएँ',
+  notSignedIn: 'यह ईमेल और पासवर्ड काम नहीं किए। हमारे भेजे लिंक से जुड़ें या फिर से कोशिश करें।',
   newOrNot: 'Tuff पर नए हैं? पासवर्ड चुनें। पहले से खाता है? उसका ईमेल और पासवर्ड इस्तेमाल करें।',
   yourName: 'आपका नाम',
   email: 'ईमेल',

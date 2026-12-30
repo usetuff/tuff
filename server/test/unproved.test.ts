@@ -7,7 +7,7 @@ import { whoIs } from '../src/http/access.js'
 import { outbox } from '../src/mail.js'
 import { firstWorkspace, newWorkspace, startSession } from '../src/auth/flows.js'
 import { generateToken, hashToken } from '../src/auth/crypto.js'
-import { asAuth, closeDb, makeOwner, stamp } from './helpers.js'
+import { asAuth, closeDb, makeOwner, stamp, withLetters, withNoMail } from './helpers.js'
 
 /*
  * An address nobody has proved builds nothing that outlives the proof,
@@ -22,16 +22,18 @@ after(async () => {
 })
 
 async function send(path: string, token: string | null, body?: unknown, method?: string) {
-  const r = await app.request(path, {
-    method: method ?? (body === undefined ? 'GET' : 'POST'),
-    headers: {
-      'content-type': 'application/json',
-      'x-api-version': '1',
-      'x-forwarded-for': `10.7.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`,
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  })
+  const r = await withLetters(
+    app.request(path, {
+      method: method ?? (body === undefined ? 'GET' : 'POST'),
+      headers: {
+        'content-type': 'application/json',
+        'x-api-version': '1',
+        'x-forwarded-for': `10.7.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`,
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }),
+  )
   return { status: r.status, body: (await r.json().catch(() => ({}))) as Record<string, any> }
 }
 const unverified = (r: { status: number; body: Record<string, any> }, what: string) => {
@@ -77,7 +79,9 @@ test('a sign-up racing an invitation never gets a session from it', async () => 
     const link = await send('/api/invites', boss.token, { role: 'member', rights: [] })
     assert.ok(link.status < 300, `round ${i}: no invitation to race: ${JSON.stringify(link.body)}`)
     const [acc] = await Promise.all([
-      send(`/auth/invite/${link.body.token as string}/accept`, null, { name: 'V', email: victim, password: 'attackers-password-123' }),
+      withNoMail(() =>
+        send(`/auth/invite/${link.body.token as string}/accept`, null, { name: 'V', email: victim, password: 'attackers-password-123' }),
+      ),
       (async () => {
         await new Promise((r) => setTimeout(r, i % 4))
         return send('/auth/register', null, { name: 'Victim', email: victim })
@@ -93,11 +97,13 @@ test('a link with no address, followed with somebody’s, builds nothing that ou
   const sidekick = await makeOwner()
   const victim = `nr-${stamp()}@example.com`
   const link = await send('/api/invites', attacker.token, { role: 'member', rights: [] })
-  const acc = await send(`/auth/invite/${link.body.token as string}/accept`, null, {
-    name: 'Victim',
-    email: victim,
-    password: 'attackers-password-123',
-  })
+  const acc = await withNoMail(() =>
+    send(`/auth/invite/${link.body.token as string}/accept`, null, {
+      name: 'Victim',
+      email: victim,
+      password: 'attackers-password-123',
+    }),
+  )
   assert.equal(acc.status, 200)
   const theirs = acc.body.access_token as string
   // No workspace of their own, no way into another.
@@ -150,7 +156,9 @@ test('after the proof, the person lands in a workspace of their own, not the old
   assert.ok(inv.status < 300, JSON.stringify(inv.body))
   const m = outbox.filter((x) => x.to === email).at(-1)!
   const token = decodeURIComponent(/\/invite\/([^\s"<?]+)/.exec(m.text)![1]!)
-  const joined = await send(`/auth/invite/${token}/accept`, null, { name: 'Lan', email, password: 'correct-horse-battery-staple' })
+  const joined = await withNoMail(() =>
+    send(`/auth/invite/${token}/accept`, null, { name: 'Lan', email, password: 'correct-horse-battery-staple' }),
+  )
   assert.equal(joined.status, 200)
   // A workspace of their own, made later.
   const mine = await newWorkspace(joined.body.actor_id as string, `Lan's own ${stamp()}`)
@@ -178,11 +186,13 @@ test('changing the address while unproved sends the new address the letter that 
   const boss = await makeOwner()
   const typed = `typed-${stamp()}@example.com`
   const link = await send('/api/invites', boss.token, { role: 'member', rights: [] })
-  const acc = await send(`/auth/invite/${link.body.token as string}/accept`, null, {
-    name: 'Moe',
-    email: typed,
-    password: 'correct-horse-battery-staple',
-  })
+  const acc = await withNoMail(() =>
+    send(`/auth/invite/${link.body.token as string}/accept`, null, {
+      name: 'Moe',
+      email: typed,
+      password: 'correct-horse-battery-staple',
+    }),
+  )
   assert.equal(acc.status, 200)
   const id = acc.body.actor_id as string
   const moved = `moved-${stamp()}@example.com`
@@ -205,11 +215,13 @@ test('a GitHub account linked while the address was unproved is not linked after
   const boss = await makeOwner()
   const victim = `gh-${stamp()}@example.com`
   const link = await send('/api/invites', boss.token, { role: 'member', rights: [] })
-  const acc = await send(`/auth/invite/${link.body.token as string}/accept`, null, {
-    name: 'Gil',
-    email: victim,
-    password: 'attackers-password-123',
-  })
+  const acc = await withNoMail(() =>
+    send(`/auth/invite/${link.body.token as string}/accept`, null, {
+      name: 'Gil',
+      email: victim,
+      password: 'attackers-password-123',
+    }),
+  )
   assert.equal(acc.status, 200)
   const theirs = acc.body.access_token as string
   // Refused where it starts and where it finishes.
@@ -236,11 +248,13 @@ test('a workspace is not handed to somebody whose address nobody proved', async 
   const boss = await makeOwner()
   const typed = `heir-${stamp()}@example.com`
   const link = await send('/api/invites', boss.token, { role: 'member', rights: [] })
-  const acc = await send(`/auth/invite/${link.body.token as string}/accept`, null, {
-    name: 'Hal',
-    email: typed,
-    password: 'correct-horse-battery-staple',
-  })
+  const acc = await withNoMail(() =>
+    send(`/auth/invite/${link.body.token as string}/accept`, null, {
+      name: 'Hal',
+      email: typed,
+      password: 'correct-horse-battery-staple',
+    }),
+  )
   assert.equal(acc.status, 200)
   const r = await send('/api/workspace/transfer', boss.token, { to: acc.body.actor_id, password: 'correct-horse-battery-staple' })
   assert.equal(r.status, 409, JSON.stringify(r.body))

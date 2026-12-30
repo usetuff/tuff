@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { drawnWhole, login, openAccount, openSettings } from './helpers.js'
+import { drawnWhole, login, openAccount, openSettings, joinsByLink } from './helpers.js'
 
 /*
  * Settings, one screen of sections: your own
@@ -109,11 +109,7 @@ test('a member is offered only their own sections, and a workspace section’s a
 
   const them = await (await browser.newContext()).newPage()
   try {
-    await them.goto(`/invite/${made.into}`)
-    await them.getByTestId('join-name').fill(`Ren ${stamp}`)
-    await them.getByTestId('join-email').fill(`ren${stamp}@example.com`)
-    await them.getByTestId('join-password').fill('correct-horse-battery-staple')
-    await them.getByTestId('join').click()
+    await joinsByLink(them, made.into, { name: `Ren ${stamp}`, email: `ren${stamp}@example.com`, password: 'correct-horse-battery-staple' })
     await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
 
     // The gear opens their profile: their own sections, nothing of the workspace's.

@@ -152,7 +152,6 @@ export const ERRORS_UK: ErrorWords = {
     'Too many requests. Try again in a minute.': 'Забагато запитів. Спробуйте ще раз за хвилину.',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': 'Зараз читається забагато посилань. Спробуйте ще раз за мить.',
-    'Couldn’t create your account. Try again.': 'Не вдалося створити акаунт. Спробуйте ще раз.',
     'Couldn’t create that workspace. Try again.': 'Не вдалося створити цей робочий простір. Спробуйте ще раз.',
     'Enter the code from your authenticator app.': 'Введіть код із застосунку автентифікації.',
     'That code didn’t match. Try again.': 'Код не збігається. Спробуйте ще раз.',
@@ -500,6 +499,11 @@ export const ERRORS_UK: ErrorWords = {
     /* A link's address — `docs/specs/docs.md`. */
     'Only a link has an address to change.': 'Адресу можна змінити лише в посилання.',
     /* An invitation sent again. */
+    'This link has sent too many emails today. Try again tomorrow, or ask for a new link.':
+      'За цим посиланням сьогодні надіслано забагато листів. Спробуйте завтра або попросіть нове посилання.',
+    'Too many links sent to this email today. Try again tomorrow.': 'На цю пошту сьогодні надіслано забагато посилань. Спробуйте завтра.',
+    'That email and password didn’t work. We can’t send another link today, so check them and try again.':
+      'Ця пошта й пароль не підійшли. Сьогодні ми більше не можемо надіслати посилання. Перевірте їх і спробуйте ще раз.',
     'Too many invitations sent today. Try again tomorrow.': 'Сьогодні надіслано забагато запрошень. Спробуйте ще раз завтра.',
     'Couldn’t send the invitation. Try again.': 'Не вдалося надіслати запрошення. Спробуйте ще раз.',
     'This invitation’s email address isn’t valid. Revoke it and invite again.':

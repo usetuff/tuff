@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type * as en from '../join.js'
 import type { Words } from '../../data/words.js'
 
@@ -21,6 +22,15 @@ export const JOIN: Words<typeof en.JOIN> = {
   sentTo: (email: string) => `Undangan ini dikirim ke ${email}.`,
   joining: 'Bergabung…',
   anotherAccount: 'Gunakan akun lain',
+  byEmail: 'Masukkan email Anda. Kami akan mengirim tautan untuk bergabung.',
+  sendLink: 'Kirim tautan',
+  enterEmail: 'Masukkan email Anda.',
+  sentToOpen: (email: ReactNode) => <>Kami mengirim tautan ke {email}. Buka tautan itu untuk bergabung.</>,
+  linkLasts: 'Tidak menemukannya? Periksa folder spam, atau kirim lagi.',
+  signInJoin: 'Masuk dan gabung',
+  enterBoth: 'Masukkan email dan kata sandi Anda.',
+  linkInstead: 'Dapatkan tautan lewat email',
+  notSignedIn: 'Email dan kata sandi itu tidak berhasil. Bergabunglah dengan tautan yang kami kirim, atau coba lagi.',
   newOrNot: 'Baru di Tuff? Pilih kata sandi. Sudah punya akun? Gunakan email dan kata sandinya.',
   yourName: 'Nama Anda',
   email: 'Email',

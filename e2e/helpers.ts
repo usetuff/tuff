@@ -714,6 +714,41 @@ export async function invitationTo(email: string, token: string | undefined): Pr
 }
 
 /**
+ * Joining by an open link, as a person does:
+ * an email, the letter to it, and the form
+ * its link opens. A server with no mail has no letter, and the form is there
+ * at once.
+ */
+export async function joinsByLink(them: Page, link: string, who: { name: string; email: string; password: string }): Promise<void> {
+  await them.goto(`/invite/${link}`)
+  if (!(await withoutMail())) {
+    await them.getByTestId('join-email').fill(who.email)
+    await them.getByTestId('join').click()
+    await expect(them.getByTestId('check-email')).toBeVisible({ timeout: 15_000 })
+    await them.goto(await letterTo(who.email.toLowerCase(), 'invite'))
+  }
+  await them.getByTestId('join-name').fill(who.name)
+  await them.getByTestId('join-email').fill(who.email)
+  await them.getByTestId('join-password').fill(who.password)
+  await them.getByTestId('join').click()
+}
+
+/** The same without a page: somebody in by an open link, and what the server answered. */
+export async function joinedByLink(link: string, who: { name: string; email: string; password: string }): Promise<Record<string, unknown>> {
+  const accept = async (token: string, body: unknown) => {
+    const r = await fetch(new URL(`/auth/invite/${token}/accept`, test.info().project.use.baseURL ?? 'http://localhost:5180'), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-version': '1' },
+      body: JSON.stringify(body),
+    })
+    return (await r.json()) as Record<string, unknown>
+  }
+  if (await withoutMail()) return accept(link, who)
+  await accept(link, { email: who.email })
+  return accept((await letterTo(who.email.toLowerCase(), 'invite')).split('/').at(-1)!, who)
+}
+
+/**
  * The stored body of the document open on this page, as the API answers it.
  *
  * A document written together saves over its socket, not through `PATCH`,

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { edition } from '../edition.jsx'
 import { AFTER_SIGN_IN, api, authHeaders, signInHeaders, Refused, setSession, signOut, stored, type Session } from '../data/api.js'
 import { Icon } from './glyphs.jsx'
@@ -196,15 +196,19 @@ const ENVELOPE = (
  */
 export function CheckEmail({
   email,
+  says,
   resend,
   back,
 }: {
   email: string
-  /** Sends another; whether it went. */
-  resend: () => Promise<boolean>
+  /** What the link does and how long it works, where it is not sign-up's. */
+  says?: { sent: ReactNode; works: string } | undefined
+  /** Sends another; whether it went, or why it did not where the server says. */
+  resend: () => Promise<boolean | { why: string }>
   back: { label: string; go: () => void }
 }) {
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
+  const [why, setWhy] = useState<string | null>(null)
   const [wait, setWait] = useState(30)
   const tick = useRef<ReturnType<typeof setInterval> | null>(null)
   const count = () => {
@@ -223,8 +227,8 @@ export function CheckEmail({
   return (
     <div data-testid="check-email" className="flex flex-col items-center gap-4 text-center">
       <span className="flex size-16 items-center justify-center rounded-full bg-surface text-accent">{ENVELOPE}</span>
-      <p className="text-md leading-[1.5] text-ink-2">{W.weSentTo(<strong className="text-ink">{email}</strong>)}</p>
-      <p className="text-sm leading-[1.5] text-ink-3">{W.linkWorks}</p>
+      <p className="text-md leading-[1.5] text-ink-2">{says?.sent ?? W.weSentTo(<strong className="text-ink">{email}</strong>)}</p>
+      <p className="text-sm leading-[1.5] text-ink-3">{says?.works ?? W.linkWorks}</p>
       {inbox && (
         <a
           href={inbox.url}
@@ -243,8 +247,9 @@ export function CheckEmail({
         onClick={async () => {
           setState('sending')
           const ok = await resend().catch(() => false)
-          setState(ok ? 'sent' : 'failed')
-          if (ok) count()
+          setWhy(typeof ok === 'object' ? ok.why : null)
+          setState(ok === true ? 'sent' : 'failed')
+          if (ok === true) count()
         }}
         className="flex h-11 w-full items-center justify-center rounded-full text-md font-medium transition-transform active:scale-[0.98] disabled:opacity-40"
         style={inbox ? { background: 'var(--surface)', color: 'var(--ink)' } : primaryLook}
@@ -261,7 +266,7 @@ export function CheckEmail({
       </button>
       {state === 'failed' && (
         <p role="alert" className="text-base text-danger">
-          {W.couldntSend}
+          {why ?? W.couldntSend}
         </p>
       )}
       <button type="button" onClick={back.go} className="text-base text-accent">

@@ -1,10 +1,15 @@
 import { test, expect } from '@playwright/test'
-import { PASSWORD, letterTo, login } from './helpers.js'
+import { createRequire } from 'node:module'
+import { PASSWORD, letterTo, login, joinsByLink } from './helpers.js'
+
+/* The server's own driver, for the one thing no screen makes any more. */
+const require = createRequire(new URL('../server/package.json', import.meta.url))
+const postgres = require('postgres') as typeof import('postgres').default
 
 /*
  * Workspaces joined before the proof,
- * Somebody joins by a link with no address, so their address is
- * not proved; when they prove it by choosing a password from the letter,
+ * Somebody joined by a link with no address while that proved nothing
+ * ( changed it), so their address is not proved; when they prove it by choosing a password from the letter,
  * the workspace they joined waits for their own Join. The server's half —
  * a stranger's membership opening nothing, Leave, the press and nothing
  * else — is `server/test/joined-before-proof.test.ts`; this is the screen.
@@ -26,16 +31,17 @@ test('a workspace joined before the address was confirmed is asked about, drawn 
   const stamp = Date.now() % 1_000_000
   const email = `early${stamp}@example.com`
 
-  /* In by the link, unconfirmed, and signed in once. */
+  /* In by the link, and signed in once; then as if from before the link asked for the proof. */
   const them = await (await browser.newContext()).newPage()
-  await them.goto(`/invite/${made.token}`)
-  await them.getByTestId('join-name').fill(`Early ${stamp}`)
-  await them.getByTestId('join-email').fill(email)
-  await them.getByTestId('join-password').fill(PASSWORD)
-  await them.getByTestId('join').click()
+  await joinsByLink(them, made.token, { name: `Early ${stamp}`, email: email, password: PASSWORD })
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
 
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
+  await sql`update app_user set email_verified_at = null where email = ${email}`
+  await sql.end()
+
   /* The letter that chooses a password, followed: the address is proved. */
+  expect((await page.request.post('/auth/password/forgot', { data: { email } })).status()).toBe(200)
   await them.goto(await letterTo(email, 'reset'))
   await them.getByTestId('reset-password').fill('earlys-own-password')
   await them.getByRole('button', { name: 'Set password' }).click()

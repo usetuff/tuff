@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { drawnWhole, login } from './helpers.js'
+import { drawnWhole, login, joinsByLink } from './helpers.js'
 
 /**
  * Reports. The path a manager walks: the row under
@@ -488,11 +488,7 @@ test('the owner turns Reports off for one person, and their row and address go',
   }, stamp)
 
   const them = await (await browser.newContext()).newPage()
-  await them.goto(`/invite/${made.into}`)
-  await them.getByTestId('join-name').fill(`Kit ${stamp}`)
-  await them.getByTestId('join-email').fill(`kit${stamp}@example.com`)
-  await them.getByTestId('join-password').fill('correct-horse-battery-staple')
-  await them.getByTestId('join').click()
+  await joinsByLink(them, made.into, { name: `Kit ${stamp}`, email: `kit${stamp}@example.com`, password: 'correct-horse-battery-staple' })
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
   // Nothing said yet: the Members screen's switch, open by default, opens Reports too.
   await expect(them.getByTestId('nav-reports')).toBeVisible()
@@ -562,11 +558,7 @@ test('the owner marks somebody a client, who leaves the workload and is marked o
   }, stamp)
 
   const them = await (await browser.newContext()).newPage()
-  await them.goto(`/invite/${made.into}`)
-  await them.getByTestId('join-name').fill(`Dana ${stamp}`)
-  await them.getByTestId('join-email').fill(`dana${stamp}@example.com`)
-  await them.getByTestId('join-password').fill('correct-horse-battery-staple')
-  await them.getByTestId('join').click()
+  await joinsByLink(them, made.into, { name: `Dana ${stamp}`, email: `dana${stamp}@example.com`, password: 'correct-horse-battery-staple' })
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
   const theirs = await them.evaluate(async () => {
     const s = JSON.parse(localStorage.getItem('session') ?? 'null') as { access_token: string }

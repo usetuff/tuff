@@ -328,7 +328,6 @@ export const ERRORS_FR: Record<string, string> = {
   'Too many requests. Try again in a minute.': 'Trop de requêtes. Réessayez dans une minute.',
   /* Link previews with every place taken — `http/preview.ts`. */
   'Too many links being read. Try again in a moment.': 'Trop de liens sont en cours de lecture. Réessayez dans un instant.',
-  'Couldn’t create your account. Try again.': 'Impossible de créer votre compte. Réessayez.',
   'Couldn’t create that workspace. Try again.': 'Impossible de créer cet espace de travail. Réessayez.',
   'Enter the code from your authenticator app.': 'Saisissez le code de votre application d’authentification.',
   'That code didn’t match. Try again.': 'Ce code est incorrect. Réessayez.',
@@ -681,6 +680,12 @@ export const ERRORS_FR: Record<string, string> = {
   /* A link's address — `docs/specs/docs.md`. */
   'Only a link has an address to change.': 'Seul un lien a une adresse à modifier.',
   /* An invitation sent again. */
+  'This link has sent too many emails today. Try again tomorrow, or ask for a new link.':
+    'Ce lien a déjà envoyé trop d’e-mails aujourd’hui. Réessayez demain ou demandez un nouveau lien.',
+  'Too many links sent to this email today. Try again tomorrow.':
+    'Trop de liens envoyés à cette adresse e-mail aujourd’hui. Réessayez demain.',
+  'That email and password didn’t work. We can’t send another link today, so check them and try again.':
+    'Cette adresse e-mail et ce mot de passe n’ont pas fonctionné. Nous ne pouvons plus envoyer de lien aujourd’hui : vérifiez-les et réessayez.',
   'Too many invitations sent today. Try again tomorrow.': 'Trop d’invitations envoyées aujourd’hui. Réessayez demain.',
   'Couldn’t send the invitation. Try again.': 'Impossible d’envoyer l’invitation. Réessayez.',
   'This invitation’s email address isn’t valid. Revoke it and invite again.':
@@ -1017,7 +1022,6 @@ export const ERRORS_PT: Record<string, string> = {
   'Too many requests. Try again in a minute.': 'Muitas solicitações. Tente novamente em um minuto.',
   /* Link previews with every place taken — `http/preview.ts`. */
   'Too many links being read. Try again in a moment.': 'Muitos links sendo lidos. Tente novamente em instantes.',
-  'Couldn’t create your account. Try again.': 'Não foi possível criar sua conta. Tente novamente.',
   'Couldn’t create that workspace. Try again.': 'Não foi possível criar esse espaço de trabalho. Tente novamente.',
   'Enter the code from your authenticator app.': 'Digite o código do seu app autenticador.',
   'That code didn’t match. Try again.': 'Esse código não confere. Tente novamente.',
@@ -1365,6 +1369,11 @@ export const ERRORS_PT: Record<string, string> = {
   /* A link's address — `docs/specs/docs.md`. */
   'Only a link has an address to change.': 'Só um link tem um endereço para mudar.',
   /* An invitation sent again. */
+  'This link has sent too many emails today. Try again tomorrow, or ask for a new link.':
+    'Este link já enviou e-mails demais hoje. Tente novamente amanhã ou peça um novo link.',
+  'Too many links sent to this email today. Try again tomorrow.': 'Muitos links enviados para este e-mail hoje. Tente novamente amanhã.',
+  'That email and password didn’t work. We can’t send another link today, so check them and try again.':
+    'Esse e-mail e essa senha não funcionaram. Não podemos enviar outro link hoje, então confira os dois e tente novamente.',
   'Too many invitations sent today. Try again tomorrow.': 'Muitos convites enviados hoje. Tente novamente amanhã.',
   'Couldn’t send the invitation. Try again.': 'Não foi possível enviar o convite. Tente novamente.',
   'This invitation’s email address isn’t valid. Revoke it and invite again.':

@@ -5,8 +5,9 @@ import { fullRefusal, workspaceFull } from '../ceilings.js'
 import { emailOf } from '../auth/address.js'
 import { brandHere, brandOfInvite } from '../brand.js'
 import { oneLine } from '../text.js'
-import { origin, sendChoosePassword } from './access.js'
-import { guess, metaOf, spendOn } from './limits.js'
+import { askedIn, sendChoosePassword, type AskedIn } from './access.js'
+import { attempt, clientOf, guess, metaOf, onThisMachine, spendOn, type Attempt } from './limits.js'
+import { OtherSecret, owe, tokenOf, writes, type Owed } from '../letters.js'
 import { z } from 'zod'
 import { Role, Right, RIGHTS_ON_JOINING } from '@tracker/shared-schema'
 import { v7 as uuidv7 } from 'uuid'
@@ -16,7 +17,7 @@ import { generateToken, hashToken, hashPassword } from '../auth/crypto.js'
 import { checkedNow, confirmed, credentials, startSession, takeInvite, type Session } from '../auth/flows.js'
 import { hostOf } from '../host.js'
 import { tellInviter } from '../notify.js'
-import { heard, languageFor } from '../words.js'
+import { languageFor } from '../words.js'
 import { sentIn } from '../sent/index.js'
 
 type Vars = { ctx: AuthContext }
@@ -307,7 +308,7 @@ invites.post('/invites', async (c) => {
   const mailed =
     body.data.email && !byHand && (await mayMailInvite(ctx, body.data.email))
       ? await mailInvite(
-          c,
+          askedIn(c),
           ctx,
           { id, email: body.data.email, project_ids: body.data.project_ids, ttl_hours: body.data.ttl_hours },
           token,
@@ -459,9 +460,12 @@ invites.post('/invites/:id/resend', async (c) => {
               ${tx.json({ invite_id: id, role: was.role, resent_from: old, ...(byHand ? { by_hand: true } : {}) } as never)})`,
   )
   if (was.email && !byHand) {
-    const sent = await mailInvite(c, ctx, { id, email: was.email, project_ids: was.project_ids, ttl_hours: was.ttl_hours }, token).catch(
-      () => false,
-    )
+    const sent = await mailInvite(
+      askedIn(c),
+      ctx,
+      { id, email: was.email, project_ids: was.project_ids, ttl_hours: was.ttl_hours },
+      token,
+    ).catch(() => false)
     /* Not sent: the old one is put back and the new one stops, so the
        link that was out still works. */
     if (!sent) {
@@ -476,11 +480,20 @@ invites.post('/invites/:id/resend', async (c) => {
   return c.json({ id, token, mailed: false })
 })
 
+/** Whose invitation it is, and from where: all that mailing one asks of a request. */
+type Inviter = { actorId: string; workspaceId: string }
+
+/** Five invitations a day to any one address, whoever they are from and however they were asked for. */
+const ADDRESS_LETTERS = 5
+const toAddress = (email: string) => `invite-to:${email.toLowerCase()}`
+
 /**
  * Whether one more invitation may be mailed to this address, spending it
- * if so — asked before anything is sent or changed.
+ * if so — asked before anything is sent or changed. For one somebody in the
+ * workspace sends; a letter an open link leaves has ceilings of its own, and
+ * the address's (`openLink`).
  */
-async function mayMailInvite(ctx: AuthContext, email: string): Promise<boolean> {
+async function mayMailInvite(ctx: Inviter, email: string): Promise<boolean> {
   /* Fifty mailed a day for a workspace, a hundred for the person sending
      them and five to any one address: an invitation is mail from this
      product's own address to anybody, and the workspace's ceiling alone was
@@ -490,7 +503,7 @@ async function mayMailInvite(ctx: AuthContext, email: string): Promise<boolean> 
      either (below), so a link with no address is the way to reach them.
      Handed over by hand, nothing is sent and no ceiling is spent. */
   return (
-    (await spendOn(`invite-to:${email.toLowerCase()}`, 5, 86_400)) &&
+    (await spendOn(toAddress(email), ADDRESS_LETTERS, 86_400)) &&
     (await spendOn(`invite-mail:actor:${ctx.actorId}`, 100, 86_400)) &&
     (await spendOn(`invite-mail:${ctx.workspaceId}`, 50, 86_400))
   )
@@ -539,10 +552,12 @@ async function bindTo(token: string, own: { id: string }): Promise<boolean> {
  * Whether it went; once it has, the row says so (`delivered`).
  */
 async function mailInvite(
-  c: Context,
-  ctx: AuthContext,
+  asked: AskedIn,
+  ctx: Inviter,
   inv: { id: string; email: string; project_ids: string[]; ttl_hours: number },
   token: string,
+  /** One sent from an open link is taken where the link is, never on the workspace's own domain. */
+  fromLink = false,
 ): Promise<boolean> {
   const [who, projects, brand, own] = await withActor(
     ctx.actorId,
@@ -572,7 +587,7 @@ async function mailInvite(
         await brandHere(tx, ctx.workspaceId),
         /* Its own domain, connected on a branded plan, read from the row now:
            the invitation is the workspace's letter, and is taken there. */
-        edition.hosts ? await edition.hosts.domainOf(tx, ctx.workspaceId) : null,
+        edition.hosts && !fromLink ? await edition.hosts.domainOf(tx, ctx.workspaceId) : null,
       ] as const,
   )
   /* Bound to that host before its link leaves this server: taken nowhere
@@ -585,7 +600,7 @@ async function mailInvite(
       return false
     }
   }
-  const url = `${own ? `https://${own.hostname}` : origin(c)}/invite/${encodeURIComponent(token)}`
+  const url = `${own ? `https://${own.hostname}` : asked.site}/invite/${encodeURIComponent(token)}`
   const days = Math.round(inv.ttl_hours / 24) || 1
   /*
    * Nothing anybody typed in the subject, and the sender's own address
@@ -593,11 +608,11 @@ async function mailInvite(
    * invitation is mail from this product to anybody: a workspace named
    * "Your Tuff account is suspended" invited strangers from our address.
    */
-  const { email: from } = await emailOf(ctx.actorId)
+  const from = who ? (await emailOf(ctx.actorId)).email : null
   /* In the sender's language: whoever it goes to has no account to have
        said one in, and is most likely somebody the sender works with in
        it. */
-  const language = await languageFor(ctx.actorId, heard(c))
+  const language = await languageFor(ctx.actorId, asked.language)
   const w = sentIn(language).invite
   const name = oneLine(who?.name ?? '')
   const sender = `${name || w.someone}${from ? ` (${from})` : ''}`
@@ -733,6 +748,138 @@ publicInvites.get('/invite/:token', async (c) => {
   return c.json({ ...where, brand })
 })
 
+type Asked = { link: string; workspace_id: string; created_by: string; proves: boolean; elsewhere: boolean; full_up: boolean }
+type Typed = { name?: string | undefined; email: string; password?: string | undefined; totp?: string | undefined }
+
+const CONFIRM_FIRST = {
+  error: { code: 'email_unverified', message: 'Confirm your email first. Check your inbox for the link.' },
+} as const
+const TOO_MANY = { error: { code: 'rate_limited', message: 'Too many attempts. Try again in a few minutes.' } } as const
+
+/** Letters a day from one open link: it is one person's, and a few mistyped addresses. */
+const LINK_LETTERS = 10
+/** And from all of one person's links: each carries their name to somebody who may not know them, and a link is free to make. */
+const LINKS_LETTERS = 100
+const LINK_SPENT = {
+  error: { code: 'rate_limited', message: 'This link has sent too many emails today. Try again tomorrow, or ask for a new link.' },
+} as const
+/* Not "ask for a new link": another of theirs sends no more either. */
+const LINKS_SPENT = { error: { code: 'rate_limited', message: 'Too many invitations sent today. Try again tomorrow.' } } as const
+const ADDRESS_SPENT = {
+  error: { code: 'rate_limited', message: 'Too many links sent to this email today. Try again tomorrow.' },
+} as const
+/* With a password sent, that it signed nobody in is the first thing to know. */
+const NEITHER = {
+  error: {
+    code: 'rate_limited',
+    message: 'That email and password didn’t work. We can’t send another link today, so check them and try again.',
+  },
+} as const
+
+/**
+ * An open link, followed with an address nobody has proved,
+ *
+ * Anybody can make a workspace and a link, so whoever is here may be asking
+ * only whether somebody else's email has an account. The right password of
+ * one, and its code, joins as it: that is signing in, on signing in's own
+ * count. Anything else is one answer, made by the same work — the count,
+ * the look-up and its hash, a row written — whether or not there is an
+ * account; and the address is mailed an invitation of its own, which is how
+ * both a new person and one who has an account get in.
+ *
+ * Two shapes, by what was asked and never by who has the address: with a
+ * password, the refusal the released apps know; with none, sign-up's
+ * `Pending`.
+ */
+async function openLink(c: Context, asked: Asked, typed: Typed) {
+  const email = typed.email.toLowerCase()
+  if (typed.password) {
+    const since = await checkedNow()
+    const tried = await guess(email, c)
+    if (!tried.ok) return c.json(TOO_MANY, 429)
+    const who = await credentials({ email, password: typed.password, totp: typed.totp })
+    if (who === 'totp_required') {
+      if (!typed.totp) await tried.right()
+      return c.json({ error: { code: 'totp_required', message: 'Enter the code from your authenticator app.' } }, 401)
+    }
+    if (who) {
+      await tried.right()
+      /* The password was right, so this says nothing its holder did not know. */
+      if (!(await confirmed(who))) {
+        await sendChoosePassword(c, who, email)
+        return c.json(CONFIRM_FIRST, 403)
+      }
+      const took = await takeInvite(hashToken(c.req.param('token') ?? ''), who, true)
+      if (took === 'elsewhere') return c.json(FOR_ANOTHER_ADDRESS, 403)
+      if (took === 'on_host') return c.json(ON_HOST, 403)
+      if (took === 'unconfirmed') return c.json(CONFIRM_FIRST, 403)
+      if (took === 'full') return c.json(fullRefusal('invited'), 413)
+      if (took === 'gone') return c.json({ error: { code: 'not_found', message: 'This link is no longer valid.' } }, 404)
+      const session = await startSession(who, took.workspaceId, { ...metaOf(c), since }, 'invite')
+      return c.json({ ...session, created_account: false })
+    }
+  }
+  if (asked.full_up) return c.json(fullRefusal('invited'), 413)
+  /* The network's tries, then the letters: the link's own, those of every
+     link this person has made, and the address's, which it shares with every
+     other invitation there. Not the hundred and the fifty of what is mailed
+     from the workspace (`mayMailInvite`): one that had sent its day's would
+     have lost everybody following its links. No letter is said to be no
+     letter, and the same to everybody: none of these knows whether there is
+     an account. One that refuses gives back what the ones before it took,
+     or ten tries at an address already spent would use the link up. */
+  const from = clientOf(c)
+  const ceilings = [
+    ...(onThisMachine(from) ? [] : [{ key: `register:${from}`, most: 20, seconds: 900, says: TOO_MANY }]),
+    { key: `invite-link:${asked.link}`, most: LINK_LETTERS, seconds: 86_400, says: LINK_SPENT },
+    { key: `invite-link:actor:${asked.created_by}`, most: LINKS_LETTERS, seconds: 86_400, says: LINKS_SPENT },
+    { key: toAddress(email), most: ADDRESS_LETTERS, seconds: 86_400, says: ADDRESS_SPENT },
+  ]
+  const took: Attempt[] = []
+  for (const { key, most, seconds, says } of ceilings) {
+    const one = await attempt(key, most, seconds)
+    if (!one.ok) {
+      await Promise.all(took.map((t) => t.right()))
+      return c.json(typed.password && says !== TOO_MANY ? NEITHER : says, 429)
+    }
+    took.push(one)
+  }
+  await owe('invite', { ...askedIn(c), link: asked.link, email } satisfies FromLink)
+  return typed.password ? c.json(CONFIRM_FIRST, 403) : c.json({ pending: true, email, approve: false }, 202)
+}
+
+type FromLink = AskedIn & { link: string; email: string }
+
+/**
+ * The letter an open link leaves: the ordinary invitation, from whoever made
+ * the link, with a link of its own that proves the address. It does not say
+ * whether there is an account, and nothing here looks. Asked again, it is
+ * the same invitation and the same link (`tokenOf`), so a second try never
+ * leaves two.
+ */
+async function inviteFromLink({ id, about, ours }: Owed<FromLink>): Promise<boolean> {
+  const token = tokenOf('inv', id)
+  const [made] = await asAuth(
+    (tx) => tx<{ workspace_id: string; created_by: string; project_ids: string[]; expires_at: Date }[]>`
+      select * from auth_invite_from(${id}, ${about.link}, ${about.email}::citext, ${hashToken(token)})`,
+  )
+  /* Taken, revoked or run out since: nothing to send. Or made by a try
+     under another secret, whose link this one cannot say. */
+  if (!made) {
+    if (!ours) throw new OtherSecret()
+    return true
+  }
+  const ttl_hours = Math.max(1, (new Date(made.expires_at).getTime() - Date.now()) / 3_600_000)
+  return mailInvite(
+    about,
+    { actorId: made.created_by, workspaceId: made.workspace_id },
+    { id, email: about.email, project_ids: made.project_ids, ttl_hours },
+    token,
+    true,
+  )
+}
+writes('invite', inviteFromLink)
+
 publicInvites.post('/invite/:token/accept', async (c) => {
   /* Through a workspace's own domain: never a password, and always the
      host's code — decided by the edition. A host is only ever set
@@ -743,9 +890,11 @@ publicInvites.post('/invite/:token/accept', async (c) => {
   }
   const body = z
     .object({
-      name: z.string().min(1).max(200),
+      /* The name and password are the account's own, or a new one's, and an
+         open link asks for neither: see `openLink`. */
+      name: z.string().min(1).max(200).optional(),
       email: z.email(),
-      password: z.string().min(1),
+      password: z.string().min(1).optional(),
       totp: z.string().optional(),
     })
     .safeParse(await c.req.json().catch(() => ({})))
@@ -770,6 +919,21 @@ publicInvites.post('/invite/:token/accept', async (c) => {
   if (where.state !== 'open' || 'host' in where) return c.json(ON_HOST, 403)
 
   /*
+   * Asked of the link and of the address typed, never of who has the
+   * address (migration 563). Where the server mailed this link to it, its
+   * holder reads that inbox and may be told whether it has an account, as
+   * below. Where they only typed it, everybody is answered alike.
+   */
+  const [asked] = await asAuth(
+    (tx) => tx<Asked[]>`select * from auth_invite_asked(${hashToken(c.req.param('token'))}, ${body.data.email}::citext)`,
+  )
+  if (!asked) return c.json({ error: { code: 'not_found', message: 'This link is no longer valid.' } }, 404)
+  if (asked.elsewhere) return c.json(FOR_ANOTHER_ADDRESS, 403)
+  if (!asked.proves && !handsOver(edition.instance, await mailOn())) return openLink(c, asked, body.data)
+  if (!body.data.name || !body.data.password) return c.json({ error: { code: 'validation_failed' } }, 400)
+  const typed = { ...body.data, name: body.data.name, password: body.data.password }
+
+  /*
    * An email that already has an account joins as that account — and only
    * with that account's password, and its second factor when it has one.
    *
@@ -779,7 +943,7 @@ publicInvites.post('/invite/:token/accept', async (c) => {
    * them.
    */
   const existing = await asAuth(async (tx) => {
-    const [r] = await tx<{ actor_id: string }[]>`select actor_id from auth_lookup_user(${body.data.email})`
+    const [r] = await tx<{ actor_id: string }[]>`select actor_id from auth_lookup_user(${typed.email})`
     return r ?? null
   })
   /* Before an existing account's password is read: the session is dated
@@ -787,13 +951,13 @@ publicInvites.post('/invite/:token/accept', async (c) => {
   const since = existing ? await checkedNow() : null
   if (existing) {
     /* The same ceilings as signing in, counted on the same keys. */
-    const tried = await guess(body.data.email, c)
+    const tried = await guess(typed.email, c)
     if (!tried.ok) {
-      return c.json({ error: { code: 'rate_limited', message: 'Too many attempts. Try again in a few minutes.' } }, 429)
+      return c.json(TOO_MANY, 429)
     }
-    const who = await credentials(body.data)
+    const who = await credentials(typed)
     if (who === 'totp_required') {
-      if (!body.data.totp) await tried.right()
+      if (!typed.totp) await tried.right()
       return c.json({ error: { code: 'totp_required', message: 'Enter the code from your authenticator app.' } }, 401)
     }
     if (who !== existing.actor_id) return c.json(ALREADY_HERE, 401)
@@ -802,21 +966,21 @@ publicInvites.post('/invite/:token/accept', async (c) => {
        sent its letter and waits for it, invitation or not. Confirming takes
        the password just checked (migration 212), so the letter asks for one. */
     if (!(await confirmed(existing.actor_id))) {
-      await sendChoosePassword(c, existing.actor_id, body.data.email.toLowerCase())
-      return c.json({ error: { code: 'email_unverified', message: 'Confirm your email first. Check your inbox for the link.' } }, 403)
+      await sendChoosePassword(c, existing.actor_id, typed.email.toLowerCase())
+      return c.json(CONFIRM_FIRST, 403)
     }
-  } else if (body.data.password.length < 12) {
+  } else if (typed.password.length < 12) {
     return c.json({ error: { code: 'validation_failed', message: 'Your password needs at least 12 characters.' } }, 400)
   }
 
-  const passwordHash = await hashPassword(body.data.password)
+  const passwordHash = await hashPassword(typed.password)
   let row: { workspace_id: string; actor_id: string; created_account: boolean } | undefined
   try {
     ;[row] = await asAuth(async (tx) => {
       return tx<{ workspace_id: string; actor_id: string; created_account: boolean }[]>`
         select * from accept_invite(
           ${hashToken(c.req.param('token'))}::text, ${uuidv7()}::uuid,
-          ${body.data.name}::text, ${body.data.email}::citext, ${passwordHash}::text,
+          ${typed.name}::text, ${typed.email}::citext, ${passwordHash}::text,
           ${!existing}::boolean,
           -- Join pressed beside the account's own password and code: the
           -- person's word about a workspace that waits for it (315).
@@ -882,7 +1046,7 @@ publicInvites.post('/invite/:token/accept', async (c) => {
     const [ok] = await asAuth(
       (tx) => tx<{ yes: boolean }[]>`select auth_confirm_if_invited(${row!.actor_id}, ${hashToken(c.req.param('token'))}) as yes`,
     )
-    if (!ok?.yes) await sendChoosePassword(c, row.actor_id, body.data.email.toLowerCase())
+    if (!ok?.yes) await sendChoosePassword(c, row.actor_id, typed.email.toLowerCase())
   }
   const session: Session = await startSession(row.actor_id, row.workspace_id, { ...metaOf(c), since }, 'invite')
   return c.json({ ...session, created_account: row.created_account })

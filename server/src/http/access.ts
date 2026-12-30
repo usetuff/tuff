@@ -20,6 +20,7 @@ import {
   ownWorkspaceName,
   planNewWorkspace,
   secondFactor,
+  signUp,
   startNowhereSession,
   startSession,
 } from '../auth/flows.js'
@@ -27,7 +28,8 @@ import { NO_WORKSPACE_YET } from './nowhere.js'
 import { approveLink, confirmLink, masked, peekLink, tellWayIn } from '../auth/address.js'
 import { tellInviter } from '../notify.js'
 import { letter, mailOn, send } from '../mail.js'
-import { heard, languageFor } from '../words.js'
+import { writes, type Owed } from '../letters.js'
+import { heard, languageFor, type Tongue } from '../words.js'
 import { sentIn } from '../sent/index.js'
 import { attempt, clientOf, guess, metaOf, onThisMachine, spendOn } from './limits.js'
 import { isClosed, orClosed, serverClaimed, SignUpClosed, signUpOpen } from '../instance.js'
@@ -1410,11 +1412,19 @@ async function broughtBy(c: Context, hash: string, verifier: string | undefined)
  */
 const BIND = 'tuff_bind'
 
-export async function bindBrowser(c: Context, actorId: string): Promise<void> {
+/** The cookie, and the hash its ticket is kept under — made by whoever finds out whose it is. */
+export function nameBrowser(c: Context): string {
   const token = generateToken('bnd')
-  await asAuth((tx) => tx`select auth_ticket_make(${hashToken(token)}, 'bind', ${actorId}, ${null}, interval '1 day')`)
   /* Without `Secure` only on a computer trying Tuff over plain http — `tryLocalhost.ts`. */
   c.header('set-cookie', `${BIND}=${token}; Path=/auth; Max-Age=86400; HttpOnly${secureAttr()}; SameSite=Lax`, { append: true })
+  return hashToken(token)
+}
+
+const bindTicket = (hash: string, actorId: string) =>
+  asAuth((tx) => tx`select auth_ticket_make(${hash}, 'bind', ${actorId}, ${null}, interval '1 day')`)
+
+export async function bindBrowser(c: Context, actorId: string): Promise<void> {
+  await bindTicket(nameBrowser(c), actorId)
 }
 
 async function boundTo(c: Context): Promise<string | null> {
@@ -1424,62 +1434,107 @@ async function boundTo(c: Context): Promise<string | null> {
   return b?.actor_id ?? null
 }
 
+/** Where a letter's link points and the language of the page that asked, read from the request while there is one. */
+export type AskedIn = { site: string; language: Tongue }
+export const askedIn = (c: Context): AskedIn => ({ site: origin(c), language: heard(c) })
+
+/** Letters an hour to one address, for signing up with it: the form, and "Send another" three times. */
+export const SIGN_UP_LETTERS = 4
+
+/** A sign-up as it is written down: what was typed, and the browser's hash. */
+export type SignUpAsked = AskedIn & {
+  email: string
+  name: string
+  workspace_name: string
+  bind: string
+  letter: boolean
+  came_from?: Record<string, string | null>
+}
+
 /**
- * Somebody signed up with an address that already has an account. The
- * screen said what it says to everybody; the address's own inbox is told
- * the truth.
+ * What signing up does, after it has been answered:
+ * finds the account or makes it, names the browser on it, and sends the
+ * letter that says which it was. Tried again whole when it fails, so each
+ * step is one that has been done or has not: an account made by the last
+ * try is found by this one, unconfirmed, and sent the letter it is owed.
+ */
+async function signUpAsked({ about }: Owed<SignUpAsked>): Promise<boolean> {
+  const { email } = about
+  const find = async () => (await asAuth((tx) => tx<{ actor_id: string }[]>`select actor_id from auth_lookup_user(${email})`))[0]?.actor_id
+  let actorId = await find()
+  if (!actorId) {
+    try {
+      /* The workspace's address waits for the proof, so what stands
+         afterwards says no more than the answer does (migration 534). */
+      const made = await signUp({ email, name: about.name, workspace_name: about.workspace_name })
+      actorId = made.actorId
+      /* With the workspace, before the letter: it may be opened anywhere. */
+      if (about.came_from) await edition.cameFrom?.byForm(made.workspaceId, { came_from: about.came_from })
+    } catch (e) {
+      /* Closed since the answer, on a server of one's own: nobody to write to. */
+      if (isClosed(e)) return true
+      /* Somebody else made it meanwhile: a known address, as if found. One
+         gone again already is a fault, and tried again. */
+      if (!emailTaken(e)) throw e
+      actorId = await find()
+      if (!actorId) throw e
+    }
+  }
+  await bindTicket(about.bind, actorId).catch((e: { code?: string }) => {
+    if (e.code !== '23505') throw e
+  })
+  if (!about.letter) return true
+  return (await confirmed(actorId)) ? alreadyHereLetter(about, actorId, email) : choosePasswordLetter(about, actorId, email)
+}
+writes('sign_up', signUpAsked)
+
+/**
+ * Somebody signed up with an address that already has an account, and a
+ * confirmed one. The screen said what it says to everybody; the address's
+ * own inbox is told the truth, and how to get in.
  *
- * A confirmed account is told how to get in. One nobody has confirmed gets
- * a link that confirms it and sets its password in one step: whoever chose
+ * One nobody has confirmed gets the letter below instead: whoever chose
  * the password it has may not be whoever reads this inbox, and a plain
  * confirmation would let the one who typed the address in.
  */
-export async function sendAlreadyHere(c: Context, actorId: string, email: string): Promise<void> {
-  /* Three an hour to one address: signing up again and again with
-     somebody's address was a way to fill their inbox from ours. */
-  if (!(await spendOn(`mail:already:${actorId}`, 3, 3600))) return
-  const language = await languageFor(actorId, heard(c))
-  if (await confirmed(actorId)) {
-    const said = sentIn(language).alreadyHere
-    const w = { ...said, how: said.how(origin(c)) }
-    await send({
-      to: email,
-      subject: w.subject,
-      ...letter([w.what, w.how, w.then], { label: w.signIn, url: `${origin(c)}/signin` }, language),
-    })
-    return
-  }
-  await sendChoosePassword(c, actorId, email, language)
+async function alreadyHereLetter(asked: AskedIn, actorId: string, email: string): Promise<boolean> {
+  const language = await languageFor(actorId, asked.language)
+  const said = sentIn(language).alreadyHere
+  const w = { ...said, how: said.how(asked.site) }
+  return send({
+    to: email,
+    subject: w.subject,
+    ...letter([w.what, w.how, w.then], { label: w.signIn, url: `${asked.site}/signin` }, language),
+  })
 }
 
 /**
  * The letter that confirms an address and sets its password in one step —
  * the only letter an address nobody has proved is sent: a sign-up, a
- * second sign-up with the same address (`sendAlreadyHere`), signing in
- * with a password from before the password came after the proof, and an account a link with no
- * address made.
+ * second sign-up with the same address, signing in with a password from
+ * before the password came after the proof, and an account a link with no address made.
  *
  * A reset ticket, good for a day as the confirmation link was, so the
  * apps' own "Set a new password" screen takes it as it is. Its token
  * starts `chs_`, which tells the web's screen to say "Choose a password";
- * the server treats it as any reset. At most five reset links an hour.
+ * the server treats it as any reset.
  */
-export async function sendChoosePassword(
-  c: Context,
-  actorId: string,
-  email: string,
-  language?: Awaited<ReturnType<typeof languageFor>>,
-): Promise<void> {
-  language ??= await languageFor(actorId, heard(c))
-  const [n] = await asAuth((tx) => tx<{ n: number }[]>`select auth_ticket_recent(${actorId}, 'reset') as n`)
-  if ((n?.n ?? 0) >= 5) return
+async function choosePasswordLetter(asked: AskedIn, actorId: string, email: string): Promise<boolean> {
+  const language = await languageFor(actorId, asked.language)
   const token = await chooseTicket(actorId)
   const w = sentIn(language).choosePassword
-  await send({
+  return send({
     to: email,
     subject: w.subject,
-    ...letter([w.what, w.then], { label: w.confirm, url: `${origin(c)}/reset/${encodeURIComponent(token)}` }, language),
+    ...letter([w.what, w.then], { label: w.confirm, url: `${asked.site}/reset/${encodeURIComponent(token)}` }, language),
   })
+}
+
+/** The same from a request that has proved who asks, by the account's password or a code. At most five reset links an hour. */
+export async function sendChoosePassword(c: Context, actorId: string, email: string): Promise<void> {
+  const [n] = await asAuth((tx) => tx<{ n: number }[]>`select auth_ticket_recent(${actorId}, 'reset') as n`)
+  if ((n?.n ?? 0) >= 5) return
+  await choosePasswordLetter(askedIn(c), actorId, email)
 }
 
 /** A reset ticket of a day for choosing a first password — `chs_`, see above. */
@@ -1594,6 +1649,9 @@ access.post('/verify', async (c) => {
       return c.json({ error: { code: 'press_required', message: 'Open this link in a browser and approve the change there.' } }, 403)
     }
     const approved = await approveLink(origin(c), body.data.token, heard(c))
+    if (approved === 'limited') {
+      return c.json({ error: { code: 'rate_limited', message: 'Too many links sent this hour. Try again later.' } }, 429)
+    }
     if (!approved) return c.json({ error: { code: 'gone', message: 'This link has already been used or has expired.' } }, 410)
     return c.json({ approved: true, email: approved.email })
   }

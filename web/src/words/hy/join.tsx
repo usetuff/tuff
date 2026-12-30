@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type * as en from '../join.js'
 import type { Words } from '../../data/words.js'
 
@@ -21,6 +22,15 @@ export const JOIN: Words<typeof en.JOIN> = {
   sentTo: (email: string) => `Այս հրավերն ուղարկվել է ${email} հասցեին։`,
   joining: 'Միանում եք…',
   anotherAccount: 'Օգտագործել այլ հաշիվ',
+  byEmail: 'Մուտքագրեք Ձեր էլ. հասցեն։ Մենք Ձեզ կուղարկենք միանալու հղում։',
+  sendLink: 'Ուղարկել հղումը',
+  enterEmail: 'Մուտքագրեք Ձեր էլ. հասցեն։',
+  sentToOpen: (email: ReactNode) => <>Մենք հղում ուղարկեցինք {email} հասցեին։ Բացեք այն՝ միանալու համար։</>,
+  linkLasts: 'Չե՞ք գտնում։ Ստուգեք սպամի պանակը կամ ուղարկեք ևս մեկը։',
+  signInJoin: 'Մուտք գործել և միանալ',
+  enterBoth: 'Մուտքագրեք Ձեր էլ. հասցեն և գաղտնաբառը։',
+  linkInstead: 'Ստանալ հղում էլ. փոստով',
+  notSignedIn: 'Այդ էլ. հասցեով և գաղտնաբառով չհաջողվեց մուտք գործել։ Միացեք մեր ուղարկած հղումով կամ նորից փորձեք։',
   newOrNot: 'Առաջին անգա՞մ եք Tuff-ում։ Ընտրեք գաղտնաբառ։ Արդեն ունե՞ք հաշիվ։ Օգտագործեք դրա էլ. հասցեն և գաղտնաբառը։',
   yourName: 'Ձեր անունը',
   email: 'Էլ. հասցե',

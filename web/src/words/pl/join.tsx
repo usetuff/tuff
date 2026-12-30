@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type * as en from '../join.js'
 import type { Words } from '../../data/words.js'
 
@@ -26,6 +27,15 @@ export const JOIN: Words<typeof en.JOIN> = {
   sentTo: (email: string) => `To zaproszenie wysłano na adres ${email}.`,
   joining: 'Dołączanie…',
   anotherAccount: 'Użyj innego konta',
+  byEmail: 'Podaj swój adres e-mail. Wyślemy Ci link, aby dołączyć.',
+  sendLink: 'Wyślij link',
+  enterEmail: 'Podaj swój adres e-mail.',
+  sentToOpen: (email: ReactNode) => <>Wysłaliśmy link na {email}. Otwórz go, aby dołączyć.</>,
+  linkLasts: 'Nie możesz go znaleźć? Sprawdź folder ze spamem albo wyślij kolejny.',
+  signInJoin: 'Zaloguj się i dołącz',
+  enterBoth: 'Podaj swój adres e-mail i hasło.',
+  linkInstead: 'Otrzymaj link e-mailem',
+  notSignedIn: 'Ten adres e-mail i hasło nie zadziałały. Dołącz przez wysłany link albo spróbuj ponownie.',
   newOrNot: 'Nowy w Tuff? Wybierz hasło. Masz już konto? Użyj jego adresu e-mail i hasła.',
   yourName: 'Twoje imię',
   email: 'E-mail',

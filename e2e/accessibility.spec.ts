@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { login, PASSWORD } from './helpers.js'
+import { login, PASSWORD, joinsByLink } from './helpers.js'
 
 /*
  * What a keyboard and a screen reader are given — `docs/specs/
@@ -57,11 +57,7 @@ test('a message that arrives in the open room is said, and the room itself is no
     return { slug: me.workspace.slug as string, project: project.slug as string, into, session: ws }
   }, stamp)
   const them = await (await browser.newContext()).newPage()
-  await them.goto(`/invite/${made.into}`)
-  await them.getByTestId('join-name').fill(`Ana ${stamp}`)
-  await them.getByTestId('join-email').fill(`ana${stamp}@example.com`)
-  await them.getByTestId('join-password').fill(PASSWORD)
-  await them.getByTestId('join').click()
+  await joinsByLink(them, made.into, { name: `Ana ${stamp}`, email: `ana${stamp}@example.com`, password: PASSWORD })
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
 
   await page.evaluate((s) => localStorage.setItem('session', JSON.stringify(s)), made.session)

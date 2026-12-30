@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { login, openProject, add, drawnWhole, docKept } from './helpers.js'
+import { login, openProject, add, drawnWhole, docKept, joinsByLink } from './helpers.js'
 
 /**
  * A doc or a task linked from a body: `#` in a
@@ -169,11 +169,7 @@ test('a draft is never offered, somebody else’s or your own; a published doc i
 
   /* Ana joins and writes a draft of her own and one for the project. */
   const ana = await (await browser.newContext()).newPage()
-  await ana.goto(`/invite/${made.into}`)
-  await ana.getByTestId('join-name').fill(`Ana ${stamp}`)
-  await ana.getByTestId('join-email').fill(`ana${stamp}@example.com`)
-  await ana.getByTestId('join-password').fill('correct-horse-battery-staple')
-  await ana.getByTestId('join').click()
+  await joinsByLink(ana, made.into, { name: `Ana ${stamp}`, email: `ana${stamp}@example.com`, password: 'correct-horse-battery-staple' })
   await expect(ana.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
   const write = (who: Page, token: string | null, name: string, audience: 'author' | 'project') =>
     who.evaluate(

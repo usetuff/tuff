@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { drawnWhole, login, viewAnswers } from './helpers.js'
+import { drawnWhole, login, viewAnswers, joinsByLink } from './helpers.js'
 
 /**
  * Events. Made from days drawn on a project's
@@ -471,11 +471,7 @@ test('a participant is told they were added to an event', async ({ page, browser
   }, stamp)
 
   const them = await (await browser.newContext()).newPage()
-  await them.goto(`/invite/${made.into}`)
-  await them.getByTestId('join-name').fill(`Ana ${stamp}`)
-  await them.getByTestId('join-email').fill(`ana${stamp}@example.com`)
-  await them.getByTestId('join-password').fill('correct-horse-battery-staple')
-  await them.getByTestId('join').click()
+  await joinsByLink(them, made.into, { name: `Ana ${stamp}`, email: `ana${stamp}@example.com`, password: 'correct-horse-battery-staple' })
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
   const themId = await them.evaluate(async () => {
     const s = JSON.parse(localStorage.getItem('session') ?? 'null') as { access_token: string }

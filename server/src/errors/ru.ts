@@ -160,7 +160,6 @@ export const ERRORS_RU: ErrorWords = {
     'Too many requests. Try again in a minute.': 'Слишком много запросов. Попробуйте через минуту.',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': 'Сейчас открывается слишком много ссылок. Попробуйте ещё раз чуть позже.',
-    'Couldn’t create your account. Try again.': 'Не удалось создать аккаунт. Попробуйте ещё раз.',
     'Couldn’t create that workspace. Try again.': 'Не удалось создать рабочее пространство. Попробуйте ещё раз.',
     'Enter the code from your authenticator app.': 'Введите код из приложения-аутентификатора.',
     'That code didn’t match. Try again.': 'Неверный код. Попробуйте ещё раз.',
@@ -508,6 +507,12 @@ export const ERRORS_RU: ErrorWords = {
     /* A link's address — `docs/specs/docs.md`. */
     'Only a link has an address to change.': 'Изменить адрес можно только у ссылки.',
     /* An invitation sent again. */
+    'This link has sent too many emails today. Try again tomorrow, or ask for a new link.':
+      'По этой ссылке сегодня отправлено слишком много писем. Попробуйте завтра или попросите новую ссылку.',
+    'Too many links sent to this email today. Try again tomorrow.':
+      'На эту почту сегодня отправлено слишком много ссылок. Попробуйте завтра.',
+    'That email and password didn’t work. We can’t send another link today, so check them and try again.':
+      'Эта почта и пароль не подошли. Сегодня мы больше не можем отправить ссылку. Проверьте их и попробуйте ещё раз.',
     'Too many invitations sent today. Try again tomorrow.': 'Сегодня отправлено слишком много приглашений. Попробуйте завтра.',
     'Couldn’t send the invitation. Try again.': 'Не удалось отправить приглашение. Попробуйте ещё раз.',
     'This invitation’s email address isn’t valid. Revoke it and invite again.':

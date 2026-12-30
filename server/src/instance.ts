@@ -1,4 +1,4 @@
-import { sql } from './db.js'
+import { asAuth, sql } from './db.js'
 import { edition } from './edition.js'
 
 /*
@@ -52,6 +52,19 @@ export async function signUpOpen(): Promise<boolean> {
   /* A database never told it is a server of one's own enforces nothing, so
      the edition that is one takes that as closed rather than open. */
   return r?.community === true && r.open !== false
+}
+
+/**
+ * Whether the sign-up form is taken from this address. Nobody's account is
+ * looked for: on a server nobody owns yet that names its owner
+ * (`OWNER_EMAIL`), only that address may ask, and the database would refuse
+ * the rest after they had been answered.
+ */
+export async function signUpOpenTo(email: string): Promise<boolean> {
+  if (!(await signUpOpen())) return false
+  if (!edition.instance) return true
+  const [r] = await asAuth((tx) => tx<{ s: { claimed: boolean; owner_email: string | null } | null }[]>`select instance_setup_state() as s`)
+  return !r?.s || r.s.claimed || !r.s.owner_email || r.s.owner_email.toLowerCase() === email.toLowerCase()
 }
 
 /**

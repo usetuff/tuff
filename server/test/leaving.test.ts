@@ -5,7 +5,7 @@ import { app } from '../src/http/routes.js'
 import { closeRealtime } from '../src/realtime.js'
 import { issueApiToken, newWorkspace, startSession } from '../src/auth/flows.js'
 import { hashPassword } from '../src/auth/crypto.js'
-import { addPerson, closeDb, inWorkspace, makeOwner, makeProject, stamp } from './helpers.js'
+import { addPerson, closeDb, inWorkspace, makeOwner, makeProject, stamp, joinByLink } from './helpers.js'
 
 /*
  * Three ways to leave: a workspace, a channel,
@@ -54,7 +54,7 @@ test('a member who leaves loses everything at once, their tools and agents with 
   const s = stamp()
   const email = `leaver${s}@example.com`
   const first = await send('POST', '/api/invites', boss.token, { role: 'member', project_ids: [project] })
-  const joined = await send('POST', `/auth/invite/${first.body.token as string}/accept`, null, { name: 'Lee', email, password: PASSWORD })
+  const joined = await joinByLink(first.body.token as string, { name: 'Lee', email, password: PASSWORD })
   assert.equal(joined.status, 200, JSON.stringify(joined.body))
   const lee = joined.body.actor_id as string
   const leeRefresh = joined.body.refresh_token as string
@@ -115,7 +115,7 @@ test('a member who leaves loses everything at once, their tools and agents with 
 
   // Invited back, they come back.
   const again = await send('POST', '/api/invites', boss.token, { role: 'member', project_ids: [], rights: [] })
-  const back = await send('POST', `/auth/invite/${again.body.token as string}/accept`, null, { name: 'Lee', email, password: PASSWORD })
+  const back = await joinByLink(again.body.token as string, { name: 'Lee', email, password: PASSWORD })
   assert.equal(back.status, 200, JSON.stringify(back.body))
   assert.equal((back.body as { workspace_id: string }).workspace_id, boss.workspaceId)
 })

@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono'
 import { z } from 'zod'
 import { asAuth } from '../db.js'
 import type { AuthContext } from '../auth/context.js'
-import { asksOf, byInbox, emailOf, itIsThem, mailCode, masked, peekLink, sendForApproval, sendToNew } from '../auth/address.js'
+import { asksOf, byInbox, emailOf, itIsThem, mailCode, masked, mayWriteTo, peekLink, sendForApproval, sendToNew } from '../auth/address.js'
 import { answerConfirmation, origin } from './access.js'
 import { reask } from './limits.js'
 import { heard } from '../words.js'
@@ -84,7 +84,8 @@ address.post('/me/email', async (c) => {
     return c.json({ error: { code: which, message: 'That didn’t match. Try again.' } }, 403)
   }
   await tries.right()
-  if (!(await linksLeft(ctx.actorId))) {
+  /* The person's own count, then the new address's where this is what writes to it. */
+  if (!(await linksLeft(ctx.actorId)) || (!byInbox(asks) && !(await mayWriteTo(to)))) {
     return c.json({ error: { code: 'rate_limited', message: 'Too many links sent this hour. Try again later.' } }, 429)
   }
 
@@ -104,7 +105,7 @@ address.post('/me/email/again', async (c) => {
   if (ctx.viaMcp) return refused(c)
   const { email: now, pending } = await emailOf(ctx.actorId)
   if (!pending) return c.json({ error: { code: 'not_found', message: 'There’s no pending email change.' } }, 404)
-  if (!(await linksLeft(ctx.actorId))) {
+  if (!(await linksLeft(ctx.actorId)) || (pending.kind !== 'approve' && !(await mayWriteTo(pending.email)))) {
     return c.json({ error: { code: 'rate_limited', message: 'Too many links sent this hour. Try again later.' } }, 429)
   }
   await asAuth((tx) => tx`select auth_email_cancel(${ctx.actorId})`)

@@ -6,7 +6,7 @@ import { whoIs } from '../src/http/access.js'
 import { edition } from '../src/edition.js'
 import { app } from '../src/http/routes.js'
 import { outbox } from '../src/mail.js'
-import { asTableOwner, closeDb, held, heldAddress, makeOwner, stamp, uuidv7 } from './helpers.js'
+import { asTableOwner, closeDb, held, heldAddress, makeOwner, stamp, uuidv7, withLetters } from './helpers.js'
 
 /*
  * Two people whose workspaces would get one address, at the same instant.
@@ -21,15 +21,17 @@ after(async () => {
 const { tries: TRIES } = ADDRESS
 
 async function post(path: string, body: unknown, token?: string) {
-  const r = await app.request(path, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-forwarded-for': `10.8.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`,
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(body),
-  })
+  const r = await withLetters(
+    app.request(path, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-forwarded-for': `10.8.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`,
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(body),
+    }),
+  )
   return { status: r.status, headers: r.headers, body: (await r.json().catch(() => ({}))) as Record<string, any> }
 }
 const letters = (email: string) => outbox.filter((m) => m.to === email).length
@@ -190,7 +192,7 @@ test('an address held is let go when a test fails before it commits', async () =
   )
 })
 
-test('two sign-ups at once with one email are one account and one letter', async () => {
+test('two sign-ups at once with one email are one account, and a letter for each asking', async () => {
   const name = `Bea${stamp()}`
   const email = `${name}@example.com`.toLowerCase()
   const { by } = await heldAccount(email, false)
@@ -206,7 +208,8 @@ test('two sign-ups at once with one email are one account and one letter', async
   assert.equal(b!.status, a!.status)
   assert.ok(a!.headers.get('set-cookie')?.startsWith('tuff_bind=') && b!.headers.get('set-cookie')?.startsWith('tuff_bind='))
   assert.equal((await made([email])).length, 1)
-  assert.equal(letters(email), 1)
+  // As for a known email asked for twice: the count of letters tells nobody anything.
+  assert.equal(letters(email), 2)
   assert.equal(await named(name), 2)
 })
 
@@ -398,7 +401,7 @@ test('one new email twice at once through a provider is one account', async () =
   }
 })
 
-test('the form that loses its email to a provider that instant says the same, and the address is told it has an account', async () => {
+test('the form that loses its email to a provider that instant says the same, and the address is sent one letter', async () => {
   for (const confirmed of [true, false]) {
     const email = `jan${stamp()}@example.com`
     const { by } = await heldAccount(email, confirmed)
@@ -411,9 +414,10 @@ test('the form that loses its email to a provider that instant says the same, an
     assert.deepEqual(r.body, { pending: true, email, approve: false })
     assert.ok(r.headers.get('set-cookie')?.startsWith('tuff_bind='))
     const sent = outbox.filter((m) => m.to === email)
-    // Made by the form, unconfirmed: the request that made it sends its letter.
-    assert.equal(sent.length, confirmed ? 1 : 0)
+    // One either way: a way in for a confirmed account, the link for one nobody has confirmed.
+    assert.equal(sent.length, 1)
     if (confirmed) assert.match(sent[0]!.subject, /already have/)
+    else assert.match(sent[0]!.text, /\/reset\/chs_/)
   }
 })
 

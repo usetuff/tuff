@@ -420,6 +420,8 @@ export async function confirmed(actorId: string): Promise<boolean> {
   return r?.ok === true
 }
 
+const NOBODY = '00000000-0000-0000-0000-000000000000'
+
 /* A hash to spend the same time on when there is no password to check —
    of random bytes, so it can never be matched. */
 const nobodysHash = hashPassword(randomBytes(32).toString('hex'))
@@ -437,12 +439,12 @@ export async function credentials(input: {
   const row = await asAuth(async (tx) => {
     type Found = { actor_id: string; password_hash: string | null; totp_enabled: boolean }
     const [first] = await tx<Found[]>`select * from auth_lookup_user(${input.email})`
-    if (!first) return first
     /* Under the account's hold, then read again: a put-out in flight is
        waited for, so the password read is the one after it — its previous
        holder's never signs anybody in at the moment it is taken away
-       (migration 317). */
-    await tx`select auth_hold_account(${first.actor_id})`
+       (migration 317). Nobody's too:
+       two statements fewer were an email with no account. */
+    await tx`select auth_hold_account(${first?.actor_id ?? NOBODY})`
     const [r] = await tx<Found[]>`select * from auth_lookup_user(${input.email})`
     return r
   })

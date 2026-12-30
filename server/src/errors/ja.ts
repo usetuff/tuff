@@ -153,7 +153,6 @@ export const ERRORS_JA: ErrorWords = {
     'Too many requests. Try again in a minute.': 'リクエストが多すぎます。1分ほどしてからもう一度お試しください。',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': '読み込み中のリンクが多すぎます。しばらくしてからもう一度お試しください。',
-    'Couldn’t create your account. Try again.': 'アカウントを作成できませんでした。もう一度お試しください。',
     'Couldn’t create that workspace. Try again.': 'ワークスペースを作成できませんでした。もう一度お試しください。',
     'Enter the code from your authenticator app.': '認証アプリのコードを入力してください。',
     'That code didn’t match. Try again.': 'コードが一致しません。もう一度お試しください。',
@@ -501,6 +500,12 @@ export const ERRORS_JA: ErrorWords = {
     /* A link's address — `docs/specs/docs.md`. */
     'Only a link has an address to change.': '変更できるアドレスがあるのはリンクだけです。',
     /* An invitation sent again. */
+    'This link has sent too many emails today. Try again tomorrow, or ask for a new link.':
+      'このリンクから送信されたメールが今日の上限に達しました。明日もう一度お試しいただくか、新しいリンクを依頼してください。',
+    'Too many links sent to this email today. Try again tomorrow.':
+      '今日このメールアドレスに送信されたリンクが多すぎます。明日もう一度お試しください。',
+    'That email and password didn’t work. We can’t send another link today, so check them and try again.':
+      'このメールアドレスとパスワードではサインインできませんでした。今日はこれ以上リンクを送信できないため、確認してもう一度お試しください。',
     'Too many invitations sent today. Try again tomorrow.': '今日送った招待が多すぎます。明日もう一度お試しください。',
     'Couldn’t send the invitation. Try again.': '招待を送信できませんでした。もう一度お試しください。',
     'This invitation’s email address isn’t valid. Revoke it and invite again.':

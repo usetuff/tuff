@@ -137,7 +137,6 @@ export const ERRORS_TR: ErrorWords = {
     'Too many attempts. Try again in a minute.': 'Çok fazla deneme. Bir dakika sonra tekrar deneyin.',
     'Too many requests. Try again in a minute.': 'Çok fazla istek. Bir dakika sonra tekrar deneyin.',
     'Too many links being read. Try again in a moment.': 'Çok fazla bağlantı okunuyor. Birazdan tekrar deneyin.',
-    'Couldn’t create your account. Try again.': 'Hesabınız oluşturulamadı. Tekrar deneyin.',
     'Couldn’t create that workspace. Try again.': 'Bu çalışma alanı oluşturulamadı. Tekrar deneyin.',
     'Enter the code from your authenticator app.': 'Kimlik doğrulama uygulamanızdaki kodu girin.',
     'That code didn’t match. Try again.': 'Bu kod eşleşmedi. Tekrar deneyin.',
@@ -461,6 +460,12 @@ export const ERRORS_TR: ErrorWords = {
     'A Claude Code routine needs its token.': 'Bir Claude Code rutini için token’ı gerekir.',
     'This agent has no webhook.': 'Bu ajanın webhook’u yok.',
     'Only a link has an address to change.': 'Değiştirilecek adresi yalnızca bir bağlantı taşır.',
+    'This link has sent too many emails today. Try again tomorrow, or ask for a new link.':
+      'Bu bağlantı bugün çok fazla e-posta gönderdi. Yarın tekrar deneyin veya yeni bir bağlantı isteyin.',
+    'Too many links sent to this email today. Try again tomorrow.':
+      'Bugün bu e-postaya çok fazla bağlantı gönderildi. Yarın tekrar deneyin.',
+    'That email and password didn’t work. We can’t send another link today, so check them and try again.':
+      'Bu e-posta ve şifre işe yaramadı. Bugün başka bağlantı gönderemiyoruz; ikisini kontrol edip tekrar deneyin.',
     'Too many invitations sent today. Try again tomorrow.': 'Bugün çok fazla davet gönderildi. Yarın tekrar deneyin.',
     'Couldn’t send the invitation. Try again.': 'Davet gönderilemedi. Tekrar deneyin.',
     'This invitation’s email address isn’t valid. Revoke it and invite again.':

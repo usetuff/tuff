@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { login, shownAs } from './helpers.js'
+import { login, shownAs, joinsByLink } from './helpers.js'
 
 /**
  * Blocked by.
@@ -42,11 +42,7 @@ test('a blocker added on the task screen marks the row and the card, and finishi
 
   /* The person the waiting task will be on. */
   const them = await (await browser.newContext()).newPage()
-  await them.goto(`/invite/${made.into}`)
-  await them.getByTestId('join-name').fill(`Ana ${stamp}`)
-  await them.getByTestId('join-email').fill(`ana${stamp}@example.com`)
-  await them.getByTestId('join-password').fill('correct-horse-battery-staple')
-  await them.getByTestId('join').click()
+  await joinsByLink(them, made.into, { name: `Ana ${stamp}`, email: `ana${stamp}@example.com`, password: 'correct-horse-battery-staple' })
   await expect(them.getByTestId('nav-my')).toBeVisible({ timeout: 20_000 })
   const themId = await them.evaluate(async () => {
     const s = JSON.parse(localStorage.getItem('session') ?? 'null') as { access_token: string }

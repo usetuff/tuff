@@ -7,6 +7,8 @@ import { authenticate, type AuthContext } from '../src/auth/context.js'
 import { issueAccessToken } from '../src/auth/tokens.js'
 import type { Role } from '@tracker/shared-schema'
 import { edition } from '../src/edition.js'
+import { outbox } from '../src/mail.js'
+import { LETTERS, lettersSettled } from '../src/letters.js'
 
 /*
  * The core's rules, in either tree. In the public repository `edition.ts`
@@ -280,6 +282,69 @@ export async function makeProject(ctx: AuthContext, workspaceId: string, name: s
       values (${uuidv7()}, ${workspaceId}, ${id}, ${ctx.actorId}, ${ctx.actorId})`
   })
   return id
+}
+
+/* Begun at once here: the second it may wait is for whoever measures. */
+LETTERS.wait = 0
+
+/**
+ * A request, and with it the letters it left to be written after its answer:
+ * signing up, a change of address, an open link.
+ */
+export async function withLetters<T>(asked: T | Promise<T>): Promise<T> {
+  const r = await asked
+  await lettersSettled()
+  return r
+}
+
+/** An invitation's link in the last letter to an address. */
+export function inviteLinkTo(email: string): string | undefined {
+  const text = outbox.filter((m) => m.to.toLowerCase() === email.toLowerCase()).at(-1)?.text ?? ''
+  const found = /\/invite\/(\S+)/.exec(text)?.[1]
+  return found && decodeURIComponent(found)
+}
+
+/**
+ * Joining by an open link, as a person does:
+ * the page asks for an email, the letter to
+ * it carries an invitation of its own, and that one is accepted.
+ */
+export async function joinByLink(
+  link: string,
+  who: { name: string; email: string; password: string },
+): Promise<{ status: number; body: Record<string, any> }> {
+  const { app } = await import('../src/http/routes.js')
+  const accept = async (token: string, body: unknown) => {
+    const r = await withLetters(
+      app.request(`/auth/invite/${encodeURIComponent(token)}/accept`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    )
+    return { status: r.status, body: (await r.json()) as Record<string, any> }
+  }
+  const asked = await accept(link, { email: who.email })
+  if (asked.status !== 202) return asked
+  const own = inviteLinkTo(who.email)
+  if (!own) throw new Error(`no invitation was mailed to ${who.email}`)
+  return accept(own, who)
+}
+
+/**
+ * As on a server of one's own that sends no mail (`handsOver`): there an open
+ * link still makes the account at once, for an address nobody proved. The
+ * tests about such an account, and what becomes of it, make theirs so; there
+ * are some from before open links asked for the proof.
+ */
+export async function withNoMail<T>(ask: () => T | Promise<T>): Promise<T> {
+  const was = edition.instance
+  edition.instance = true
+  try {
+    return await ask()
+  } finally {
+    edition.instance = was
+  }
 }
 
 /**

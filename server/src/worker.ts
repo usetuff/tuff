@@ -8,6 +8,9 @@ import { compareWithApp, freshPushKey, pushKeyLine, vapidPair } from './pushKey.
 import { apnsConfigured } from './apns.js'
 import { edition } from './edition.js'
 import { mailFrom } from './mail.js'
+import { lettersDue } from './letters.js'
+import './http/access.js'
+import './http/invites.js'
 import { missingMigration } from './db/migrate.js'
 import { remindChosenDue, remindDue, sendDigests } from './digest.js'
 import { EVENT_REMIND_EVERY_MS, remindEventsDue } from './eventReminders.js'
@@ -287,6 +290,20 @@ async function purge(): Promise<void> {
     console.error('worker: removing files failed', e)
   }
   clearedAt = Date.now()
+}
+
+/*
+ * Letters a request left behind: the server stopped before it had sent
+ * them, or the mail service did not take them.
+ * The server sends each itself first and has two minutes for it.
+ */
+async function letters(): Promise<void> {
+  try {
+    const tried = await lettersDue()
+    if (tried > 0) console.log(`worker: took up ${tried} letters left behind`)
+  } catch (e) {
+    console.error('worker: letters left behind failed', e)
+  }
 }
 
 /*
@@ -611,6 +628,7 @@ await Promise.all([
   every(DELIVER_EVERY_MS, deliver),
   every(DELIVER_EVERY_MS, pushes),
   every(DELIVER_EVERY_MS, github),
+  every(10_000, letters),
   every(5_000, linear),
   every(10_000, exports),
   every(1_500, slackLoop),

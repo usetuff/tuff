@@ -153,7 +153,6 @@ export const ERRORS_ES: ErrorWords = {
     'Too many requests. Try again in a minute.': 'Demasiadas solicitudes. Inténtalo de nuevo en un minuto.',
     /* Link previews with every place taken — `http/preview.ts`. */
     'Too many links being read. Try again in a moment.': 'Se están leyendo demasiados enlaces. Inténtalo de nuevo en un momento.',
-    'Couldn’t create your account. Try again.': 'No se pudo crear tu cuenta. Inténtalo de nuevo.',
     'Couldn’t create that workspace. Try again.': 'No se pudo crear ese espacio de trabajo. Inténtalo de nuevo.',
     'Enter the code from your authenticator app.': 'Escribe el código de tu aplicación de autenticación.',
     'That code didn’t match. Try again.': 'Ese código no es correcto. Inténtalo de nuevo.',
@@ -508,6 +507,12 @@ export const ERRORS_ES: ErrorWords = {
     /* A link's address — `docs/specs/docs.md`. */
     'Only a link has an address to change.': 'Solo un enlace tiene una dirección que cambiar.',
     /* An invitation sent again. */
+    'This link has sent too many emails today. Try again tomorrow, or ask for a new link.':
+      'Este enlace ya ha enviado demasiados correos hoy. Inténtalo de nuevo mañana o pide un enlace nuevo.',
+    'Too many links sent to this email today. Try again tomorrow.':
+      'Se han enviado demasiados enlaces a este correo electrónico hoy. Inténtalo de nuevo mañana.',
+    'That email and password didn’t work. We can’t send another link today, so check them and try again.':
+      'Ese correo electrónico y esa contraseña no funcionaron. Hoy no podemos enviar otro enlace, así que revísalos e inténtalo de nuevo.',
     'Too many invitations sent today. Try again tomorrow.': 'Se han enviado demasiadas invitaciones hoy. Inténtalo de nuevo mañana.',
     'Couldn’t send the invitation. Try again.': 'No se pudo enviar la invitación. Inténtalo de nuevo.',
     'This invitation’s email address isn’t valid. Revoke it and invite again.':
