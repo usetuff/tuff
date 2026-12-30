@@ -272,6 +272,10 @@ export const SENT_TR: Sent = {
     stop: 'Bu e-postaları almayı durdur',
     colon: ':',
     daily: 'Okumadıklarınız için günde bir e-posta.',
+    did: 'Dünden beri projelerinizde',
+    finished: 'Tamamlanan görevler',
+    posts: 'Duyurular',
+    docs: 'Belgeler',
   },
   invite: {
     subject: 'Tuff’ta bir çalışma alanına katılma daveti',

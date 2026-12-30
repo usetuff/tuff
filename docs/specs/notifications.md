@@ -110,6 +110,18 @@ Unsubscribe beside the sender, which posts to the same link.
 Across workspaces: one email for a person, grouped by workspace, rather
 than one per company.
 
+**What the projects did** (). Under the notes, the same letter says
+what happened in the last day in the projects the person is on: tasks
+finished, announcements and documents other people made, one line a
+project, the five busiest, each a link to its Activity. It is a section
+and not a second letter, and it does not send one: a day with nothing
+waiting is a day with no mail, however busy the projects were. Counts and
+not titles, because the letter is read in a list and the feed is one press
+away. Read as the person under row-level security, so a project they left
+and a document kept from them count nowhere; only the workspaces whose
+notes are in the letter, so a branded one speaks for itself alone. An
+agent's own memory and instructions are not news.
+
 ## Smaller
 
 - **Calling the room.** `@everyone` in a room's composer names every

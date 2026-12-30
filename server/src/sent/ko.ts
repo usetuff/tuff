@@ -270,6 +270,10 @@ export const SENT_KO: Sent = {
     stop: '이 이메일 그만 받기',
     colon: ':',
     daily: '하루에 한 번, 읽지 않은 내용을 이메일로 보내요.',
+    did: '어제부터 내 프로젝트에서',
+    finished: '완료된 작업',
+    posts: '공지',
+    docs: '문서',
   },
   invite: {
     subject: 'Tuff 워크스페이스 참여 초대',

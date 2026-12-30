@@ -1,6 +1,6 @@
 import { edition } from './edition.js'
 import { keyFor, mac, rootSecret, same } from './auth/keys.js'
-import { asWorker } from './db.js'
+import { asWorker, withActor } from './db.js'
 import { brandOf, type Brand } from './brand.js'
 import { about, type Due } from './push.js'
 import { send } from './mail.js'
@@ -89,6 +89,49 @@ const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 
 type Item = { workspace: string; title: string; line: string; url: string }
+/** What one project did in the day behind the letter. */
+export type Did = { workspace: string; project: string; url: string; finished: number; posts: number; docs: number }
+
+/** Projects listed under a letter: the busiest, and the rest are in Tuff. */
+const PROJECTS = 5
+
+/**
+ * What happened in the last day in the projects somebody is on, in one
+ * workspace — `docs/specs/notifications.md`, "What the projects did".
+ * Read as them, so what they may not open is not counted. Tasks
+ * and not steps, as everywhere work is counted; announcements and documents
+ * other people made, since your own are no news.
+ */
+export async function projectsDid(actorId: string, workspaceId: string): Promise<Did[]> {
+  return withActor(
+    actorId,
+    workspaceId,
+    (tx) => tx<Did[]>`
+      select w.name as workspace, p.name as project, '/' || w.slug || '/' || p.slug || '/activity' as url,
+             t.n as finished, o.n as posts, f.n as docs
+      from project p join workspace w on w.id = p.workspace_id
+      cross join lateral (
+        select count(*)::int as n from task x
+        where x.workspace_id = ${workspaceId} and x.project_id = p.id and x.deleted_at is null and x.parent_id is null
+          and x.template_at is null and x.completed_at > now() - interval '24 hours') t
+      cross join lateral (
+        select count(*)::int as n from post x
+        where x.workspace_id = ${workspaceId} and x.project_id = p.id and x.deleted_at is null and x.audience = 'project'
+          and x.author_id <> ${actorId} and coalesce(x.published_at, x.created_at) > now() - interval '24 hours') o
+      cross join lateral (
+        select count(*)::int as n from file x
+        where x.workspace_id = ${workspaceId} and x.project_id = p.id and x.deleted_at is null and x.audience = 'project'
+          and x.body is not null and x.template_at is null and x.held_by is null and x.conversation_id is null
+          and not x.for_agents and not exists (select 1 from agent_memory m where m.file_id = x.id)
+          and x.author_id <> ${actorId} and x.created_at > now() - interval '24 hours') f
+      where p.workspace_id = ${workspaceId} and p.deleted_at is null and p.archived_at is null and not p.sample
+        and exists (select 1 from project_member m
+                    where m.project_id = p.id and m.actor_id = ${actorId} and m.deleted_at is null)
+        and t.n + o.n + f.n > 0
+      order by t.n + o.n + f.n desc, lower(p.name), p.id
+      limit ${PROJECTS}`,
+  )
+}
 
 /**
  * The letter. `brand` is a branded workspace's name, when every note in it
@@ -103,17 +146,31 @@ export function digestLetter(
   off: string,
   language: Tongue = 'en',
   brand: string | null = null,
+  did: Did[] = [],
 ): { subject: string; text: string; html: string } {
   const w = sentIn(language).digest
   const subject = (brand ? w.subjectBranded : w.subject)(items.length + more)
   const signed = brand ?? 'Tuff'
   const groups = new Map<string, Item[]>()
   for (const i of items) groups.set(i.workspace, [...(groups.get(i.workspace) ?? []), i])
+  /* The number after its word, so nothing has to agree with it. */
+  const line = (d: Did) =>
+    [
+      d.finished ? `${w.finished}${w.colon} ${d.finished}` : '',
+      d.posts ? `${w.posts}${w.colon} ${d.posts}` : '',
+      d.docs ? `${w.docs}${w.colon} ${d.docs}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  /* A project says its workspace only where there is more than one. */
+  const several = new Set([...items, ...did].map((x) => x.workspace)).size > 1
+  const named = (d: Did) => (several ? `${d.project} · ${d.workspace}` : d.project)
   const text = [
     w.hi(name),
     '',
     ...[...groups].flatMap(([ws, xs]) => [ws, ...xs.map((x) => `- ${x.title} — ${x.line}: ${x.url}`), '']),
     ...(more ? [w.more(more, signed), ''] : []),
+    ...(did.length ? [w.did, ...did.map((d) => `- ${named(d)} — ${line(d)}: ${d.url}`), ''] : []),
     `${w.stop}${w.colon} ${off}`,
     '',
     `— ${signed}`,
@@ -135,7 +192,17 @@ ${[...groups]
         .join(''),
   )
   .join('')}
-${more ? `<tr><td style="font-size:13px;color:#8e8e93;padding-top:12px">${esc(w.more(more, signed))}</td></tr>` : ''}
+${more ? `<tr><td style="font-size:13px;color:#8e8e93;padding-top:12px">${esc(w.more(more, signed))}</td></tr>` : ''}${
+  did.length
+    ? `\n<tr><td style="font-size:12px;font-weight:600;color:#8e8e93;padding:24px 0 4px">${esc(w.did)}</td></tr>` +
+      did
+        .map(
+          (d) =>
+            `<tr><td style="padding:8px 0;border-bottom:1px solid #e5e5ea"><a href="${esc(d.url)}" style="font-size:15px;color:#1d1d1f;text-decoration:none;font-weight:500">${esc(named(d))}</a><div style="font-size:13px;color:#8e8e93;padding-top:2px">${esc(line(d))}</div></td></tr>`,
+        )
+        .join('')
+    : ''
+}
 <tr><td style="font-size:12px;color:#8e8e93;padding-top:24px">${esc(w.daily)} <a href="${esc(off)}" style="color:#8e8e93">${esc(w.stop)}</a>.</td></tr>
 </table></td></tr></table></body></html>`
   return { subject, text, html }
@@ -184,7 +251,13 @@ export async function sendDigests(): Promise<number> {
          to its own domain when it has one. */
       const own = brand && edition.hosts ? await asWorker((tx) => edition.hosts!.originOf(tx, notes[0]!.workspace_id)) : null
       if (own) for (const it of items) if (it.url.startsWith(`${env.appUrl}/`)) it.url = own + it.url.slice(env.appUrl.length)
-      const mail = digestLetter(person.name, items, more, off, language, brand?.name ?? null)
+      /* And what the projects did, for the workspaces already in the letter
+         and no other: a branded one speaks for itself alone. */
+      const did: Did[] = []
+      for (const ws of new Set(notes.map((n) => n.workspace_id))) did.push(...(await projectsDid(person.actor_id, ws)))
+      did.sort((a, b) => b.finished + b.posts + b.docs - (a.finished + a.posts + a.docs))
+      const lately = did.slice(0, PROJECTS).map((d) => ({ ...d, url: (own ?? env.appUrl) + d.url }))
+      const mail = digestLetter(person.name, items, more, off, language, brand?.name ?? null, lately)
       /* From "Acme" alone, where branded: a digest goes only to the
          workspace's own members, who chose to be mailed it. */
       /* The mail client's own "Unsubscribe" beside the sender, which it

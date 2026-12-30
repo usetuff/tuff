@@ -273,6 +273,10 @@ export const SENT_JA: Sent = {
     stop: 'このメールの受信を停止',
     colon: '：',
     daily: '未読の内容を1日1回メールでお送りします。',
+    did: '昨日からのプロジェクトの動き',
+    finished: '完了したタスク',
+    posts: 'お知らせ',
+    docs: 'ドキュメント',
   },
   invite: {
     subject: 'Tuffのワークスペースへの招待',

@@ -162,6 +162,8 @@ test('a letter is marked with its language, its HTML and its text saying the sam
       0,
       'https://usetuff.com/off',
       t,
+      null,
+      [{ workspace: 'Acme', project: '⟦p⟧', url: 'https://usetuff.com/p', finished: 3, posts: 0, docs: 2 }],
     )
     for (const m of [l, n, d]) {
       if (t === 'en') assert.match(m.html, /^<!doctype html><html>/)
@@ -175,6 +177,11 @@ test('a letter is marked with its language, its HTML and its text saying the sam
     }
     assert.ok(n.text.includes(w.invite.join) && n.html.includes('https://usetuff.com/invite/x'), `${t}: the note's link`)
     assert.ok(d.text.includes(w.digest.stop) && d.html.includes('⟦t⟧'), `${t}: the digest`)
+    assert.ok(
+      d.text.includes(w.digest.did) && d.text.includes(`⟦p⟧ — ${w.digest.finished}${w.digest.colon} 3 · ${w.digest.docs}`),
+      `${t}: what the projects did`,
+    )
+    assert.ok(!d.text.includes(w.digest.posts) && d.html.includes('⟦p⟧'), `${t}: and only what there was`)
   }
 })
 

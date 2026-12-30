@@ -275,6 +275,10 @@ export const SENT_ID: Sent = {
     stop: 'Berhenti menerima email ini',
     colon: ':',
     daily: 'Satu email sehari, untuk yang belum Anda baca.',
+    did: 'Di proyek Anda sejak kemarin',
+    finished: 'Tugas selesai',
+    posts: 'Pengumuman',
+    docs: 'Dokumen',
   },
   invite: {
     subject: 'Undangan untuk bergabung ke ruang kerja di Tuff',

@@ -3496,7 +3496,10 @@ names every member of the room (`room_people`).
 with what has been unread four hours, between eight and twenty in the
 person's zone and outside quiet hours, at most ten items and a count of the
 rest, grouped by workspace. `notification.emailed_at` marks what a digest
-has told; `app_user.last_digest_at` keeps it to one a day. `digest_due()`
+has told; `app_user.last_digest_at` keeps it to one a day. Under the notes,
+the five busiest projects the person is on in those workspaces: how many
+tasks were finished and how many announcements and documents others made
+in the last 24 hours, each a link to its Activity. `digest_due()`
 and `digest_claim(actor)` are definer functions the worker calls.
 
 **A mention** is either `@` followed by an actor id anywhere in a body's text,

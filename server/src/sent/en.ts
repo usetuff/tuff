@@ -352,6 +352,11 @@ export const SENT = {
     stop: 'Stop these emails',
     colon: ':',
     daily: 'One email a day, for what you haven’t read.',
+    /* What happened in the projects somebody is on, a line each. */
+    did: 'In your projects since yesterday',
+    finished: 'Finished tasks',
+    posts: 'Announcements',
+    docs: 'Docs',
   },
   /* An invitation: a note from a person, in the sender's language — `http/invites.ts`. */
   invite: {

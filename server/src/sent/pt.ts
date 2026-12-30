@@ -274,6 +274,10 @@ export const SENT_PT: Sent = {
     stop: 'Parar de receber estes e-mails',
     colon: ':',
     daily: 'Um e-mail por dia com o que você ainda não leu.',
+    did: 'Nos seus projetos desde ontem',
+    finished: 'Tarefas concluídas',
+    posts: 'Anúncios',
+    docs: 'Documentos',
   },
   invite: {
     subject: 'Convite para participar de um espaço de trabalho no Tuff',

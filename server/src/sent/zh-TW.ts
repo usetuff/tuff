@@ -260,6 +260,10 @@ export const SENT_ZH_TW: Sent = {
     stop: '不再接收這些電子郵件',
     colon: '：',
     daily: '每天一封電子郵件，告訴你還沒讀的內容。',
+    did: '昨天以來您的專案動態',
+    finished: '已完成的任務',
+    posts: '公告',
+    docs: '文件',
   },
   invite: {
     subject: '邀請你加入 Tuff 上的工作區',
