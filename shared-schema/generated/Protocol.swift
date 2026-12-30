@@ -7140,6 +7140,7 @@ public enum API {
         public let category: String?
         public let createdAt: String
         public let deletedAt: String?
+        public let health: String?
         public let id: String
         public let number: Int
         public let projectID: String
@@ -7154,7 +7155,7 @@ public enum API {
             case body, category
             case createdAt = "created_at"
             case deletedAt = "deleted_at"
-            case id, number
+            case health, id, number
             case projectID = "project_id"
             case publishedAt = "published_at"
             case schedule, title
@@ -7162,12 +7163,13 @@ public enum API {
             case workspaceID = "workspace_id"
         }
 
-        public init(authorID: String, body: [String: JSONAny], category: String?, createdAt: String, deletedAt: String?, id: String, number: Int, projectID: String, publishedAt: String?, schedule: String?, title: String, updatedAt: String, workspaceID: String) {
+        public init(authorID: String, body: [String: JSONAny], category: String?, createdAt: String, deletedAt: String?, health: String?, id: String, number: Int, projectID: String, publishedAt: String?, schedule: String?, title: String, updatedAt: String, workspaceID: String) {
             self.authorID = authorID
             self.body = body
             self.category = category
             self.createdAt = createdAt
             self.deletedAt = deletedAt
+            self.health = health
             self.id = id
             self.number = number
             self.projectID = projectID
@@ -7188,6 +7190,7 @@ public enum API {
         public let category: String?
         public let createdAt: String
         public let deletedAt: String?
+        public let health: String?
         public let id: String
         public let number: Int
         public let projectID: String
@@ -7205,7 +7208,7 @@ public enum API {
             case body, category
             case createdAt = "created_at"
             case deletedAt = "deleted_at"
-            case id, number
+            case health, id, number
             case projectID = "project_id"
             case publishedAt = "published_at"
             case replyCount = "reply_count"
@@ -7214,7 +7217,7 @@ public enum API {
             case workspaceID = "workspace_id"
         }
 
-        public init(authorAvatarURL: String?, authorID: String, authorName: String, body: [String: JSONAny], category: String?, createdAt: String, deletedAt: String?, id: String, number: Int, projectID: String, publishedAt: String?, replyCount: Int, schedule: String?, title: String, updatedAt: String?, workspaceID: String?) {
+        public init(authorAvatarURL: String?, authorID: String, authorName: String, body: [String: JSONAny], category: String?, createdAt: String, deletedAt: String?, health: String?, id: String, number: Int, projectID: String, publishedAt: String?, replyCount: Int, schedule: String?, title: String, updatedAt: String?, workspaceID: String?) {
             self.authorAvatarURL = authorAvatarURL
             self.authorID = authorID
             self.authorName = authorName
@@ -7222,6 +7225,7 @@ public enum API {
             self.category = category
             self.createdAt = createdAt
             self.deletedAt = deletedAt
+            self.health = health
             self.id = id
             self.number = number
             self.projectID = projectID
@@ -7243,6 +7247,7 @@ public enum API {
         public let body: [String: JSONAny]?
         public let category: String?
         public let createdAt: String
+        public let health: String?
         public let id: String
         public let number: Int?
         public let pinnedAt: String?
@@ -7260,7 +7265,7 @@ public enum API {
             case authorName = "author_name"
             case body, category
             case createdAt = "created_at"
-            case id, number
+            case health, id, number
             case pinnedAt = "pinned_at"
             case projectID = "project_id"
             case publishedAt = "published_at"
@@ -7269,7 +7274,7 @@ public enum API {
             case updatedAt = "updated_at"
         }
 
-        public init(audience: String?, authorAvatarURL: String?, authorID: String?, authorName: String?, body: [String: JSONAny]?, category: String?, createdAt: String, id: String, number: Int?, pinnedAt: String?, projectID: String?, publishedAt: String?, replyCount: Count?, schedule: String?, title: String, updatedAt: String?) {
+        public init(audience: String?, authorAvatarURL: String?, authorID: String?, authorName: String?, body: [String: JSONAny]?, category: String?, createdAt: String, health: String?, id: String, number: Int?, pinnedAt: String?, projectID: String?, publishedAt: String?, replyCount: Count?, schedule: String?, title: String, updatedAt: String?) {
             self.audience = audience
             self.authorAvatarURL = authorAvatarURL
             self.authorID = authorID
@@ -7277,6 +7282,7 @@ public enum API {
             self.body = body
             self.category = category
             self.createdAt = createdAt
+            self.health = health
             self.id = id
             self.number = number
             self.pinnedAt = pinnedAt
@@ -7355,6 +7361,7 @@ public enum API {
         public let body: [String: JSONAny]?
         public let category: String?
         public let createdAt: String
+        public let health: String?
         public let id: String
         public let mayDelete, mayEdit: Bool?
         public let myReminder: TaskReminder?
@@ -7377,7 +7384,7 @@ public enum API {
             case authorName = "author_name"
             case body, category
             case createdAt = "created_at"
-            case id
+            case health, id
             case mayDelete = "may_delete"
             case mayEdit = "may_edit"
             case myReminder = "my_reminder"
@@ -7390,7 +7397,7 @@ public enum API {
             case updatedAt = "updated_at"
         }
 
-        public init(audience: String?, authorAgent: Bool?, authorAvatarURL: String?, authorID: String?, authorName: String?, body: [String: JSONAny]?, category: String?, createdAt: String, id: String, mayDelete: Bool?, mayEdit: Bool?, myReminder: TaskReminder?, number: Int?, pinnedAt: String?, projectID: String?, publishedAt: String?, replyCount: Count?, schedule: String?, seen: Seen?, subscribed: Bool?, title: String, updatedAt: String?) {
+        public init(audience: String?, authorAgent: Bool?, authorAvatarURL: String?, authorID: String?, authorName: String?, body: [String: JSONAny]?, category: String?, createdAt: String, health: String?, id: String, mayDelete: Bool?, mayEdit: Bool?, myReminder: TaskReminder?, number: Int?, pinnedAt: String?, projectID: String?, publishedAt: String?, replyCount: Count?, schedule: String?, seen: Seen?, subscribed: Bool?, title: String, updatedAt: String?) {
             self.audience = audience
             self.authorAgent = authorAgent
             self.authorAvatarURL = authorAvatarURL
@@ -7399,6 +7406,7 @@ public enum API {
             self.body = body
             self.category = category
             self.createdAt = createdAt
+            self.health = health
             self.id = id
             self.mayDelete = mayDelete
             self.mayEdit = mayEdit
@@ -7572,6 +7580,7 @@ public enum API {
         public let deletedAt: String?
         public let description: String?
         public let forAgents: ProjectInListForAgents?
+        public let health: Health?
         public let home: Bool?
         public let iconURL: String?
         public let id: String
@@ -7598,7 +7607,7 @@ public enum API {
             case deletedAt = "deleted_at"
             case description
             case forAgents = "for_agents"
-            case home
+            case health, home
             case iconURL = "icon_url"
             case id, key
             case markIcon = "mark_icon"
@@ -7616,7 +7625,7 @@ public enum API {
             case workspaceID = "workspace_id"
         }
 
-        public init(agentSkills: [ProjectInListAgentSkill]?, archivedAt: String?, calendar: Bool?, can: [String]?, createdAt: String?, deletedAt: String?, description: String?, forAgents: ProjectInListForAgents?, home: Bool?, iconURL: String?, id: String, key: String, markIcon: String?, markTint: Int?, name: String, publicBoard: PublicBoard?, sample: Bool, severalAssignees: Bool?, slug: String, toolOrder: [String]?, tools: [Tool], updatedAt: String?, weekStarts: Int?, weekend: [Int]?, workspaceID: String?) {
+        public init(agentSkills: [ProjectInListAgentSkill]?, archivedAt: String?, calendar: Bool?, can: [String]?, createdAt: String?, deletedAt: String?, description: String?, forAgents: ProjectInListForAgents?, health: Health?, home: Bool?, iconURL: String?, id: String, key: String, markIcon: String?, markTint: Int?, name: String, publicBoard: PublicBoard?, sample: Bool, severalAssignees: Bool?, slug: String, toolOrder: [String]?, tools: [Tool], updatedAt: String?, weekStarts: Int?, weekend: [Int]?, workspaceID: String?) {
             self.agentSkills = agentSkills
             self.archivedAt = archivedAt
             self.calendar = calendar
@@ -7625,6 +7634,7 @@ public enum API {
             self.deletedAt = deletedAt
             self.description = description
             self.forAgents = forAgents
+            self.health = health
             self.home = home
             self.iconURL = iconURL
             self.id = id
@@ -7670,6 +7680,27 @@ public enum API {
             self.id = id
             self.name = name
             self.number = number
+        }
+    }
+
+    // MARK: - Health
+    public struct Health: Codable, Sendable {
+        public let at: String
+        public let number: Int?
+        public let postID: String
+        public let value: String
+
+        public enum CodingKeys: String, CodingKey {
+            case at, number
+            case postID = "post_id"
+            case value
+        }
+
+        public init(at: String, number: Int?, postID: String, value: String) {
+            self.at = at
+            self.number = number
+            self.postID = postID
+            self.value = value
         }
     }
 
@@ -8913,14 +8944,16 @@ public enum API {
     // MARK: - ReportProject
     public struct ReportProject: Codable, Sendable {
         public let done: Int
+        public let health: String?
         public let id: String
         public let key: String
         public let late: Int
         public let name: String
         public let total: Int
 
-        public init(done: Int, id: String, key: String, late: Int, name: String, total: Int) {
+        public init(done: Int, health: String?, id: String, key: String, late: Int, name: String, total: Int) {
             self.done = done
+            self.health = health
             self.id = id
             self.key = key
             self.late = late

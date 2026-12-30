@@ -2,6 +2,7 @@ import type { ReportProject } from '@tracker/shared-schema'
 import { useState } from 'react'
 import { REPORTS as W } from '../../words/reports.js'
 import { Fluid } from '../kit.jsx'
+import { HealthMark, healthSaid } from '../Health.jsx'
 import { Card, More, Table } from './parts.jsx'
 
 /** How many projects are drawn before Show all. */
@@ -44,11 +45,14 @@ export function Projects({ projects, onProject }: { projects: readonly ReportPro
             key={p.id}
             type="button"
             data-report-project={p.id}
-            aria-label={W.progressOf(p.name, p.done, p.total, p.late)}
+            aria-label={[W.progressOf(p.name, p.done, p.total, p.late), healthSaid(p.health)].filter(Boolean).join(', ')}
             onClick={() => onProject(p.id)}
             className={`grid items-center gap-x-3 rounded-[var(--r-row)] px-2 text-left max-sm:gap-y-2 max-sm:py-2 sm:h-8 ${grid}`}
           >
-            <span className="truncate text-sm text-ink">{p.name}</span>
+            <span className="flex min-w-px items-center gap-2 text-sm text-ink">
+              <span className="truncate">{p.name}</span>
+              <HealthMark value={p.health} dotOnly />
+            </span>
             <span
               aria-hidden
               className="relative h-2 overflow-hidden rounded-full max-sm:order-last max-sm:col-span-3"

@@ -541,13 +541,14 @@ async function write(job: Job, zip: ZipWriter): Promise<{ counts: Record<string,
               title: string
               body: unknown
               draft: boolean
+              health: string | null
               published_at: Date | null
               created_at: Date
               author_id: string
               author_name: string | null
             }[]
           >`
-          select p.id, p.number, p.title, p.body, p.audience = 'author' as draft, p.published_at, p.created_at, p.author_id,
+          select p.id, p.number, p.title, p.body, p.audience = 'author' as draft, p.health, p.published_at, p.created_at, p.author_id,
                  a.name as author_name
           from post p join actor a on a.id = p.author_id
           where p.project_id = ${p.id} and p.deleted_at is null and p.id > ${after}
@@ -565,6 +566,7 @@ async function write(job: Job, zip: ZipWriter): Promise<{ counts: Record<string,
               title: r.title,
               body: r.body ?? null,
               draft: r.draft,
+              ...(r.health ? { health: r.health } : {}),
               published_at: iso(r.published_at),
               created_at: iso(r.created_at),
               author: who(r.author_id, r.author_name),

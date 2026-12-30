@@ -173,7 +173,7 @@ overview.get('/overview', async (c) => {
           }[]
           weeks: { k: number; done: number; added: number }[]
           started_on: string | null
-          projects: { id: string; name: string; key: string; total: number; done: number; late: number }[]
+          projects: { id: string; name: string; key: string; total: number; done: number; late: number; health: string | null }[]
           deadlines: { id: string; number: number; title: string; project_id: string; day: string; n: number }[]
         }[]
       >`
@@ -272,6 +272,10 @@ overview.get('/overview', async (c) => {
              the most still open. */
           (select coalesce(json_agg(x order by x.late desc, x.total - x.done desc, lower(x.name), x.id), '[]') from (
              select t.project_id as id, t.project_name as name, t.project_key as key, count(*)::int as total,
+                    (select po.health from post po
+                      where po.project_id = t.project_id and po.health is not null and po.deleted_at is null
+                        and po.audience = 'project'
+                      order by po.created_at desc, po.id desc limit 1) as health,
                     count(*) filter (where t.completed_at is not null)::int as done,
                     count(*) filter (where t.completed_at is null and t.due_on < ${today}::date)::int as late
              from base t

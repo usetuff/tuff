@@ -93,7 +93,12 @@ projects.get('/projects', async (c) => {
              p.several_assignees, p.week_starts, p.weekend, p.created_at, p.icon_key, p.mark_icon, p.mark_tint, sp.sort_key,
              to_char(p.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at,
              /* Its board on the web, if it is. */
-             pb.token as public_token, pb.password_at as public_password_at
+             pb.token as public_token, pb.password_at as public_password_at,
+             /* What its last announcement with a status said. */
+             (select json_build_object('value', po.health, 'at', po.created_at, 'post_id', po.id, 'number', po.number)
+                from post po
+               where po.project_id = p.id and po.health is not null and po.deleted_at is null and po.audience = 'project'
+               order by po.created_at desc, po.id desc limit 1) as health
       from project p
       left join public_board pb on pb.project_id = p.id
       /* Where this person keeps it in their own sidebar, if they have ever

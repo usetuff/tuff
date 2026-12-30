@@ -1,3 +1,4 @@
+import { HealthPick, type Health } from './Health.jsx'
 import { type Repeat, datesInOrder } from '@tracker/shared-schema'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -171,6 +172,8 @@ type Draft = {
   /** The words — a task's description, an announcement's body — written in
       the editor a task has, as a document. */
   doc?: unknown
+  /** How the project is doing, on an announcement. */
+  health?: Health | null
   /** A picture or a file in the words still on its way up — the editor's
       word for it, since `doc` leaves such a file out until it lands. */
   sending?: boolean
@@ -1358,7 +1361,11 @@ function PostMaker({ what, d, setD, onClose, onMade }: MakerProps<Extract<What, 
       titleSaid={W.postTitle}
       bodySaid={W.writePost}
       bodyTestId="new-post-body"
-    />
+    >
+      <span className="inline-flex self-start">
+        <HealthPick value={d.health} onPick={(health) => set({ health })} />
+      </span>
+    </Writing>
   )
 }
 
@@ -1391,7 +1398,12 @@ async function make(what: What, d: Draft, title: string, kept = false): Promise<
        posted, as every other client's is. */
     const r = await api<{ id: string }>(`/projects/${what.projectId}/posts`, {
       method: 'POST',
-      body: JSON.stringify({ title, body: d.doc ?? {}, ...(kept ? { audience: 'author' } : {}) }),
+      body: JSON.stringify({
+        title,
+        body: d.doc ?? {},
+        ...(d.health ? { health: d.health } : {}),
+        ...(kept ? { audience: 'author' } : {}),
+      }),
     })
     return { id: r.id, projectId: what.projectId }
   }

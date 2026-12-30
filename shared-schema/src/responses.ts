@@ -292,6 +292,12 @@ export const ProjectInList = Project.partial({
     .object({ token: z.string().nullable(), password: z.boolean() })
     .nullable()
     .optional(),
+  /** What its last announcement with a status said, and when; null when none
+      did. In `GET /api/projects`. */
+  health: z
+    .object({ value: z.string(), at: z.string(), post_id: Uuid, number: z.number().int().nullable() })
+    .nullable()
+    .optional(),
 })
 
 /**
@@ -2741,6 +2747,8 @@ export const PostInProject = z.object({
   category: z.string().nullable().optional(),
   /** Asked again on a schedule, in words — "Every Monday". */
   schedule: z.string().nullable().optional(),
+  /** How the project is doing, where it says so — `on_track`, `at_risk`, `off_track`. */
+  health: z.string().nullable().optional(),
   published_at: z.string().nullable().optional(),
   author_id: Uuid.nullable().optional(),
   author_name: z.string().nullable().optional(),
@@ -2947,6 +2955,8 @@ export const ReportProject = z.object({
   done: z.number().int(),
   /** Open and due before today. */
   late: z.number().int(),
+  /** What its last announcement with a status said, or null. */
+  health: z.string().nullable().optional(),
 })
 /** A deadline in the next two weeks. */
 export const ReportDeadline = z.object({

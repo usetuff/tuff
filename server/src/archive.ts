@@ -176,6 +176,8 @@ export const Post = z.object({
   body: Body,
   /** The owner's own draft — the only drafts an owner's export reads. */
   draft: z.boolean().default(false),
+  /* How the project was doing; a word this server does not know is left out. */
+  health: z.enum(['on_track', 'at_risk', 'off_track']).nullish().catch(null),
   published_at: When,
   created_at: When,
   author: Who,

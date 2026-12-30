@@ -1876,14 +1876,20 @@ export function tuffServer(
     },
   )
 
+  /* How the project is doing, on an announcement. */
+  const STATUS = z
+    .enum(['on_track', 'at_risk', 'off_track'])
+    .describe(
+      'How the project is doing, when the announcement is about that. The last one said shows beside the project in the list and in Reports.',
+    )
   made.create_post = server.tool(
     'create_post',
     'Post an announcement to everyone on a project: news or a decision, in Markdown. Not a document — a brief, a spec or notes go in Docs with create_doc.',
-    { project_id: z.uuid(), title: z.string(), body: z.string(), attachments: z.array(z.uuid()).optional() },
-    async ({ project_id, title, body, attachments }) => {
+    { project_id: z.uuid(), title: z.string(), body: z.string(), attachments: z.array(z.uuid()).optional(), status: STATUS.optional() },
+    async ({ project_id, title, body, attachments, status }) => {
       const { id } = (await call(`/api/projects/${project_id}/posts`, {
         method: 'POST',
-        body: JSON.stringify({ title, body: await text(body, attachments, inProject(project_id)) }),
+        body: JSON.stringify({ title, body: await text(body, attachments, inProject(project_id)), ...(status ? { health: status } : {}) }),
       })) as { id: string }
       const read = (await call(`/api/posts/${id}`)) as { post?: { number?: number }; number?: number }
       const number = read.post?.number ?? read.number ?? null
@@ -2742,8 +2748,9 @@ export function tuffServer(
       edits: EDITS.optional().describe(
         "Change words of the body in place instead of rewriting it: each old is found once in the body's text, as it reads (no Markdown), and replaced by new, plain text. Everything else stays exactly as it is. Not with body.",
       ),
+      status: STATUS.nullable().optional(),
     },
-    async ({ post_id, title, body, base_updated_at, edits }) => {
+    async ({ post_id, title, body, base_updated_at, edits, status }) => {
       if (edits && body !== undefined) throw new Error('Give body, the whole of it, or edits — not both.')
       /* What it says now, read as it is about to be changed. */
       const now = async () => {
@@ -2760,6 +2767,7 @@ export function tuffServer(
         method: 'PATCH',
         body: JSON.stringify({
           ...(title !== undefined ? { title } : {}),
+          ...(status !== undefined ? { health: status } : {}),
           ...(body !== undefined
             ? { body: await rewritten(await now(), body, [], ofPost(post_id)), ...(base_updated_at ? { base_updated_at } : {}) }
             : {}),

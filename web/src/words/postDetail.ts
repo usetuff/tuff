@@ -27,6 +27,12 @@ export const POST_DETAIL = say('postDetail', 'POST_DETAIL', {
   asked: (schedule: string) => ` · asked ${schedule}`,
   whatAbout: 'What is it about?',
   nothingWritten: 'Nothing written yet.',
+  /* How the project is doing, said by an announcement. */
+  projectStatus: 'Project status',
+  noStatus: 'No status',
+  onTrack: 'On track',
+  atRisk: 'At risk',
+  offTrack: 'Off track',
   /* An announcement kept as its author's draft.
      As a document's draft says it (`words/fileDetail.ts`). */
   draft: 'Draft',

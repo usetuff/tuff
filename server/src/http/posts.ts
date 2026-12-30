@@ -69,6 +69,8 @@ const Body = z.object({
      Left out, the project's, as always: a client with no Publish never
      makes one. */
   audience: z.enum(['author', 'project']).optional(),
+  /* How the project is doing, when that is what it is about. */
+  health: z.enum(['on_track', 'at_risk', 'off_track']).nullish(),
 })
 
 /** How many pinned announcements head the list; one pinned past them stands where its date puts it. */
@@ -83,7 +85,7 @@ const PINNED_MOST = 50
  * nobody read. The replies stay behind the door, and how many there are
  * is said on it.
  */
-const CARD = `p.id, p.number, p.title, p.category, p.schedule, p.published_at,
+const CARD = `p.id, p.number, p.title, p.category, p.health, p.schedule, p.published_at,
              p.author_id, a.name as author_name, a.avatar_key as author_avatar,
              p.created_at, p.audience, p.pinned_at,
              to_char(p.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as at_key,
@@ -185,10 +187,10 @@ posts.post('/projects/:projectId/posts', async (c) => {
   const made = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     if (!(await isInProject(tx, projectId))) return false
     await tx`
-      insert into post (id, workspace_id, project_id, author_id, title, body, category,
+      insert into post (id, workspace_id, project_id, author_id, title, body, category, health,
                         schedule, published_at, audience)
       values (${id}, ${ctx.workspaceId}, ${projectId}, ${ctx.actorId}, ${body.data.title},
-              ${tx.json((await veilDocrefs(tx, body.data.body)) as never)}, ${body.data.category ?? null},
+              ${tx.json((await veilDocrefs(tx, body.data.body)) as never)}, ${body.data.category ?? null}, ${body.data.health ?? null},
               ${body.data.schedule ?? null},
               ${draft ? null : tx`now()`}, ${draft ? 'author' : 'project'})`
     await subscribe(tx, ctx, 'post', id)
@@ -433,7 +435,9 @@ posts.patch('/posts/:id', async (c) => {
       update post set
         title = coalesce(${body.data.title ?? null}, title),
         body = coalesce(${body.data.body ? tx.json((await veilDocrefs(tx, body.data.body)) as never) : null}, body),
-        category = coalesce(${body.data.category ?? null}, category)
+        category = coalesce(${body.data.category ?? null}, category),
+        /* Null takes it off; left out, it stays. */
+        health = ${body.data.health === undefined ? tx`health` : (body.data.health as string | null)}
       where id = ${id}`
     /* What it shows now is named by it. */
     if (body.data.body) await claimFiles(tx, { type: 'post', id }, body.data.body)

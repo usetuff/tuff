@@ -5219,6 +5219,7 @@ data class Post (
     @SerialName("deleted_at")
     val deletedAt: String? = null,
 
+    val health: String? = null,
     val id: String,
     val number: Long,
 
@@ -5258,6 +5259,7 @@ data class PostInList (
     @SerialName("deleted_at")
     val deletedAt: String? = null,
 
+    val health: String? = null,
     val id: String,
     val number: Long,
 
@@ -5299,6 +5301,7 @@ data class PostInProject (
     @SerialName("created_at")
     val createdAt: String,
 
+    val health: String? = null,
     val id: String,
     val number: Long? = null,
 
@@ -5372,6 +5375,7 @@ data class PostClass (
     @SerialName("created_at")
     val createdAt: String,
 
+    val health: String? = null,
     val id: String,
 
     @SerialName("may_delete")
@@ -5521,6 +5525,7 @@ data class ProjectInList (
     @SerialName("for_agents")
     val forAgents: ProjectInListForAgents? = null,
 
+    val health: Health? = null,
     val home: Boolean? = null,
 
     @SerialName("icon_url")
@@ -5577,6 +5582,17 @@ data class ProjectInListForAgents (
     val id: String,
     val name: String,
     val number: Long? = null
+)
+
+@Serializable
+data class Health (
+    val at: String,
+    val number: Long? = null,
+
+    @SerialName("post_id")
+    val postID: String,
+
+    val value: String
 )
 
 @Serializable
@@ -6372,6 +6388,7 @@ data class ReportPerson (
 @Serializable
 data class ReportProject (
     val done: Long,
+    val health: String? = null,
     val id: String,
     val key: String,
     val late: Long,

@@ -1350,9 +1350,9 @@ tuffImport.post('/import/tuff/posts', async (c) => {
       const id = uuidv7()
       const { out: number, kept } = await numbered(tx, it, projectId, p.number, async (sp, number) => {
         const [r] = await sp<{ number: number }[]>`
-          insert into post (id, workspace_id, project_id, author_id, title, body, published_at, created_at, number, audience)
+          insert into post (id, workspace_id, project_id, author_id, title, body, published_at, created_at, number, audience, health)
           values (${id}, ${ctx.workspaceId}, ${projectId}, ${ctx.actorId}, ${p.title.slice(0, 300)},
-                  ${tx.json((doc ?? {}) as never)}, ${when(p.published_at)}, ${when(p.created_at) ?? new Date()}, ${number}, 'project')
+                  ${tx.json((doc ?? {}) as never)}, ${when(p.published_at)}, ${when(p.created_at) ?? new Date()}, ${number}, 'project', ${p.health ?? null})
           returning number`
         return r!.number
       })

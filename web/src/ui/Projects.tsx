@@ -6,6 +6,7 @@ import type { ProjectInList } from '@tracker/shared-schema'
 import { api, everyPage } from '../data/api.js'
 import { NewButton } from './New.jsx'
 import { EmptyState, GroupLabel, Hairline, PageTitle, Panel, Popover, useWide } from './kit.jsx'
+import { HealthMark } from './Health.jsx'
 import { Icon, ProjectMark, markOf } from './icons.jsx'
 import { LeaveDialog } from './LeaveProject.jsx'
 import { PROJECT_SAID } from '../words/project.js'
@@ -201,6 +202,14 @@ export function Projects({
                         </span>
                       )}
                     </span>
+                    {/* What its last announcement with a status said, and when; on a
+                        phone the mark alone. Out of
+                        the way of the row's actions while the pointer is on it. */}
+                    {p.health && (
+                      <span className={`flex shrink-0 ${canManage && wide ? 'on-group-hover:hidden group-focus-within:hidden' : ''}`}>
+                        <HealthMark value={p.health.value} at={p.health.at} dotOnly={!wide} />
+                      </span>
+                    )}
                     {/* Only where there is room for them beside the name. On a
                         phone a pointer's actions are never reached by a thumb,
                         and drawn across a 390 row they stood in its middle,

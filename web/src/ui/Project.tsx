@@ -44,6 +44,8 @@ export type Post = {
   body?: unknown
   /** How many replies, which stay behind the card. */
   reply_count?: number
+  /** How the project is doing, where it says so. */
+  health?: string | null
   /** Kept at the head of the list. */
   pinned_at?: string | null
   /** Who wrote it, so their face is the colour it is everywhere else. */

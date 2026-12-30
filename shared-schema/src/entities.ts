@@ -166,6 +166,10 @@ export const Post = z.object({
   published_at: Timestamp.nullable(),
   /** null for a one-off; an RRULE-shaped string for a recurring check-in. */
   schedule: z.string().nullable(),
+  /** How the project is doing, where the announcement says so — `on_track`,
+      `at_risk` or `off_track`. A string, so a client reads a word it does not
+      know rather than failing on it. */
+  health: z.string().nullable().optional(),
 })
 
 /**

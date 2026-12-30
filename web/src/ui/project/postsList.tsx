@@ -4,6 +4,7 @@ import { DOCS } from '../../words/docs.js'
 import { api } from '../../data/api.js'
 import { Doc } from '../Doc.jsx'
 import { Icon } from '../glyphs.jsx'
+import { HealthMark } from '../Health.jsx'
 import { nearPost, publishPost } from '../PostDetail.jsx'
 import { NewButton } from '../New.jsx'
 import { Toolbar, PageTitle, EmptyState, Avatar, Button } from '../kit.jsx'
@@ -207,6 +208,7 @@ export function postsList({
                 </span>
               )}
             </div>
+            <HealthMark value={p.health} />
             {/* The heading opens it too. A card with one small link at
                     the bottom is a card people read and leave. */}
             <button

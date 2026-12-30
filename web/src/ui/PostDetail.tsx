@@ -17,6 +17,7 @@ import { POST_DETAIL as W } from '../words/postDetail.js'
 import { offerUndo } from '../data/undo.js'
 import { SubscribePill } from './Leaving.jsx'
 import { RemindMe, ahead } from './RemindMe.jsx'
+import { HealthMark, HealthPick } from './Health.jsx'
 import { SeenLine, useSeen, type Seen } from './SeenBy.jsx'
 
 type Full = {
@@ -25,6 +26,8 @@ type Full = {
   title: string
   body: unknown
   category: string | null
+  /** How the project is doing, where it says so. */
+  health?: string | null
   schedule: string | null
   author_id: string
   author_name: string
@@ -531,6 +534,20 @@ export function PostDetail({
                   {post.schedule && <span data-schedule>{W.asked(post.schedule)}</span>}
                 </span>
               </div>
+              <span className="ml-auto inline-flex shrink-0">
+                {editable ? (
+                  <HealthPick
+                    value={post.health}
+                    onPick={(health) => {
+                      const was = post.health ?? null
+                      setPost((p) => p && { ...p, health })
+                      void patch({ health }).then((ok) => ok || setPost((p) => p && { ...p, health: was }))
+                    }}
+                  />
+                ) : (
+                  <HealthMark value={post.health} />
+                )}
+              </span>
             </div>
 
             {/* The size a task's and a document's title is, on as many lines. */}
