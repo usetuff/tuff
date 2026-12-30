@@ -217,7 +217,7 @@ test('an ntfy address is one topic on one server, and nothing else', () => {
 })
 
 test('what is said is one line each, and short enough for either service', () => {
-  const n = noteOf('a\r\nX-Evil: 1\u2028b', 'я'.repeat(3000), null)
+  const n = noteOf('a\r\nX-Evil: 1\u2028b', '\u044f'.repeat(3000), null)
   assert.ok(!/[\r\n\u2028]/.test(n.title))
   assert.ok(Buffer.byteLength(n.body) <= 400)
 })
@@ -517,7 +517,7 @@ test('the switch is your own server’s: on the service it opens nothing, and on
 
 test('a token that could end a header is refused', async () => {
   const s = await scene()
-  for (const token of ['a\r\nX: y', 'a b', 'я', 'x'.repeat(201)]) {
+  for (const token of ['a\r\nX: y', 'a b', '\u044f', 'x'.repeat(201)]) {
     const r = await call('PUT', '/api/push/services/ntfy', s.samT, { address: `${base}/t`, token })
     assert.equal(r.status, 400, JSON.stringify(token))
   }
