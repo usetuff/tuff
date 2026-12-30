@@ -20,6 +20,7 @@ export const REPORTS: Words<typeof en.REPORTS> = {
   partWeek: 'На этой неделе',
   partLater: 'Позже',
   partUndated: 'Без срока',
+  hours7: 'Часы, 7 дней',
   partOf: (name: string, part: string, n: number) => `${name}: ${part}, ${n}`,
   openCount: (n: number) => `Открыто: ${n}`,
   showAll: (n: number) => `Показать все (${n})`,

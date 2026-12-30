@@ -18,6 +18,7 @@ export const REPORTS: Words<typeof en.REPORTS> = {
   partWeek: 'Minggu ini',
   partLater: 'Nanti',
   partUndated: 'Tanpa tenggat',
+  hours7: 'Jam, 7 hari',
   partOf: (name: string, part: string, n: number) => `${name}: ${part}, ${n}`,
   openCount: (n: number) => `${n} terbuka`,
   showAll: (n: number) => `Tampilkan semua (${n})`,

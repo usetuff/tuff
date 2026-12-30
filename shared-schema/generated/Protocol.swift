@@ -8917,22 +8917,24 @@ public enum API {
         public let actorID: String
         public let agent: Bool
         public let later: Int
+        public let minutes: Int?
         public let name: String
         public let reportPersonOpen, overdue, thisWeek, undated: Int
 
         public enum CodingKeys: String, CodingKey {
             case actorID = "actor_id"
-            case agent, later, name
+            case agent, later, minutes, name
             case reportPersonOpen = "open"
             case overdue
             case thisWeek = "this_week"
             case undated
         }
 
-        public init(actorID: String, agent: Bool, later: Int, name: String, reportPersonOpen: Int, overdue: Int, thisWeek: Int, undated: Int) {
+        public init(actorID: String, agent: Bool, later: Int, minutes: Int?, name: String, reportPersonOpen: Int, overdue: Int, thisWeek: Int, undated: Int) {
             self.actorID = actorID
             self.agent = agent
             self.later = later
+            self.minutes = minutes
             self.name = name
             self.reportPersonOpen = reportPersonOpen
             self.overdue = overdue

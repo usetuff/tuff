@@ -847,3 +847,30 @@ test('the assign menu’s load: open and late a person, only what the reader see
   )
   assert.equal((await get('/api/overview?view=load', annToken)).status, 403)
 })
+
+test('hours beside each person: the last seven days, on projects the reader is on, and only their own without Members', async () => {
+  const { owner, acme, web, sam, ann } = await world()
+  const { ctx, workspaceId } = owner
+  const token = await bearerFor(ctx.actorId, workspaceId)
+  const annToken = await bearerFor(ann.actorId, workspaceId)
+  const log = (who: string, project: string, minutes: number, daysAgo: number) =>
+    asTableOwner()`
+      insert into time_entry (id, workspace_id, project_id, actor_id, minutes, spent_on)
+      values (${uuidv7()}, ${workspaceId}, ${project}, ${who}, ${minutes}, current_date - ${daysAgo}::int)`
+  await log(sam.actorId, acme, 30, 1)
+  await log(sam.actorId, web, 60, 5)
+  await log(sam.actorId, web, 500, 9)
+  await log(ann.actorId, acme, 45, 2)
+  const hours = async (t: string) => {
+    const d = (await get('/api/overview', t)).body.dashboard as { people: { actor_id: string; minutes: number }[] }
+    return Object.fromEntries(d.people.filter((p) => p.minutes).map((p) => [p.actor_id, p.minutes]))
+  }
+  assert.deepEqual(await hours(token), { [sam.actorId]: 90, [ann.actorId]: 45 })
+  // Ann is not on Website, so Sam's hour there is not hers to read.
+  assert.deepEqual(await hours(annToken), { [sam.actorId]: 30, [ann.actorId]: 45 })
+  // Reports without the Members screen: her own hours, and nobody else's.
+  assert.equal((await send('PATCH', `/api/people/${ann.actorId}`, token, { may_see_members: false, may_see_reports: true })).status, 200)
+  assert.deepEqual(await hours(annToken), { [ann.actorId]: 45 })
+  await asTableOwner()`update project set archived_at = now() where id = ${web}`
+  assert.deepEqual(await hours(token), { [sam.actorId]: 30, [ann.actorId]: 45 })
+})

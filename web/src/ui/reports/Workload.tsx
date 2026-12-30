@@ -1,6 +1,7 @@
 import type { ReportPerson } from '@tracker/shared-schema'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReportLens } from '../../data/route.js'
+import { asHours } from '../../data/hours.js'
 import { REPORTS as W } from '../../words/reports.js'
 import { Icon } from '../glyphs.jsx'
 import { Avatar, Fluid } from '../kit.jsx'
@@ -96,6 +97,13 @@ export function Workload({
   /* Everybody's scale, so a row shown later is drawn on the same one —
      people only: Unassigned has no bar to measure. */
   const most = Math.max(1, ...people.map((p) => p.open))
+
+  /* Only for a team that writes hours down: a column of nothing asks why. */
+  const hours = people.some((p) => (p.minutes ?? 0) > 0)
+  const minutesOf = new Map(people.map((p) => [p.actor_id, p.minutes ?? 0]))
+  const columns = `-mx-2 grid items-center gap-3 px-2 max-sm:grid-cols-[112px_1fr_32px] ${
+    hours ? 'sm:grid-cols-[184px_1fr_88px_48px]' : 'sm:grid-cols-[184px_1fr_48px]'
+  }`
 
   const [box, width] = useWidth<HTMLDivElement>()
   const [lit, setLit] = useState<{ row: number; part: number; x: number; y: number } | null>(null)
@@ -195,6 +203,12 @@ export function Workload({
         {/* The row lit end to end, travelling between rows as every list's
             light does — `Fluid`; not while a task is carried over them. */}
         {!dropping && <Fluid what="[data-workload-row]" />}
+        {hours && (
+          <div aria-hidden className={`${columns} pb-1 text-right text-sm text-ink-3 max-sm:hidden`}>
+            <span className="col-start-3 whitespace-nowrap">{W.hours7}</span>
+            <span>{W.open}</span>
+          </div>
+        )}
         {rows.map((row, r) => {
           const total = row.load.open
           let from = 0
@@ -212,7 +226,7 @@ export function Workload({
                 data-list={row.id}
                 data-drop={dropping ? (over ? 'over' : takes ? 'yes' : 'no') : undefined}
                 data-slot={landing?.row === row.id ? landing.id : undefined}
-                className="-mx-2 grid items-center gap-3 px-2 max-sm:grid-cols-[112px_1fr_32px] sm:grid-cols-[184px_1fr_48px]"
+                className={columns}
                 style={{
                   height: ROW,
                   borderRadius: 'var(--r-row)',
@@ -315,6 +329,11 @@ export function Workload({
                       )
                     })}
                 </div>
+                {hours && (
+                  <span data-workload-hours className="text-right text-base text-ink-2 tabular-nums max-sm:hidden">
+                    {minutesOf.get(row.id) ? asHours(minutesOf.get(row.id)!) : ''}
+                  </span>
+                )}
                 <span
                   data-workload-open-count={total}
                   aria-label={W.openCount(total)}
@@ -359,11 +378,11 @@ export function Workload({
       />
       <Table
         caption={W.workload}
-        head={[W.person, ...PARTS.map((p) => p.label()), W.open]}
+        head={[W.person, ...PARTS.map((p) => p.label()), ...(hours ? [W.hours7] : []), W.open]}
         rows={[
-          ...people.map((p) => ({ name: faces.get(p.actor_id)?.name ?? p.name, load: p as Load })),
-          { name: W.unassigned, load: nobody },
-        ].map((r) => [r.name, ...PARTS.map((p) => r.load[p.key]), r.load.open])}
+          ...people.map((p) => ({ name: faces.get(p.actor_id)?.name ?? p.name, load: p as Load, minutes: p.minutes ?? 0 })),
+          { name: W.unassigned, load: nobody, minutes: 0 },
+        ].map((r) => [r.name, ...PARTS.map((p) => r.load[p.key]), ...(hours ? [asHours(r.minutes)] : []), r.load.open])}
       />
     </Card>
   )

@@ -18,6 +18,7 @@ export const REPORTS: Words<typeof en.REPORTS> = {
   partWeek: '本周',
   partLater: '之后',
   partUndated: '无截止日期',
+  hours7: '工时，7 天',
   partOf: (name: string, part: string, n: number) => `${name}：${part}，${n}`,
   openCount: (n: number) => `进行中 ${n} 个`,
   showAll: (n: number) => `全部显示（${n}）`,

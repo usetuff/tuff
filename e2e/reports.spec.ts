@@ -33,6 +33,9 @@ test('Reports: the numbers, a tile, a workload segment, a day, and back', async 
       if (!t.ok) return { error: `task ${t.status}` }
       ids.push(((await t.json()) as { id: string }).id)
     }
+    /* An hour and a half written down today. */
+    const spent_on = new Date().toLocaleDateString('sv')
+    await fetch('/api/time', { method: 'POST', headers: h, body: JSON.stringify({ project_id: p.id, minutes: 90, spent_on }) })
     return { me: me.actor.id, ws: me.workspace.slug, late: ids[0]!, soon: ids[1]!, day }
   }, stamp)
   expect(made, JSON.stringify(made)).toHaveProperty('me')
@@ -100,6 +103,8 @@ test('Reports: the numbers, a tile, a workload segment, a day, and back', async 
   const workload = page.locator('[data-report-card="workload"]')
   const mine = workload.locator(`[data-workload-row="${me}"]`)
   if ((await mine.count()) === 0) await workload.locator('[data-report-more]').click()
+  await expect(mine.locator('[data-workload-hours]')).toContainText('h')
+  if (process.env.SHOTS_DIR) await workload.screenshot({ path: `${process.env.SHOTS_DIR}/hours.png` })
   const segment = mine.locator('[data-part="overdue"]')
   await expect(segment).toBeVisible()
   expect(Number(await segment.getAttribute('data-count'))).toBeGreaterThanOrEqual(1)

@@ -139,6 +139,10 @@ overview.get('/overview', async (c) => {
          midnight where the reader is. */
       const since = tx`(${dayAfter(today, -55)}::date::timestamp at time zone ${zone})`
       const last = dayAfter(today, 13)
+      /* Everybody's hours are the Members screen's to show: where the owner
+         keeps that to themselves, a reader sees their own and no others —
+         as GET /time answers. */
+      const everybodys = allow(ctx, 'members.read')
       /*
        * One statement, one pass over the rows. Six questions sent side by
        * side read the workspace's tasks six times under row-level security,
@@ -170,6 +174,7 @@ overview.get('/overview', async (c) => {
             this_week: number
             later: number
             undated: number
+            minutes: number
           }[]
           weeks: { k: number; done: number; added: number }[]
           started_on: string | null
@@ -194,6 +199,16 @@ overview.get('/overview', async (c) => {
         mine as (
           select a.id, count(*)::int as open, ${parts}
           from open t cross join lateral unnest(t.assignee_ids) a(id)
+          group by 1
+        ),
+        /* What each wrote down for the seven days ending today, the same
+           seven the Done number counts, on the projects the reader is on. */
+        logged as (
+          select e.actor_id, sum(e.minutes)::int as minutes
+          from time_entry e join project p on p.id = e.project_id and ${active}
+          where e.workspace_id = ${ctx.workspaceId} and e.deleted_at is null
+            and e.spent_on between ${today}::date - 6 and ${today}::date
+            ${everybodys ? tx`` : tx`and e.actor_id = ${ctx.actorId}`}
           group by 1
         ),
         /* The next two weeks, a day at a time: how many are due, and the
@@ -229,10 +244,11 @@ overview.get('/overview', async (c) => {
                     exists (select 1 from agent g where g.actor_id = m.actor_id and g.deleted_at is null) as agent,
                     coalesce(mine.open, 0) as open, coalesce(mine.overdue, 0) as overdue,
                     coalesce(mine.this_week, 0) as this_week, coalesce(mine.later, 0) as later,
-                    coalesce(mine.undated, 0) as undated
+                    coalesce(mine.undated, 0) as undated, coalesce(logged.minutes, 0) as minutes
              from membership m
              join actor a on a.id = m.actor_id
              left join mine on mine.id = m.actor_id
+             left join logged on logged.actor_id = m.actor_id
              where m.workspace_id = ${ctx.workspaceId} and m.deleted_at is null and m.joined_at is not null
                and not page_actor(m.actor_id)
                /* Not a client, whom the owner marked as somebody the team

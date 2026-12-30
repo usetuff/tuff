@@ -25,6 +25,8 @@ export const REPORTS = say('reports', 'REPORTS', {
   partWeek: 'This week',
   partLater: 'Later',
   partUndated: 'No due date',
+  /* What a person logged in the seven days ending today, over its column. */
+  hours7: 'Hours, 7 days',
   /* A segment, said to a screen reader and in its tooltip. */
   partOf: (name: string, part: string, n: number) => `${name}: ${part}, ${n}`,
   /* The total at the end of a person's bar, to a screen reader. */

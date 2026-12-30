@@ -19,6 +19,7 @@ export const REPORTS: Words<typeof en.REPORTS> = {
   partWeek: 'Esta semana',
   partLater: 'Más adelante',
   partUndated: 'Sin fecha',
+  hours7: 'Horas, 7 días',
   partOf: (name: string, part: string, n: number) => `${name}: ${part}, ${n}`,
   openCount: (n: number) => `${n} abiertas`,
   showAll: (n: number) => `Mostrar todo (${n})`,

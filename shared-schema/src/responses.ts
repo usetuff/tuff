@@ -2900,6 +2900,9 @@ export const ReportPerson = z.object({
   /** Everything open on them: the four parts below added up. */
   open: z.number().int(),
   ...ReportLoad,
+  /** What they logged in the seven days ending today. Only the reader's own
+      where the owner keeps the Members screen; absent from an older server. */
+  minutes: z.number().int().optional(),
 })
 /** One open task in a list. */
 export const ReportTask = z.object({

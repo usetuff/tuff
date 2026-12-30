@@ -18,6 +18,7 @@ export const REPORTS: Words<typeof en.REPORTS> = {
   partWeek: 'Այս շաբաթ',
   partLater: 'Ավելի ուշ',
   partUndated: 'Առանց ժամկետի',
+  hours7: 'Ժամեր, 7 օր',
   partOf: (name: string, part: string, n: number) => `${name}՝ ${part}, ${n}`,
   openCount: (n: number) => `Բաց՝ ${n}`,
   showAll: (n: number) => `Ցույց տալ բոլորը (${n})`,

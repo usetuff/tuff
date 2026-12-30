@@ -18,6 +18,7 @@ export const REPORTS: Words<typeof en.REPORTS> = {
   partWeek: '이번 주',
   partLater: '나중',
   partUndated: '마감일 없음',
+  hours7: '시간, 7일',
   partOf: (name: string, part: string, n: number) => `${name}: ${part}, ${n}`,
   openCount: (n: number) => `진행 중 ${n}개`,
   showAll: (n: number) => `모두 보기(${n})`,

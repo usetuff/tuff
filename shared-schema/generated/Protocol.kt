@@ -6375,6 +6375,7 @@ data class ReportPerson (
 
     val agent: Boolean,
     val later: Long,
+    val minutes: Long? = null,
     val name: String,
     val open: Long,
     val overdue: Long,

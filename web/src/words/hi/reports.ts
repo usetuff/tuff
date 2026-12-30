@@ -20,6 +20,7 @@ export const REPORTS: Words<typeof en.REPORTS> = {
   partWeek: 'इस हफ़्ते',
   partLater: 'बाद में',
   partUndated: 'कोई नियत तारीख नहीं',
+  hours7: 'घंटे, 7 दिन',
   partOf: (name: string, part: string, n: number) => `${name}: ${part}, ${n}`,
   openCount: (n: number) => `${n} खुले`,
   showAll: (n: number) => `सभी ${n} दिखाएं`,
