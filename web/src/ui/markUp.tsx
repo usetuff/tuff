@@ -251,7 +251,7 @@ export function MarkUp({
           disabled={shapes.length === 0 || busy}
           onClick={() => void send()}
           className="flex h-8 min-w-px items-center rounded-[var(--r-row)] bg-accent px-3 text-base font-medium disabled:opacity-50"
-          style={{ color: '#fff' }}
+          style={{ color: 'var(--on-accent)' }}
         >
           <span className="truncate">{W.addToReply}</span>
         </button>

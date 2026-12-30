@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Brand, PublicDocument } from '@tracker/shared-schema'
 import { wearBrand } from '../data/brand.js'
 import { seedLinks } from '../data/files.js'
-import { readTheme, writeTheme, type Theme } from '../data/theme.js'
+import { baseOf, readTheme, writeTheme, type Theme } from '../data/theme.js'
 import { Doc } from './Doc.jsx'
 import { Icon, type IconName } from './glyphs.jsx'
 import { dayMonthLong } from '../data/words.js'
@@ -22,7 +22,8 @@ export function Looks() {
   return (
     <span role="radiogroup" aria-label={W.theme} className="flex items-center gap-[2px] rounded-full p-[2px] bg-track">
       {LOOKS.map((l) => {
-        const on = l.id === theme
+        /* A colour theme chosen in the app is light or dark here. */
+        const on = l.id === baseOf(theme)
         return (
           <button
             key={l.id}

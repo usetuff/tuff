@@ -3,6 +3,7 @@ import { CODE as W } from '../words/code.js'
 import type { Drawn } from './diagram.js'
 import { save } from './download.js'
 import { looksLikeMermaid } from './mermaidText.js'
+import { lookNow, watchLook } from './theme.js'
 import { colour } from './tokenColour.js'
 
 export { looksLikeMermaid }
@@ -69,8 +70,7 @@ function loadHand(hand: Hand) {
  */
 const drawn = new Map<string, Drawn>()
 const narrowNow = () => matchMedia('(max-width: 639px)').matches
-const keyOf = (code: string, dark: boolean, hand: Hand) =>
-  `${dark ? 'd' : 'l'}${hand === 'chart' ? (narrowNow() ? 'n' : 'w') : 'm'}\u0000${code}`
+const keyOf = (code: string, look: string, hand: Hand) => `${look}:${hand === 'chart' ? (narrowNow() ? 'n' : 'w') : 'm'}\u0000${code}`
 function remember(key: string, d: Drawn) {
   drawn.delete(key)
   drawn.set(key, d)
@@ -83,7 +83,7 @@ function remember(key: string, d: Drawn) {
  */
 export function drawAhead(code: string, hand: Hand = 'mermaid'): Promise<Drawn | null> {
   const dark = darkNow()
-  const key = keyOf(code, dark, hand)
+  const key = keyOf(code, lookNow(), hand)
   const had = drawn.get(key)
   if (had) return Promise.resolve(had)
   return loadHand(hand)
@@ -98,7 +98,7 @@ export function drawAhead(code: string, hand: Hand = 'mermaid'): Promise<Drawn |
 }
 
 /** Whether a block's picture is drawn already, in the window's theme. */
-export const drawnAlready = (code: string, hand: Hand = 'mermaid'): boolean => drawn.has(keyOf(code, darkNow(), hand))
+export const drawnAlready = (code: string, hand: Hand = 'mermaid'): boolean => drawn.has(keyOf(code, lookNow(), hand))
 
 /* ----------------------------------------------------- saved as a file */
 
@@ -139,17 +139,16 @@ const darkNow = () =>
     ? document.documentElement.dataset.theme === 'dark'
     : matchMedia('(prefers-color-scheme: dark)').matches
 
-/** Whether the window is dark now, and again whenever the theme changes. */
-function useDark(): boolean {
-  const [dark, setDark] = useState(darkNow)
+/** The theme the window wears now, and again whenever it changes. */
+function useLook(): string {
+  const [look, setLook] = useState(lookNow)
   useEffect(() => {
-    const look = () => setDark(darkNow())
-    const watch = new MutationObserver(look)
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    look()
-    return () => watch.disconnect()
+    const read = () => setLook(lookNow())
+    const stop = watchLook(read)
+    read()
+    return stop
   }, [])
-  return dark
+  return look
 }
 
 /* ------------------------------------------------------------ in reach */
@@ -197,8 +196,8 @@ export function useNear(el: React.RefObject<HTMLElement | null>, wanted: boolean
  * The chunk failing to arrive — offline — leaves the block as its code.
  */
 export function useDiagram(code: string, wanted: boolean, hand: Hand = 'mermaid'): Drawn | null {
-  const dark = useDark()
-  const key = keyOf(code, dark, hand)
+  const look = useLook()
+  const key = keyOf(code, look, hand)
   const [shown, setShown] = useState<{ key: string; d: Drawn } | null>(() => {
     const had = drawn.get(key)
     return had ? { key, d: had } : null
@@ -215,7 +214,7 @@ export function useDiagram(code: string, wanted: boolean, hand: Hand = 'mermaid'
     const wait = up.current ? 120 : 0
     const t = setTimeout(() => {
       loadHand(hand)
-        .then((draw) => draw(code, dark, narrowNow()))
+        .then((draw) => draw(code, darkNow(), narrowNow()))
         .then(
           (d) => {
             remember(key, d)
@@ -228,6 +227,6 @@ export function useDiagram(code: string, wanted: boolean, hand: Hand = 'mermaid'
       gone = true
       clearTimeout(t)
     }
-  }, [key, wanted, code, dark, hand])
+  }, [key, wanted, code, hand])
   return shown?.d ?? null
 }

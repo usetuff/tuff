@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { ToolbarSlot } from '../kit.jsx'
+import { lookNow, watchLook } from '../../data/theme.js'
 import { setPlace } from '../../data/title.js'
 import { pictureKey, wearPlaceMark } from '../../data/tabMark.js'
 import type { Marked } from '../icons.jsx'
@@ -36,12 +37,8 @@ export function WindowTitle({ title }: { title: string }) {
 
 /** The theme the page is drawn in now, which the marks' colours follow. */
 function useThemeName(): string {
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme ?? 'light')
-  useEffect(() => {
-    const seen = new MutationObserver(() => setTheme(document.documentElement.dataset.theme ?? 'light'))
-    seen.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => seen.disconnect()
-  }, [])
+  const [theme, setTheme] = useState(lookNow)
+  useEffect(() => watchLook(() => setTheme(lookNow())), [])
   return theme
 }
 

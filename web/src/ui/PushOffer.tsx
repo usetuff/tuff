@@ -107,7 +107,7 @@ export function PushOffer() {
             })
         }}
         className="h-8 shrink-0 rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97] bg-accent"
-        style={{ color: '#fff' }}
+        style={{ color: 'var(--on-accent)' }}
       >
         {W.turnOn}
       </button>

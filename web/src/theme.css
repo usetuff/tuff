@@ -474,6 +474,8 @@
   --comment-tint-on: color-mix(in oklch, #ffcc00 52%, transparent);
   --comment-line: color-mix(in oklch, #e0a800 80%, transparent);
   --on-accent: #ffffff;
+  /* The accent on a photograph, which is dark whatever the theme. */
+  --picture-accent: var(--accent);
   /*
    * A date that has arrived is not an error, and the two were one colour.
    * Deleting something is red; a due date is the warm orange the system uses
@@ -1871,6 +1873,240 @@ html:lang(ja) :is(h1, h2, h3) {
 }
 
 /*
+ * The colour themes.
+ *
+ * A palette is one of the two themes above in other colours. `data-theme`
+ * still says light or dark, so everything that asks only that goes on
+ * working, and `data-palette` changes these tokens and nothing else. After
+ * the dark block, which it has to win over at the same weight.
+ *
+ * In the two light ones the ground is a colour and the work is white on it:
+ * the sidebar and the sheet a step up from the page, the panels and cards
+ * paper on the sheet — the dark theme's order, which is what lets a warm
+ * ground be seen at all. The state tints, the faces and the code are the
+ * theme's own: what red means does not change with the wallpaper.
+ *
+ * `data/palettes.ts` and `index.html` repeat a few of these, and
+ * `web/test/palettes.test.ts` holds them to one another, and every pair of
+ * words and ground to its contrast.
+ */
+:root[data-palette='sand'] {
+  --n-0: #ffffff;
+  --n-1: #f7f5f0;
+  --n-2: #f2efe8;
+  --n-3: #e6e2d9;
+  --n-4: #d3cec2;
+  --n-5: #b3ac9e;
+  --n-6: #938c7e;
+  --n-7: #6b6558;
+  --n-8: #565145;
+  --n-9: #1f1d19;
+  --canvas: #e3e0d8;
+  --chrome: #f0ede6;
+  --surface: #ffffff;
+  --sunken: #e4e0d6;
+  --lane: #e7e3da;
+  --panel: #faf8f4;
+  --said-card: #faf8f4;
+  --card: #ffffff;
+  --float: #faf8f4;
+  --control: #e9e5dc;
+  --ink-3: #686256;
+  --side-ink: #645e52;
+  --hover: rgb(64 50 20 / 0.07);
+  --card-lit: color-mix(in srgb, var(--card) 94%, rgb(64 50 20));
+  --track-on: #ffffff;
+  --art-edge: var(--n-5);
+  --art-mid: var(--n-4);
+  --art-lo: var(--n-3);
+  --accent: #1f1d19;
+  --accent-soft: #dfdacd;
+  --on-accent: #ffffff;
+  --picture-accent: #ffffff;
+  --due: #b83a00;
+  --chart-later: #8c8474;
+  --chart-quiet: #c4bdae;
+}
+
+:root[data-palette='sage'] {
+  --n-0: #ffffff;
+  --n-1: #f5f8f4;
+  --n-2: #eef3ed;
+  --n-3: #dfe7de;
+  --n-4: #c8d3c8;
+  --n-5: #a4b2a6;
+  --n-6: #829085;
+  --n-7: #58655c;
+  --n-8: #465249;
+  --n-9: #17211b;
+  --canvas: #dde5dd;
+  --chrome: #edf2ec;
+  --surface: #ffffff;
+  --sunken: #dce5dc;
+  --lane: #e0e8df;
+  --panel: #f8fbf7;
+  --said-card: #f8fbf7;
+  --card: #ffffff;
+  --float: #f8fbf7;
+  --control: #e2eae1;
+  --ink-3: #57635b;
+  --side-ink: #536057;
+  --hover: rgb(16 64 36 / 0.07);
+  --card-lit: color-mix(in srgb, var(--card) 94%, rgb(16 64 36));
+  --track-on: #ffffff;
+  --art-edge: var(--n-5);
+  --art-mid: var(--n-4);
+  --art-lo: var(--n-3);
+  --accent: #2b6a4c;
+  --accent-soft: #d3e5d8;
+  --on-accent: #ffffff;
+  --picture-accent: #8fe0b2;
+  --chart-later: #79a88d;
+  --chart-quiet: #afbcb1;
+}
+
+:root[data-palette='mint'] {
+  --n-0: #2b2d2c;
+  --n-1: #222423;
+  --n-2: #1f2120;
+  --n-3: #333635;
+  --n-4: #404443;
+  --n-5: #505453;
+  --n-6: #6d7270;
+  --n-7: #a0a6a3;
+  --n-8: #ccd1ce;
+  --n-9: #f2f4f3;
+  --canvas: #0c0d0d;
+  --chrome: #151616;
+  --surface: #2a2c2b;
+  --sunken: #101111;
+  --lane: #101111;
+  --panel: #1f2120;
+  --said-card: #2a2c2b;
+  --card: #1f2120;
+  --float: #2a2c2b;
+  --control: #151616;
+  --ink-3: #8c918f;
+  --side-ink: #959b98;
+  --hover: rgb(255 255 255 / 0.06);
+  --card-lit: color-mix(in srgb, var(--card) 94%, #ffffff);
+  --track-on: #505453;
+  --art-edge: var(--n-5);
+  --art-mid: var(--n-4);
+  --art-lo: var(--n-3);
+  --accent: #7fdfa2;
+  --accent-soft: #1d3527;
+  --on-accent: #08170e;
+  --due: #f0c96a;
+  --chart-later: #3e7d57;
+  --chart-quiet: #6d7270;
+  --glass-tint: oklch(28% 0.004 165 / 0.72);
+}
+
+:root[data-palette='violet'] {
+  --n-0: #24242c;
+  --n-1: #1b1b22;
+  --n-2: #15151a;
+  --n-3: #2c2c36;
+  --n-4: #393945;
+  --n-5: #494957;
+  --n-6: #666675;
+  --n-7: #9d9dac;
+  --n-8: #c9c9d4;
+  --n-9: #f4f4f8;
+  --canvas: #050507;
+  --chrome: #0d0d11;
+  --surface: #22222b;
+  --sunken: #09090c;
+  --lane: #09090c;
+  --panel: #15151a;
+  --said-card: #22222b;
+  --card: #15151a;
+  --float: #22222b;
+  --control: #0d0d11;
+  --ink-3: #868695;
+  --side-ink: #9090a0;
+  --hover: rgb(214 210 255 / 0.07);
+  --card-lit: color-mix(in srgb, var(--card) 94%, #e4e2ff);
+  --track-on: #494957;
+  --art-edge: var(--n-5);
+  --art-mid: var(--n-4);
+  --art-lo: var(--n-3);
+  --accent: #7569ff;
+  --accent-soft: #221f47;
+  --on-accent: #ffffff;
+  --chart-later: #4b449e;
+  --chart-quiet: #666675;
+  --glass-tint: oklch(26% 0.014 285 / 0.72);
+}
+
+:root[data-palette='ember'] {
+  --n-0: #332c26;
+  --n-1: #2a241f;
+  --n-2: #25201c;
+  --n-3: #3b332c;
+  --n-4: #4a4138;
+  --n-5: #5c5147;
+  --n-6: #7a6e62;
+  --n-7: #aba093;
+  --n-8: #d6cdc2;
+  --n-9: #f7f1ea;
+  --canvas: #110e0c;
+  --chrome: #1a1613;
+  --surface: #312a25;
+  --sunken: #14110e;
+  --lane: #14110e;
+  --panel: #25201c;
+  --said-card: #312a25;
+  --card: #25201c;
+  --float: #312a25;
+  --control: #1a1613;
+  --ink-3: #978b7e;
+  --side-ink: #9f9386;
+  --hover: rgb(255 226 198 / 0.07);
+  --card-lit: color-mix(in srgb, var(--card) 94%, #ffe9d6);
+  --track-on: #5c5147;
+  --art-edge: var(--n-5);
+  --art-mid: var(--n-4);
+  --art-lo: var(--n-3);
+  --accent: #ff9561;
+  --accent-soft: #432a1c;
+  --on-accent: #220d03;
+  --due: #f2c552;
+  --chart-later: #96583a;
+  --chart-quiet: #7a6e62;
+  --chart-added: #5fa8c4;
+  --glass-tint: oklch(29% 0.014 60 / 0.72);
+}
+
+:root[data-palette] {
+  --glass-accent-tint: color-mix(in srgb, var(--accent) 90%, transparent);
+  --chart-week: var(--accent);
+  --chart-done: var(--accent);
+  /* A phone's ground is the sheet's own colour, as in the two themes. */
+  @media (max-width: 639px) {
+    --canvas: var(--chrome);
+  }
+}
+/* An address in a sentence is told by its colour, and here the accent is
+   the ink. */
+:root[data-palette='sand'] a.text-accent {
+  text-decoration: underline;
+}
+:root[data-palette] [data-staged] {
+  --staged-ground: var(--chrome);
+  --staged-group: var(--card);
+}
+@media (prefers-contrast: more) {
+  :root[data-palette] {
+    --ink-2: var(--n-8);
+    --ink-3: var(--n-7);
+    --side-ink: var(--n-7);
+    --line: color-mix(in srgb, var(--ink) 28%, transparent);
+  }
+}
+
+/*
  * The glass surface.
  *
  * Where it goes is in the glass spec and matters more than the effect:
@@ -1920,7 +2156,7 @@ html:lang(ja) :is(h1, h2, h3) {
 .glass[data-tone='accent'] {
   background: var(--glass-accent-tint);
   border-top-color: var(--glass-accent-edge);
-  color: white;
+  color: var(--on-accent);
 }
 
 /*

@@ -3,6 +3,7 @@ import { edition } from '../edition.jsx'
 import { AFTER_SIGN_IN, api, authHeaders, signInHeaders, Refused, setSession, signOut, stored, type Session } from '../data/api.js'
 import { Icon } from './glyphs.jsx'
 import { now } from '../data/words.js'
+import { wearDark } from '../data/theme.js'
 import { ACCESS as W } from '../words/access.jsx'
 
 /**
@@ -322,7 +323,7 @@ function ChangeOfAddress({ token }: { token: string }) {
   )
   const [busy, setBusy] = useState(false)
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    wearDark()
     document.title = W.confirmingTitle
     void (async () => {
       const r = await fetch('/auth/verify/peek', {
@@ -470,7 +471,7 @@ function Confirmation({ token }: { token: string }) {
      password is chosen here, with the ticket the answer carried. */
   const [choosing, setChoosing] = useState<string | null>(null)
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    wearDark()
     document.title = W.confirmingTitle
     void (async () => {
       const r = await fetch('/auth/verify', {
@@ -766,7 +767,7 @@ export function Forgot() {
   const [busy, setBusy] = useState(false)
   const noMail = useNoMail()
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    wearDark()
     document.title = W.forgotTitle
   }, [])
   async function go(e: React.FormEvent) {
@@ -842,7 +843,7 @@ export function Reset({ token, choosing: told = false }: { token: string; choosi
   const [state, setState] = useState<'asking' | 'done' | 'gone' | 'closed' | 'failed'>('asking')
   const [busy, setBusy] = useState(false)
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    wearDark()
     document.title = choosing ? W.chooseTitle : W.resetTitle
   }, [choosing])
   async function go(e: React.FormEvent) {

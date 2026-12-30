@@ -62,7 +62,7 @@ export function Tongue() {
       {/* A line of the lists like every other setting here: what it is and
           a sentence on the left, the control on the right. */}
       <Panel>
-        <Line label={W.interfaceLanguage} hint={W.notTranslated}>
+        <Line label={W.interfaceLanguage} hint={W.notTranslated} wrap>
           <Select
             label={W.interfaceLanguage}
             testId="tongue"

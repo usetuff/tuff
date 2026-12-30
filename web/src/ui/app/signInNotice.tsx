@@ -95,7 +95,7 @@ export function SignInNotice({
           tabIndex={leaving ? -1 : undefined}
           onClick={() => answer(true)}
           className="h-8 shrink-0 rounded-full bg-accent px-4 text-sm font-medium transition-transform active:scale-[0.97]"
-          style={{ color: '#fff' }}
+          style={{ color: 'var(--on-accent)' }}
         >
           {W.notMe}
         </button>

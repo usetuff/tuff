@@ -349,7 +349,7 @@ export function TopBar({
               height: 16,
               paddingInline: 4,
               borderRadius: 8,
-              color: '#fff',
+              color: 'var(--on-accent)',
               boxShadow: '0 0 0 2px var(--chrome)',
             }}
           >

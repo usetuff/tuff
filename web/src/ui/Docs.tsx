@@ -1284,7 +1284,7 @@ function PictureGrid({
                 className={`flex size-8 items-center justify-center rounded-full transition-opacity duration-150 ease-out ${
                   f.pinned_at ? '' : 'opacity-0 on-group-hover:opacity-100 focus-visible:opacity-100 max-[1023px]:opacity-100'
                 }`}
-                style={{ background: 'rgb(0 0 0 / 0.48)', color: f.pinned_at ? 'var(--accent)' : '#fff' }}
+                style={{ background: 'rgb(0 0 0 / 0.48)', color: f.pinned_at ? 'var(--picture-accent)' : '#fff' }}
               >
                 <Icon name="pin" size={16} />
               </button>

@@ -228,6 +228,45 @@ test('the gear on the bar is the one door into Settings, and the theme is chosen
   await expect(page.getByTestId('theme')).toHaveAttribute('data-theme-choice', 'system')
 })
 
+test('a colour theme is chosen from its picture, kept, and there before the app is', async ({ page }) => {
+  await login(page)
+  await openSettings(page, 'preferences')
+  const root = page.locator('html')
+  const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  await page.getByTestId('theme-mint').click()
+  await expect(root).toHaveAttribute('data-palette', 'mint')
+  await expect(root).toHaveAttribute('data-theme', 'dark')
+  await expect.poll(ground).toBe('rgb(12, 13, 13)')
+
+  // The arrows walk them, as they do any set of radio buttons.
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByTestId('theme')).toHaveAttribute('data-theme-choice', 'sage')
+  await expect(root).toHaveAttribute('data-theme', 'light')
+
+  // The next start has the ground before a line of the app has run.
+  await page.route('**/assets/*.js', (route) => route.abort())
+  await page.reload({ waitUntil: 'commit' })
+  await expect(root).toHaveAttribute('data-palette', 'sage')
+  expect(await page.locator('meta[name="theme-color"]').first().getAttribute('content')).toBe('#dde5dd')
+  await page.unroute('**/assets/*.js')
+  await page.reload()
+  await expect(page.getByTestId('theme')).toHaveAttribute('data-theme-choice', 'sage', { timeout: 15_000 })
+
+  // A page that is dark for everybody wears nobody's palette.
+  await page.goto('/forgot')
+  await expect(root).toHaveAttribute('data-theme', 'dark')
+  await expect(root).not.toHaveAttribute('data-palette', /./)
+
+  // And the plain ones take the palette off.
+  await page.goto('/')
+  await expect(root).toHaveAttribute('data-palette', 'sage')
+  await openSettings(page, 'preferences')
+  await page.getByTestId('theme-light').click()
+  await expect(root).not.toHaveAttribute('data-palette', /./)
+  await expect(root).toHaveAttribute('data-theme', 'light')
+  await page.getByTestId('theme-system').click()
+})
+
 test('a workspace whose own domain stopped carries the red dot on the gear, which then opens General', async ({ page }) => {
   // Moved off the workspace's mark with the door. The answer is /api/me's, held here.
   await page.route('**/api/me', async (route) => {

@@ -37,7 +37,7 @@ export function Art({ name }: { name: ArtName }) {
     }
     read()
     const watch = new MutationObserver(read)
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] })
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-palette', 'class', 'style'] })
     return () => watch.disconnect()
   }, [])
 

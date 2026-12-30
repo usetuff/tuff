@@ -125,10 +125,23 @@
         /* A public page written out as HTML is dark whatever the visitor
            chose — the landing, Help, the legal pages — and says so on its
            root: */
+        var forced = document.documentElement.hasAttribute('data-dark-page')
+        /* A colour theme is light or dark in other colours, by its name:
+           `data/palettes.ts`. Its ground here is its `--canvas`. */
+        var palettes = {
+          sand: ['light', '#e3e0d8'],
+          sage: ['light', '#dde5dd'],
+          mint: ['dark', '#0c0d0d'],
+          violet: ['dark', '#050507'],
+          ember: ['dark', '#110e0c'],
+        }
+        var palette = !forced && Object.keys(palettes).indexOf(t) >= 0 ? palettes[t] : null
+        if (palette) document.documentElement.dataset.palette = t
         var dark =
-          document.documentElement.hasAttribute('data-dark-page') ||
+          forced ||
           t === 'dark' ||
-          (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+          (palette && palette[0] === 'dark') ||
+          (t !== 'light' && !palette && matchMedia('(prefers-color-scheme: dark)').matches)
         /* Somebody signed in who opens `/` is the app, and the landing
            written into the page is not shown to them while it starts. */
         if (localStorage.getItem('session')) document.documentElement.setAttribute('data-signed-in', '')
@@ -147,7 +160,7 @@
          */
         var bar = document.createElement('meta')
         bar.name = 'theme-color'
-        bar.content = dark ? '#090909' : '#f5f5f7'
+        bar.content = palette ? palette[1] : dark ? '#090909' : '#f5f5f7'
         document.head.appendChild(bar)
       } catch (e) {
         document.documentElement.dataset.theme = 'light'
@@ -173,6 +186,18 @@
       html[data-theme='dark'] #splash { background-color: #090909; }
       @media (max-width: 639px) {
         html:not([data-theme='dark']), html:not([data-theme='dark']) #splash { background-color: #ffffff; }
+      }
+      html[data-palette='sand'], html[data-palette='sand'] #splash { background-color: #e3e0d8; }
+      html[data-palette='sage'], html[data-palette='sage'] #splash { background-color: #dde5dd; }
+      html[data-palette='mint'], html[data-palette='mint'] #splash { background-color: #0c0d0d; }
+      html[data-palette='violet'], html[data-palette='violet'] #splash { background-color: #050507; }
+      html[data-palette='ember'], html[data-palette='ember'] #splash { background-color: #110e0c; }
+      @media (max-width: 639px) {
+        html[data-palette='sand'], html[data-palette='sand'] #splash { background-color: #f0ede6; }
+        html[data-palette='sage'], html[data-palette='sage'] #splash { background-color: #edf2ec; }
+        html[data-palette='mint'], html[data-palette='mint'] #splash { background-color: #151616; }
+        html[data-palette='violet'], html[data-palette='violet'] #splash { background-color: #0d0d11; }
+        html[data-palette='ember'], html[data-palette='ember'] #splash { background-color: #1a1613; }
       }
       #splash img { width: 80px; height: 80px; }
       html[data-signed-in] [data-home] { display: none; }

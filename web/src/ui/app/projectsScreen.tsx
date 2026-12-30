@@ -112,7 +112,7 @@ export function projectsScreen({
                    accent is left to the button that ends it. */
             style={{ background: 'var(--badge)' }}
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent" style={{ color: '#fff' }}>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent" style={{ color: 'var(--on-accent)' }}>
               <Icon name="spark" size={16} />
             </span>
             <span className="flex min-w-[200px] flex-1 flex-col gap-1">
@@ -127,7 +127,7 @@ export function projectsScreen({
                 await load()
               }}
               className="flex h-8 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium transition-transform active:scale-[0.97] bg-accent"
-              style={{ color: '#fff' }}
+              style={{ color: 'var(--on-accent)' }}
             >
               <Icon name="trash" size={14} />
               {W.deleteSample}

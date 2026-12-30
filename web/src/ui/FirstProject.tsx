@@ -138,7 +138,7 @@ export function FirstProject({
             data-testid="first-project-make"
             disabled={!name.trim() || busy !== null}
             className="flex h-12 w-full items-center justify-center gap-3 rounded-full px-6 text-lg font-medium transition-[transform,opacity] duration-150 active:scale-[0.97] disabled:opacity-40 bg-accent"
-            style={{ color: '#fff' }}
+            style={{ color: 'var(--on-accent)' }}
           >
             {busy === 'make' ? W.creating : W.createProject}
           </button>

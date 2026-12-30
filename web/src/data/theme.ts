@@ -1,7 +1,9 @@
+import { isPalette, LOOKS, type Palette } from './palettes.js'
+
 /**
  * Which theme, and who decided.
  *
- * Three answers and not two. A switch with only light and dark takes the
+ * The machine's is one of the answers and the first of them. A switch with only light and dark takes the
  * choice away from the machine for ever: somebody who turns their laptop dark
  * at sunset would have to come back here and do it again. "System" is the
  * default and the way back to it.
@@ -10,14 +12,14 @@
  * in one workspace do not have to agree about it, and a theme that travelled
  * with the account would follow somebody from a dark room to a bright one.
  */
-export type Theme = 'system' | 'light' | 'dark'
+export type Theme = 'system' | 'light' | 'dark' | Palette
 
 const KEY = 'theme'
 
 export function readTheme(): Theme {
   try {
     const v = localStorage.getItem(KEY)
-    return v === 'light' || v === 'dark' ? v : 'system'
+    return v === 'light' || v === 'dark' || isPalette(v) ? v : 'system'
   } catch {
     return 'system'
   }
@@ -28,8 +30,44 @@ function fromSystem(): 'light' | 'dark' {
   return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
+/** Light or dark, whichever theme it is: a palette is one of the two. */
+export const baseOf = (theme: Theme): 'system' | 'light' | 'dark' => (theme === 'system' ? theme : LOOKS[theme].base)
+
+/**
+ * A page that is dark whatever the reader chose — signing up, a link from a
+ * letter, the site. The palette comes off with it: it would paint those
+ * pages in the reader's colours. Hands back the way to put both back.
+ */
+export function wearDark(): () => void {
+  const root = document.documentElement
+  const { theme, palette } = root.dataset
+  delete root.dataset.palette
+  root.dataset.theme = 'dark'
+  return () => {
+    if (theme) root.dataset.theme = theme
+    else delete root.dataset.theme
+    if (palette) root.dataset.palette = palette
+  }
+}
+
+/** Everything about the page's colours that a drawing made from them depends on. */
+export const lookNow = (): string => {
+  const { theme, palette } = document.documentElement.dataset
+  return palette ?? theme ?? fromSystem()
+}
+
+/** Called whenever the page's colours change. */
+export function watchLook(onChange: () => void): () => void {
+  const seen = new MutationObserver(onChange)
+  seen.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-palette'] })
+  return () => seen.disconnect()
+}
+
 export function applyTheme(theme: Theme): void {
-  document.documentElement.dataset.theme = theme === 'system' ? fromSystem() : theme
+  const root = document.documentElement
+  if (isPalette(theme)) root.dataset.palette = theme
+  else delete root.dataset.palette
+  root.dataset.theme = theme === 'system' ? fromSystem() : LOOKS[theme].base
   /*
    * And the window's own bar with it.
    *

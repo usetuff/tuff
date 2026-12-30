@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AFTER_SIGN_IN, api, setSession, stored, type Session } from '../data/api.js'
+import { wearDark } from '../data/theme.js'
 import { AuthShell, primaryLook } from './Access.jsx'
 import { Avatar } from './kit/avatar.jsx'
 import { CONNECT as W } from '../words/connect.jsx'
@@ -56,7 +57,7 @@ export function Connect() {
   })()
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    wearDark()
     document.title = W.docTitle
   }, [])
 

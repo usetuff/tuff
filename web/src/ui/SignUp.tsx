@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AuthShell, CheckEmail, ProviderButtons, field, fieldLook, primaryLook, useNoMail } from './Access.jsx'
 import { signInHeaders } from '../data/api.js'
+import { wearDark } from '../data/theme.js'
 import { SIGN_UP as W } from '../words/signUp.jsx'
 import { edition } from '../edition.jsx'
 
@@ -32,7 +33,7 @@ function closedInPage(): boolean | null {
 
 export function SignUp() {
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    wearDark()
     document.title = W.docTitle
   }, [])
   const [name, setName] = useState('')

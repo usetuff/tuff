@@ -17,6 +17,7 @@ import type { Brand } from '@tracker/shared-schema'
 import { WorkspaceMark } from './WorkspaceMark.jsx'
 import { wearBrand } from '../data/brand.js'
 import { onHost } from '../data/host.js'
+import { wearDark } from '../data/theme.js'
 import { HostJoin } from './app/hostJoin.jsx'
 
 /**
@@ -92,7 +93,7 @@ export function Join({ token }: { token: string }) {
   }, [token])
   /* The same face as signing up, which is what this is for somebody new. */
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    wearDark()
     /* On the workspace's own domain, never Tuff's name in the tab. */
     const own = onHost()
     document.title = own ? W.docTitleIn(own.name) : W.docTitle

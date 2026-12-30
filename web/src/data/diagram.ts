@@ -1,4 +1,5 @@
 import mermaid, { type MermaidConfig } from 'mermaid'
+import { lookNow } from './theme.js'
 import { colour } from './tokenColour.js'
 
 /**
@@ -138,7 +139,7 @@ function settings(dark: boolean): MermaidConfig {
  * while a dark one is half done would take its colours.
  */
 let queue: Promise<unknown> = Promise.resolve()
-let set: boolean | null = null
+let set: string | null = null
 let made = 0
 
 /** A block's words as a picture, in the theme given. Never throws: a diagram that cannot be drawn says why. */
@@ -149,9 +150,10 @@ export function draw(code: string, dark: boolean): Promise<Drawn> {
 }
 
 async function drawNow(code: string, dark: boolean): Promise<Drawn> {
-  if (set !== dark) {
+  const look = lookNow()
+  if (set !== look) {
     mermaid.initialize(settings(dark))
-    set = dark
+    set = look
   }
   /* Drawn out of sight first: mermaid measures its words in the page, so
      it needs a place in it, and the reader sees only the finished picture. */

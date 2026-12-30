@@ -685,7 +685,7 @@ export function boardView({
                       <span
                         data-carrying
                         className="absolute -top-2 -right-2 z-10 flex h-5 min-w-5 items-center justify-center px-2 text-xs font-medium bg-accent"
-                        style={{ borderRadius: 999, color: '#fff' }}
+                        style={{ borderRadius: 999, color: 'var(--on-accent)' }}
                       >
                         {stack}
                       </span>

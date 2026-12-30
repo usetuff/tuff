@@ -3,6 +3,7 @@ import { AuthShell, field, fieldLook, PasswordField, PASSWORD_MIN, primaryLook }
 import { MailFields, mailSummary } from './MailSettings.jsx'
 import { signInHeaders, setSession, type Session } from '../data/api.js'
 import { draftOf, draftReady, inputOf, type MailDraft, type MailSetup } from '../data/mailSetup.js'
+import { wearDark } from '../data/theme.js'
 import { SETUP as W } from '../words/setup.js'
 import { MAIL_SETTINGS as M } from '../words/mailSettings.js'
 
@@ -71,7 +72,7 @@ export function Setup() {
   const [password, setPassword] = useState('')
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', 'dark')
+    wearDark()
     document.title = W.docTitle
     if (!TOKEN) return
     void (async () => {
