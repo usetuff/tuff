@@ -675,6 +675,19 @@ agent is not set to be reached by a runner on its page.
 
 ## Changes
 
+- **0.10.0** — The agent is asked to end each commit it writes with its
+  task, its own name and who asked (`Tuff-Task`, `Co-Authored-By`,
+  `Requested-By`; see *What happens on a run*). In a public repository
+  those lines are public. Under Claude Code the guard follows a pipe: what
+  `ls`, `find`, `printf`, a loop and the like hand to `xargs`, `parallel`
+  or `find -exec` is judged as the command it makes, so a guarded folder
+  or a token's file named by a glob is refused there as it is when the
+  command is written out. Paths handed to `git`, `du`, `tree` and `fd` are
+  read the same way, and so are the commands git is given to run
+  (`rebase --exec`, `bisect run`). Writing, moving or deleting anything
+  under `.git` by its path asks first, a stale `index.lock` included. On
+  Linux a CLI that is cut short or built for another machine is shown as
+  broken, and is not handed to a shell to find out.
 - **0.9.2** — Under Claude Code, an MCP server for GitHub, GitLab, Gitea,
   Forgejo or Bitbucket is held to what `gh` may do: a run reads, opens a
   pull request or an issue, comments, reacts, and reviews without
