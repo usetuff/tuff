@@ -2205,16 +2205,17 @@ test('a glyph is drawn at the weight it was drawn at', async ({ page }) => {
    * arrives as an attribute called `strokewidth`, which means nothing, and
    * the glyph draws at the default weight of 1: right shape, right colour,
    * thinner than it was designed. Thirteen of them were — every chevron,
-   * both status marks, the plus, the search, the three theme faces — and it
-   * is not the sort of wrong anybody reports.
+   * both status marks, the plus, the search, the three theme faces that
+   * Appearance had then — and it is not the sort of wrong anybody reports.
    */
-  await openSettings(page, 'preferences')
-  const weight = await page
-    .getByTestId('theme-light')
-    .locator('svg *')
-    .first()
-    .evaluate((el) => getComputedStyle(el).strokeWidth)
-  expect(weight).toBe('1.4px')
+  const glyphs = page.locator('aside svg [stroke-width]')
+  await expect(glyphs.first()).toBeAttached()
+  const drawn = await glyphs.evaluateAll((all) =>
+    all.map((el) => ({ asked: `${el.getAttribute('stroke-width')}px`, got: getComputedStyle(el).strokeWidth })),
+  )
+  for (const one of drawn) expect(one.got).toBe(one.asked)
+  /* And the attribute the parser would have lowercased is nowhere on the screen. */
+  expect(await page.locator('svg [strokewidth]').count()).toBe(0)
 })
 
 test('a task is made with everything it needs, not only a name', async ({ page }) => {
