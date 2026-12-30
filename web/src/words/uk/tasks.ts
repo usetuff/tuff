@@ -20,6 +20,7 @@ export const TASKS: Words<typeof en.TASKS> = {
   sprintFor: (title: string) => `Спринт: ${title}`,
   created: (date: string) => `Створено ${date}`,
   updated: (date: string) => `Оновлено ${date}`,
+  addedBy: (who: string) => `Додано: ${who}`,
   deletedOne: (title: string) => `Видалено: ${title}`,
   deletedMany: (n: number) => `Видалено ${tasks(n)}`,
   selected: (n: number) => `Вибрано: ${count(n)}`,

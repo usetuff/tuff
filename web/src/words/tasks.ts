@@ -18,6 +18,8 @@ export const TASKS = say('tasks', 'TASKS', {
   sprintFor: (title: string) => `Sprint for ${title}`,
   created: (date: string) => `Created ${date}`,
   updated: (date: string) => `Updated ${date}`,
+  /** On a task an agent has just made, for a few seconds. */
+  addedBy: (who: string) => `Added by ${who}`,
 
   /* The way back after a delete. */
   deletedOne: (title: string) => `Deleted ${title}`,

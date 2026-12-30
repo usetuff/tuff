@@ -14,6 +14,7 @@ export const TASKS: Words<typeof en.TASKS> = {
   sprintFor: (title: string) => `Սպրինտ՝ ${title}`,
   created: (date: string) => `Ստեղծվել է՝ ${date}`,
   updated: (date: string) => `Թարմացվել է՝ ${date}`,
+  addedBy: (who: string) => `Ավելացրել է՝ ${who}`,
   deletedOne: (title: string) => `Առաջադրանքը ջնջված է՝ ${title}`,
   deletedMany: (n: number) => `${n} առաջադրանք ջնջված է`,
   selected: (n: number) => `${n} ընտրված`,

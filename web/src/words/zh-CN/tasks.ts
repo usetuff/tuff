@@ -14,6 +14,7 @@ export const TASKS: Words<typeof en.TASKS> = {
   sprintFor: (title: string) => `${title} 的迭代`,
   created: (date: string) => `创建于 ${date}`,
   updated: (date: string) => `更新于 ${date}`,
+  addedBy: (who: string) => `由 ${who} 添加`,
   deletedOne: (title: string) => `已删除任务：${title}`,
   deletedMany: (n: number) => `已删除 ${n} 个任务`,
   selected: (n: number) => `已选择 ${n} 个`,

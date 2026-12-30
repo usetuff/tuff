@@ -16,6 +16,7 @@ export const TASKS: Words<typeof en.TASKS> = {
   sprintFor: (title: string) => `Sprint di ${title}`,
   created: (date: string) => `Creata ${date}`,
   updated: (date: string) => `Aggiornata ${date}`,
+  addedBy: (who: string) => `Aggiunta da ${who}`,
   deletedOne: (title: string) => `Eliminata: ${title}`,
   deletedMany: (n: number) => (one(n) ? `${n} attività eliminata` : `${n} attività eliminate`),
   selected: (n: number) => (one(n) ? `${n} selezionata` : `${n} selezionate`),

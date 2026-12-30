@@ -19,6 +19,7 @@ import { eventsAhead } from '../../data/events.js'
 import { weekIn } from '../../data/week.js'
 import { keepHere } from '../../data/device.js'
 import { arrivedSince, comeIn, seenNow, type Seen } from './arrivals.js'
+import { sayWho } from './cameFrom.jsx'
 
 /* ------------------------------------------------ a project's calendar weeks */
 
@@ -765,7 +766,11 @@ export function useTaskData({
   const known = useRef<Seen | null>(null)
   useLayoutEffect(() => {
     if (!tasks) return
-    if (view !== 'calendar') comeIn(arrivedSince(known.current, projectId, tasks))
+    if (view !== 'calendar') {
+      const came = arrivedSince(known.current, projectId, tasks)
+      comeIn(came)
+      sayWho(tasks.filter((t) => came.includes(t.id)))
+    }
     known.current = seenNow(known.current, projectId, tasks)
   }, [tasks, projectId, view])
   useEffect(() => {

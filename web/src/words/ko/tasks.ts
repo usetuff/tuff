@@ -15,6 +15,7 @@ export const TASKS: Words<typeof en.TASKS> = {
   sprintFor: (title: string) => `${title}의 스프린트`,
   created: (date: string) => `${date}에 만듦`,
   updated: (date: string) => `${date}에 업데이트됨`,
+  addedBy: (who: string) => `추가: ${who}`,
   deletedOne: (title: string) => `${title} 삭제됨`,
   deletedMany: (n: number) => `작업 ${n}개 삭제됨`,
   selected: (n: number) => `${n}개 선택됨`,

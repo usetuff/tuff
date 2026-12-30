@@ -12,6 +12,7 @@ import { VotePill } from '../Votes.jsx'
 import { Waiting, waitingSaid } from './waiting.jsx'
 import { PullMark } from './pullMark.jsx'
 import { RunLine } from './runLine.jsx'
+import { CameFrom, useCameFrom } from './cameFrom.jsx'
 import { type TasksProps } from '../Tasks.jsx'
 import { type TaskData } from './useTaskData.js'
 import { type TaskActions } from './useTaskActions.js'
@@ -23,21 +24,24 @@ import { type ListShape } from './useListShape.js'
  * already, so the card is the same height with the status and without it
  * and nothing under it moves when it comes or goes. While it is there the
  * handle keeps its width and the status takes what is left, cut short.
+ * A card an agent has just made says so in the same place for a moment.
  */
 function CardHandle({ taskId, handle, people }: { taskId: string; handle: string | null; people: PersonInWorkspace[] }) {
   const { status } = useWorkingOn(taskId)
+  const maker = useCameFrom(taskId, people)
   return (
     <>
       {handle !== null && (
         <span
           data-id
-          className={`${status ? 'shrink-0' : 'min-w-0 flex-1'} truncate font-mono text-sm whitespace-nowrap text-ink-3`}
+          className={`${status || maker ? 'shrink-0' : 'min-w-0 flex-1'} truncate font-mono text-sm whitespace-nowrap text-ink-3`}
           style={{ letterSpacing: 'var(--track-body)' }}
         >
           {handle}
         </span>
       )}
       {status && <AgentDoing taskId={taskId} people={people} className="flex-1" />}
+      {!status && maker && <CameFrom taskId={taskId} agent={maker} short className="flex-1" />}
     </>
   )
 }

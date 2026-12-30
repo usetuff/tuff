@@ -1,3 +1,5 @@
+import type { PersonInWorkspace } from '@tracker/shared-schema'
+import { CameFrom, useCameFrom } from './cameFrom.jsx'
 import { peopleSent } from '../../data/sets.js'
 import { workingAgent, underWay } from '../../data/agentWorking.js'
 import { Status, LabelChip, PriorityPick, DuePick, WhoPick, whoOf, AgentDoing } from '../kit.jsx'
@@ -15,6 +17,12 @@ import { type TaskData } from './useTaskData.js'
 import { type BoardMoves } from './useBoardMoves.js'
 import { type TaskActions } from './useTaskActions.js'
 import { type ListShape } from './useListShape.js'
+
+/** Which agent made it, for a moment after it comes in; giving way before the title does. */
+function RowCameFrom({ taskId, people }: { taskId: string; people: PersonInWorkspace[] }) {
+  const agent = useCameFrom(taskId, people)
+  return agent && <CameFrom taskId={taskId} agent={agent} className="shrink-[4]" />
+}
 
 /**
  * One row of the list, drawn from the screen's state.
@@ -267,7 +275,7 @@ export function rowRenderer({
             {/* What an agent says it is doing on it, after the title and
               giving way before it does — one line, so the row is the same
               height with it and without it. */}
-            <AgentDoing taskId={t.id} people={people} className="shrink-[4]" />
+            <AgentDoing taskId={t.id} people={people} className="shrink-[4]" otherwise={<RowCameFrom taskId={t.id} people={people} />} />
           </span>
           {drawn.excerpt && t.excerpt && (
             <span data-excerpt className="min-w-px truncate text-sm text-ink-3" style={{ letterSpacing: 'var(--track-body)' }}>

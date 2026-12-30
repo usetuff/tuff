@@ -15,6 +15,7 @@ export const TASKS: Words<typeof en.TASKS> = {
   sprintFor: (title: string) => `Sprint: ${title}`,
   created: (date: string) => `Oluşturulma: ${date}`,
   updated: (date: string) => `Güncelleme: ${date}`,
+  addedBy: (who: string) => `Ekleyen: ${who}`,
   deletedOne: (title: string) => `Silindi: ${title}`,
   deletedMany: (n: number) => `${count(n)} görev silindi`,
   selected: (n: number) => `${count(n)} seçildi`,

@@ -4,7 +4,7 @@
  * makes one while the list is open, and the row used to stand among the rest
  * in one frame with nothing to say it was new.
  */
-type Row = { id: string; created_at?: string }
+type Row = { id: string; created_at?: string; author_id?: string }
 export type Seen = { of: string; ids: Set<string>; newest: string }
 
 /** More than this at once is a read of something else — an import, a page
@@ -32,12 +32,14 @@ export function seenNow(seen: Seen | null, of: string, tasks: Row[]): Seen {
   return was
 }
 
+export const drawnAt = (id: string) => document.querySelectorAll<HTMLElement>(`[data-task-row="${id}"], [data-card="${id}"]`)
+
 /** The row or the card, wherever the open view draws it. Before the paint,
     so it is never seen whole first; its place is its own from the start. */
 export function comeIn(ids: string[]) {
   if (!ids.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   for (const id of ids) {
-    for (const el of document.querySelectorAll<HTMLElement>(`[data-task-row="${id}"], [data-card="${id}"]`)) {
+    for (const el of drawnAt(id)) {
       el.dataset.arrived = ''
       el.animate(
         [

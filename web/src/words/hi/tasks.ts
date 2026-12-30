@@ -14,6 +14,7 @@ export const TASKS: Words<typeof en.TASKS> = {
   sprintFor: (title: string) => `${title} का स्प्रिंट`,
   created: (date: string) => `${date} को बनाया गया`,
   updated: (date: string) => `${date} को अपडेट किया गया`,
+  addedBy: (who: string) => `${who} ने जोड़ा`,
   deletedOne: (title: string) => `टास्क मिटाया गया: ${title}`,
   deletedMany: (n: number) => `${n} टास्क मिटाए गए`,
   selected: (n: number) => `${n} चुने गए`,
