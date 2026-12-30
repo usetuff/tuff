@@ -40,6 +40,8 @@ const ALL: readonly Language[] = [
   { id: 'lua', also: [] },
   { id: 'makefile', also: ['make', 'mk', 'mak'] },
   { id: 'markdown', also: ['md', 'mkdown', 'mkd'] },
+  /* Not a grammar but a chart: a table, drawn — `chart.ts`. */
+  { id: 'chart', also: ['charts'] },
   /* Not a grammar but a diagram: drawn as a picture, its code uncoloured —
      `diagrams.ts`. */
   { id: 'mermaid', also: ['mmd'] },

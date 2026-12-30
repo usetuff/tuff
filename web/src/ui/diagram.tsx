@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { type Drawn, drawAhead, drawnAlready, isPicture, useDiagram } from '../data/diagrams.js'
+import { type Drawn, drawAhead, drawnAlready, type Hand, isPicture, savePicture, useDiagram } from '../data/diagrams.js'
 import { CODE as W } from '../words/code.js'
 import { Icon, type IconName } from './glyphs.jsx'
 import { usePhone } from './kit.jsx'
@@ -59,6 +59,7 @@ export function DiagramTools({
   showingCode,
   onCode,
   onExpand,
+  picture,
   onComment,
   onRemove,
 }: {
@@ -66,6 +67,8 @@ export function DiagramTools({
   showingCode: boolean
   onCode: () => void
   onExpand: () => void
+  /** The picture up now, to save as a file. */
+  picture?: Picture | null | undefined
   onComment?: (() => void) | undefined
   onRemove?: (() => void) | undefined
 }) {
@@ -74,6 +77,7 @@ export function DiagramTools({
       <CopyCode text={code} />
       <DiagramTool icon="code" said={W.showCode} pressed={showingCode} onPress={onCode} testId="code" />
       <DiagramTool icon="grow" said={W.expand} onPress={onExpand} testId="expand" />
+      {picture && <SavePicture picture={picture} />}
       {onComment && <DiagramTool icon="bubble" said={W.comment} onPress={onComment} testId="comment" />}
       {onRemove && (
         <>
@@ -85,20 +89,25 @@ export function DiagramTools({
   )
 }
 
+/** The picture as a file, as any picture is taken out of a page: into a message, a letter, a slide. */
+function SavePicture({ picture }: { picture: Picture }) {
+  return <DiagramTool icon="download" said={W.savePicture} onPress={() => void savePicture(picture)} testId="save" />
+}
+
 /**
  * Whether the preview is open, and the way to open it whole: at once when
  * the picture is drawn already, or once it is — waiting up to 400 ms, as
  * every surface here does, before opening on what there is.
  */
-export function usePreview(code: string): { open: boolean; show: () => void; hide: () => void } {
+export function usePreview(code: string, hand: Hand = 'mermaid'): { open: boolean; show: () => void; hide: () => void } {
   const [open, setOpen] = useState(false)
   const asked = useRef(0)
   const show = useCallback(() => {
     const ask = ++asked.current
-    if (drawnAlready(code)) return setOpen(true)
+    if (drawnAlready(code, hand)) return setOpen(true)
     const go = () => ask === asked.current && setOpen(true)
-    void Promise.race([drawAhead(code), new Promise((r) => setTimeout(r, 400))]).then(go)
-  }, [code])
+    void Promise.race([drawAhead(code, hand), new Promise((r) => setTimeout(r, 400))]).then(go)
+  }, [code, hand])
   const hide = useCallback(() => {
     asked.current++
     setOpen(false)
@@ -129,11 +138,14 @@ type View = { k: number; x: number; y: number }
  */
 export function DiagramPreview({
   code,
+  hand = 'mermaid',
   onWrite,
   onClose,
 }: {
   /** The block's words as they are now — somebody else typing reaches here. */
   code: string
+  /** Who draws it: Mermaid, or a chart's own hand. */
+  hand?: Hand
   /** Where the block can be changed: the words written into it, one burst at a time. */
   onWrite?: ((code: string) => void) | undefined
   onClose: () => void
@@ -141,7 +153,7 @@ export function DiagramPreview({
   const phone = usePhone()
   const writable = Boolean(onWrite)
   const [draft, setDraft] = useState(code)
-  const drawn = useDiagram(draft, true)
+  const drawn = useDiagram(draft, true, hand)
   /* The last picture that could be drawn stays up while the words are not one. */
   const [picture, setPicture] = useState<Picture | null>(() => (isPicture(drawn) ? drawn : null))
   useEffect(() => {
@@ -356,6 +368,7 @@ export function DiagramPreview({
           <div className="diagram-preview-code-head">
             <span className="min-w-px flex-1 truncate">{W.source}</span>
             <CopyCode text={() => latest.current} />
+            {picture && <SavePicture picture={picture} />}
             <button type="button" className="code-tool" aria-label={W.close} title={W.close} data-preview-close onClick={shut}>
               <Icon name="close" size={16} />
             </button>

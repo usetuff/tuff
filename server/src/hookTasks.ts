@@ -629,12 +629,12 @@ function words(content: Doc[]): Doc[] {
 }
 
 /* What a code block of a stranger's is drawn as: a formula block is its
-   LaTeX, a diagram's (```mermaid```, ```mmd```) and one with no language —
+   LaTeX, a diagram's (```mermaid```, ```mmd```, ```chart```) and one with no language —
    which the web draws as a diagram when it looks like one — plain text. */
 function codeLanguage(language: unknown): string {
   const said = typeof language === 'string' ? language.trim() : ''
   if (/^(math|katex)$/i.test(said)) return 'latex'
-  if (!said || /^(mermaid|mmd)$/i.test(said)) return 'plaintext'
+  if (!said || /^(mermaid|mmd|charts?)$/i.test(said)) return 'plaintext'
   return said
 }
 

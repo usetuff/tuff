@@ -17,7 +17,7 @@ import type { Node as Prose } from '@tiptap/pm/model'
 import { gutterFor, languageName as nameOf, litNow, loadLit } from '../../data/code.js'
 import { CODE as W } from '../../words/code.js'
 import { Icon } from '../glyphs.jsx'
-import { isDiagram, isDiagramBlock, looksLikeMermaid } from '../../data/diagrams.js'
+import { handOf, isChart as isChartLanguage, isDiagram, isDiagramBlock, looksLikeMermaid } from '../../data/diagrams.js'
 import { LANGUAGE_NAMES } from '../../words/code.js'
 import {
   type BlockView,
@@ -130,6 +130,7 @@ function CodeView({ node, editor, getPos }: NodeViewProps) {
   const box = useRef<HTMLDivElement | null>(null)
   const isFormula = isFormulaLanguage(node.attrs.language)
   const isChart = !isFormula && isDiagramBlock(node.attrs.language, text)
+  const hand = handOf(node.attrs.language)
   /* Drawn as something other than its code: a diagram, or a formula. */
   const drawn = isChart || isFormula
   const [view, setView] = useState<BlockView>('diagram')
@@ -159,9 +160,9 @@ function CodeView({ node, editor, getPos }: NodeViewProps) {
     was.current = inside
   }, [inside, drawn])
   const showing: BlockView = inside ? 'code' : view
-  const diagram = useDiagramBlock(box, text, isChart, showing)
+  const diagram = useDiagramBlock(box, text, isChart, showing, hand)
   const formula = useFormulaBlock(box, text, isFormula, showing)
-  const preview = usePreview(text)
+  const preview = usePreview(text, hand)
   /* The threads on its code, for the picture to open — `selection-comments.md`. */
   const threads = useMemo(() => {
     const ids = new Set<string>()
@@ -266,7 +267,7 @@ function CodeView({ node, editor, getPos }: NodeViewProps) {
               said={isChart ? LANGUAGE_NAMES.mermaid : undefined}
               onPick={(id) => {
                 set({ language: id })
-                if (isDiagram(id) || isFormulaLanguage(id)) showDiagram()
+                if (isDiagram(id) || isChartLanguage(id) || isFormulaLanguage(id)) showDiagram()
               }}
               onOpen={hold}
             />
@@ -293,6 +294,7 @@ function CodeView({ node, editor, getPos }: NodeViewProps) {
             showingCode={showing === 'code'}
             onCode={() => (showing === 'code' ? showDiagram() : showCode())}
             onExpand={preview.show}
+            picture={diagram.picture}
             onComment={comment && text.trim() ? commentOn : undefined}
             onRemove={writable ? remove : undefined}
           />
@@ -333,7 +335,7 @@ function CodeView({ node, editor, getPos }: NodeViewProps) {
       </pre>
       {diagram.broken !== null && <DiagramBroken why={diagram.broken} />}
       {formula.broken !== null && <FormulaBroken why={formula.broken} />}
-      {preview.open && <DiagramPreview code={text} onWrite={writable ? write : undefined} onClose={closed} />}
+      {preview.open && <DiagramPreview code={text} hand={hand} onWrite={writable ? write : undefined} onClose={closed} />}
     </NodeViewWrapper>
   )
 }

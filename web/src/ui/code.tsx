@@ -1,6 +1,6 @@
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { gutterFor, LANGUAGES, languageName, languageOf, useLit, type Lit } from '../data/code.js'
-import { type Drawn, isDiagramBlock, isPicture, useDiagram, useNear } from '../data/diagrams.js'
+import { type Drawn, type Hand, handOf, isDiagramBlock, isPicture, useDiagram, useNear } from '../data/diagrams.js'
 import { tokens } from '../data/highlight.js'
 import { CODE as W, LANGUAGE_NAMES } from '../words/code.js'
 import { Icon } from './glyphs.jsx'
@@ -268,12 +268,17 @@ function ReadBlock({ code, language, wrap, numbered }: { code: string; language:
   const formula = isFormulaLanguage(language)
   const chart = !formula && isDiagramBlock(language, code)
   const drawn = chart || formula
-  const name = chart ? LANGUAGE_NAMES.mermaid : readName(language, lit, tree && lit ? lit.guessed(tree) : null)
+  const hand = handOf(language)
+  const name = chart
+    ? hand === 'chart'
+      ? LANGUAGE_NAMES.chart
+      : LANGUAGE_NAMES.mermaid
+    : readName(language, lit, tree && lit ? lit.guessed(tree) : null)
   const box = useRef<HTMLDivElement | null>(null)
   const [view, setView] = useState<BlockView>('diagram')
-  const diagram = useDiagramBlock(box, code, chart, view)
+  const diagram = useDiagramBlock(box, code, chart, view, hand)
   const typeset = useFormulaBlock(box, code, formula, view)
-  const preview = usePreview(code)
+  const preview = usePreview(code, hand)
   /* Back to where it was opened from: the block's Expand, or the block. */
   const closed = () => {
     preview.hide()
@@ -305,6 +310,7 @@ function ReadBlock({ code, language, wrap, numbered }: { code: string; language:
             showingCode={view === 'code'}
             onCode={() => setView((v) => (v === 'code' ? 'diagram' : 'code'))}
             onExpand={preview.show}
+            picture={diagram.picture}
           />
         ) : formula ? (
           <FormulaTools
@@ -343,7 +349,7 @@ function ReadBlock({ code, language, wrap, numbered }: { code: string; language:
       )}
       {diagram.broken !== null && <DiagramBroken why={diagram.broken} />}
       {typeset.broken !== null && <FormulaBroken why={typeset.broken} />}
-      {preview.open && <DiagramPreview code={code} onClose={closed} />}
+      {preview.open && <DiagramPreview code={code} hand={hand} onClose={closed} />}
     </div>
   )
 }
@@ -364,10 +370,11 @@ export function useDiagramBlock(
   code: string,
   is: boolean,
   view: BlockView,
+  hand: Hand = 'mermaid',
 ): { is: boolean; picture: Extract<Drawn, { src: string }> | null; broken: string | null } {
   const shown = is && view === 'diagram'
   const near = useNear(box, shown)
-  const drawn = useDiagram(code, shown && near)
+  const drawn = useDiagram(code, shown && near, hand)
   if (!shown || !drawn) return { is, picture: null, broken: null }
   return isPicture(drawn) ? { is, picture: drawn, broken: null } : { is, picture: null, broken: drawn.error }
 }
@@ -400,7 +407,14 @@ export function DiagramPicture({
         onOpen()
       }}
     >
-      <img src={drawn.src} width={drawn.width} height={drawn.height} alt={W.diagram} draggable={false} data-diagram-picture />
+      <img
+        src={drawn.src}
+        width={drawn.width}
+        height={drawn.height}
+        alt={drawn.title || W.diagram}
+        draggable={false}
+        data-diagram-picture
+      />
     </div>
   )
 }

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { CODE as W } from '../words/code.js'
 import type { Drawn } from './diagram.js'
+import { save } from './download.js'
 import { looksLikeMermaid } from './mermaidText.js'
+import { colour } from './tokenColour.js'
 
 export { looksLikeMermaid }
 
@@ -21,12 +24,21 @@ export function isDiagram(language: unknown): boolean {
   return typeof language === 'string' && /^(mermaid|mmd)$/i.test(language.trim())
 }
 
+/** Whether a block's language says it is a chart: a table, drawn — "Charts". */
+export function isChart(language: unknown): boolean {
+  return typeof language === 'string' && /^charts?$/i.test(language.trim())
+}
+
+/** Who draws a block: Mermaid, or our own hand for a chart. */
+export type Hand = 'mermaid' | 'chart'
+export const handOf = (language: unknown): Hand => (isChart(language) ? 'chart' : 'mermaid')
+
 /**
- * Whether a block is a diagram: its language says so, or it has none —
+ * Whether a block is drawn: a chart's language, or a diagram's — its language says so, or it has none —
  * Auto detect — and its words read as Mermaid ("Known without a fence").
  */
 export function isDiagramBlock(language: unknown, code: string): boolean {
-  if (isDiagram(language)) return true
+  if (isDiagram(language) || isChart(language)) return true
   return (language === null || language === undefined || language === '') && looksLikeMermaid(code)
 }
 
@@ -35,16 +47,19 @@ export const isPicture = (d: Drawn | null): d is Extract<Drawn, { src: string }>
 
 /* ---------------------------------------------------------- the chunk */
 
-type Chunk = typeof import('./diagram.js')
-let coming: Promise<Chunk> | null = null
+const coming: { [H in Hand]?: Promise<(code: string, dark: boolean, narrow: boolean) => Promise<Drawn>> | undefined } = {}
 
-function loadDiagrams(): Promise<Chunk> {
-  coming ??= import('./diagram.js').catch((e: unknown) => {
-    /* Asked again next time: offline, or a deploy in between, is not for good. */
-    coming = null
-    throw e
-  })
-  return coming
+/** Whoever draws a block, fetched: Mermaid is large, and a chart does not ask for it. */
+function loadHand(hand: Hand) {
+  coming[hand] ??= (hand === 'chart' ? import('./chartPicture.js') : import('./diagram.js')).then(
+    (c) => c.draw,
+    (e: unknown) => {
+      /* Asked again next time: offline, or a deploy in between, is not for good. */
+      coming[hand] = undefined
+      throw e
+    },
+  )
+  return coming[hand]
 }
 
 /*
@@ -53,7 +68,9 @@ function loadDiagrams(): Promise<Chunk> {
  * frame. Kept for the window's life; a few dozen at most.
  */
 const drawn = new Map<string, Drawn>()
-const keyOf = (code: string, dark: boolean) => `${dark ? 'd' : 'l'}\u0000${code}`
+const narrowNow = () => matchMedia('(max-width: 639px)').matches
+const keyOf = (code: string, dark: boolean, hand: Hand) =>
+  `${dark ? 'd' : 'l'}${hand === 'chart' ? (narrowNow() ? 'n' : 'w') : 'm'}\u0000${code}`
 function remember(key: string, d: Drawn) {
   drawn.delete(key)
   drawn.set(key, d)
@@ -64,13 +81,13 @@ function remember(key: string, d: Drawn) {
  * A block's picture, drawn ahead for a surface about to show it — the
  * preview — or the one drawn already. Null when it cannot come: offline.
  */
-export function drawAhead(code: string): Promise<Drawn | null> {
+export function drawAhead(code: string, hand: Hand = 'mermaid'): Promise<Drawn | null> {
   const dark = darkNow()
-  const key = keyOf(code, dark)
+  const key = keyOf(code, dark, hand)
   const had = drawn.get(key)
   if (had) return Promise.resolve(had)
-  return loadDiagrams()
-    .then((c) => c.draw(code, dark))
+  return loadHand(hand)
+    .then((draw) => draw(code, dark, narrowNow()))
     .then(
       (d) => {
         remember(key, d)
@@ -81,7 +98,39 @@ export function drawAhead(code: string): Promise<Drawn | null> {
 }
 
 /** Whether a block's picture is drawn already, in the window's theme. */
-export const drawnAlready = (code: string): boolean => drawn.has(keyOf(code, darkNow()))
+export const drawnAlready = (code: string, hand: Hand = 'mermaid'): boolean => drawn.has(keyOf(code, darkNow(), hand))
+
+/* ----------------------------------------------------- saved as a file */
+
+/**
+ * A drawing saved as a PNG, twice its size, on the ground it was drawn for:
+ * an SVG with its words in the reader's own font would be another picture on
+ * the next machine. Nothing in it comes from anywhere else, so the canvas is
+ * ours to read back.
+ */
+export async function savePicture(p: Extract<Drawn, { src: string }>): Promise<void> {
+  const image = new Image()
+  image.src = p.src
+  await image.decode()
+  const room = 24
+  /* Never more than a browser's canvas holds. */
+  const k = Math.min(2, 8000 / (p.width + room * 2), 8000 / (p.height + room * 2))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round((p.width + room * 2) * k)
+  canvas.height = Math.round((p.height + room * 2) * k)
+  const c = canvas.getContext('2d')
+  if (!c) return
+  c.fillStyle = colour('--sunken', darkNow() ? '#0d0d0d' : '#ececee')
+  c.fillRect(0, 0, canvas.width, canvas.height)
+  c.drawImage(image, room * k, room * k, p.width * k, p.height * k)
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'))
+  const name = (p.title ?? '')
+    .replace(/[\\/:*?"<>|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80)
+  if (blob) save(blob, `${name || W.diagram}.png`)
+}
 
 /* --------------------------------------------------------- the theme */
 
@@ -147,9 +196,9 @@ export function useNear(el: React.RefObject<HTMLElement | null>, wanted: boolean
  * until the next one is drawn, so nothing goes back to code for a moment.
  * The chunk failing to arrive — offline — leaves the block as its code.
  */
-export function useDiagram(code: string, wanted: boolean): Drawn | null {
+export function useDiagram(code: string, wanted: boolean, hand: Hand = 'mermaid'): Drawn | null {
   const dark = useDark()
-  const key = keyOf(code, dark)
+  const key = keyOf(code, dark, hand)
   const [shown, setShown] = useState<{ key: string; d: Drawn } | null>(() => {
     const had = drawn.get(key)
     return had ? { key, d: had } : null
@@ -165,8 +214,8 @@ export function useDiagram(code: string, wanted: boolean): Drawn | null {
        else, or the theme turned — so a burst of changes is drawn once. */
     const wait = up.current ? 120 : 0
     const t = setTimeout(() => {
-      loadDiagrams()
-        .then((c) => c.draw(code, dark))
+      loadHand(hand)
+        .then((draw) => draw(code, dark, narrowNow()))
         .then(
           (d) => {
             remember(key, d)
@@ -179,6 +228,6 @@ export function useDiagram(code: string, wanted: boolean): Drawn | null {
       gone = true
       clearTimeout(t)
     }
-  }, [key, wanted, code, dark])
+  }, [key, wanted, code, dark, hand])
   return shown?.d ?? null
 }

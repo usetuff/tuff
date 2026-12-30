@@ -27,6 +27,16 @@ export const CODE = say('code', 'CODE', {
   expand: 'Expand',
   comment: 'Comment',
   removeDiagram: 'Remove diagram',
+  savePicture: 'Save as picture',
+  /* Under a chart that can't be drawn, after `broken`: what to change. The
+     six words are typed as they are in every language. */
+  chartKind: 'Start with bar, stacked, row, line, area or pie.',
+  chartRows: 'Add a line of column names, then a line for each row.',
+  chartNumber: (cell: string) => `“${cell}” isn’t a number.`,
+  chartMany: 'There’s too much here for one chart.',
+  chartBelow: 'A pie can’t have numbers below zero.',
+  /* A pie's smallest slices, drawn as one. */
+  chartOther: 'Other',
   /* The preview over the window: zoom, the code beside it, and how it is. */
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
@@ -65,6 +75,7 @@ export const LANGUAGE_NAMES = say('code', 'LANGUAGE_NAMES', {
   lua: 'Lua',
   makefile: 'Makefile',
   markdown: 'Markdown',
+  chart: 'Chart',
   mermaid: 'Mermaid',
   math: 'Formula',
   objectivec: 'Objective-C',

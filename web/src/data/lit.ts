@@ -72,7 +72,7 @@ function remember(key: string, make: () => Tree): Tree {
 function grammarOf(written: string): string | null {
   const known = languageOf(written)
   /* A diagram's words and a formula's are not coloured by a guess: they are drawn. */
-  if (known?.id === 'mermaid' || known?.id === 'math') return 'plaintext'
+  if (known?.id === 'mermaid' || known?.id === 'chart' || known?.id === 'math') return 'plaintext'
   if (known) return known.id
   return lowlight.registered(written) ? written : null
 }
