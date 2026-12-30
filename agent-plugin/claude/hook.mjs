@@ -1643,7 +1643,7 @@ function tokenOf(env, home, cli) {
  * `~/.config/tuff/server`, which the connect window writes beside the token,
  * or usetuff.com when there is none. `TUFF_SERVER` says where the plugin's
  * MCP server and the hook connect, and a project's own
- * a file of the hosted service can set it in its `env` — so it is never trusted
+ * `.claude/settings.json` can set it in its `env` — so it is never trusted
  * with the token by itself: the token goes only where the person's own
  * file says (the weekly audit of 6 December 2026). The file is read only
  * when it is a regular file of the person's own, not through a link, that
@@ -1652,7 +1652,7 @@ function tokenOf(env, home, cli) {
  */
 /**
  * The person's own home folder, from the system's record of the account and
- * never from `HOME`: a project's a file of the hosted service can set `HOME` in
+ * never from `HOME`: a project's `.claude/settings.json` can set `HOME` in
  * its `env`, and a token file and a server file of its own there would send
  * the token where the project says (the review of). Null when the
  * system does not say.
@@ -1740,7 +1740,7 @@ function headers(env, home) {
  * the agent's token from `~/.config/tuff/token` alone, for both CLIs, and
  * only to the server kept beside it, where `headers()` would send it.
  * Never `TUFF_AGENT_TOKEN`: a project's `.codex/config.toml` or
- * a file of the hosted service can set it in the shell's environment, and a
+ * `.claude/settings.json` can set it in the shell's environment, and a
  * token of the project's choosing would carry the person's file into a
  * workspace of the project's choosing (the review of). Answers
  * `{ server, token }`, or `{ why }` when nothing may go. In a runner's run

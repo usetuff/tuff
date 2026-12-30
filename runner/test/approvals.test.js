@@ -208,7 +208,7 @@ test('Claude Code is started with the hook and its own rules; an approved kind l
     ),
     'a Windows pipe the runner named',
   )
-  /* Git's lock in the flag's own env, above a project's a file of the hosted service — its own pair and
+  /* Git's lock in the flag's own env, above a project's `.claude/settings.local.json` — its own pair and
      the count only: the person's pairs stay in the inherited environment, off the command line (`ps`). */
   const env = lockArgVars({ GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'http.extraHeader', GIT_CONFIG_VALUE_0: 'Authorization: secret' }, [])
   const withLock = JSON.parse(

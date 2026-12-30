@@ -511,7 +511,7 @@ export function opencodeServers({ dirs, home, env = {}, managed = OPENCODE_MANAG
 /**
  * Claude Code's plugins' servers, which Grok Build loads whatever
  * `GROK_CLAUDE_MCPS_ENABLED` says (seen in `grok inspect`, 1.0.92: a
- * plugin's `figma`): each plugin `~/a file of the hosted service`
+ * plugin's `figma`): each plugin `~/.claude/plugins/installed_plugins.json`
  * names, from its folder's `.mcp.json` and `.claude-plugin/plugin.json`. A
  * folder outside `~/.claude/plugins` is not read.
  */
@@ -717,7 +717,7 @@ function scopes(dir) {
  * place of its default — each as `{ file, rule }`, none when it may start.
  * Read, as its guide says it reads them:
  *
- * - Claude Code's settings — `~/a file of the hosted service` and
+ * - Claude Code's settings — `~/.claude/settings.json` and
  *   `settings.local.json`, the same in each `.claude/` from the working
  *   folder up to its repository's root, and the managed settings: a
  *   `defaultMode` other than `default` or `plan`, or an allow rule for

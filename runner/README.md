@@ -200,12 +200,12 @@ by only on the runner's word, and a runner it cannot reach is a refusal; every C
 exist), so `git push` fails whichever way it is spelled. It is a guard
 against an agent talked into a step, not a sandbox: a remote with its own
 `pushurl`, the GitHub API through `curl`, or `gh` under a CLI other than
-Claude Code get past it. The agent approvals spec says what it does
-not stop. On Windows none of this has been tried, and without Git Bash the
-hook is not expected to work: do not count on approvals there.
+Claude Code get past it. On Windows none of this has been tried, and
+without Git Bash the hook is not expected to work: do not count on
+approvals there.
 
 **Whoever can write to the repository can run code as you.** Claude Code
-runs the hooks in a project's a file of the hosted service, a server in its
+runs the hooks in a project's `.claude/settings.json`, a server in its
 `.mcp.json` can start with the run, and the agent runs the project's own
 scripts. That happens on your machine, as your user, with approvals or
 without them. Run an agent only on a repository whose authors you would let
@@ -218,7 +218,7 @@ reading it to the end, so none can be turned on by a flag.
 **Give the agent a folder of its own.** A run reads what people wrote in
 Tuff, and words in a task can talk a model into things. Every run works
 in the same folder, and careful still accepts edits without asking: a run
-can leave a the project's handbook, a `.mcp.json`, a git hook or a package script that
+can leave a `CLAUDE.md`, a `.mcp.json`, a git hook or a package script that
 runs later — in the agent's next run, or when you open that folder and run
 your tests. Point `--dir` at a checkout or folder used only by the agent,
 not the one you work in, and review what it changes before you run it.
@@ -422,7 +422,7 @@ every mode, trusted too. So:
   denied in every letter case.
 
 All of this was tried against agy 1.5.21 with a stub MCP server and a
-fake token, never a real one (the runner spec says what was seen).
+fake token, never a real one.
 Antigravity reports tokens and no cost, and no model; its thoughts are
 not in its stream, so a run shows its tools and its text.
 
@@ -560,8 +560,7 @@ Cursor's does, and never one that says grok.
 Antigravity can be driven over ACP too (`agy acp`), only with
 `"experimental_agy": "acp"` in the settings file: that way was not run
 live against a real account, and the checks above were made on its direct
-launch. Cursor and OpenCode were
-not run live at all.
+launch. Cursor and OpenCode were not run live at all.
 
 - **Gemini CLI** has no MCP flag for a run. A settings file can be put in
   front with `GEMINI_CLI_SYSTEM_SETTINGS_PATH`, but that file takes the
@@ -844,8 +843,7 @@ agent is not set to be reached by a runner on its page.
   `pushInsteadOf` or `pushurl` of your own can undo that lock, so with one
   present a CLI other than Claude Code does not start a run that is not
   allowed to push, and says why (`push_unlocked`). The default branch can
-  never be deleted. The agent approvals spec lists what it does not
-  stop. A run woken by a task's schedule starts a fresh session and is told
+  never be deleted. The guard does not stop everything. A run woken by a task's schedule starts a fresh session and is told
   it is a scheduled run. A CLI that is installed but will not start (such
   as Antigravity left half-updated) is reported as broken, takes no work,
   and its run ends with `cli_broken`; once it starts again it is found

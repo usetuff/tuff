@@ -5855,7 +5855,7 @@ export function namesGuarded(
       const sources = args.length > 1 ? args.slice(0, -1) : args
       if (sources.some((x) => notLiteral(x))) return true
     }
-    /* Output sent into one: `> a file of the hosted service`, `>> .git/config`, `1<> .git/config`. */
+    /* Output sent into one: `> .claude/settings.json`, `>> .git/config`, `1<> .git/config`. */
     for (let i = 0; i < words.length; i++) {
       const x = words[i]
       const out = /^(\d*|&)?(<>|>>?|>\|)/.exec(x)
@@ -5977,7 +5977,7 @@ export function namesGuarded(
     /*
      * A link's own words, read from the folder it is made in, as the disk
      * reads them: `ln -s ../../../settings.json memory/a.md` is a link to
-     * And a write through it in the same line
+     * `.claude/settings.json`, and a write through it in the same line
      * finds no link yet to judge.
      */
     if (name === 'ln' && words.some((x) => /^-[a-zA-Z]*s/.test(x) || x === '--symbolic')) {
@@ -6266,7 +6266,7 @@ export const GUARDED =
  * each call to the runner's judge for the run (`hookCommand`) — which tool
  * matters is the judge's to say, so one Claude Code adds later is not
  * passed by unseen; hooks on (`disableAllHooks:
- * false`), so a project's a file of the hosted service saying otherwise
+ * false`), so a project's `.claude/settings.local.json` saying otherwise
  * loses; the commands written into a skill's or a slash command's own text
  * (`!`…``) off, since they run as it loads and no `PreToolUse` hook hears
  * them (tried on 2.1.337: run without `disableSkillShellExecution`, not

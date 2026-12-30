@@ -436,7 +436,7 @@ const ROOM_FILES = ['mcp_config.json', 'hooks.json', 'plugins', 'plugins.json', 
  *   next `git status`), `.git/hooks/` and each hook, and the same for each
  *   submodule under `.git/modules/`; husky's `.husky/`;
  * - the agents': `.agents/` and `_agents/` whole (a server, a hook or a
- *   plugin there runs at once); Claude Code's a file of the hosted service and
+ *   plugin there runs at once); Claude Code's `.claude/settings.json` and
  *   `settings.local.json` (hooks, a status line, a key helper — the local
  *   one too, which can hold hooks; its `permissions`, which Claude Code
  *   rewrites itself, are not compared, `contentKey`) and `.claude/hooks/`;
