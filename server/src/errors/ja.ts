@@ -323,6 +323,8 @@ export const ERRORS_JA: ErrorWords = {
     'Not a cursor': '無効なカーソルです。',
     'You can’t change your own permissions.': '自分の権限は変更できません。',
     'Owners already have every permission.': 'オーナーはすでにすべての権限を持っています。',
+    'Only a task in a list can be pinned.': 'ピン留めできるのは、リストにあるタスクだけです。',
+    'Only a comment on a task can be pinned.': 'ピン留めできるのは、タスクへのコメントだけです。',
     'A subtask can’t have subtasks.': 'サブタスクにはサブタスクを追加できません。',
     'A task with subtasks can’t be a subtask.': 'サブタスクのあるタスクは、サブタスクにできません。',
     'A subtask repeats with its task.': 'サブタスクは親タスクと一緒に繰り返します。',

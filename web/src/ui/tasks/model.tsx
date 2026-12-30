@@ -31,6 +31,8 @@ export type Task = {
   starts_at: string | null
   ends_at: string | null
   sort_key: string
+  /** Kept at the head of its list. */
+  pinned_at?: string | null
   completed_at: string | null
   decided_at: string
   /** When it was written, for the card's own footer. */
@@ -182,6 +184,33 @@ export function pressInside(e: React.MouseEvent<HTMLElement>): void {
   if (control && !control.contains(e.target as Node)) control.click()
 }
 
+/** The key of a column's last pinned card, `without` some of them. */
+function lastPinnedKey(rows: readonly Task[], column: string | null, without: ReadonlySet<string>): string | null {
+  let last: string | null = null
+  for (const t of rows)
+    if (t.pinned_at && !t.parent_id && t.list_id === column && !without.has(t.id) && (last === null || t.sort_key > last)) last = t.sort_key
+  return last
+}
+
+/**
+ * The key a task has once it is pinned or let go: at the head of its list,
+ * or under what is still pinned there — the server's own answer
+ * (`server/src/taskPlace.ts`), so the row lands once.
+ */
+export function pinKey(rows: readonly Task[], t: Task, on: boolean): string {
+  const under = on ? null : lastPinnedKey(rows, t.list_id, new Set([t.id]))
+  let over: string | null = null
+  for (const x of rows) {
+    if (x.parent_id || x.list_id !== t.list_id || x.id === t.id || (under !== null && x.sort_key <= under)) continue
+    if (over === null || x.sort_key < over) over = x.sort_key
+  }
+  try {
+    return generateKeyBetween(under, over)
+  } catch {
+    return t.sort_key
+  }
+}
+
 export function chainKeys(rows: Task[], column: string, run: Task[], after: string | null): Map<string, string> {
   const keys = new Map<string, string>()
   for (const t of rows) if (!t.parent_id && t.list_id === column) keys.set(t.id, t.sort_key)
@@ -192,7 +221,16 @@ export function chainKeys(rows: Task[], column: string, run: Task[], after: stri
     if (found === undefined) return out
     under = found
   }
-  for (const { id } of run) {
+  for (const card of run) {
+    const { id } = card
+    /* Kept to its own side of what is pinned, as the server keeps it: a
+       pinned card among the pinned, any other below them. */
+    const last = lastPinnedKey(rows, column, new Set([id]))
+    const stays = Boolean(card.pinned_at) && card.list_id === column
+    if (last !== null) {
+      const past = under === null || under < last
+      if (past !== stays) under = last
+    } else if (stays) under = null
     let over: string | null = null
     for (const [other, k] of keys) {
       if (other === id || (under !== null && k <= under)) continue
@@ -273,7 +311,11 @@ export function inOrder(
   const sorted = [...rows].sort(ORDERS[sort] ?? ORDERS.manual!)
   /* Reversed rather than given a second comparator each: "the other way"
      is one answer about an order, not five more orders. */
-  return dir === 'desc' ? sorted.reverse() : sorted
+  const placed = dir === 'desc' ? sorted.reverse() : sorted
+  /* What is pinned heads the list whatever it is sorted by, and whichever way
+     up — but not the timeline, whose rows are read by their dates. */
+  if (sort === 'start' || !placed.some((t) => t.pinned_at)) return placed
+  return [...placed.filter((t) => t.pinned_at), ...placed.filter((t) => !t.pinned_at)]
 }
 
 const listOf = (t: Task) => t.list_id

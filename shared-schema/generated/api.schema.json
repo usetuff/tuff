@@ -3838,6 +3838,12 @@
             "null"
           ]
         },
+        "pinned_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "on_deleted_text": {
           "type": "boolean"
         },
@@ -6103,6 +6109,12 @@
             "null"
           ]
         },
+        "pinned_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "sort_key": {
           "type": [
             "string",
@@ -7993,6 +8005,12 @@
           ]
         },
         "comments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CommentOnObject"
+          }
+        },
+        "pinned_comments": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/CommentOnObject"
@@ -10798,6 +10816,9 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
+        },
+        "pinned": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -18266,6 +18287,12 @@
             "null"
           ]
         },
+        "pinned_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "created_at": {
           "type": "string"
         },
@@ -18914,6 +18941,12 @@
               ]
             },
             "author_avatar_url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "pinned_at": {
               "type": [
                 "string",
                 "null"

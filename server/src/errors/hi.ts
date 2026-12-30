@@ -297,6 +297,8 @@ export const ERRORS_HI: ErrorWords = {
     'Not a cursor': 'यह कर्सर नहीं है',
     'You can’t change your own permissions.': 'आप अपनी अनुमतियां खुद नहीं बदल सकते।',
     'Owners already have every permission.': 'मालिकों के पास पहले से हर अनुमति है।',
+    'Only a task in a list can be pinned.': 'सिर्फ़ किसी सूची में मौजूद काम को पिन किया जा सकता है।',
+    'Only a comment on a task can be pinned.': 'सिर्फ़ किसी काम पर की गई टिप्पणी को पिन किया जा सकता है।',
     'A subtask can’t have subtasks.': 'सबटास्क के सबटास्क नहीं हो सकते।',
     'A task with subtasks can’t be a subtask.': 'जिस टास्क के सबटास्क हों, वह सबटास्क नहीं बन सकता।',
     'A subtask repeats with its task.': 'सबटास्क अपने टास्क के साथ दोहराया जाता है।',

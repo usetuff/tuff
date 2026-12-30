@@ -327,6 +327,8 @@ export const ERRORS_ES: ErrorWords = {
     'Not a cursor': 'Este cursor no es válido.',
     'You can’t change your own permissions.': 'No puedes cambiar tus propios permisos.',
     'Owners already have every permission.': 'Los propietarios ya tienen todos los permisos.',
+    'Only a task in a list can be pinned.': 'Solo se puede fijar una tarea que esté en una lista.',
+    'Only a comment on a task can be pinned.': 'Solo se puede fijar un comentario de una tarea.',
     'A subtask can’t have subtasks.': 'Una subtarea no puede tener subtareas.',
     'A task with subtasks can’t be a subtask.': 'Una tarea con subtareas no puede ser una subtarea.',
     'A subtask repeats with its task.': 'Una subtarea se repite con su tarea.',

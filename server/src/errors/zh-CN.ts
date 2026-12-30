@@ -288,6 +288,8 @@ export const ERRORS_ZH_CN: ErrorWords = {
     'Not a cursor': '此游标无效。',
     'You can’t change your own permissions.': '你无法更改自己的权限。',
     'Owners already have every permission.': '所有者已拥有全部权限。',
+    'Only a task in a list can be pinned.': '只能置顶列表中的任务。',
+    'Only a comment on a task can be pinned.': '只能置顶任务下的评论。',
     'A subtask can’t have subtasks.': '子任务不能再有子任务。',
     'A task with subtasks can’t be a subtask.': '有子任务的任务不能成为子任务。',
     'A subtask repeats with its task.': '子任务随其父任务重复。',

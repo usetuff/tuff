@@ -1,6 +1,9 @@
 import { MAKE, SAYS } from '../../data/words.js'
 import { PROJECT_SAID as W } from '../../words/project.js'
+import { DOCS } from '../../words/docs.js'
+import { api } from '../../data/api.js'
 import { Doc } from '../Doc.jsx'
+import { Icon } from '../glyphs.jsx'
 import { nearPost, publishPost } from '../PostDetail.jsx'
 import { NewButton } from '../New.jsx'
 import { Toolbar, PageTitle, EmptyState, Avatar, Button } from '../kit.jsx'
@@ -58,6 +61,25 @@ export function postsList({
           return back && back.map((x) => (x.id === id ? ({ ...x, notPublished: true } as Shown) : x))
         }),
     )
+  }
+  /* Kept at the head for everybody, or let go: it moves at once, and the
+     list read after says where it stands. */
+  const pin = (p: Post) => {
+    const on = !p.pinned_at
+    setPosts((had) => {
+      if (!had) return had
+      const it = { ...p, pinned_at: on ? new Date().toISOString() : null }
+      const rest = had.filter((x) => x.id !== p.id)
+      const drafts = rest.filter((x) => x.audience === 'author')
+      const pinned = rest.filter((x) => x.audience !== 'author' && x.pinned_at)
+      const others = rest.filter((x) => x.audience !== 'author' && !x.pinned_at)
+      if (on) return [...drafts, it, ...pinned, ...others]
+      const at = others.findIndex((x) => x.created_at < it.created_at)
+      return [...drafts, ...pinned, ...(at < 0 ? [...others, it] : [...others.slice(0, at), it, ...others.slice(at)])]
+    })
+    void api(`/posts/${p.id}/pin`, { method: 'PUT', body: JSON.stringify({ pinned: on }) })
+      .catch(() => {})
+      .finally(() => void load().catch(() => {}))
   }
   return (
     shown === 'posts' &&
@@ -143,7 +165,7 @@ export function postsList({
               if (window.getSelection()?.toString()) return
               onNavigate({ tool: 'posts', objectId: p.id })
             }}
-            className="flex shrink-0 cursor-pointer flex-col gap-3 bg-[var(--panel)] px-4 py-4 transition-[background-color] duration-150 mouse:hover:bg-[color-mix(in_oklch,var(--panel),var(--ink)_4%)]"
+            className="group flex shrink-0 cursor-pointer flex-col gap-3 bg-[var(--panel)] px-4 py-4 transition-[background-color] duration-150 mouse:hover:bg-[color-mix(in_oklch,var(--panel),var(--ink)_4%)]"
             style={{ borderRadius: 'var(--r-card)' }}
           >
             <div className="flex items-center gap-3">
@@ -158,6 +180,20 @@ export function postsList({
                   {p.schedule && <span data-schedule>{W.asked(p.schedule)}</span>}
                 </span>
               </div>
+              {p.audience !== 'author' && canWrite && (
+                <button
+                  type="button"
+                  data-testid="pin-post"
+                  aria-pressed={Boolean(p.pinned_at)}
+                  aria-label={p.pinned_at ? DOCS.unpinName(p.title) : DOCS.pinName(p.title)}
+                  title={p.pinned_at ? DOCS.unpin : DOCS.pinToTop}
+                  onClick={() => pin(p)}
+                  className={`ml-auto flex size-8 shrink-0 items-center justify-center rounded-full mouse:hover:bg-[var(--hover)] ${p.pinned_at ? 'bg-[var(--hover)] text-ink' : 'text-ink-3 opacity-0 transition-opacity on-group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'}`}
+                >
+                  <Icon name="pin" size={16} />
+                </button>
+              )}
+              {p.audience !== 'author' && !canWrite && p.pinned_at && <Icon name="pin" size={16} className="ml-auto shrink-0 text-ink-3" />}
               {p.audience === 'author' && (
                 <span className="ml-auto flex shrink-0 items-center gap-3">
                   {p.notPublished && (

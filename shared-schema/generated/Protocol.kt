@@ -2241,6 +2241,9 @@ data class CommentOnObject (
     @SerialName("parent_id")
     val parentID: String? = null,
 
+    @SerialName("pinned_at")
+    val pinnedAt: String? = null,
+
     val quote: String? = null,
     val reactions: List<CommentOnObjectReaction>? = null,
 
@@ -5299,6 +5302,9 @@ data class PostInProject (
     val id: String,
     val number: Long? = null,
 
+    @SerialName("pinned_at")
+    val pinnedAt: String? = null,
+
     @SerialName("project_id")
     val projectID: String? = null,
 
@@ -5378,6 +5384,9 @@ data class PostClass (
     val myReminder: TaskReminder? = null,
 
     val number: Long? = null,
+
+    @SerialName("pinned_at")
+    val pinnedAt: String? = null,
 
     @SerialName("project_id")
     val projectID: String? = null,
@@ -7317,6 +7326,10 @@ data class TaskInProject (
     val parentID: String? = null,
 
     val picture: TaskPicture? = null,
+
+    @SerialName("pinned_at")
+    val pinnedAt: String? = null,
+
     val priority: String? = null,
     val pull: PullMark? = null,
     val repeat: Repeat? = null,
@@ -7613,7 +7626,8 @@ data class TaskFinishUndo (
     @SerialName("list_id")
     val listID: String? = null,
 
-    val parts: List<String>
+    val parts: List<String>,
+    val pinned: Boolean? = null
 )
 
 @Serializable
@@ -8039,6 +8053,10 @@ data class TaskRead (
 
     val github: Github? = null,
     val pauses: List<AgentPauseOnTask>? = null,
+
+    @SerialName("pinned_comments")
+    val pinnedComments: List<CommentOnObject>? = null,
+
     val runs: List<RunRow>? = null,
     val sizes: Map<String, Double>? = null,
     val spend: List<SpendOnTask>? = null,

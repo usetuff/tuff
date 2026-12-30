@@ -328,6 +328,8 @@ export const ERRORS_PL: ErrorWords = {
     'Not a cursor': 'Nieprawidłowy kursor.',
     'You can’t change your own permissions.': 'Nie możesz zmienić własnych uprawnień.',
     'Owners already have every permission.': 'Właściciele mają już wszystkie uprawnienia.',
+    'Only a task in a list can be pinned.': 'Można przypiąć tylko zadanie, które jest na liście.',
+    'Only a comment on a task can be pinned.': 'Można przypiąć tylko komentarz do zadania.',
     'A subtask can’t have subtasks.': 'Podzadanie nie może mieć podzadań.',
     'A task with subtasks can’t be a subtask.': 'Zadanie z podzadaniami nie może być podzadaniem.',
     'A subtask repeats with its task.': 'Podzadanie powtarza się razem ze swoim zadaniem.',

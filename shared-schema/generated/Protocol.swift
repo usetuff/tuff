@@ -2778,7 +2778,7 @@ public enum API {
         public let objectType: ObjectTypeEnum?
         public let onDeletedText: Bool?
         public let origin: Origin
-        public let parentID, quote: String?
+        public let parentID, pinnedAt, quote: String?
         public let reactions: [CommentOnObjectReaction]?
         public let resolvedAt, resolvedBy, resolvedByName: String?
         public let runID: String?
@@ -2815,6 +2815,7 @@ public enum API {
             case onDeletedText = "on_deleted_text"
             case origin
             case parentID = "parent_id"
+            case pinnedAt = "pinned_at"
             case quote, reactions
             case resolvedAt = "resolved_at"
             case resolvedBy = "resolved_by"
@@ -2824,7 +2825,7 @@ public enum API {
             case workspaceID = "workspace_id"
         }
 
-        public init(answer: Int?, answerText: String?, answeredAt: String?, answeredBy: String?, answeredByName: String?, approval: QuestionApproval?, asked: [String]?, authorAvatarURL: String?, authorID: String, authorName: String, body: [String: JSONAny], canAnswerText: Bool?, choices: [QuestionChoice]?, closedAt: String?, closedByName: String?, closedMerged: Bool?, closedWhy: ClosedWhy?, copied: Bool?, copiedFrom: String?, createdAt: String, deletedAt: String?, editedAt: String?, id: String, mergedPull: Int?, note: Bool?, objectID: String?, objectType: ObjectTypeEnum?, onDeletedText: Bool?, origin: Origin, parentID: String?, quote: String?, reactions: [CommentOnObjectReaction]?, resolvedAt: String?, resolvedBy: String?, resolvedByName: String?, runID: String?, updatedAt: String?, workspaceID: String?) {
+        public init(answer: Int?, answerText: String?, answeredAt: String?, answeredBy: String?, answeredByName: String?, approval: QuestionApproval?, asked: [String]?, authorAvatarURL: String?, authorID: String, authorName: String, body: [String: JSONAny], canAnswerText: Bool?, choices: [QuestionChoice]?, closedAt: String?, closedByName: String?, closedMerged: Bool?, closedWhy: ClosedWhy?, copied: Bool?, copiedFrom: String?, createdAt: String, deletedAt: String?, editedAt: String?, id: String, mergedPull: Int?, note: Bool?, objectID: String?, objectType: ObjectTypeEnum?, onDeletedText: Bool?, origin: Origin, parentID: String?, pinnedAt: String?, quote: String?, reactions: [CommentOnObjectReaction]?, resolvedAt: String?, resolvedBy: String?, resolvedByName: String?, runID: String?, updatedAt: String?, workspaceID: String?) {
             self.answer = answer
             self.answerText = answerText
             self.answeredAt = answeredAt
@@ -2855,6 +2856,7 @@ public enum API {
             self.onDeletedText = onDeletedText
             self.origin = origin
             self.parentID = parentID
+            self.pinnedAt = pinnedAt
             self.quote = quote
             self.reactions = reactions
             self.resolvedAt = resolvedAt
@@ -7243,6 +7245,7 @@ public enum API {
         public let createdAt: String
         public let id: String
         public let number: Int?
+        public let pinnedAt: String?
         public let projectID: String?
         public let publishedAt: String?
         public let replyCount: Count?
@@ -7258,6 +7261,7 @@ public enum API {
             case body, category
             case createdAt = "created_at"
             case id, number
+            case pinnedAt = "pinned_at"
             case projectID = "project_id"
             case publishedAt = "published_at"
             case replyCount = "reply_count"
@@ -7265,7 +7269,7 @@ public enum API {
             case updatedAt = "updated_at"
         }
 
-        public init(audience: String?, authorAvatarURL: String?, authorID: String?, authorName: String?, body: [String: JSONAny]?, category: String?, createdAt: String, id: String, number: Int?, projectID: String?, publishedAt: String?, replyCount: Count?, schedule: String?, title: String, updatedAt: String?) {
+        public init(audience: String?, authorAvatarURL: String?, authorID: String?, authorName: String?, body: [String: JSONAny]?, category: String?, createdAt: String, id: String, number: Int?, pinnedAt: String?, projectID: String?, publishedAt: String?, replyCount: Count?, schedule: String?, title: String, updatedAt: String?) {
             self.audience = audience
             self.authorAvatarURL = authorAvatarURL
             self.authorID = authorID
@@ -7275,6 +7279,7 @@ public enum API {
             self.createdAt = createdAt
             self.id = id
             self.number = number
+            self.pinnedAt = pinnedAt
             self.projectID = projectID
             self.publishedAt = publishedAt
             self.replyCount = replyCount
@@ -7354,6 +7359,7 @@ public enum API {
         public let mayDelete, mayEdit: Bool?
         public let myReminder: TaskReminder?
         public let number: Int?
+        public let pinnedAt: String?
         public let projectID: String?
         public let publishedAt: String?
         public let replyCount: Count?
@@ -7376,6 +7382,7 @@ public enum API {
             case mayEdit = "may_edit"
             case myReminder = "my_reminder"
             case number
+            case pinnedAt = "pinned_at"
             case projectID = "project_id"
             case publishedAt = "published_at"
             case replyCount = "reply_count"
@@ -7383,7 +7390,7 @@ public enum API {
             case updatedAt = "updated_at"
         }
 
-        public init(audience: String?, authorAgent: Bool?, authorAvatarURL: String?, authorID: String?, authorName: String?, body: [String: JSONAny]?, category: String?, createdAt: String, id: String, mayDelete: Bool?, mayEdit: Bool?, myReminder: TaskReminder?, number: Int?, projectID: String?, publishedAt: String?, replyCount: Count?, schedule: String?, seen: Seen?, subscribed: Bool?, title: String, updatedAt: String?) {
+        public init(audience: String?, authorAgent: Bool?, authorAvatarURL: String?, authorID: String?, authorName: String?, body: [String: JSONAny]?, category: String?, createdAt: String, id: String, mayDelete: Bool?, mayEdit: Bool?, myReminder: TaskReminder?, number: Int?, pinnedAt: String?, projectID: String?, publishedAt: String?, replyCount: Count?, schedule: String?, seen: Seen?, subscribed: Bool?, title: String, updatedAt: String?) {
             self.audience = audience
             self.authorAgent = authorAgent
             self.authorAvatarURL = authorAvatarURL
@@ -7397,6 +7404,7 @@ public enum API {
             self.mayEdit = mayEdit
             self.myReminder = myReminder
             self.number = number
+            self.pinnedAt = pinnedAt
             self.projectID = projectID
             self.publishedAt = publishedAt
             self.replyCount = replyCount
@@ -10300,7 +10308,7 @@ public enum API {
         public let number: Int
         public let parentID: String?
         public let picture: TaskPicture?
-        public let priority: String?
+        public let pinnedAt, priority: String?
         public let pull: PullMark?
         public let taskInProjectRepeat: Repeat?
         public let repeatAt: RepeatAt?
@@ -10329,7 +10337,9 @@ public enum API {
             case listID = "list_id"
             case number
             case parentID = "parent_id"
-            case picture, priority, pull
+            case picture
+            case pinnedAt = "pinned_at"
+            case priority, pull
             case taskInProjectRepeat = "repeat"
             case repeatAt = "repeat_at"
             case repeatBy = "repeat_by"
@@ -10348,7 +10358,7 @@ public enum API {
             case waitingOn = "waiting_on"
         }
 
-        public init(assigneeID: String?, assigneeIDS: [String]?, authorID: String?, completedAt: String?, createdAt: String?, cycleID: String?, decidedAt: String?, dueOn: String?, endsAt: String?, excerpt: String?, id: String, labels: [LabelOnTask]?, listID: String?, number: Int, parentID: String?, picture: TaskPicture?, priority: String?, pull: PullMark?, taskInProjectRepeat: Repeat?, repeatAt: RepeatAt?, repeatBy: String?, repeatOnDate: Bool?, repeatOpensOn: String?, repeatRunAt: String?, repeatStoppedAt: String?, sortKey: String?, startsAt: String?, startsOn: String?, title: String, updatedAt: String?, voterIDS: [String]?, voterNames: [String]?, votes: Int?, waitingOn: [String]?) {
+        public init(assigneeID: String?, assigneeIDS: [String]?, authorID: String?, completedAt: String?, createdAt: String?, cycleID: String?, decidedAt: String?, dueOn: String?, endsAt: String?, excerpt: String?, id: String, labels: [LabelOnTask]?, listID: String?, number: Int, parentID: String?, picture: TaskPicture?, pinnedAt: String?, priority: String?, pull: PullMark?, taskInProjectRepeat: Repeat?, repeatAt: RepeatAt?, repeatBy: String?, repeatOnDate: Bool?, repeatOpensOn: String?, repeatRunAt: String?, repeatStoppedAt: String?, sortKey: String?, startsAt: String?, startsOn: String?, title: String, updatedAt: String?, voterIDS: [String]?, voterNames: [String]?, votes: Int?, waitingOn: [String]?) {
             self.assigneeID = assigneeID
             self.assigneeIDS = assigneeIDS
             self.authorID = authorID
@@ -10365,6 +10375,7 @@ public enum API {
             self.number = number
             self.parentID = parentID
             self.picture = picture
+            self.pinnedAt = pinnedAt
             self.priority = priority
             self.pull = pull
             self.taskInProjectRepeat = taskInProjectRepeat
@@ -10710,17 +10721,19 @@ public enum API {
     public struct TaskFinishUndo: Codable, Sendable {
         public let after, listID: String?
         public let parts: [String]
+        public let pinned: Bool?
 
         public enum CodingKeys: String, CodingKey {
             case after
             case listID = "list_id"
-            case parts
+            case parts, pinned
         }
 
-        public init(after: String?, listID: String?, parts: [String]) {
+        public init(after: String?, listID: String?, parts: [String], pinned: Bool?) {
             self.after = after
             self.listID = listID
             self.parts = parts
+            self.pinned = pinned
         }
     }
 
@@ -11250,6 +11263,7 @@ public enum API {
         public let fromHook: TaskFromHook?
         public let github: Github?
         public let pauses: [AgentPauseOnTask]?
+        public let pinnedComments: [CommentOnObject]?
         public let runs: [RunRow]?
         public let sizes: [String: Double]?
         public let spend: [SpendOnTask]?
@@ -11267,12 +11281,14 @@ public enum API {
             case commentsEarlier = "comments_earlier"
             case displays, feedback, files, forge
             case fromHook = "from_hook"
-            case github, pauses, runs, sizes, spend, steps, stopped, stops, task, time, waking
+            case github, pauses
+            case pinnedComments = "pinned_comments"
+            case runs, sizes, spend, steps, stopped, stops, task, time, waking
             case workZone = "work_zone"
             case working
         }
 
-        public init(comments: [CommentOnObject]?, commentsEarlier: String?, displays: [String: String]?, feedback: Feedback?, files: [String: String]?, forge: Forge?, fromHook: TaskFromHook?, github: Github?, pauses: [AgentPauseOnTask]?, runs: [RunRow]?, sizes: [String: Double]?, spend: [SpendOnTask]?, steps: [Step]?, stopped: StoppedHere?, stops: [AgentStopOnTask]?, task: TaskInDetail, time: [TimeOnObject]?, waking: [TaskReadWaking]?, workZone: String?, working: [AgentStatus]?) {
+        public init(comments: [CommentOnObject]?, commentsEarlier: String?, displays: [String: String]?, feedback: Feedback?, files: [String: String]?, forge: Forge?, fromHook: TaskFromHook?, github: Github?, pauses: [AgentPauseOnTask]?, pinnedComments: [CommentOnObject]?, runs: [RunRow]?, sizes: [String: Double]?, spend: [SpendOnTask]?, steps: [Step]?, stopped: StoppedHere?, stops: [AgentStopOnTask]?, task: TaskInDetail, time: [TimeOnObject]?, waking: [TaskReadWaking]?, workZone: String?, working: [AgentStatus]?) {
             self.comments = comments
             self.commentsEarlier = commentsEarlier
             self.displays = displays
@@ -11282,6 +11298,7 @@ public enum API {
             self.fromHook = fromHook
             self.github = github
             self.pauses = pauses
+            self.pinnedComments = pinnedComments
             self.runs = runs
             self.sizes = sizes
             self.spend = spend

@@ -39,6 +39,8 @@ export type Step = {
 }
 export type Full = {
   id: string
+  /** Kept at the head of its list. */
+  pinned_at?: string | null
   /** What the address and a sentence both call it. */
   number: number
   title: string
@@ -303,6 +305,8 @@ export type Read = {
   task: Full
   steps: Step[]
   comments: Comment[]
+  /** The ones pinned at its head. */
+  pinned_comments?: Comment[]
   /** Where the comments not carried start, or null when all are here. */
   comments_earlier?: string | null
   time: Spent[]

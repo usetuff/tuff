@@ -62,6 +62,7 @@ import { cutKeysFrom } from './editor/cutKeys.js'
 import { Editor, type EditorHandle } from './Editor.jsx'
 import { DropHere, useDropFiles } from './DropFiles.jsx'
 import { EDITOR } from '../words/editor.js'
+import { DOCS } from '../words/docs.js'
 import { Discussion, type Comment } from './Comments.jsx'
 import { setDetail } from '../data/title.js'
 import { format, goTo, numbered } from '../data/route.js'
@@ -268,6 +269,8 @@ export function TaskDetail({
   }, [tabSays])
   useEffect(() => () => setDetail(null), [])
   const [comments, setComments] = useState<Comment[]>(() => recall<Read>(`task:${taskId}`)?.comments ?? [])
+  /* The ones kept at its head. */
+  const [pinned, setPinned] = useState<Comment[]>(() => recall<Read>(`task:${taskId}`)?.pinned_comments ?? [])
   /* Whether the read left earlier comments out — for telling a quiet run. */
   const [commentsCut, setCommentsCut] = useState(() => Boolean(recall<Read>(`task:${taskId}`)?.comments_earlier))
   const [spent, setSpent] = useState<Spent[]>(() => recall<Read>(`task:${taskId}`)?.time ?? [])
@@ -639,6 +642,7 @@ export function TaskDetail({
     setChanges(r.forge?.changes ?? [])
     setAsked(r.feedback ?? null)
     setComments(r.comments)
+    setPinned(r.pinned_comments ?? [])
     setCommentsCut(Boolean(r.comments_earlier))
     setSpent(r.time ?? [])
     setAi(r.spend ?? [])
@@ -802,6 +806,7 @@ export function TaskDetail({
     setChanges(had?.forge?.changes ?? [])
     setAsked(had?.feedback ?? null)
     setComments(had?.comments ?? [])
+    setPinned(had?.pinned_comments ?? [])
     setCommentsCut(Boolean(had?.comments_earlier))
     setSpent(had?.time ?? [])
     setAi(had?.spend ?? [])
@@ -1494,6 +1499,25 @@ export function TaskDetail({
                               <Icon name="download" size={16} className="text-ink-2" />
                               {W.exportPdf}
                             </button>
+                            {canWrite && !onABoard() && !task.ancestors?.length && task.list_id && (
+                              <button
+                                data-row
+                                data-testid="pin-task"
+                                onClick={() => {
+                                  close()
+                                  const on = !task.pinned_at
+                                  setTask((t) => t && { ...t, pinned_at: on ? new Date().toISOString() : null })
+                                  void api<{ task: Row }>(`/tasks/${taskId}/pin`, { method: 'PUT', body: JSON.stringify({ pinned: on }) })
+                                    .then((r) => behind.lay([r.task]))
+                                    .catch(() => setTask((t) => t && { ...t, pinned_at: task.pinned_at ?? null }))
+                                }}
+                                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                                style={{ height: 'var(--row-h)' }}
+                              >
+                                <Icon name="pin" size={16} className="text-ink-2" />
+                                {task.pinned_at ? DOCS.unpin : DOCS.pinToTop}
+                              </button>
+                            )}
                             {canWrite && !onABoard() && (
                               <button
                                 data-row
@@ -2216,6 +2240,26 @@ export function TaskDetail({
             <Discussion
               title={HEADS.comments}
               comments={comments}
+              pinned={pinned}
+              {...(canWrite && !onABoard()
+                ? {
+                    onPin: (c: Comment, on: boolean) => {
+                      const at = on ? new Date().toISOString() : null
+                      const was = pinned
+                      setPinned((had) =>
+                        on ? [...had.filter((x) => x.id !== c.id), { ...c, pinned_at: at }] : had.filter((x) => x.id !== c.id),
+                      )
+                      setComments((had) => had.map((x) => (x.id === c.id ? { ...x, pinned_at: at } : x)))
+                      void api(`/comments/${c.id}/pin`, { method: 'PUT', body: JSON.stringify({ pinned: on }) }).then(
+                        () => load(),
+                        () => {
+                          setPinned(was)
+                          setComments((had) => had.map((x) => (x.id === c.id ? { ...x, pinned_at: c.pinned_at ?? null } : x)))
+                        },
+                      )
+                    },
+                  }
+                : {})}
               meId={meId}
               canWrite={canWrite}
               canEditAny={canEditAny}

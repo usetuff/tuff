@@ -323,6 +323,8 @@ export const ERRORS_HY: ErrorWords = {
     'Not a cursor': 'Կուրսոր չէ',
     'You can’t change your own permissions.': 'Դուք չեք կարող փոխել Ձեր սեփական իրավունքները։',
     'Owners already have every permission.': 'Սեփականատերերն արդեն ունեն բոլոր իրավունքները։',
+    'Only a task in a list can be pinned.': 'Ամրացնել կարելի է միայն ցանկում գտնվող առաջադրանքը։',
+    'Only a comment on a task can be pinned.': 'Ամրացնել կարելի է միայն առաջադրանքի մեկնաբանությունը։',
     'A subtask can’t have subtasks.': 'Ենթաառաջադրանքը չի կարող ունենալ ենթաառաջադրանքներ։',
     'A task with subtasks can’t be a subtask.': 'Ենթաառաջադրանքներ ունեցող առաջադրանքը չի կարող լինել ենթաառաջադրանք։',
     'A subtask repeats with its task.': 'Ենթաառաջադրանքը կրկնվում է իր առաջադրանքի հետ։',

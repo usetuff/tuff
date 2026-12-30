@@ -383,6 +383,8 @@ export function useBoardMoves({
             ...t,
             ...takenBy(into, t, { lists, several: severalIn(projectId) }),
             list_id: spot.column,
+            /* A pin is about the list it was in. */
+            ...(t.list_id === spot.column ? {} : { pinned_at: null }),
             ...(key ? { sort_key: key } : {}),
             decided_at: now,
           }

@@ -1,5 +1,6 @@
 import { ACTS } from '../../data/words.js'
 import { TASK_DETAIL as DETAIL } from '../../words/taskDetail.js'
+import { DOCS } from '../../words/docs.js'
 import { api } from '../../data/api.js'
 import { onABoard } from '../../data/boardApi.js'
 import { inWindow } from '../kit.jsx'
@@ -23,10 +24,11 @@ export function taskMenu({
   setOnTask,
   setTriageStart,
   duplicate,
+  pin,
   remove,
 }: Pick<TasksProps, 'projectId'> &
   Pick<TaskData, 'tasks' | 'setOpen' | 'lists' | 'move'> &
-  Pick<TaskActions, 'onTask' | 'setOnTask' | 'setTriageStart' | 'duplicate' | 'remove'>): React.ReactNode {
+  Pick<TaskActions, 'onTask' | 'setOnTask' | 'setTriageStart' | 'duplicate' | 'pin' | 'remove'>): React.ReactNode {
   return (
     onTask && (
       <div data-over data-task-menu role="menu" className="fixed z-40" style={{ left: inWindow(onTask.x, 180), top: onTask.y, width: 180 }}>
@@ -82,6 +84,25 @@ export function taskMenu({
           {/* The glyph says which verb before the word is read, which is
                 most of what a two-line menu is for. 16, the size every
                 other glyph in a menu row is. */}
+          {/* At the head of its list for everybody. */}
+          {!onABoard() &&
+            (() => {
+              const t = (tasks ?? []).find((x) => x.id === onTask.id)
+              if (!t || t.parent_id || !t.list_id) return null
+              return (
+                <button
+                  role="menuitem"
+                  data-row
+                  data-testid="task-pin"
+                  onClick={() => void pin(t.id, !t.pinned_at)}
+                  className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                  style={{ height: 'var(--row-h)' }}
+                >
+                  <Icon name="pin" size={16} className="text-ink-2" />
+                  {t.pinned_at ? DOCS.unpin : DOCS.pinToTop}
+                </button>
+              )
+            })()}
           {/* A board makes its tasks one by one. */}
           {!onABoard() && (
             <button

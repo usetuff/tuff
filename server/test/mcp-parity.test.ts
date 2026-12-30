@@ -357,6 +357,15 @@ test('watch, add_link, pin_doc, log_time, read_time, and a task’s start, end a
   >`select url, pinned_at is not null as pinned from file where id = ${link.id as string}`
   assert.deepEqual({ ...f! }, { url: 'https://figma.example/file/1', pinned: true })
 
+  await ok(token, 'pin', { task: second.id })
+  const said = await ok(token, 'comment', { object_type: 'task', object_id: second.id, body: 'Where it stands' })
+  await ok(token, 'pin', { comment_id: said.id })
+  await refused(token, 'pin', { task: second.id, comment_id: said.id })
+  const [held] = await db<{ task: boolean; cmt: boolean }[]>`
+    select t.pinned_at is not null as task, c.pinned_at is not null as cmt from task t, comment c
+     where t.id = ${second.id as string} and c.id = ${said.id as string}`
+  assert.deepEqual({ ...held! }, { task: true, cmt: true })
+
   const logged = await ok(token, 'log_time', { task: first.id, minutes: 90, spent_on: '2026-11-30', note: 'Planning' })
   const [e] = await db<{ actor_id: string; object_id: string; minutes: number }[]>`
     select actor_id, object_id, minutes from time_entry where id = ${logged.id as string}`

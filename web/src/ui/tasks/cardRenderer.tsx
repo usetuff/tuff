@@ -137,6 +137,12 @@ export function cardRenderer({
         {shows.pictures && t.picture && <CardPicture picture={t.picture} />}
         <div className="flex items-start gap-2">
           <CardHandle taskId={t.id} handle={shows.id ? `${projectKey}-${t.number}` : null} people={people} />
+          {/* Beside which it is, so the title's lines break as they did. */}
+          {t.pinned_at && (
+            <span data-pinned className="flex shrink-0 items-center text-ink-2" style={{ height: '1lh' }}>
+              <Icon name="pin" size={14} />
+            </span>
+          )}
           {/* At the head rather than in the run of facts: a face answers
               "whose is this", which is asked while finding the card rather
               than while reading it.

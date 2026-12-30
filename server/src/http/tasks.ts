@@ -43,6 +43,7 @@ import {
 import { LISTS_A_PROJECT, pageSize, rangeOf } from './limits.js'
 import { roomFor, storageRefusal } from '../ceilings.js'
 import { relationsOf, tellUnblocked, waitingOnNow, type Waiting } from './blocks.js'
+import { dropKey, keyBelow, topKey } from '../taskPlace.js'
 import { armOpening, makeNext, ruleToStore, takeNextBack, waitsForItsDate, type Finished } from '../repeat.js'
 import { used } from './used.js'
 import { notTaking, notTakenAnswer, stoppableHere, type NotTaken } from '../intake.js'
@@ -411,7 +412,7 @@ const listColumns = (tx: Tx) => tx`
       t.id, t.number, t.title, t.list_id, t.assignee_ids, t.assignee_id, t.due_on, t.starts_on,
              t.priority, t.starts_at, t.ends_at, t.sort_key, t.cycle_id,
              t.completed_at, t.decided_at, t.author_id, t.parent_id, t.updated_at,
-             t.created_at, t.repeat,
+             t.created_at, t.repeat, t.pinned_at,
              /* Whether the next one opens on its date, and the day it does. */
              t.repeat_on_date, t.repeat_opens_on,
              /* The time on it, who set it and when it runs next. */
@@ -1083,14 +1084,15 @@ tasks.post('/projects/:projectId/tasks', async (c) => {
        * the edge has to be read there. A part is still keyed among its
        * siblings, which is the same rule — the group it is ordered within.
        */
-      const [edge] = await tx<{ sort_key: string }[]>`
-      select sort_key from task
-      where project_id = ${projectId} and deleted_at is null
-        ${parent ? tx`and parent_id = ${parent}` : tx`and parent_id is null and list_id is not distinct from ${into_list}`}
-      order by sort_key ${parent ? tx`desc` : tx`asc`} limit 1`
+      const [edge] = parent
+        ? await tx<{ sort_key: string }[]>`
+            select sort_key from task
+            where project_id = ${projectId} and deleted_at is null and parent_id = ${parent}
+            order by sort_key desc limit 1`
+        : []
       // A fractional key, so dragging one card rewrites one row rather than half
       // the table.
-      const sortKey = parent ? generateKeyBetween(edge?.sort_key ?? null, null) : generateKeyBetween(null, edge?.sort_key ?? null)
+      const sortKey = parent ? generateKeyBetween(edge?.sort_key ?? null, null) : await topKey(tx, { project: projectId, list: into_list })
 
       /* The start never after the due date. */
       const dates = datesInOrder(
@@ -1595,7 +1597,7 @@ tasks.get('/tasks/:id', async (c) => {
     const [zoned] = ctx.agent ? await tx<{ zone: string | null }[]>`select ${workZoneOf(tx, ctx.actorId, id)} as zone` : []
     /* Not its words drawn out for search: the body is here already, and
        `said` is the index's, not the contract's. */
-    const { said: _said, ...t } = whole as Record<string, unknown>
+    const { said: _said, pinned_by: _by, ...t } = whole as Record<string, unknown>
     const files = Object.fromEntries(pictures.map((f) => [f.id, linkForReader(f.storage_key, ctx.actorId)]))
     /* The copies to draw, for the pictures that have one — the original
        stays in `files`, for opening full size. */
@@ -1634,6 +1636,8 @@ tasks.get('/tasks/:id', async (c) => {
       /* And the zone its work here is given in, or null for UTC. */
       ...(ctx.agent ? { work_zone: zoneOrNull(zoned?.zone) } : {}),
       comments: comments.comments,
+      /* The ones pinned, whole and however old. */
+      pinned_comments: comments.pinned,
       /* Where the comments not carried here start. */
       comments_earlier: comments.earlier,
       files,
@@ -1803,7 +1807,13 @@ const Patch = Body.partial()
      * and the subtasks that finish took along, which alone reopen.
      */
     undo: z
-      .object({ list_id: z.uuid().nullable(), after: z.uuid().nullable(), parts: z.array(z.uuid()).max(10_000) })
+      .object({
+        list_id: z.uuid().nullable(),
+        after: z.uuid().nullable(),
+        parts: z.array(z.uuid()).max(10_000),
+        /* It was pinned, and is again. */
+        pinned: z.boolean().optional(),
+      })
       .strict()
       .optional(),
     /**
@@ -1916,9 +1926,10 @@ tasks.patch('/tasks/:id', async (c) => {
           repeat_run_at: Date | null
           repeat_ran_at: Date | null
           updated_at: Date
+          pinned: boolean
         }[]
       >`
-      select author_id, project_id, list_id, assignee_ids, due_on::text as due_on, starts_on::text as starts_on,
+      select author_id, project_id, pinned_at is not null as pinned, list_id, assignee_ids, due_on::text as due_on, starts_on::text as starts_on,
              priority, title, body,
              completed_at, starts_at, ends_at, sort_key, parent_id, repeat, repeat_next_id, repeat_on_date, repeat_at,
              repeat_run_at, repeat_ran_at, updated_at
@@ -2241,14 +2252,12 @@ tasks.patch('/tasks/:id', async (c) => {
          * against the cards of a column — so excluding them here is the
          * same rule read from the other side.
          */
-        const [next] = await tx<{ sort_key: string }[]>`
-        select sort_key from task
-        where project_id = ${row.project_id} and deleted_at is null and id <> ${id}
-          and parent_id is null
-          and list_id is not distinct from ${into}
-          ${anchor ? tx`and sort_key > ${anchor.sort_key}` : tx``}
-        order by sort_key limit 1`
-        sortKey = generateKeyBetween(anchor?.sort_key ?? null, next?.sort_key ?? null)
+        /* And kept to its own side of what is pinned. */
+        const place = { project: row.project_id, list: into, except: id }
+        const holds = (row.pinned && !moving) || Boolean(undoing?.pinned)
+        sortKey = row.parent_id
+          ? await keyBelow(tx, place, anchor?.sort_key ?? null)
+          : await dropKey(tx, place, anchor?.sort_key ?? null, holds)
       }
 
       /* Before a finish or its undo moves anything: the task above this one,
@@ -2324,6 +2333,8 @@ tasks.patch('/tasks/:id', async (c) => {
         repeat_opens_by = case when ${d.repeat_on_date === true} then ${ctx.actorId}::uuid
                                else repeat_opens_by end
       where id = ${id}`
+      if (undoing?.pinned && d.list_id === undoing.list_id)
+        await tx`update task set pinned_at = now(), pinned_by = ${ctx.actorId} where id = ${id}`
       /* Whoever left as this was written is not on it, so was not given it. */
       if (added.length) {
         const on = await onTask(tx, id)
@@ -2484,7 +2495,12 @@ tasks.patch('/tasks/:id', async (c) => {
         : []
       const undo =
         finishedNow && finishing
-          ? { list_id: row.parent_id ? null : row.list_id, after: above?.id ?? null, parts: took.map((p) => p.id) }
+          ? {
+              list_id: row.parent_id ? null : row.list_id,
+              after: above?.id ?? null,
+              parts: took.map((p) => p.id),
+              ...(row.pinned ? { pinned: true } : {}),
+            }
           : null
       const waited = row.completed_at !== null && now?.completed_at != null && Boolean(row.repeat) && row.repeat_on_date
       if (
@@ -2874,6 +2890,51 @@ for (const [verb, on] of [
     return c.json({ votes: done.votes, voter_ids: done.voter_ids, voter_names: done.voter_names, task: done })
   })
 }
+
+/* ------------------------------------------------------------------- pin */
+
+/*
+ * A task kept at the head of its list, or let go.
+ * Whoever may move it in the list may pin it, since that is what a pin does.
+ * The newest pin first; let go, it stands at the top of the rest. No line in
+ * the feed and nobody told: the project's screens hear it and read again.
+ */
+tasks.put('/tasks/:id/pin', async (c) => {
+  const ctx = c.get('ctx')
+  const id = c.req.param('id')
+  const body = z.object({ pinned: z.boolean() }).safeParse(await c.req.json().catch(() => ({})))
+  if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
+  if (!UUID_RE.test(id)) return c.json(missing, 404)
+  const on = body.data.pinned
+  const done = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+    const [t] = await tx<{ project_id: string; author_id: string; list_id: string | null; parent_id: string | null; pinned: boolean }[]>`
+      select project_id, author_id, list_id, parent_id, pinned_at is not null as pinned
+      from task where id = ${id} and deleted_at is null for update`
+    if (!t) return 'missing' as const
+    if (!mayEdit(ctx, t.author_id, t.project_id)) return 'forbidden' as const
+    if (t.parent_id) return 'part' as const
+    if (t.pinned !== on) {
+      const place = { project: t.project_id, list: t.list_id, except: id }
+      const key = on ? await keyBelow(tx, place, null) : await topKey(tx, place)
+      await tx`select set_config('app.pinning', '1', true)`
+      await tx`
+        update task set pinned_at = ${on ? tx`now()` : null}, pinned_by = ${on ? ctx.actorId : null}, sort_key = ${key}
+        where id = ${id}`
+      await publishTo(tx, [`project:${t.project_id}`], 'task.pin', {
+        object_type: 'task',
+        object_id: id,
+        actor_id: ctx.actorId,
+        tab: ctx.tab ?? null,
+      })
+    }
+    const [row] = await listRows(tx, ctx.actorId, { ids: [id] })
+    return row ?? ('missing' as const)
+  })
+  if (done === 'missing') return c.json(missing, 404)
+  if (done === 'forbidden') return c.json(forbidden, 403)
+  if (done === 'part') return c.json({ error: { code: 'invalid', message: 'Only a task in a list can be pinned.' } }, 400)
+  return c.json({ task: done })
+})
 
 /* -------------------------------------------------------------- reactions */
 
@@ -3323,20 +3384,17 @@ async function copyTask(
   let sortKey: string
   if (template) {
     sortKey = generateKeyBetween(null, null)
-  } else if (o.duplicate) {
+  } else if (o.duplicate && from.parent_id) {
     const [below] = await tx<{ sort_key: string }[]>`
       select sort_key from task
-      where project_id = ${from.project_id} and deleted_at is null and sort_key > ${from.sort_key}
-        ${from.parent_id ? tx`and parent_id = ${from.parent_id}` : tx`and parent_id is null`}
+      where parent_id = ${from.parent_id} and deleted_at is null and sort_key > ${from.sort_key}
       order by sort_key asc limit 1`
     sortKey = generateKeyBetween(from.sort_key, below?.sort_key ?? null)
+  } else if (o.duplicate) {
+    /* The copy is not pinned, so under every task that is. */
+    sortKey = await dropKey(tx, { project: from.project_id, list: from.list_id }, from.sort_key, false)
   } else {
-    const [edge] = await tx<{ sort_key: string }[]>`
-      select sort_key from task
-      where project_id = ${target} and deleted_at is null and parent_id is null
-        and list_id is not distinct from ${into?.id ?? null}
-      order by sort_key asc limit 1`
-    sortKey = generateKeyBetween(null, edge?.sort_key ?? null)
+    sortKey = await topKey(tx, { project: target, list: into?.id ?? null })
   }
 
   const madeId = uuidv7()

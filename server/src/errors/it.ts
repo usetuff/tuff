@@ -322,6 +322,8 @@ export const ERRORS_IT: ErrorWords = {
     'Not a cursor': 'Questo cursore non è valido.',
     'You can’t change your own permissions.': 'Non puoi cambiare le tue autorizzazioni.',
     'Owners already have every permission.': 'I proprietari hanno già tutte le autorizzazioni.',
+    'Only a task in a list can be pinned.': 'Si può fissare solo un’attività che sta in una lista.',
+    'Only a comment on a task can be pinned.': 'Si può fissare solo un commento a un’attività.',
     'A subtask can’t have subtasks.': 'Una sottoattività non può avere sottoattività.',
     'A task with subtasks can’t be a subtask.': 'Un’attività con sottoattività non può essere una sottoattività.',
     'A subtask repeats with its task.': 'Una sottoattività si ripete con la sua attività.',

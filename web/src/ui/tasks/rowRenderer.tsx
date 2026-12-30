@@ -234,6 +234,7 @@ export function rowRenderer({
                 letterSpacing: 'var(--track-body)',
               }}
             >
+              {t.pinned_at && <Icon name="pin" size={14} className="mr-2 align-middle text-ink-2" style={{ display: 'inline-block' }} />}
               {t.title}
             </button>
             {/*

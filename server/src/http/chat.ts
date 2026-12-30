@@ -1,9 +1,9 @@
+import { topKey } from '../taskPlace.js'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { AgentDelivery, type Delivery, mayRestartOn, restarted, sayingTo } from './runner.js'
 import { RichBody } from './body.js'
 import { v7 as uuidv7 } from 'uuid'
-import { generateKeyBetween } from 'fractional-indexing'
 import { withActor, type Tx } from '../db.js'
 import { faced, facedAs } from '../storage.js'
 import { allow, allowIn, type AuthContext } from '../auth/context.js'
@@ -2323,11 +2323,7 @@ chat.post('/messages/:id/promote', async (c) => {
         where project_id = ${projectId} and deleted_at is null
         order by intake desc, sort_key limit 1`
       const listId = first?.id ?? null
-      const [edge] = await tx<{ sort_key: string }[]>`
-        select sort_key from task
-        where project_id = ${projectId} and deleted_at is null
-          and parent_id is null and list_id is not distinct from ${listId}
-        order by sort_key asc limit 1`
+      const key = await topKey(tx, { project: projectId, list: listId })
       /* Into a list an agent takes, given to that agent, as a task made
          with nobody on it is. */
       const taker = await listTaker(tx, ctx, projectId, listId)
@@ -2335,7 +2331,7 @@ chat.post('/messages/:id/promote', async (c) => {
         insert into task (id, workspace_id, project_id, author_id, list_id, title, body, sort_key, assignee_ids)
         values (${newId}, ${ctx.workspaceId}, ${projectId}, ${ctx.actorId}, ${listId},
                 ${body.data.title}, ${tx.json(said as never)},
-                ${generateKeyBetween(null, edge?.sort_key ?? null)}, ${taker ? [taker] : []}::uuid[])`
+                ${key}, ${taker ? [taker] : []}::uuid[])`
       /* Whoever left as this was written is not on it — migration 542. */
       if (taker && (await onTask(tx, newId)).includes(taker)) {
         const who = await doer(tx, ctx.actorId)

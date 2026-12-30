@@ -265,9 +265,11 @@ export function emojiFrom(raw: string) {
  */
 export const COMMENTS_MOST = 200
 export const COMMENT_BYTES_MOST = 4 * 1024 * 1024
+/** How many pinned comments head a task, the newest pins kept. */
+const PINNED_MOST = 50
 
 /** A page of comments, oldest first, and the cursor to the ones before it — null when there are none. */
-export type CommentPage = { comments: readonly unknown[]; earlier: string | null }
+export type CommentPage = { comments: readonly unknown[]; pinned: readonly unknown[]; earlier: string | null }
 
 /**
  * Comments on anything, on one schema.
@@ -309,14 +311,18 @@ export async function commentsIn(tx: Tx, objectType: ObjectKind, objectId: strin
      ones is known, each with what its body weighs and what the page weighs
      down to it. The moment as text both ways, to the microsecond, so a
      cursor never skips a comment written in the same millisecond. */
-  const rows = await tx<{ id: string; at_key: string; n: number; running: number; total: number }[]>`
+  type Row = { id: string; at_key: string; n: number; running: number; total: number }
+  /* Those pinned at the head of a task are read whole and however old, by the
+     same columns: with the first page, and only a task has any. */
+  const page = (pins: boolean) => tx<Row[]>`
        with page as (
          select c.id, c.created_at, octet_length(c.body::text) as weight from comment c
          where c.object_type = ${objectType}::object_kind and c.object_id = ${objectId}
            and c.deleted_at is null
+           ${pins ? tx`and c.pinned_at is not null` : tx``}
            ${from ? tx`and (c.created_at, c.id) < (${from.at}::text::timestamptz, ${from.id}::uuid)` : tx``}
          order by c.created_at desc, c.id desc
-         limit ${COMMENTS_MOST + 1}
+         limit ${pins ? PINNED_MOST : COMMENTS_MOST + 1}
        ), kept as (
          select id, created_at,
                 row_number() over (order by created_at desc, id desc)::int as n,
@@ -330,6 +336,7 @@ export async function commentsIn(tx: Tx, objectType: ObjectKind, objectId: strin
               case when c.said_as is null then a.avatar_key end as author_avatar, c.origin, c.created_at,
               case when c.updated_at > c.created_at then c.updated_at end as edited_at,
               /* On words in a document, and whether it is settled. */
+              c.pinned_at,
               c.quote, c.resolved_at, c.resolved_by, rb.name as resolved_by_name,
               /* A note, which woke no agent. */
               c.note,
@@ -388,12 +395,14 @@ export async function commentsIn(tx: Tx, objectType: ObjectKind, objectId: strin
        left join actor cb on cb.id = c.closed_by
        where k.n <= ${COMMENTS_MOST} and (k.n = 1 or k.running <= ${COMMENT_BYTES_MOST})
        order by c.created_at, c.id`
+  const [rows, pinned] = await Promise.all([page(false), objectType === 'task' && !from ? page(true) : []])
+  const drawn = ({ at_key: _a, n: _n, running: _r, total: _t, ...r }: Row) =>
+    facedAs(r as Record<string, unknown>, 'author_avatar', 'author_avatar_url')
   const oldest = rows[0]
   const earlier = oldest && oldest.total > rows.length ? `${oldest.at_key}_${oldest.id}` : null
   return {
-    comments: rows.map(({ at_key: _a, n: _n, running: _r, total: _t, ...r }) =>
-      facedAs(r as Record<string, unknown>, 'author_avatar', 'author_avatar_url'),
-    ),
+    comments: rows.map(drawn),
+    pinned: pinned.map(drawn),
     earlier,
   }
 }
@@ -813,6 +822,36 @@ comments.put('/comments/:id/resolved', async (c) => {
   if (done === 'not_anchored')
     return c.json({ error: { code: 'not_anchored', message: 'Only a comment on words in a document is resolved.' } }, 409)
   return c.json({ ok: true, resolved: body.data.resolved })
+})
+
+/*
+ * A comment kept at the head of its task, or let go:
+ * the decision, or an agent's last word on where it got to, not looked for
+ * among everything said since. Whoever may comment on the task may, and a
+ * token too: it takes nothing away and the same call takes it back.
+ */
+comments.put('/comments/:id/pin', async (c) => {
+  const ctx = c.get('ctx')
+  const id = c.req.param('id')
+  const body = z.object({ pinned: z.boolean() }).safeParse(await c.req.json().catch(() => ({})))
+  if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return c.json(missing, 404)
+  const row = await held(ctx, id)
+  if (!row) return c.json(missing, 404)
+  if (!allowIn(ctx, 'content.create', row.project_id ?? undefined, { inProject: true })) return c.json(forbidden, 403)
+  if (row.object_type !== 'task') return c.json({ error: { code: 'invalid', message: 'Only a comment on a task can be pinned.' } }, 400)
+  const done = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+    const [r] = await tx<{ ok: boolean }[]>`select pin_comment(${id}, ${body.data.pinned}) as ok`
+    if (!r?.ok) return false
+    await publishTo(tx, [`project:${row.project_id}`], 'task.comment.pin', {
+      object_type: row.object_type,
+      object_id: row.object_id,
+      actor_id: ctx.actorId,
+      tab: ctx.tab ?? null,
+    })
+    return true
+  })
+  return done ? c.json({ ok: true }) : c.json(missing, 404)
 })
 
 /*

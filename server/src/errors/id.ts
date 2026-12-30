@@ -318,6 +318,8 @@ export const ERRORS_ID: ErrorWords = {
     'Not a cursor': 'Kursor ini tidak valid.',
     'You can’t change your own permissions.': 'Anda tidak dapat mengubah izin Anda sendiri.',
     'Owners already have every permission.': 'Pemilik sudah memiliki semua izin.',
+    'Only a task in a list can be pinned.': 'Hanya tugas dalam daftar yang bisa disematkan.',
+    'Only a comment on a task can be pinned.': 'Hanya komentar pada tugas yang bisa disematkan.',
     'A subtask can’t have subtasks.': 'Subtugas tidak dapat memiliki subtugas.',
     'A task with subtasks can’t be a subtask.': 'Tugas yang memiliki subtugas tidak dapat menjadi subtugas.',
     'A subtask repeats with its task.': 'Subtugas berulang bersama tugasnya.',

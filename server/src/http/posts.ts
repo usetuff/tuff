@@ -1,3 +1,4 @@
+import { publishTo } from '../realtime.js'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { BODY_MOST, RichBody, staleBody } from './body.js'
@@ -70,6 +71,9 @@ const Body = z.object({
   audience: z.enum(['author', 'project']).optional(),
 })
 
+/** How many pinned announcements head the list; one pinned past them stands where its date puts it. */
+const PINNED_MOST = 50
+
 /*
  * The columns a card is drawn from, for the list and for its drafts.
  * The whole body, not its first line: it was an excerpt, on the grounds
@@ -81,7 +85,7 @@ const Body = z.object({
  */
 const CARD = `p.id, p.number, p.title, p.category, p.schedule, p.published_at,
              p.author_id, a.name as author_name, a.avatar_key as author_avatar,
-             p.created_at, p.audience,
+             p.created_at, p.audience, p.pinned_at,
              to_char(p.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as at_key,
              p.body,
              (select count(*)::int from comment c
@@ -100,7 +104,15 @@ posts.get('/projects/:projectId/posts', async (c) => {
      unmarked draft in its list would read as published to its author. */
   const withDrafts = c.req.query('drafts') === '1' && cursor === undefined
   type Row = { id: string; created_at: string; at_key: string }
-  const { rows, drafts } = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+  /* The pinned ones first, the newest pin at the head, on the first page and
+     on no other. */
+  const { rows, drafts, pinned } = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+    const first = await tx<Row[]>`
+      select ${tx.unsafe(CARD)}
+      from post p join actor a on a.id = p.author_id
+      where p.project_id = ${projectId} and p.deleted_at is null and p.audience = 'project' and p.pinned_at is not null
+      order by p.pinned_at desc, p.id desc
+      limit ${PINNED_MOST}`
     const rows = await tx<Row[]>`
       select ${tx.unsafe(CARD)}
       from post p join actor a on a.id = p.author_id
@@ -108,6 +120,7 @@ posts.get('/projects/:projectId/posts', async (c) => {
         /* Published ones only, the asker's own included: a draft is in
            the drafts or nowhere. */
         and p.audience = 'project'
+        and p.id <> all(${first.map((p) => p.id)}::uuid[])
         /* <moment>_<id>, the time as text to the microsecond and the id
            for posts of one moment: A bare
            moment, from before, reads to the end of its millisecond. */
@@ -130,12 +143,12 @@ posts.get('/projects/:projectId/posts', async (c) => {
           order by p.created_at desc, p.id desc
           limit 50`
       : null
-    return { rows, drafts }
+    return { rows, drafts, pinned: from ? [] : first }
   })
   const last = rows[rows.length - 1]
   const card = ({ at_key: _, ...r }: Row) => facedAs(r, 'author_avatar', 'author_avatar_url')
   return c.json({
-    posts: rows.map(card),
+    posts: [...pinned, ...rows].map(card),
     next_cursor: rows.length === limit && last ? `${last.at_key}_${last.id}` : null,
     ...(drafts ? { drafts: drafts.map(card) } : {}),
   })
@@ -285,7 +298,7 @@ posts.get('/posts/:id', async (c) => {
   })
   if (!row) return c.json(missing, 404)
   // `said` is the search index's, not the contract's — the body is here.
-  const { said: _said, connector, ...post } = row as Record<string, unknown> & { connector: string | null }
+  const { said: _said, pinned_by: _by, connector, ...post } = row as Record<string, unknown> & { connector: string | null }
   const author = String(post.author_id)
   const projectId = String(post.project_id)
   const said = await listComments(ctx, 'post', id)
@@ -324,6 +337,42 @@ posts.get('/posts/:id/comments', async (c) => {
   })
   if (!page) return c.json(missing, 404)
   return c.json({ comments: page.comments, next_cursor: page.earlier })
+})
+
+/*
+ * Kept at the head of the project's announcements, or let go.
+ * Whoever may add to the project may, as with a file:
+ * it is about the list everybody reads, not about the announcement's words.
+ */
+posts.put('/posts/:id/pin', async (c) => {
+  const ctx = c.get('ctx')
+  const id = c.req.param('id')
+  const body = z.object({ pinned: z.boolean() }).safeParse(await c.req.json().catch(() => ({})))
+  if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
+  const result = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+    const [row] = await tx<{ project_id: string; pinned: boolean }[]>`
+      select project_id, pinned_at is not null as pinned from post
+      where id = ${id} and deleted_at is null and audience = 'project' for update`
+    if (!row) return 'missing' as const
+    if (!allowIn(ctx, 'content.create', row.project_id)) return 'forbidden' as const
+    if (row.pinned === body.data.pinned) return 'ok' as const
+    await tx`select set_config('app.pinning', '1', true)`
+    await tx`
+      update post set pinned_at = ${body.data.pinned ? tx`now()` : null}, pinned_by = ${body.data.pinned ? ctx.actorId : null}
+      where id = ${id}`
+    const [apart] = await tx<{ apart: boolean }[]>`select post_apart(${id}) as apart`
+    if (!apart?.apart)
+      await publishTo(tx, [`project:${row.project_id}`], 'post.pin', {
+        object_type: 'post',
+        object_id: id,
+        actor_id: ctx.actorId,
+        tab: ctx.tab ?? null,
+      })
+    return 'ok' as const
+  })
+  if (result === 'missing') return c.json(missing, 404)
+  if (result === 'forbidden') return c.json(forbidden, 403)
+  return c.json({ ok: true })
 })
 
 posts.patch('/posts/:id', async (c) => {

@@ -308,6 +308,8 @@ export const ERRORS_KO: ErrorWords = {
     'Not a cursor': '유효하지 않은 커서예요.',
     'You can’t change your own permissions.': '내 권한은 직접 바꿀 수 없어요.',
     'Owners already have every permission.': '소유자는 이미 모든 권한이 있어요.',
+    'Only a task in a list can be pinned.': '목록에 있는 작업만 고정할 수 있습니다.',
+    'Only a comment on a task can be pinned.': '작업에 단 댓글만 고정할 수 있습니다.',
     'A subtask can’t have subtasks.': '하위 작업에는 하위 작업을 둘 수 없어요.',
     'A task with subtasks can’t be a subtask.': '하위 작업이 있는 작업은 하위 작업이 될 수 없어요.',
     'A subtask repeats with its task.': '하위 작업은 상위 작업과 함께 반복돼요.',

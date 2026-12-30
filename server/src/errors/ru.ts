@@ -331,6 +331,8 @@ export const ERRORS_RU: ErrorWords = {
     'Not a cursor': 'Неверный курсор.',
     'You can’t change your own permissions.': 'Нельзя изменить собственные права.',
     'Owners already have every permission.': 'У владельцев уже есть все права.',
+    'Only a task in a list can be pinned.': 'Закрепить можно только задачу, которая стоит в списке.',
+    'Only a comment on a task can be pinned.': 'Закрепить можно только комментарий к задаче.',
     'A subtask can’t have subtasks.': 'У подзадачи не может быть подзадач.',
     'A task with subtasks can’t be a subtask.': 'Задача с подзадачами не может быть подзадачей.',
     'A subtask repeats with its task.': 'Подзадача повторяется вместе со своей задачей.',

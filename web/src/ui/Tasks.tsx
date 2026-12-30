@@ -242,7 +242,7 @@ export function Tasks({
   useProjectRuns(projectId, shows.agentRun)
   /* A newer delete elsewhere — a comment's — holds the foot until it goes. */
   const elsewhere = useUndoOffer()
-  const { today, anyLabels, onTask, setOnTask, triageStart, setTriageStart, duplicate, remove, removeAll, putBack } = useTaskActions({
+  const { today, anyLabels, onTask, setOnTask, triageStart, setTriageStart, duplicate, pin, remove, removeAll, putBack } = useTaskActions({
     tasks,
     setTasks,
     load,
@@ -645,7 +645,7 @@ export function Tasks({
       {/* Where the pointer was, not where the row is: a menu opened by a
           right-click belongs under the hand that opened it. */}
       {onTask && <Over onClose={() => setOnTask(null)} />}
-      {taskMenu({ projectId, tasks, setOpen, lists, move, onTask, setOnTask, setTriageStart, duplicate, remove })}
+      {taskMenu({ projectId, tasks, setOpen, lists, move, onTask, setOnTask, setTriageStart, duplicate, pin, remove })}
       {/*
         The way back, where a thing that just happened belongs.
         

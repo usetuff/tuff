@@ -372,6 +372,22 @@ export function parityTools(k: Kit): void {
     },
   )
 
+  /* The rest of what is pinned. A document keeps the
+     tool of its own it had first. */
+  made.pin = server.tool(
+    'pin',
+    'Pin a task at the head of its list, an announcement at the head of the project’s, or a comment on a task over its comments, for everybody — or let it go with pinned: false. Give one of task (id or handle, like ACM-41), post_id or comment_id. Pin a comment that says where the work stands or what was decided. For Docs, use pin_doc.',
+    { task: z.string().optional(), post_id: z.uuid().optional(), comment_id: z.uuid().optional(), pinned: z.boolean().default(true) },
+    async ({ task, post_id, comment_id, pinned }) => {
+      if ([task, post_id, comment_id].filter((x) => x !== undefined).length !== 1)
+        throw new Error('Give one of task, post_id or comment_id.')
+      const id = task !== undefined ? await k.taskNamed(task) : (post_id ?? comment_id)!
+      const kind = task !== undefined ? 'tasks' : post_id ? 'posts' : 'comments'
+      await call(`/api/${kind}/${id}/pin`, { method: 'PUT', body: JSON.stringify({ pinned }) })
+      return brief({ ok: true, id, pinned })
+    },
+  )
+
   /*
    * Hours, your own. Never for somebody else, which
    * the endpoint lets whoever runs the project do: a line of hours is a
@@ -433,6 +449,7 @@ export const PARITY_ABOUT: Record<string, { title: string; readOnlyHint: boolean
   watch: { title: 'Watch or stop watching', ...toggles },
   add_link: { title: 'Add a link to Docs', ...adds },
   pin_doc: { title: 'Pin a document', ...toggles },
+  pin: { title: 'Pin a task, an announcement or a comment', ...toggles },
   log_time: { title: 'Log hours', ...adds },
   read_time: { title: 'Read hours', ...reads },
 }

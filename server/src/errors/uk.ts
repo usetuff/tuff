@@ -320,6 +320,8 @@ export const ERRORS_UK: ErrorWords = {
     'Not a cursor': 'Недійсний курсор.',
     'You can’t change your own permissions.': 'Не можна змінювати власні права.',
     'Owners already have every permission.': 'Власники вже мають усі права.',
+    'Only a task in a list can be pinned.': 'Закріпити можна лише завдання, яке стоїть у списку.',
+    'Only a comment on a task can be pinned.': 'Закріпити можна лише коментар до завдання.',
     'A subtask can’t have subtasks.': 'Підзавдання не може мати підзавдань.',
     'A task with subtasks can’t be a subtask.': 'Завдання з підзавданнями не може бути підзавданням.',
     'A subtask repeats with its task.': 'Підзавдання повторюється разом зі своїм завданням.',

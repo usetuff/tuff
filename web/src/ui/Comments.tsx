@@ -12,6 +12,7 @@ import { anyAgent, wakesOf } from '../data/wakes.js'
 import { cutKeys, keysInText, useKeyAsk } from '../data/secrets.js'
 import { WakeLine, wakeSaid } from './WakeLine.jsx'
 import { KeyLine } from './KeyLine.jsx'
+import { DOCS } from '../words/docs.js'
 import { Doc } from './Doc.jsx'
 import { Fold } from './Fold.jsx'
 import { openRun } from '../data/route.js'
@@ -45,6 +46,8 @@ type Acts = {
   react: (c: Comment, emoji: string, on: boolean) => void
   /** An agent's question answered — read the comments again. */
   answered: () => Promise<void>
+  /** Kept at the head of its task, or let go. */
+  pin: ((c: Comment, on: boolean) => void) | undefined
   /** Who is pressing, said beside an answer before the server says it. */
   meName: string
 }
@@ -94,7 +97,7 @@ export type OnWordsThreads = {
  * over an indented "Nothing said yet." — so the same conversation looked
  * like three features. `docs/specs/comments.md`.
  */
-export function Discussion({ title, ...rest }: Parameters<typeof Comments>[0] & { title: string }) {
+export function Discussion({ title, pinned = [], ...rest }: Parameters<typeof Comments>[0] & { title: string; pinned?: Comment[] }) {
   return (
     <section data-discussion className="flex shrink-0 flex-col gap-2 pb-2">
       {/* The document's label, quiet and grey, rather than a heading the
@@ -102,6 +105,30 @@ export function Discussion({ title, ...rest }: Parameters<typeof Comments>[0] & 
           read after it, not announced. No "Nothing said yet." under it —
           the line to write on is right there and says it better. */}
       <GroupLabel>{title}</GroupLabel>
+      {/* What somebody kept at the head: the decision, or where an agent got
+          to, whole, and not looked for among everything since. */}
+      {pinned.map((c) => (
+        <div key={c.id} data-pinned-comment={c.id} className="flex gap-3 rounded-[var(--r-card)] bg-[var(--panel)] px-4 py-3">
+          <Icon name="pin" size={16} className="mt-1 shrink-0 text-ink-3" />
+          <div className="flex min-w-px flex-1 flex-col gap-1">
+            <span className="flex h-6 items-center gap-2 text-sm text-ink-3">
+              <span className="truncate font-medium text-ink">{c.author_name}</span>
+              <span className="shrink-0">{dayAndClock(c.created_at)}</span>
+              {rest.onPin && (
+                <button
+                  type="button"
+                  data-testid="unpin-comment"
+                  onClick={() => rest.onPin?.(c, false)}
+                  className="ml-auto shrink-0 text-sm text-ink-2 mouse:hover:text-ink"
+                >
+                  {DOCS.unpin}
+                </button>
+              )}
+            </span>
+            <Doc body={c.body} />
+          </div>
+        </div>
+      ))}
       <Comments {...rest} />
     </section>
   )
@@ -123,7 +150,10 @@ export function Comments({
   agents,
   address,
   arrived = null,
+  onPin,
 }: {
+  /** Keeps a comment at the head of a task, or lets it go — only where that is offered. */
+  onPin?: (c: Comment, on: boolean) => void
   /** A task's runs and its list of what was written to its agents. */
   agents?: { thing: Thing; runs: readonly RunRow[] }
   comments: Comment[]
@@ -196,6 +226,7 @@ export function Comments({
     if (thing && busy) readAgentMessagesSoon(thing)
   }, [comments, agents?.runs])
   const acts: Acts = {
+    pin: onPin,
     async answered() {
       await onChanged()
     },
@@ -780,7 +811,7 @@ function Said({
               )}
               {/* The face first, as on a message's card. */}
               {mayReact && <AddReaction testId="comment-add-reaction" small={false} onPick={react} />}
-              {(may || linked) && (
+              {(may || linked || acts.pin) && (
                 <Popover
                   shape="bare"
                   width={240}
@@ -814,6 +845,21 @@ function Said({
                         >
                           <Icon name="link" size={16} className="text-ink-2" />
                           {CHAT.copyMessageLink}
+                        </button>
+                      )}
+                      {acts.pin && mayReact && (
+                        <button
+                          data-row
+                          data-testid="pin-comment"
+                          onClick={() => {
+                            close()
+                            acts.pin?.(comment, !comment.pinned_at)
+                          }}
+                          className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                          style={{ height: 'var(--row-h)' }}
+                        >
+                          <Icon name="pin" size={16} className="text-ink-2" />
+                          {comment.pinned_at ? DOCS.unpin : DOCS.pinToTop}
                         </button>
                       )}
                       {/* A copied comment keeps the words said on the original, for everybody. */}

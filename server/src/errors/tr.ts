@@ -296,6 +296,8 @@ export const ERRORS_TR: ErrorWords = {
     'Not a cursor': 'Geçerli bir imleç değil.',
     'You can’t change your own permissions.': 'Kendi izinlerinizi değiştiremezsiniz.',
     'Owners already have every permission.': 'Sahiplerin zaten tüm izinleri var.',
+    'Only a task in a list can be pinned.': 'Yalnızca bir listedeki görev sabitlenebilir.',
+    'Only a comment on a task can be pinned.': 'Yalnızca bir görevdeki yorum sabitlenebilir.',
     'A subtask can’t have subtasks.': 'Bir alt görevin alt görevleri olamaz.',
     'A task with subtasks can’t be a subtask.': 'Alt görevleri olan bir görev alt görev olamaz.',
     'A subtask repeats with its task.': 'Bir alt görev, göreviyle birlikte tekrarlanır.',

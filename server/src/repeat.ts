@@ -1,3 +1,4 @@
+import { dropKey, topKey } from './taskPlace.js'
 import { v7 as uuidv7 } from 'uuid'
 import { generateKeyBetween } from 'fractional-indexing'
 import { Repeat, addDays, daysBetween, filled, following, nextDue } from '@tracker/shared-schema'
@@ -104,28 +105,15 @@ export async function makeNext(tx: Tx, ctx: AuthContext, t: Finished, opened?: {
      when it was finished where it stands; at the top of a list it was not
      in. */
   let key: string
+  const place = { project: t.project_id, list: into?.id ?? null }
+  /* Under what is pinned, when the finished one was: the next one is not. */
   if (into && into.id === t.list_before && t.list_now !== t.list_before) {
     const [taken] = await tx<{ id: string }[]>`
       select id from task where project_id = ${t.project_id} and deleted_at is null and parent_id is null
-        and list_id = ${into.id} and sort_key = ${t.key_before} limit 1`
-    if (!taken) key = t.key_before
-    else {
-      const [below] = await tx<{ sort_key: string }[]>`
-        select sort_key from task where project_id = ${t.project_id} and deleted_at is null and parent_id is null
-          and list_id = ${into.id} and sort_key > ${t.key_before} order by sort_key limit 1`
-      key = generateKeyBetween(t.key_before, below?.sort_key ?? null)
-    }
-  } else if (into && into.id === t.list_now) {
-    const [below] = await tx<{ sort_key: string }[]>`
-      select sort_key from task where project_id = ${t.project_id} and deleted_at is null and parent_id is null
-        and list_id = ${into.id} and sort_key > ${t.key_before} order by sort_key limit 1`
-    key = generateKeyBetween(t.key_before, below?.sort_key ?? null)
-  } else {
-    const [edge] = await tx<{ sort_key: string }[]>`
-      select sort_key from task where project_id = ${t.project_id} and deleted_at is null and parent_id is null
-        and list_id is not distinct from ${into?.id ?? null} order by sort_key limit 1`
-    key = generateKeyBetween(null, edge?.sort_key ?? null)
-  }
+        and list_id = ${into.id} and (sort_key = ${t.key_before} or (pinned_at is not null and sort_key > ${t.key_before})) limit 1`
+    key = taken ? await dropKey(tx, place, t.key_before, false) : t.key_before
+  } else if (into && into.id === t.list_now) key = await dropKey(tx, place, t.key_before, false)
+  else key = await topKey(tx, place)
 
   const parts = await tx<
     { id: string; title: string; body: unknown; assignee_ids: string[]; priority: string | null; due_on: string | null }[]

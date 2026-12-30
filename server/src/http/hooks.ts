@@ -2,7 +2,6 @@ import { createHash, randomBytes } from 'node:crypto'
 import { Hono, type Context } from 'hono'
 import { z } from 'zod'
 import { v7 as uuidv7 } from 'uuid'
-import { generateKeyBetween } from 'fractional-indexing'
 import { withActor, withoutActor, type Tx } from '../db.js'
 import { allow, allowIn, hookContext, type AuthContext } from '../auth/context.js'
 import { open, seal } from '../auth/seal.js'
@@ -11,6 +10,7 @@ import { record } from './activity.js'
 import { origin } from './access.js'
 import { clientOf, spendOn } from './limits.js'
 import { told } from './chat.js'
+import { topKey } from '../taskPlace.js'
 import { listTaker, onTask } from './tasks.js'
 import { LINES, notify } from '../notify.js'
 import { publish } from '../realtime.js'
@@ -598,10 +598,7 @@ async function takeTask(
   const [spent] = await tx<{ ok: boolean }[]>`
     select rate_spend(${`hookin:task:${hookId}`}, ${HOOK_TASKS_PER_HOUR}, 3600) as ok`
   if (spent?.ok === false) throw new Held('rate')
-  const [edge] = await tx<{ sort_key: string }[]>`
-    select sort_key from task
-    where project_id = ${hook.project_id} and deleted_at is null and parent_id is null and list_id = ${list.id}
-    order by sort_key asc limit 1`
+  const key = await topKey(tx, { project: hook.project_id, list: list.id })
   /* Into a list an agent takes, given to that agent, as the maker's own
      standing choice. */
   const taker = await listTaker(tx, ctx, hook.project_id, list.id)
@@ -610,7 +607,7 @@ async function takeTask(
     insert into task (id, workspace_id, project_id, author_id, list_id, title, body, sort_key, assignee_ids)
     values (${taskId}, ${ctx.workspaceId}, ${hook.project_id}, ${ctx.actorId}, ${list.id}, ${read.title},
             ${tx.json(taskDoc(hook.source, hook.name, read, l, said) as never)},
-            ${generateKeyBetween(null, edge?.sort_key ?? null)}, ${taker ? [taker] : []}::uuid[])`
+            ${key}, ${taker ? [taker] : []}::uuid[])`
   await tx`
     insert into hook_task (workspace_id, task_id, hook_id, fingerprint, name, source)
     values (${ctx.workspaceId}, ${taskId}, ${hookId}, ${fp}, ${hook.name}, ${hook.source})`

@@ -435,6 +435,8 @@ export const CommentOnObject = Comment.partial({
   resolved_at: z.string().nullable().optional(),
   resolved_by: z.string().nullable().optional(),
   resolved_by_name: z.string().nullable().optional(),
+  /** Kept at the head of its task. */
+  pinned_at: z.string().nullable().optional(),
   /** Read with its document: no mark in the body names it any more. */
   on_deleted_text: z.boolean().optional(),
   /** A question with choices, asked by an agent, and its answer.
@@ -1133,6 +1135,8 @@ export const TaskInProject = z.object({
   /** The day it starts. */
   starts_on: z.string().nullable().optional(),
   priority: z.string().nullable().optional(),
+  /** Kept at the head of its list, below no task that is not. */
+  pinned_at: z.string().nullable().optional(),
   sort_key: z.string().nullable().optional(),
   parent_id: Uuid.nullable().optional(),
   completed_at: z.string().nullable().optional(),
@@ -2035,6 +2039,8 @@ export const TaskRead = z.object({
       Absent for a person. */
   work_zone: z.string().nullable().optional(),
   comments: z.array(CommentOnObject).optional(),
+  /** The comments pinned at its head, whole, however old. Absent from a server from before it. */
+  pinned_comments: z.array(CommentOnObject).optional(),
   /** Where the comments this answer did not carry start: the newest 200, and no more than 4 MB of them, are here; `GET …/comments?before=` with this answers the ones before. Null when all are here. */
   comments_earlier: z.string().nullable().optional(),
   /** The pictures in its body and comments, by file id: the link to the original, the copy to draw, and the size. */
@@ -2739,6 +2745,8 @@ export const PostInProject = z.object({
   author_id: Uuid.nullable().optional(),
   author_name: z.string().nullable().optional(),
   author_avatar_url: SignedLink.nullable().optional(),
+  /** Kept at the head of the list, newest pin first. */
+  pinned_at: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string().nullable().optional(),
   project_id: Uuid.nullable().optional(),
@@ -3974,6 +3982,8 @@ export const TaskFinishUndo = z.object({
   list_id: Uuid.nullable(),
   after: Uuid.nullable(),
   parts: z.array(Uuid),
+  /** It was pinned in its list, and is again. */
+  pinned: z.boolean().optional(),
 })
 
 /**

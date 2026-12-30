@@ -3,7 +3,7 @@ import { dropUndo } from '../../data/undo.js'
 import { TASKS as W } from '../../words/tasks.js'
 import { api } from '../../data/api.js'
 import { today as todayHere } from '../../data/calendar.js'
-import { type Task } from './model.jsx'
+import { pinKey, type Task } from './model.jsx'
 import { type TaskData } from './useTaskData.js'
 import { type BoardMoves } from './useBoardMoves.js'
 
@@ -95,6 +95,27 @@ export function useTaskActions({
     [load, lay, setTasks],
   )
 
+  /* Kept at the head of its list, or let go: there at once, and the server's
+     row takes its place. */
+  const pin = useCallback(
+    async (id: string, on: boolean) => {
+      setOnTask(null)
+      let was: Task | undefined
+      setTasks((prev) =>
+        (prev ?? []).map((t) => {
+          if (t.id !== id) return t
+          was = t
+          return { ...t, pinned_at: on ? new Date().toISOString() : null, sort_key: pinKey(prev ?? [], t, on) }
+        }),
+      )
+      const said = await api<{ task: Task }>(`/tasks/${id}/pin`, { method: 'PUT', body: JSON.stringify({ pinned: on }) }).catch(() => null)
+      const now = said?.task ?? was
+      if (now)
+        setTasks((prev) => (prev ?? []).map((t) => (t.id === id ? { ...t, pinned_at: now.pinned_at ?? null, sort_key: now.sort_key } : t)))
+    },
+    [setTasks],
+  )
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: gone only sends a request, and undone is a ref
   const remove = useCallback(
     async (id: string, title: string) => {
@@ -158,6 +179,7 @@ export function useTaskActions({
     triageStart,
     setTriageStart,
     duplicate,
+    pin,
     remove,
     removeAll,
     putBack,
