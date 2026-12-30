@@ -18,7 +18,9 @@ const { MERGE } = await import('../src/http/pullMerge.js')
 const { asAuthActor, asWorker, withActor, withoutActor } = await import('../src/db.js')
 const { issueApiToken, startSession } = await import('../src/auth/flows.js')
 const { closeRealtime } = await import('../src/realtime.js')
-const { addManager, addPerson, alone, asTableOwner, bearerFor, closeDb, makeOwner, makeProject, uuidv7 } = await import('./helpers.js')
+const { addManager, addPerson, alone, aloneFrom, asTableOwner, bearerFor, closeDb, makeOwner, makeProject, uuidv7 } = await import(
+  './helpers.js'
+)
 
 /*
  * Several repositories on one project.
@@ -28,7 +30,10 @@ const { addManager, addPerson, alone, asTableOwner, bearerFor, closeDb, makeOwne
  * stand-in that keeps each repository's issues apart, as GitHub does.
  */
 MERGE.settle = 0
+/* As in `github.test.ts`: one queue, and a stand-in for GitHub of this file's own. */
+const letGo = await aloneFrom('github-out')
 after(async () => {
+  await letGo()
   await closeRealtime()
   await closeDb()
 })

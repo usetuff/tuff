@@ -714,6 +714,9 @@ test('a document can be written into, and says which version it is', async ({ pa
 
   // Leaving the field again is not an edit. It cost a version every time,
   // because what the screen held was still the body it had loaded with.
+  /* A press of its own: the editor counts one within half a second of the
+     last in the same place as the third of three, and selects the line. */
+  await page.waitForTimeout(600)
   await page.getByTestId('file-body').click()
   await page.getByTestId('file-name').click()
   await page.waitForTimeout(300)

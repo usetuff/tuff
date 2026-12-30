@@ -9,7 +9,7 @@ import { TaskPage } from '@tracker/shared-schema'
 process.env.GITHUB_WEBHOOK_SECRET = 'test-secret'
 
 const { app } = await import('../src/http/routes.js')
-const { addPerson, alone, asTableOwner, bearerFor, closeDb, makeOwner, makeProject, uuidv7 } = await import('./helpers.js')
+const { addPerson, alone, aloneFrom, asTableOwner, bearerFor, closeDb, makeOwner, makeProject, uuidv7 } = await import('./helpers.js')
 const { withActor } = await import('../src/db.js')
 const { githubWork } = await import('../src/githubWork.js')
 const { tellMarks } = await import('../src/pullMarks.js')
@@ -21,7 +21,10 @@ const { buildExport } = await import('../src/workspaceExport.js')
  * which one, to whom, where it must never
  * go, and that open lists hear it change.
  */
+/* As in `github.test.ts`: one queue, and a stand-in for GitHub of this file's own. */
+const letGo = await aloneFrom('github-out')
 after(async () => {
+  await letGo()
   await rm(process.env.STORAGE_DIR!, { recursive: true, force: true })
   await closeRealtime()
   await closeDb()

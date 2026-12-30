@@ -19,9 +19,13 @@ const { githubWork } = await import('../src/githubWork.js')
 const { githubOut } = await import('../src/githubIssues.js')
 const { branchName, forwardTo, handlesIn } = await import('../src/github.js')
 const { trailersIn } = await import('../src/forge.js')
-const { alone, asTableOwner, closeDb, makeOwner, makeProject } = await import('./helpers.js')
+const { alone, aloneFrom, asTableOwner, closeDb, makeOwner, makeProject } = await import('./helpers.js')
 
+/* Its own stand-in for GitHub, and one queue for the whole database: what
+   another file owes would be sent to this one's. */
+const letGo = await aloneFrom('github-out')
 after(async () => {
+  await letGo()
   await closeDb()
 })
 

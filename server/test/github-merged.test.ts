@@ -15,7 +15,9 @@ const { githubWork } = await import('../src/githubWork.js')
 const { installationToken } = await import('../src/github.js')
 const { startSession } = await import('../src/auth/flows.js')
 const { closeRealtime } = await import('../src/realtime.js')
-const { alone, asTableOwner, closeDb, makeOwner, makeProject, addPerson, severalOn, withActor, uuidv7 } = await import('./helpers.js')
+const { alone, aloneFrom, asTableOwner, closeDb, makeOwner, makeProject, addPerson, severalOn, withActor, uuidv7 } = await import(
+  './helpers.js'
+)
 
 /*
  * After the merge.
@@ -27,7 +29,10 @@ const { alone, asTableOwner, closeDb, makeOwner, makeProject, addPerson, several
  * worker, as in production.
  */
 
+/* As in `github.test.ts`: one queue, and a stand-in for GitHub of this file's own. */
+const letGo = await aloneFrom('github-out')
 after(async () => {
+  await letGo()
   await closeRealtime()
   await closeDb()
 })
