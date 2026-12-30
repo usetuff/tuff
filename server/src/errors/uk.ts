@@ -197,6 +197,8 @@ export const ERRORS_UK: ErrorWords = {
       'Очікуються what (від 1 до 200 символів), kind (наприклад, github.merge) і ref.',
     'Only an agent asks for approval.': 'Схвалення просить лише агент.',
     'No one who may approve this can see this task.': 'Ніхто з тих, хто може це схвалити, не бачить цього завдання.',
+    'No one who may approve this can see this conversation.': 'Ніхто з тих, хто може це схвалити, не бачить цієї розмови.',
+    'No one who can see this conversation can be asked.': 'Серед тих, хто бачить цю розмову, немає кого запитати.',
     'Only the agent that asked closes its question.': 'Закрити запитання може лише агент, який його поставив.',
     'This question is closed already.': 'Це запитання вже закрито.',
     'An approval keeps the words it was asked with.': 'Запит схвалення зберігає слова, з якими його поставлено.',

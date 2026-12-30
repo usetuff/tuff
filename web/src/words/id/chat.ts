@@ -99,6 +99,8 @@ export const CHAT: Words<typeof en.CHAT> = {
   working: (names: string[]) => (names.length > 3 ? 'Beberapa agen sedang bekerja…' : `${andList(names)} sedang bekerja…`),
   agentDoing: (name: string, doing: string) => `${name} · ${/[….!?]$/.test(doing) ? doing : `${doing}…`}`,
   alsoSendTo: (room: string) => `Kirim juga ke ${room}`,
+  /** Over the line, how many questions wait on the reader. */
+  questionsWaiting: (n: number) => `${n} menunggu`,
   repliedToThread: 'membalas utas:',
   alsoSentToRoom: 'Juga dikirim ke saluran',
   quote: 'Kutip',

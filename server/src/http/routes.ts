@@ -92,6 +92,7 @@ import { workspaceExport } from './workspaceExport.js'
 import { csvImport } from './csvImport.js'
 import { comments } from './objects.js'
 import { approvals } from './approvals.js'
+import { roomQuestions } from './roomQuestions.js'
 import { pullMerge } from './pullMerge.js'
 import { push } from './push.js'
 import { errorIn, heard, heardTongue, TONGUES } from '../words.js'
@@ -1497,6 +1498,8 @@ app.route('/api', csvImport)
 app.route('/api', audit)
 app.route('/api', comments)
 app.route('/api', approvals)
+/* An agent's questions in a conversation. */
+app.route('/api', roomQuestions)
 /* A pull request merged from its task. */
 app.route('/api', pullMerge)
 app.route('/api', push)

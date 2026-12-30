@@ -762,6 +762,9 @@ data class Contract (
     @SerialName("RoomPerson")
     val roomPerson: RoomPerson? = null,
 
+    @SerialName("RoomQuestionInInbox")
+    val roomQuestionInInbox: RoomQuestionInInbox? = null,
+
     @SerialName("RunDetail")
     val runDetail: RunDetail? = null,
 
@@ -1055,6 +1058,9 @@ data class Contract (
 
     @SerialName("WaitingInvitations")
     val waitingInvitations: WaitingInvitations? = null,
+
+    @SerialName("WaitingQuestion")
+    val waitingQuestion: WaitingQuestion? = null,
 
     @SerialName("WayIn")
     val wayIn: WayIn? = null,
@@ -3770,6 +3776,10 @@ data class Inbox (
 
     val notifications: List<NotificationInInbox>,
     val questions: List<QuestionInInbox>? = null,
+
+    @SerialName("room_questions")
+    val roomQuestions: List<RoomQuestionInInbox>? = null,
+
     val unread: Map<String, Count>? = null
 )
 
@@ -3898,6 +3908,62 @@ data class QuestionInInbox (
     val taskNumber: Long,
 
     val title: String
+)
+
+@Serializable
+data class RoomQuestionInInbox (
+    val approval: QuestionApproval? = null,
+    val body: JsonObject,
+
+    @SerialName("by_avatar_url")
+    val byAvatarURL: String? = null,
+
+    @SerialName("by_id")
+    val byID: String,
+
+    @SerialName("by_name")
+    val byName: String,
+
+    @SerialName("can_answer")
+    val canAnswer: Boolean,
+
+    @SerialName("can_answer_text")
+    val canAnswerText: Boolean? = null,
+
+    val choices: List<QuestionChoice>,
+
+    @SerialName("conversation_id")
+    val conversationID: String,
+
+    @SerialName("created_at")
+    val createdAt: String,
+
+    val excerpt: String? = null,
+    val id: String,
+
+    @SerialName("parent_id")
+    val parentID: String? = null,
+
+    @SerialName("project_id")
+    val projectID: String? = null,
+
+    @SerialName("project_key")
+    val projectKey: String? = null,
+
+    @SerialName("project_name")
+    val projectName: String? = null,
+
+    @SerialName("project_slug")
+    val projectSlug: String? = null,
+
+    @SerialName("room_channel")
+    val roomChannel: Boolean,
+
+    @SerialName("room_name")
+    val roomName: String? = null,
+
+    @SerialName("room_others")
+    val roomOthers: String? = null
 )
 
 @Serializable
@@ -4560,6 +4626,23 @@ data class MessageInRoom (
     @SerialName("also_in_room")
     val alsoInRoom: Boolean? = null,
 
+    val answer: Long? = null,
+
+    @SerialName("answer_text")
+    val answerText: String? = null,
+
+    @SerialName("answered_at")
+    val answeredAt: String? = null,
+
+    @SerialName("answered_by")
+    val answeredBy: String? = null,
+
+    @SerialName("answered_by_name")
+    val answeredByName: String? = null,
+
+    val approval: QuestionApproval? = null,
+    val asked: List<String>? = null,
+
     @SerialName("author_avatar_url")
     val authorAvatarURL: String? = null,
 
@@ -4570,6 +4653,23 @@ data class MessageInRoom (
     val authorName: String,
 
     val body: JsonObject? = null,
+
+    @SerialName("can_answer")
+    val canAnswer: Boolean? = null,
+
+    @SerialName("can_answer_text")
+    val canAnswerText: Boolean? = null,
+
+    val choices: List<QuestionChoice>? = null,
+
+    @SerialName("closed_at")
+    val closedAt: String? = null,
+
+    @SerialName("closed_by_name")
+    val closedByName: String? = null,
+
+    @SerialName("closed_why")
+    val closedWhy: ClosedWhy? = null,
 
     @SerialName("conversation_id")
     val conversationID: String? = null,
@@ -4664,7 +4764,8 @@ data class MessagePage (
     @SerialName("next_cursor")
     val nextCursor: String? = null,
 
-    val pinned: List<Pinned>? = null
+    val pinned: List<Pinned>? = null,
+    val waiting: List<WaitingQuestion>? = null
 )
 
 @Serializable
@@ -4682,6 +4783,32 @@ data class Pinned (
 
     @SerialName("pinned_at")
     val pinnedAt: String,
+
+    val said: String
+)
+
+@Serializable
+data class WaitingQuestion (
+    val approval: QuestionApproval? = null,
+
+    @SerialName("author_avatar_url")
+    val authorAvatarURL: String? = null,
+
+    @SerialName("author_id")
+    val authorID: String,
+
+    @SerialName("author_name")
+    val authorName: String,
+
+    val choices: List<QuestionChoice>,
+
+    @SerialName("created_at")
+    val createdAt: String,
+
+    val id: String,
+
+    @SerialName("parent_id")
+    val parentID: String? = null,
 
     val said: String
 )
@@ -6941,6 +7068,7 @@ data class RunnerRun (
     val agentSkills: List<RunnerRunAgentSkill>? = null,
 
     val allowed: List<String>? = null,
+    val approved: List<Approved>? = null,
 
     @SerialName("by_name")
     val byName: String,
@@ -7003,6 +7131,18 @@ data class RunnerRunAgentSkill (
     val id: String,
     val link: String,
     val name: String
+)
+
+@Serializable
+data class Approved (
+    val kind: String,
+    val link: String,
+    val ref: String? = null,
+
+    @SerialName("thread_id")
+    val threadID: String? = null,
+
+    val what: String
 )
 
 @Serializable

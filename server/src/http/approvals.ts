@@ -6,7 +6,7 @@ import { withActor } from '../db.js'
 import { allow, allowIn, type AuthContext } from '../auth/context.js'
 import { record } from './activity.js'
 import { publishTo } from '../realtime.js'
-import { askedApprovalNote, whoMayApprove } from '../questions.js'
+import { askedApprovalNote, oneLine, whoMayApprove } from '../questions.js'
 import { connectedBy, forbidden, isInProject, missing, subscribe } from './objects.js'
 
 /**
@@ -19,8 +19,10 @@ import { connectedBy, forbidden, isInProject, missing, subscribe } from './objec
 type Vars = { ctx: AuthContext }
 export const approvals = new Hono<{ Variables: Vars }>()
 
-const Ask = z.object({
-  what: z.string().trim().min(1).max(200),
+/** What an approval says, on a task or in a conversation (`roomQuestions.ts`). */
+export const AskApproval = z.object({
+  /* Bounded before it is cleaned too: a megabyte of nothing is refused, not read. */
+  what: z.string().max(2000).transform(oneLine).pipe(z.string().min(1).max(200)),
   kind: ApprovalKind,
   ref: z.string().regex(APPROVAL_REF).nullish(),
 })
@@ -46,7 +48,7 @@ const Ask = z.object({
 approvals.post('/tasks/:id/approvals', async (c) => {
   const ctx = c.get('ctx')
   const taskId = c.req.param('id')
-  const body = Ask.safeParse(await c.req.json().catch(() => ({})))
+  const body = AskApproval.safeParse(await c.req.json().catch(() => ({})))
   if (!body.success)
     return c.json({ error: { code: 'invalid', message: 'what (1–200 characters), kind (like github.merge) and ref are expected.' } }, 400)
   const { what, kind } = body.data

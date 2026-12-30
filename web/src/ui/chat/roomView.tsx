@@ -73,7 +73,8 @@ export function roomView({
   sayTyping,
   phone,
   pinnedLine,
-}: { meId: ChatProps['meId']; phone: boolean; pinnedLine: React.ReactNode } & Pick<
+  waitingLine,
+}: { meId: ChatProps['meId']; phone: boolean; pinnedLine: React.ReactNode; waitingLine: React.ReactNode } & Pick<
   RoomHistory,
   | 'messages'
   | 'ready'
@@ -433,6 +434,8 @@ export function roomView({
                   /* The clip in every room: a project's puts the file in its Docs,
                any other keeps it as the room's own. */
                   <>
+                    {/* What an agent waits on you for here. */}
+                    {waitingLine}
                     {/* What you scheduled here, over the line. */}
                     <ScheduledOverLine roomId={roomId} parentId={null} projectId={room.project_id ?? null} people={members} meId={meId} />
                     {phone && typing(wakes)}

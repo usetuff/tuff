@@ -199,6 +199,8 @@ export const ERRORS_JA: ErrorWords = {
       'what（1〜200文字）、kind（github.mergeなど）、refが必要です。',
     'Only an agent asks for approval.': '承認を求めるのはエージェントだけです。',
     'No one who may approve this can see this task.': 'これを承認できる人の中に、このタスクを見られる人がいません。',
+    'No one who may approve this can see this conversation.': 'これを承認できる人の中に、この会話を見られる人がいません。',
+    'No one who can see this conversation can be asked.': 'この会話を見られる人の中に、質問できる人がいません。',
     'Only the agent that asked closes its question.': '質問を閉じられるのは、その質問をしたエージェントだけです。',
     'This question is closed already.': 'この質問はすでに閉じられています。',
     'An approval keeps the words it was asked with.': '承認の依頼は、最初に依頼した文言のままです。',

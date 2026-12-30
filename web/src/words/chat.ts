@@ -131,6 +131,8 @@ export const CHAT = say('chat', 'CHAT', {
   agentDoing: (name: string, doing: string) => `${name} · ${/[….!?]$/.test(doing) ? doing : `${doing}…`}`,
   /** A reply sent to the room as well — `docs/specs/chat-threads.md`. */
   alsoSendTo: (room: string) => `Also send to ${room}`,
+  /** Over the line, how many questions wait on the reader. */
+  questionsWaiting: (n: number) => `${n} waiting`,
   repliedToThread: 'replied to a thread:',
   alsoSentToRoom: 'Also sent to the channel',
   /** A message quoted into the line — `docs/specs/chat-composer.md`. */

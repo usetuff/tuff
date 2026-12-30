@@ -24,6 +24,16 @@ import { momentFor, readAsked } from './reminders.js'
 import { connectorOf, mayGive, othersSaid, workFromSaid, type WorkFrom } from '../intake.js'
 import { provedHere } from '../importBase.js'
 import { threadTold } from './threads.js'
+import {
+  type AskedRoom,
+  type Choice,
+  kindSaid,
+  needsYouAgain,
+  QuestionChoices,
+  questionColumn,
+  questionSaid,
+  whoIsAskedInRoom,
+} from '../questions.js'
 import { forwardedOf, forwardedSaid, type Kept, quoted, roomProjects } from './forward.js'
 
 type Vars = { ctx: AuthContext }
@@ -1422,7 +1432,7 @@ chat.post('/conversations/:id/import/file', async (c) => {
  */
 type Edge = null | { way: 'back'; at: string; id: string | null } | { way: 'on'; at: string; id: string | null; with: boolean }
 
-type PageRow = { id: string; created_at: string; total: number; at_key: string; deleted_at: string | null }
+type PageRow = { id: string; created_at: string; total: number; at_key: string; deleted_at: string | null; question: unknown }
 
 /**
  * One page of a room or a thread, in the order it was read, and whether
@@ -1539,6 +1549,8 @@ async function roomPage(
            -- Nobody else's is said.
            (select r.at from message_reminder r
             where r.message_id = m.id and r.actor_id = ${actorId}) as reminder_at,
+           -- A question an agent asked with it:
+           ${questionColumn(tx)},
            ${forwardedOf(tx)} as forwarded
     from kept k
     join message m on m.id = k.id
@@ -1557,10 +1569,10 @@ export async function messagesById(tx: Tx, actorId: string, ids: readonly string
 }
 
 /** A page's rows as the answer carries them, given oldest first. */
-export function asSaid(rows: readonly PageRow[]) {
+export function asSaid(ctx: AuthContext, rows: readonly PageRow[]) {
   return (
     rows
-      .map(({ total: _total, at_key: _at, ...r }) => r)
+      .map(({ total: _total, at_key: _at, question, ...r }) => ({ ...r, ...questionSaid(ctx, question) }))
       .map((r) => facedAs(r, 'author_avatar', 'author_avatar_url'))
       .map((r) => {
         const row = r as Record<string, unknown>
@@ -1678,7 +1690,7 @@ chat.get('/conversations/:id/messages', async (c) => {
 
   if (after?.id) {
     const onward = await read({ way: 'on', at: after.at, id: after.id, with: false }, limit)
-    return c.json({ messages: asSaid(onward.rows), next_cursor: null, newer_cursor: onward.cursor })
+    return c.json({ messages: asSaid(ctx, onward.rows), next_cursor: null, newer_cursor: onward.cursor })
   }
   if (day !== undefined || atId !== undefined) {
     /* The message it opens on: the room's own line, as a page reads it. */
@@ -1703,7 +1715,7 @@ chat.get('/conversations/:id/messages', async (c) => {
       ])
       return c.json({
         at: anchor.id,
-        messages: asSaid([...before.rows.slice().reverse(), ...onward.rows]),
+        messages: asSaid(ctx, [...before.rows.slice().reverse(), ...onward.rows]),
         next_cursor: before.cursor,
         newer_cursor: onward.cursor,
       })
@@ -1724,9 +1736,11 @@ chat.get('/conversations/:id/messages', async (c) => {
     await withActor(ctx.actorId, ctx.workspaceId, (tx) => tx`select mark_read(${room}, ${ctx.actorId}, ${ctx.workspaceId})`)
   }
   return c.json({
-    messages: asSaid(page.rows.slice().reverse()),
+    messages: asSaid(ctx, page.rows.slice().reverse()),
     next_cursor: page.cursor,
     ...(!from && !placed && parent === null ? { pinned: await pinnedIn(ctx, room) } : {}),
+    /* The questions waiting on the reader here, for the row over the line. */
+    ...(!from && !placed ? { waiting: await waitingIn(ctx, room, parent) } : {}),
     ...(placed ? { at: null, newer_cursor: null } : {}),
   })
 })
@@ -1747,6 +1761,34 @@ const pinnedIn = (ctx: AuthContext, room: string) =>
       order by m.pinned_at desc, m.id desc
       limit ${PINNED_MOST}`,
   )
+
+/** The most open questions looked through for the row over a room's line. */
+const WAITING_MOST = 50
+
+/**
+ * The questions still open in a room, or in one thread of it, that the
+ * reader may answer, oldest first. Whoever may not answer one still reads
+ * it in the messages.
+ */
+const waitingIn = async (ctx: AuthContext, room: string, parent: string | null) => {
+  if (ctx.agent || ctx.viaMcp || (parent !== null && !AN_ID.test(parent))) return []
+  const rows = await withActor(
+    ctx.actorId,
+    ctx.workspaceId,
+    (tx) => tx<{ id: string; author_avatar: string | null; question: unknown }[]>`
+      select m.id, m.parent_id, m.created_at, m.author_id, a.name as author_name, a.avatar_key as author_avatar,
+             substr(coalesce(m.said, ''), 1, 200) as said, ${questionColumn(tx)}
+      from message m join actor a on a.id = m.author_id
+      where m.conversation_id = ${room} and m.choices is not null and m.answered_at is null
+        and m.closed_at is null and m.deleted_at is null
+        and ${parent ? tx`m.parent_id = ${parent}` : tx`m.parent_id is null`}
+      order by m.created_at, m.id
+      limit ${WAITING_MOST}`,
+  )
+  return rows
+    .map(({ question, ...r }) => ({ ...facedAs(r, 'author_avatar', 'author_avatar_url'), ...questionSaid(ctx, question) }))
+    .filter((r) => (r as { can_answer?: boolean }).can_answer === true)
+}
 
 /** How much of message bodies one page carries. */
 export const MESSAGE_BYTES_MOST = 4 * 1024 * 1024
@@ -1803,28 +1845,46 @@ chat.post('/conversations/:id/messages', async (c) => {
        * only from a person's own press.
        */
       agent_delivery: AgentDelivery.optional(),
+      /* A question with choices, an agent's. */
+      choices: QuestionChoices.optional(),
+      to: z.array(z.uuid()).min(1).max(10).optional(),
     })
     .safeParse(await c.req.json().catch(() => ({})))
   if (!body.success || !onlyKlipy(body.data.body)) return c.json({ error: { code: 'invalid' } }, 400)
   const delivery = body.data.agent_delivery ?? null
+  const { choices, to } = body.data
+  /* A question is asked, not sent to work, and stands in one place: its
+     thread or the room. `to` means nothing without choices. */
+  if ((to && !choices) || (choices && (delivery || body.data.also_in_room || choices.filter((x) => x.recommended).length > 1)))
+    return c.json({ error: { code: 'invalid' } }, 400)
+  if (choices && !allow(ctx, 'question.ask', { inProject: true }))
+    return c.json({ error: { code: 'forbidden', message: 'Only an agent asks a question with choices.' } }, 403)
 
   const id = body.data.id ?? uuidv7()
-  let made: { project_id: string | null; channel: boolean } | 'gone' | 'restart_refused' | null
+  let made: { project_id: string | null; channel: boolean } | 'gone' | 'restart_refused' | 'nobody' | null
+  let asked: string[] = []
   try {
     made = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
       /* Restart ends somebody's run: a person in person who may stop one
          going here, asked before anything is written. */
       if (delivery === 'restart' && !(await mayRestartOn(tx, ctx, conversationId))) return 'restart_refused' as const
+      if (choices) {
+        const room = await askedRoom(tx, conversationId, body.data.parent_id ?? null)
+        if (!room) return null
+        asked = await whoIsAskedInRoom(tx, ctx, room, to ?? null)
+        if (!asked.length) return 'nobody' as const
+      }
       return writeMessage(tx, ctx, conversationId, {
         id,
         body: body.data.body,
         parentId: body.data.parent_id ?? null,
         alsoInRoom: Boolean(body.data.also_in_room),
         delivery,
+        ...(choices ? { question: { choices, asked } } : {}),
       })
     })
     /* Said in a channel or directly. */
-    if (made && made !== 'gone' && made !== 'restart_refused' && !made.channel) used(c, 'dm.send')
+    if (made && typeof made === 'object' && !made.channel) used(c, 'dm.send')
   } catch (e) {
     /*
      * An id already used, which is the one way a sender-chosen id can fail.
@@ -1846,13 +1906,26 @@ chat.post('/conversations/:id/messages', async (c) => {
   if (!made) return c.json(missing, 404)
   if (made === 'restart_refused')
     return c.json({ error: { code: 'forbidden', message: 'Only someone who can stop this agent here can restart it.' } }, 403)
+  if (made === 'nobody')
+    return c.json({ error: { code: 'nobody_to_ask', message: 'No one who can see this conversation can be asked.' } }, 409)
   if (made === 'gone') {
     return c.json({ error: { code: 'gone', message: 'They’re no longer in this workspace.' } }, 409)
   }
 
   await told(ctx.actorId, ctx.workspaceId, conversationId, id, ctx.tab ?? null)
-  return c.json({ id }, 201)
+  return c.json({ id, ...(choices ? { asked } : {}) }, 201)
 })
+
+/** The room a question is asked in, under the asker's own policies; null for one it cannot see, or a thread that is not there. */
+export async function askedRoom(tx: Tx, conversationId: string, parentId: string | null): Promise<AskedRoom | null> {
+  const [room] = await tx<{ id: string; project_id: string | null; channel: boolean; thread: boolean }[]>`
+    select c.id, c.project_id, c.channel,
+           ${parentId}::uuid is null or exists (
+             select 1 from message p where p.id = ${parentId}::uuid and p.conversation_id = c.id and p.parent_id is null) as thread
+    from conversation c
+    where c.id = ${conversationId} and c.deleted_at is null and c.id in (select visible_conversations())`
+  return room?.thread ? { id: room.id, project_id: room.project_id, channel: room.channel, parentId } : null
+}
 
 /**
  * Whether a direct conversation reaches nobody: everybody else in it was
@@ -1887,9 +1960,19 @@ export async function writeMessage(
     delivery?: Delivery | null
     /** What it sends on from another room. Nobody named in it is told. */
     forwarded?: { kept: Kept; from: string }
+    /** A question an agent asks with it:
+        its choices and who it is asked of; an approval's kind, what and
+        ref, and the standing approval that answers it at once. */
+    question?: {
+      choices: readonly Choice[]
+      asked: readonly string[]
+      approval?: { kind: string; what: string; ref: string | null; allow: string | null }
+    }
   },
 ): Promise<{ project_id: string | null; channel: boolean } | 'gone' | null> {
   const alsoInRoom = Boolean(m.parentId && m.alsoInRoom)
+  const q = m.question
+  const standing = Boolean(q?.approval?.allow)
   const [conv] = await tx<{ project_id: string | null; channel: boolean; gone: boolean | null }[]>`
     select project_id, channel,
            ${directGone(tx, ctx.actorId)} as gone
@@ -1898,11 +1981,17 @@ export async function writeMessage(
   if (!conv) return null
   if (conv.gone) return 'gone' as const
   await tx`
-    insert into message (id, workspace_id, conversation_id, author_id, parent_id, body, origin, also_in_room, forwarded, forwarded_from)
+    insert into message (id, workspace_id, conversation_id, author_id, parent_id, body, origin, also_in_room, forwarded, forwarded_from,
+                         choices, asked, approval_kind, approval_what, approval_ref, approval_allow, answer, answered_at)
     values (${m.id}, ${ctx.workspaceId}, ${conversationId}, ${ctx.actorId},
             ${m.parentId}, ${tx.json((await veilDocrefs(tx, m.body)) as never)},
             ${ctx.viaMcp ? 'mcp' : 'web'}::origin_kind, ${alsoInRoom},
-            ${m.forwarded ? tx.json(m.forwarded.kept as never) : null}, ${m.forwarded?.from ?? null})`
+            ${m.forwarded ? tx.json(m.forwarded.kept as never) : null}, ${m.forwarded?.from ?? null},
+            ${q ? tx.json(q.choices.map((x) => ({ label: x.label, recommended: x.recommended === true })) as never) : null}, ${q ? (q.asked as string[]) : null}::uuid[],
+            ${q?.approval?.kind ?? null}, ${q?.approval?.what ?? null}, ${q?.approval?.ref ?? null},
+            ${q?.approval?.allow ?? null}, ${standing ? 0 : null}, ${standing ? tx`now()` : null})`
+  /* Allowed without asking: written so the room says what happened, and nobody is told. */
+  if (standing) return { project_id: conv.project_id, channel: conv.channel }
   /* A room somebody put away comes back out when something is said in
      it, and stands at the head of their list — sidebar-hide.md. Not
      for whoever said it: their own words are not news to them, though
@@ -1929,7 +2018,8 @@ export async function writeMessage(
           where cm.conversation_id = ${conversationId} and cm.actor_id = t.actor_id and cm.deleted_at is null and cm.joined_at is null))`
       ).map((r) => r.actor_id)
     : []
-  const who = thread.length ? await doer(tx, ctx.actorId) : null
+  const who = thread.length || q ? await doer(tx, ctx.actorId) : null
+  const kind = q?.approval?.kind
   /* The message its notes are about, for an agent at work in this room,
      and how its writer chose to send it: a mention of it is handed to the
      run under way, waits for the next run, or restarts it (`agent_hears`,
@@ -1941,13 +2031,25 @@ export async function writeMessage(
       objectId: conversationId,
       body: m.body,
       isChat: true,
-      ...(who
+      ...(who && q
         ? {
-            also: { ids: thread, reason: 'replied' as const },
-            kind: 'replied' as const,
-            whatFor: { replied: (l) => LINES(l).replied(who(l)) },
+            also: [
+              { ids: thread, reason: 'replied' as const },
+              { ids: q.asked, reason: 'asked' as const },
+            ],
+            kind: 'asked' as const,
+            /* An approval by its kind, in the server's words — never the line
+               the agent wrote, which a push would put on a lock screen. */
+            what: (l) => (kind ? LINES(l).askedApproval(who(l), kindSaid(kind, l)) : LINES(l).asked(who(l))),
+            whatFor: { asked: (l) => (kind ? LINES(l).asksYouToApprove(who(l), kindSaid(kind, l)) : LINES(l).askedYou(who(l))) },
           }
-        : {}),
+        : who
+          ? {
+              also: { ids: thread, reason: 'replied' as const },
+              kind: 'replied' as const,
+              whatFor: { replied: (l) => LINES(l).replied(who(l)) },
+            }
+          : {}),
     }),
   )
   if (m.delivery === 'restart') await restarted(tx, ctx, conversationId)
@@ -2050,10 +2152,20 @@ async function heldMessage(ctx: AuthContext, id: string) {
        not the importer's — nobody here edits it as their own. Nor a line
        that says what somebody did to the group. */
     const [row] = await tx<
-      { author_id: string; conversation_id: string; project_id: string | null; hook_id: string | null; forwards: boolean }[]
+      {
+        author_id: string
+        conversation_id: string
+        project_id: string | null
+        hook_id: string | null
+        forwards: boolean
+        approval: boolean
+        waits_on: string[] | null
+      }[]
     >`
       select coalesce(case when m.said_as is null and m.notice is null then m.author_id end, '00000000-0000-0000-0000-000000000000'::uuid) as author_id,
-             m.conversation_id, cv.project_id, m.hook_id, m.forwarded is not null as forwards
+             m.conversation_id, cv.project_id, m.hook_id, m.forwarded is not null as forwards,
+             m.approval_kind is not null as approval,
+             case when m.choices is not null and m.answered_at is null and m.closed_at is null then m.asked end as waits_on
       from message m join conversation cv on cv.id = m.conversation_id
       where m.id = ${id} and m.deleted_at is null`
     return row ?? null
@@ -2093,6 +2205,8 @@ chat.patch('/messages/:id', async (c) => {
   if (row.author_id !== ctx.actorId || !allow(ctx, 'content.edit.own', { inProject: true, isAuthor: true })) {
     return c.json(forbidden, 403)
   }
+  /* What was approved is what it said: another line is another approval. */
+  if (row.approval) return c.json({ error: { code: 'approval_fixed', message: 'An approval keeps the words it was asked with.' } }, 409)
   await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     await tx`update message set body = ${tx.json((await veilDocrefs(tx, body.data.body)) as never)}, edited_at = now()
        where id = ${id} and author_id = ${ctx.actorId}`
@@ -2124,6 +2238,8 @@ chat.delete('/messages/:id', async (c) => {
   await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     // Soft, like everything else, and the clear-out takes it for good.
     await tx`update message set deleted_at = now() where id = ${id}`
+    /* A question goes with it: out of the Needs you of whoever it waited on. */
+    if (row.waits_on?.length) await needsYouAgain(tx, ctx, row.conversation_id, row.waits_on)
     /*
      * And what the message brought with it.
      * Its attachments stayed in the project's Docs, in

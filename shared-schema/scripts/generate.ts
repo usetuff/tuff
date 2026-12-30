@@ -157,6 +157,8 @@ const RESPONSES: Record<string, z.ZodType> = {
   // An agent's question and its answer.
   QuestionChoice: S.QuestionChoice,
   QuestionInInbox: S.QuestionInInbox,
+  RoomQuestionInInbox: S.RoomQuestionInInbox,
+  WaitingQuestion: S.WaitingQuestion,
   QuestionAnswer: S.QuestionAnswer,
   QuestionApproval: S.QuestionApproval,
   ApprovalAsked: S.ApprovalAsked,

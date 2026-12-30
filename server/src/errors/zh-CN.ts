@@ -177,6 +177,8 @@ export const ERRORS_ZH_CN: ErrorWords = {
       '需要提供 what（1–200 个字符）、kind（如 github.merge）和 ref。',
     'Only an agent asks for approval.': '只有智能体可以请求批准。',
     'No one who may approve this can see this task.': '有权批准此事的人都看不到此任务。',
+    'No one who may approve this can see this conversation.': '有权批准此事的人都看不到此对话。',
+    'No one who can see this conversation can be asked.': '能看到此对话的人当中，没有可以询问的人。',
     'Only the agent that asked closes its question.': '只有提问的智能体才能关闭它的问题。',
     'This question is closed already.': '此问题已关闭。',
     'An approval keeps the words it was asked with.': '批准请求会保留提出时的文字。',

@@ -99,6 +99,8 @@ export const CHAT: Words<typeof en.CHAT> = {
   working: (names: string[]) => (names.length > 3 ? '여러 에이전트가 작업 중…' : `${josa(andList(names), '이')} 작업 중…`),
   agentDoing: (name: string, doing: string) => `${name} · ${/[….!?]$/.test(doing) ? doing : `${doing}…`}`,
   alsoSendTo: (room: string) => `${room}에도 보내기`,
+  /** Over the line, how many questions wait on the reader. */
+  questionsWaiting: (n: number) => `${n}개 대기 중`,
   repliedToThread: '스레드에 답글:',
   alsoSentToRoom: '채널에도 보냄',
   quote: '인용',

@@ -181,6 +181,8 @@ export const ERRORS_HI: ErrorWords = {
     'what (1–200 characters), kind (like github.merge) and ref are expected.': 'what (1–200 वर्ण), kind (जैसे github.merge) और ref चाहिए।',
     'Only an agent asks for approval.': 'मंज़ूरी सिर्फ़ एजेंट मांगता है।',
     'No one who may approve this can see this task.': 'इसे मंज़ूरी दे सकने वाला कोई भी इस टास्क को नहीं देख सकता।',
+    'No one who may approve this can see this conversation.': 'इसे मंज़ूरी दे सकने वाला कोई भी इस बातचीत को नहीं देख सकता।',
+    'No one who can see this conversation can be asked.': 'इस बातचीत को देख सकने वालों में ऐसा कोई नहीं है जिससे पूछा जा सके।',
     'Only the agent that asked closes its question.': 'सवाल सिर्फ़ वही एजेंट बंद करता है जिसने उसे पूछा था।',
     'This question is closed already.': 'यह सवाल पहले ही बंद हो चुका है।',
     'An approval keeps the words it was asked with.': 'मंज़ूरी में वही शब्द रहते हैं जिनसे वह मांगी गई थी।',

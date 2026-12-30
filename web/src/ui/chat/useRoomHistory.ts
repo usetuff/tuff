@@ -13,13 +13,14 @@ import { sending } from './thread.jsx'
 import { useAgentsWorking, useSayTyping, useTypists } from './typing.jsx'
 import { useRoomRuns } from './roomRuns.jsx'
 import { type ChatProps } from '../Chat.jsx'
-import type { PinnedMessage } from '@tracker/shared-schema'
+import type { PinnedMessage, WaitingQuestion } from '@tracker/shared-schema'
 import { keepHere } from '../../data/device.js'
 
 /* What this machine kept of a room the server no longer shows this reader. */
 function forgetRoom(roomId: string): void {
   unremember(`room-messages:${roomId}`)
   unremember(`room-pins:${roomId}`)
+  unremember(`room-waiting:${roomId}`)
   unremember(`room-members:${roomId}`)
 }
 
@@ -73,6 +74,8 @@ export function useRoomHistory({
   const [messages, setMessages] = useState<Message[]>([])
   /* What is pinned here, drawn with the page it came with. */
   const [pins, setPins] = useState<PinnedMessage[]>([])
+  /* The questions waiting on the reader here, for the row over the line. */
+  const [waitingHere, setWaitingHere] = useState<WaitingQuestion[]>([])
   /*
    * Whether this room's messages have arrived.
    *
@@ -287,7 +290,13 @@ export function useRoomHistory({
        loaded: drawn under it, the days between would be missing with
        nothing to say so. What arrives meanwhile is there when the reader
        comes back to the present. */
-    if (aheadNow.current) return
+    if (aheadNow.current) {
+      /* Except what waits on the reader here, which stands over the line
+         wherever in the history they are. */
+      const r = await api<{ waiting?: WaitingQuestion[] }>(`/conversations/${roomId}/messages?limit=1`)
+      if (aheadNow.current) setWaitingHere(remember(`room-waiting:${roomId}`, r.waiting ?? []))
+      return
+    }
     const mine = ++readsAsked.current
     /*
      * Enough of the room to hold the line.
@@ -300,11 +309,10 @@ export function useRoomHistory({
      */
     const waiting = mark.current?.roomId === roomId ? mark.current.count : 0
     const wide = waiting > 40 ? `limit=${Math.min(200, waiting + 20)}` : ''
-    let r: { messages: Message[]; next_cursor?: string | null; pinned?: PinnedMessage[] }
+    type Page = { messages: Message[]; next_cursor?: string | null; pinned?: PinnedMessage[]; waiting?: WaitingQuestion[] }
+    let r: Page
     try {
-      r = await api<{ messages: Message[]; next_cursor?: string | null; pinned?: PinnedMessage[] }>(
-        `/conversations/${roomId}/messages${wide ? `?${wide}` : ''}`,
-      )
+      r = await api<Page>(`/conversations/${roomId}/messages${wide ? `?${wide}` : ''}`)
     } catch (e) {
       /* Not there for this reader any more: nothing of it is kept to open
          on, here or at the next start, and the page kept of it goes. */
@@ -316,7 +324,11 @@ export function useRoomHistory({
     }
     if (mine < readDrawn.current) return
     if (r.pinned) setPins(remember(`room-pins:${roomId}`, r.pinned))
-    if (aheadNow.current) return
+    const asked = remember(`room-waiting:${roomId}`, r.waiting ?? [])
+    if (aheadNow.current) {
+      setWaitingHere(asked)
+      return
+    }
     remember(`room-messages:${roomId}`, r.messages)
     /* The cards of the tasks it names, with it rather than a round trip
        after it — up to 400 ms, and nothing for a card already read. */
@@ -342,6 +354,8 @@ export function useRoomHistory({
     readDrawn.current = mine
     const first = !heardHere.current
     heardHere.current = true
+    /* With the message that asks, not before it. */
+    setWaitingHere(asked)
     /*
      * The newest page, over whatever was read back — not instead of it.
      *
@@ -511,6 +525,7 @@ export function useRoomHistory({
     setHeard(false)
     setMessages(whole ? had : [])
     setPins(recall<PinnedMessage[]>(`room-pins:${roomId}`) ?? [])
+    setWaitingHere(recall<WaitingQuestion[]>(`room-waiting:${roomId}`) ?? [])
     heardHere.current = false
     /* And its history starts again: the page back belongs to the room it
        came from, and asking this room for that one's cursor is a page of
@@ -839,6 +854,7 @@ export function useRoomHistory({
   return {
     pins,
     setPins,
+    waitingHere,
     setFetched,
     messages,
     setMessages,

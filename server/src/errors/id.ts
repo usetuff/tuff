@@ -191,6 +191,9 @@ export const ERRORS_ID: ErrorWords = {
       'Diperlukan what (1–200 karakter), kind (seperti github.merge), dan ref.',
     'Only an agent asks for approval.': 'Hanya agen yang meminta persetujuan.',
     'No one who may approve this can see this task.': 'Tidak ada orang yang boleh menyetujui ini yang dapat melihat tugas ini.',
+    'No one who may approve this can see this conversation.':
+      'Tidak ada orang yang boleh menyetujui ini yang dapat melihat percakapan ini.',
+    'No one who can see this conversation can be asked.': 'Tidak ada yang bisa ditanya di antara orang yang dapat melihat percakapan ini.',
     'Only the agent that asked closes its question.': 'Hanya agen yang bertanya yang dapat menutup pertanyaannya.',
     'This question is closed already.': 'Pertanyaan ini sudah ditutup.',
     'An approval keeps the words it was asked with.': 'Persetujuan mempertahankan kata-kata yang dipakai saat diminta.',

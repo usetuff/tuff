@@ -20,6 +20,7 @@ import { ForwardedBlock, hasNote, saidIn } from './forwarded.jsx'
 import { askForward } from './forwardWindow.jsx'
 import { readThread } from './threadRead.js'
 import { MessageEditor, MessageMenu } from './messageMenu.jsx'
+import { Choices } from '../Choices.jsx'
 import { RoomPins } from './roomPins.jsx'
 import { isKey } from '../../data/keys.js'
 import { api } from '../../data/api.js'
@@ -172,6 +173,7 @@ export function MessageRow({
   /* What was selected in it when its ⋯ was pressed — `quote.ts`. */
   const [picked, setPicked] = useState('')
   const mine = Boolean(meId) && m.author_id === meId
+  const meName = people?.find((p) => p.actor_id === meId)?.name
   const pins = useContext(RoomPins)
   const canDelete = Boolean(onDelete) && (mine || mayDelete)
   /*
@@ -576,10 +578,34 @@ export function MessageRow({
               <LinkHostsContext.Provider value={Boolean(m.hook_id)}>
                 {/* Code as chat has always drawn it: no bar over a message. */}
                 <CodeTools.Provider value={false}>
-                  {(!m.forwarded || hasNote(m)) && <Doc body={m.body} className="whitespace-pre-wrap [color:var(--ink-2)]" />}
+                  {/* An approval's words are the line it asks about, drawn under
+                      it with the buttons, as on a task. */}
+                  {(!m.forwarded || hasNote(m)) && !m.approval && (
+                    <Doc body={m.body} className="whitespace-pre-wrap [color:var(--ink-2)]" />
+                  )}
                 </CodeTools.Provider>
               </LinkHostsContext.Provider>
             </div>
+            {/* An agent's question, answered under its words. A forward of one
+                is words alone. */}
+            {m.choices && (
+              <div data-question={m.id} className="py-1">
+                <Choices
+                  on="messages"
+                  id={m.id}
+                  choices={m.choices}
+                  answer={m.answer}
+                  answerText={m.answer_text}
+                  answeredBy={m.answered_by_name}
+                  canAnswer={m.can_answer === true}
+                  canAnswerText={m.can_answer_text}
+                  approval={m.approval}
+                  closedWhy={m.closed_why}
+                  closedBy={m.closed_by_name}
+                  {...(meName ? { meName } : {})}
+                />
+              </div>
+            )}
             {m.forwarded && <ForwardedBlock f={m.forwarded} />}
             {/* Each task it names, as the board draws it — `chat-tasks.md`. */}
             {tasksIn(m.body).map((t) => (

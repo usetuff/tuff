@@ -113,6 +113,8 @@ export const CHAT: Words<typeof en.CHAT> = {
         : `${andList(names)} están trabajando…`,
   agentDoing: (name: string, doing: string) => `${name} · ${/[….!?]$/.test(doing) ? doing : `${doing}…`}`,
   alsoSendTo: (room: string) => `Enviar también a ${room}`,
+  /** Over the line, how many questions wait on the reader. */
+  questionsWaiting: (n: number) => `${n} en espera`,
   repliedToThread: 'ha respondido en un hilo:',
   alsoSentToRoom: 'También enviado al canal',
   quote: 'Citar',

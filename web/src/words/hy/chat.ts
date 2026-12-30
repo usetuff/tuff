@@ -105,6 +105,8 @@ export const CHAT: Words<typeof en.CHAT> = {
     names.length > 3 ? 'Մի քանի գործակալ աշխատում են…' : names.length === 1 ? `${names[0]} աշխատում է…` : `${andList(names)} աշխատում են…`,
   agentDoing: (name: string, doing: string) => `${name} · ${/[…։.!?]$/.test(doing) ? doing : `${doing}…`}`,
   alsoSendTo: (room: string) => `Ուղարկել նաև՝ ${room}`,
+  /** Over the line, how many questions wait on the reader. */
+  questionsWaiting: (n: number) => `Սպասում են՝ ${n}`,
   repliedToThread: 'պատասխանեց շղթայում՝',
   alsoSentToRoom: 'Ուղարկված է նաև ալիքում',
   quote: 'Մեջբերել',

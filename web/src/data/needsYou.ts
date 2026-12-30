@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { QuestionInInbox } from '@tracker/shared-schema'
+import type { QuestionInInbox, RoomQuestionInInbox } from '@tracker/shared-schema'
 
 /**
  * The inbox's Needs you: the open questions
@@ -7,7 +7,14 @@ import type { QuestionInInbox } from '@tracker/shared-schema'
  * the notes rather than in them: every read of the inbox sets both, and only
  * the panel reads this.
  */
-export type Question = QuestionInInbox
+export type Question = (QuestionInInbox & { conversation_id?: undefined }) | (RoomQuestionInInbox & { task_id?: undefined })
+
+/** The questions of one read of the inbox, on tasks and in conversations, newest first as the server gives each. */
+export function questionsIn(r: { questions?: readonly QuestionInInbox[]; room_questions?: readonly RoomQuestionInInbox[] }): Question[] {
+  return [...((r.questions ?? []) as Question[]), ...((r.room_questions ?? []) as Question[])].sort(
+    (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
+  )
+}
 
 let held: readonly Question[] | null = null
 const told = new Set<() => void>()

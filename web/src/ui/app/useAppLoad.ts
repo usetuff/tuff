@@ -13,7 +13,8 @@ import { scopeTo, remember, recall, lastScope, hydrate } from '../../data/memory
 import { type Me, type Project, type Unread } from './model.js'
 import { Person } from './person.jsx'
 import { type Note } from './notes.jsx'
-import { setQuestions, type Question } from '../../data/needsYou.js'
+import { questionsIn, setQuestions, type Question } from '../../data/needsYou.js'
+import { type InboxRead } from './notes.jsx'
 import { workingFrom } from '../../data/working.js'
 import { type AppState } from './useAppState.js'
 
@@ -86,7 +87,7 @@ export function useAppLoad({
       // both have to agree about which rooms exist.
       api<{ conversations: Room[] }>('/conversations'),
       // One inbox for everything, so it is loaded once rather than per screen.
-      api<{ notifications: Note[]; unread: Unread; questions?: Question[] }>('/inbox'),
+      api<InboxRead>('/inbox'),
       // The archived ones, for their addresses — a short list, and an
       // archived project opened by a link is still one somebody can read.
       (everyPage<Project>('/projects?archived=true', 'projects') as Promise<{ projects: Project[] }>).catch(() => ({
@@ -103,7 +104,7 @@ export function useAppLoad({
       rooms: conversations.conversations,
       notes: inbox.notifications,
       unread: inbox.unread,
-      questions: inbox.questions ?? [],
+      questions: questionsIn(inbox),
     })
     /*
      * Where this person is, said by the device while the account still
@@ -156,7 +157,7 @@ export function useAppLoad({
     setRooms(conversations.conversations)
     setNotes(inbox.notifications)
     setUnread(inbox.unread)
-    setQuestions(inbox.questions)
+    setQuestions(questionsIn(inbox))
     setLoaded(true)
   }, [setProjects, setArchivedProjects, setMe, setRooms, setUnread, setPeople, setLoaded, setNotes])
 

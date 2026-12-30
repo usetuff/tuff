@@ -13,7 +13,9 @@ import { type ChatComposerHandle, ChatComposer } from '../ChatComposer.jsx'
 import { sharedGif } from '../../data/gifs.js'
 import { type Message, hand } from './lines.jsx'
 import { MessageRow, editLastIn } from './messageRow.jsx'
-import { readThread, knownThread } from './threadRead.js'
+import { readThread, knownThread, knownWaiting } from './threadRead.js'
+import { markFound } from '../found.js'
+import { answerDrawn, inFullView, messageIn, WaitingRow } from './waitingRow.jsx'
 import { useThreadReadHere } from './threadReadHere.js'
 import { type Typist, TypingLine } from './typing.jsx'
 import type { RoomRuns } from './roomRuns.jsx'
@@ -113,6 +115,8 @@ export function ThreadPane({
     onDelete(m)
   }
   const [ready, setReady] = useState(() => knownThread(head.id) !== null)
+  /* The questions waiting on the reader in this thread. */
+  const [waiting, setWaiting] = useState(() => knownWaiting(head.id))
   const field = useRef<ChatComposerHandle>(null)
   const bottom = useRef<HTMLDivElement | null>(null)
   const attach = useAttach(`room:${roomId}`)
@@ -155,6 +159,7 @@ export function ThreadPane({
       )
       return [...r.messages, ...inFlight].sort((a, b) => a.created_at.localeCompare(b.created_at))
     })
+    setWaiting(knownWaiting(head.id))
     setReady(true)
   }, [roomId, head.id, meId])
 
@@ -162,6 +167,7 @@ export function ThreadPane({
   useEffect(() => {
     setReplies(knownThread(head.id) ?? [])
     setReady(knownThread(head.id) !== null)
+    setWaiting(knownWaiting(head.id))
   }, [head.id])
   // biome-ignore lint/correctness/useExhaustiveDependencies: beat is the trigger: the thread is read again when the room hears something
   useEffect(() => void load().catch(() => {}), [load, beat])
@@ -328,6 +334,22 @@ export function ThreadPane({
         <div ref={bottom} />
       </div>
       <div {...attach.drop}>
+        {/* What an agent waits on you for in this thread, over its line. */}
+        <WaitingRow
+          key={head.id}
+          waiting={waiting}
+          className="mb-2"
+          list={() => bottom.current?.parentElement ?? null}
+          onReach={(q) => {
+            const list = bottom.current?.parentElement ?? null
+            const row = inFullView(list, q.id) ?? messageIn(list, q.id)
+            if (!row) return
+            if (!inFullView(list, q.id)) row.scrollIntoView({ block: 'center' })
+            markFound(row)
+          }}
+          onAnswer={(q, i) => setReplies((had) => answerDrawn(had, q.id, i, people.find((p) => p.actor_id === meId)?.name))}
+          onSettled={load}
+        />
         {/* Also said in the room, one message with a field on it — a row
             of its own above the field, where it is read before the reply is
             sent rather than after; always there, so ticking it moves nothing. */}

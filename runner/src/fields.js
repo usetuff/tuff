@@ -349,6 +349,30 @@ export function waitingOf(run, server) {
     }))
 }
 
+/**
+ * The approvals this run was given: what
+ * was asked, its ref and where, only of the kinds the claim opened and the
+ * runner holds. The words are the agent's own, so they are fields like any.
+ */
+const REF = /^[A-Za-z0-9._/:@+-]{1,100}$/
+const APPROVED_MOST = 10
+export function approvedOf(run, server) {
+  if (!Array.isArray(run?.approved) || trialOf(run)) return []
+  const open = allowedKinds(run.allowed)
+  return run.approved
+    .filter((g) => g && typeof g === 'object' && !Array.isArray(g) && open.includes(g.kind))
+    .slice(0, APPROVED_MOST)
+    .map((g) => ({
+      kind: g.kind,
+      what: flat(g.what),
+      ref: typeof g.ref === 'string' && REF.test(g.ref) ? g.ref : null,
+      thread: isUuid(g.thread_id) ? g.thread_id.toLowerCase() : null,
+      link: link({ link: g.link, path: null }, server),
+    }))
+}
+const APPROVED_WHY =
+  'What was approved is the Approved lines below, in the words you asked in: do that and nothing else under it, and answer in the thread it names, if it names one.'
+
 /* The runner's own words before the messages a run starts with. */
 const WAITING_WHY =
   'People wrote to you in Tuff while your last run on this was working. Their messages are the Message lines below: read them there too and take them into this work.'
@@ -513,6 +537,7 @@ export function prompt(run, server, { mentions = true, now = Date.now(), upload 
   const own = brief.instructions === null ? null : safe(brief.instructions)
   const told = brief.forAgents || brief.skills.length || own
   const waiting = waitingOf(run, server)
+  const approved = approvedOf(run, server)
   const commit = commitLines(run, server)
   return [
     `${why} Open the link below through the ${MCP_NAME} MCP server, ${what}`,
@@ -523,6 +548,7 @@ export function prompt(run, server, { mentions = true, now = Date.now(), upload 
     /* What the runner refuses unless approved, and what was — `approvals.js`;
        a trial does none of it, and puts no file into Tuff. */
     ...(trial ? [] : promptLine(run?.allowed, unheldOf(run), { hooked })),
+    ...(approved.length ? [APPROVED_WHY] : []),
     ...(trial ? [] : uploadLine(upload)),
     ...(commit.length ? [COMMIT_SAID(commit.length, mentions)] : []),
     ...(brief.forAgents
@@ -549,6 +575,10 @@ export function prompt(run, server, { mentions = true, now = Date.now(), upload 
     ...(hook ? [`Task made by: webhook ${safe(hook.name)} (${hook.source}), for ${safe(hook.forName) ?? 'unknown'}`] : []),
     ...(where ? [`Link: ${where}`] : []),
     ...brief.skills.map((k) => `Skill: ${[safe(k.name), safe(k.about)].filter(Boolean).join(' — ')} (doc_id ${k.id})`),
+    ...approved.flatMap((g) => [
+      `Approved: ${[g.kind, safe(g.what)].filter(Boolean).join(' — ')}${g.ref ? ` (ref ${safe(g.ref)})` : ''}${g.thread ? ` (thread_id ${g.thread})` : ''}`,
+      ...(g.link ? [`Approved link: ${g.link}`] : []),
+    ]),
     ...waiting.flatMap((m) => [
       `Message: ${safe(m.by) ?? 'unknown'} — ${safe(m.text) ?? '(no words)'}`,
       ...(m.link ? [`Message link: ${m.link}`] : []),

@@ -1,5 +1,6 @@
 import { api } from '../../data/api.js'
 import { recall, remember } from '../../data/memory.js'
+import type { WaitingQuestion } from '@tracker/shared-schema'
 import { type Message } from './lines.jsx'
 import { cardsWithin, tasksOnPage } from '../TaskCard.jsx'
 
@@ -13,19 +14,25 @@ import { cardsWithin, tasksOnPage } from '../TaskCard.jsx'
  * the pane opens on the last answer it was given.
  */
 const reading = new Map<string, Promise<Message[]>>()
+const waitingKey = (headId: string) => `thread-waiting:${headId}`
 export const threadKey = (headId: string) => `thread:${headId}`
 export function readThread(roomId: string, headId: string): Promise<Message[]> {
   let r = reading.get(headId)
   if (r) return r
-  r = api<{ messages: Message[] }>(`/conversations/${roomId}/messages?thread=${headId}&limit=200`)
+  r = api<{ messages: Message[]; waiting?: WaitingQuestion[] }>(`/conversations/${roomId}/messages?thread=${headId}&limit=200`)
     /* With the cards of the tasks the replies name, so they open with
        them — up to 400 ms more. */
     .then((a) => cardsWithin(tasksOnPage(a.messages)).then(() => a))
-    .then((a) => remember(threadKey(headId), a.messages))
+    .then((a) => {
+      /* And the questions waiting in it, for the row over its line. */
+      remember(waitingKey(headId), a.waiting ?? [])
+      return remember(threadKey(headId), a.messages)
+    })
     .finally(() => reading.delete(headId))
   reading.set(headId, r)
   return r
 }
+export const knownWaiting = (headId: string) => recall<WaitingQuestion[]>(waitingKey(headId)) ?? []
 export const knownThread = (headId: string) => recall<Message[]>(threadKey(headId))
 
 /** Resolved when the replies are in hand, or after 400 ms — whichever is first. */

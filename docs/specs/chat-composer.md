@@ -47,6 +47,12 @@ task body uses, so what it sends is drawn by `Doc` like every other body.
 - **The clip** is where it was, first on the bottom row, and only in a
   project's room — a file is a row in a project's Docs.
 
+## A question over it
+
+While an agent waits on the reader in this room, a row stands over the line:
+the question and its choices as buttons. Over a scheduled message's rows when there are both, and gone
+once it is answered. A thread's line has its own.
+
 ## A narrow line
 
 The bottom row is as wide as whatever holds the line: a whole

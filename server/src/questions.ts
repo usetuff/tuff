@@ -1,7 +1,9 @@
 import { v7 as uuidv7 } from 'uuid'
+import { z } from 'zod'
 import type { Tx } from './db.js'
-import type { AuthContext } from './auth/context.js'
+import { allowIn, type AuthContext } from './auth/context.js'
 import { LINES, doer, notify } from './notify.js'
+import { publishTo } from './realtime.js'
 import { languageOf, say, type Tongue } from './words.js'
 
 /**
@@ -89,6 +91,29 @@ export const answerTextColumn = (tx: Tx) => tx`
  */
 export const answerWords = (s: string): string =>
   s.replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, '').trim()
+
+/**
+ * What a trial's answer and an approval's line may not carry: control
+ * characters but line breaks and tabs; every invisible format character
+ * (`\p{Cf}`: zero-width ones, direction marks and overrides, the soft
+ * hyphen, the byte-order mark); the tag characters, which spell hidden
+ * words; and the variation selectors. An emoji stays, drawn without its
+ * selector; a trial's answer keeps the zero-width joiner too (`keptJoiner`
+ * in `http/runner.ts`), so a joined emoji is not split there.
+ */
+export const HIDDEN =
+  /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u2028\u2029\p{Cf}\u{e0000}-\u{e007f}\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/gu
+
+/**
+ * What an approval says, as it is kept: `answerWords`, on one line. An
+ * override would show the person another line than the one the run is
+ * given, and a line break push the end of it out of sight.
+ */
+export const oneLine = (s: string): string =>
+  answerWords(s.replace(/[\t\n\v\f\r\u0085\u2028\u2029]+/g, ' '))
+    .replace(HIDDEN, '')
+    .replace(/ {2,}/g, ' ')
+    .trim()
 
 /**
  * Who an approval is asked of: the person
@@ -226,6 +251,167 @@ export async function askAboutChain(
     also: { ids: asked, reason: 'asked' },
     kind: 'asked',
   })
+}
+
+/** The choices an agent gives with its question. */
+export const QuestionChoices = z
+  .array(z.object({ label: z.string().trim().min(1).max(80), recommended: z.boolean().optional() }))
+  .min(2)
+  .max(4)
+
+/* ------------------------------------------------------ in a conversation */
+
+/** Those a question in a room waited on read their Needs you again: it is answered, closed or gone. */
+export async function needsYouAgain(tx: Tx, ctx: AuthContext, room: string, asked: readonly string[]): Promise<void> {
+  if (!asked.length) return
+  await publishTo(
+    tx,
+    asked.map((x) => `actor:${x}`),
+    'notification',
+    { reason: 'asked', object_type: 'conversation', object_id: room, workspace_id: ctx.workspaceId },
+  )
+}
+
+/** The room a question is asked in, as whoever is asked is worked out from it. */
+export type AskedRoom = { id: string; project_id: string | null; channel: boolean; parentId: string | null }
+
+/** Those of these people who can open the room now (`may_read_room`): never an agent, never the asker. */
+async function siftRoom(tx: Tx, ctx: AuthContext, room: string, ids: readonly string[]): Promise<string[]> {
+  if (!ids.length) return []
+  const rows = await tx<{ id: string }[]>`
+    select x as id from unnest(${ids as string[]}::uuid[]) with ordinality u(x, o)
+    where x <> ${ctx.actorId}
+      and not exists (select 1 from agent g where g.actor_id = x)
+      and may_read_room(x, ${room})
+    group by x order by min(o)
+    limit 10`
+  return rows.map((r) => r.id)
+}
+
+/**
+ * Who a question in a conversation is asked of:
+ * the people named; or in a direct or group chat, the
+ * people in it; or in a channel, whoever last called the agent there, else
+ * the thread's people, else whoever connected the agent. A channel's
+ * everybody is asked nothing.
+ */
+export async function whoIsAskedInRoom(tx: Tx, ctx: AuthContext, room: AskedRoom, named: readonly string[] | null): Promise<string[]> {
+  if (named?.length) return siftRoom(tx, ctx, room.id, named)
+  if (!room.channel && !room.project_id) {
+    const there = await tx<{ actor_id: string }[]>`select actor_id from room_people(${room.id}) order by actor_id`
+    return siftRoom(
+      tx,
+      ctx,
+      room.id,
+      there.map((r) => r.actor_id),
+    )
+  }
+  const called = await tx<{ by_id: string }[]>`
+    select by_id from notification
+    where actor_id = ${ctx.actorId} and object_type = 'conversation' and object_id = ${room.id}
+      and reason = 'mentioned' and by_id is not null and created_at > now() - interval '7 days'
+    order by created_at desc limit 1`
+  const caller = await siftRoom(
+    tx,
+    ctx,
+    room.id,
+    called.map((r) => r.by_id),
+  )
+  if (caller.length) return caller
+  if (room.parentId) {
+    const thread = await tx<{ actor_id: string }[]>`select t.actor_id from thread_people(${room.parentId}) t(actor_id) order by 1`
+    const people = await siftRoom(
+      tx,
+      ctx,
+      room.id,
+      thread.map((r) => r.actor_id),
+    )
+    if (people.length) return people
+  }
+  return siftRoom(tx, ctx, room.id, await connectorsOf(tx, [ctx.actorId]))
+}
+
+/**
+ * Who an approval in a conversation is asked of — those who may answer it
+ * and can open the room (`may_answer_in_room`): whoever connected the agent
+ * and, in a project's room, whoever runs the project, or with nobody left
+ * the workspace's owner; outside a project, whoever connected it and the
+ * owner. At most ten.
+ */
+export async function whoMayApproveInRoom(tx: Tx, ctx: AuthContext, room: AskedRoom): Promise<string[]> {
+  const connector = await connectorsOf(tx, [ctx.actorId])
+  const owners = async () =>
+    (
+      await tx<{ id: string }[]>`
+        select actor_id as id from membership
+        where workspace_id = ${ctx.workspaceId} and role = 'owner' and deleted_at is null and joined_at is not null
+        order by actor_id`
+    ).map((r) => r.id)
+  if (!room.project_id) return siftRoom(tx, ctx, room.id, [...connector, ...(await owners())])
+  const run = await tx<{ id: string }[]>`
+    select actor_id as id from project_member
+    where project_id = ${room.project_id} and deleted_at is null and 'manage' = any (rights)
+    order by actor_id`
+  const asked = await siftRoom(tx, ctx, room.id, [...connector, ...run.map((r) => r.id)])
+  return asked.length ? asked : siftRoom(tx, ctx, room.id, await owners())
+}
+
+/**
+ * A question's own fields on a message read as `m` — the names a comment
+ * carries them by, under one column (`questionSaid` spreads it), null on
+ * any other message. `mine` says whether the reader connected the agent
+ * that asks and `project_id` where: what `approval.answer` is asked with.
+ */
+export const questionColumn = (tx: Tx) => tx`
+  case when m.choices is null or m.deleted_at is not null then null else jsonb_build_object(
+    'choices', m.choices, 'asked', m.asked, 'answer', m.answer, 'answer_text', m.answer_text,
+    'answered_by', m.answered_by, 'answered_by_name', (select q.name from actor q where q.id = m.answered_by),
+    'answered_at', m.answered_at,
+    'can_answer_text', case when m.approval_kind is null then agent_takes_from(m.author_id, current_actor()) end,
+    'approval', case when m.approval_kind is null then null else jsonb_build_object(
+      'kind', m.approval_kind, 'what', m.approval_what, 'ref', m.approval_ref,
+      'standing', m.approval_allow is not null,
+      'standing_by_name', allow_made(m.approval_allow) ->> 'by_name',
+      'standing_at', allow_made(m.approval_allow) ->> 'at',
+      'used_at', m.approval_used_at,
+      'mine', exists (select 1 from agent g where g.actor_id = m.author_id and g.created_by = current_actor() and g.deleted_at is null)) end,
+    'closed_at', m.closed_at, 'closed_why', m.closed_why,
+    'closed_by_name', (select q.name from actor q where q.id = m.closed_by),
+    'project_id', (select q.project_id from conversation q where q.id = m.conversation_id)
+  ) end as question`
+
+export type QuestionOnMessage = {
+  choices: Choice[]
+  asked: string[]
+  answer: number | null
+  answer_text: string | null
+  answered_by: string | null
+  answered_by_name: string | null
+  answered_at: string | null
+  can_answer_text: boolean | null
+  approval: { kind: string; what: string; ref: string | null; standing: boolean; mine: boolean } | null
+  closed_at: string | null
+  closed_why: 'replaced' | 'closed' | null
+  closed_by_name: string | null
+  project_id: string | null
+}
+
+/**
+ * Whether the reader may answer it: `can()`, asked for an approval as for
+ * one on a task, with the room's project or with none. Outside a project
+ * nobody runs one, so whoever connected the agent and the owner are left.
+ */
+export const mayAnswerInRoom = (ctx: AuthContext, q: { approval: { mine: boolean } | null; project_id: string | null }): boolean =>
+  q.approval
+    ? allowIn(ctx, 'approval.answer', q.project_id, { inProject: true, connectedIt: !ctx.agent && q.approval.mine })
+    : allowIn(ctx, 'question.answer', q.project_id, { inProject: true })
+
+/** The fields a question message carries in an answer, and whether the reader may answer it now; nothing on any other. */
+export function questionSaid(ctx: AuthContext, question: unknown): Record<string, unknown> {
+  if (!question) return {}
+  const { project_id, ...q } = question as QuestionOnMessage
+  const open = q.answered_at === null && q.closed_at === null
+  return { ...q, can_answer: open && mayAnswerInRoom(ctx, { approval: q.approval, project_id }) }
 }
 
 /** Whoever connected these agents — the people a stopped hand-off is put

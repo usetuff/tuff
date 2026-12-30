@@ -98,6 +98,8 @@ export const CHAT: Words<typeof en.CHAT> = {
   working: (names: string[]) => (names.length > 3 ? '複数のエージェントが作業中…' : `${andList(names)}が作業中…`),
   agentDoing: (name: string, doing: string) => `${name} · ${/[….!?。！？]$/.test(doing) ? doing : `${doing}…`}`,
   alsoSendTo: (room: string) => `${room}にも送信`,
+  /** Over the line, how many questions wait on the reader. */
+  questionsWaiting: (n: number) => `${n}件が回答待ち`,
   repliedToThread: 'スレッドに返信：',
   alsoSentToRoom: 'チャンネルにも送信済み',
   quote: '引用',

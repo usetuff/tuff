@@ -12,6 +12,7 @@ import { agentGone } from '../presence.js'
 import { aiBudgetCrossed } from '../notify.js'
 import { agentsHoldOf, agentsStoppedIn } from '../agentsHold.js'
 import { record } from './activity.js'
+import { HIDDEN } from '../questions.js'
 import { fromHookOf, type FromHook } from '../hookTasks.js'
 import { pageSize, timeCursor } from './limits.js'
 import {
@@ -449,6 +450,8 @@ type Taken = {
   agent_thinking: string | null
   /* What a person's approval opens for this run. */
   allowed: string[]
+  /* The approvals that opened them, as they were asked. */
+  approved: { kind: string; what: string; ref: string | null; thread_id: string | null; path: string }[]
   /* Whether its switch lets it push, merge and delete branches without
      asking. Never on a trial. */
   git_without_asking: boolean
@@ -633,6 +636,7 @@ function takeRun(ctx: AuthContext, b: z.infer<typeof Claim>): Promise<Taken | nu
        record aside. Its token is made once this is committed (`take`). */
     if (r.trial) {
       r.allowed = []
+      r.approved = []
       r.git_without_asking = false
       r.messages = []
       r.from_hook = r.object_type === 'task' ? await fromHookOf(tx, ctx.workspaceId, r.object_id) : null
@@ -640,23 +644,38 @@ function takeRun(ctx: AuthContext, b: z.infer<typeof Claim>): Promise<Taken | nu
       return r
     }
     /* What this run may do that the runner holds shut: the kinds a person
-       approved on its task, each approval used by this run and no other,
+       approved on its task or in its thread of a conversation, each approval used by this run and no other,
        and those a standing approval holds in its project — read from the
        answered approvals alone, in the statement's own transaction, so two
        runs never take one press (`approvals_for_run`, migration 374). */
-    const [held] = await tx<{ kinds: string[] | null }[]>`
-      select approvals_for_run(${r.id}, ${[...RUNNER_HELD_KINDS]}::text[]) as kinds`
-    /* And those this very run was given before its answer was cut off and
-       it was put back: an approval is used once, by one run, and this is
+    await tx`select approvals_for_run(${r.id}, ${[...RUNNER_HELD_KINDS]}::text[])`
+    /* Read back from the approvals themselves, so nothing is opened that
+       the run is not told the words, the ref and the thread of — and those
+       this very run was given before its answer was cut off and it was put
+       back are here too: an approval is used once, by one run, and this is
        still that run. */
-    const kept = await tx<{ kind: string }[]>`
-      select distinct c.approval_kind as kind from comment c join agent_run x on x.id = c.approval_used_by
-      where c.approval_used_by = ${r.id} and c.workspace_id = ${ctx.workspaceId} and not x.on_a_host
-        and c.object_type = 'task' and c.object_id = x.object_id and c.project_id = x.project_id
-        and c.closed_at is null and c.deleted_at is null`
-    r.allowed = [...new Set([...(held?.kinds ?? []), ...kept.map((k) => k.kind)])].filter((k) =>
-      (RUNNER_HELD_KINDS as readonly string[]).includes(k),
-    )
+    r.approved = await tx<Taken['approved']>`
+      select g.kind, g.what, g.ref, g.thread_id, ${r.path ?? ''}::text || g.at as path
+      from (
+        select c.approval_kind as kind, c.approval_what as what, c.approval_ref as ref, null::uuid as thread_id,
+               '#comment-' || c.id as at, c.answered_at
+        from comment c join agent_run x on x.id = c.approval_used_by
+        where c.approval_used_by = ${r.id} and c.workspace_id = ${ctx.workspaceId} and not x.on_a_host
+          and c.object_type = 'task' and c.object_id = x.object_id and c.project_id = x.project_id
+          and c.closed_at is null and c.deleted_at is null
+        union all
+        /* And in the conversation it was started from (migration 560). */
+        select m.approval_kind, m.approval_what, m.approval_ref, m.parent_id, '/' || m.id, m.answered_at
+        from agent_run x join message m on m.conversation_id = x.object_id
+        where x.id = ${r.id} and x.object_type = 'conversation' and not x.on_a_host
+          and m.choices is not null and m.approval_used_by = x.id and m.workspace_id = ${ctx.workspaceId}
+          and m.closed_at is null and m.deleted_at is null) g
+      where g.kind = any(${[...RUNNER_HELD_KINDS]}::text[])
+      order by g.answered_at, g.at`
+    r.allowed = [...new Set(r.approved.map((g) => g.kind))].sort()
+    /* With one, only its own thread's words go into its prompt: what was
+       written in others and waited for it waits for a run behind it. */
+    if (r.allowed.length && r.object_type === 'conversation') await tx`select agent_run_sets_aside(${r.id})`
     /* The messages written while its last run on this worked, waiting for
        this one: people's words, which the runner puts in the prompt as data.
        Read as the agent, so one it cannot
@@ -833,6 +852,8 @@ runner.post('/runner/claim', async (c) => {
                maps itself, never a flag. */
             agent: { cli: r.agent_cli, model: r.agent_model, thinking: r.agent_thinking, name: r.agent_name ?? '' },
             allowed: r.allowed,
+            /* What was approved, in the words it was asked in: what `allowed` was opened by. */
+            approved: r.approved.map((g) => ({ kind: g.kind, what: g.what, ref: g.ref, thread_id: g.thread_id, link: `${site}${g.path}` })),
             /* Its switch to push, merge and delete branches without
                asking: the runner starts the run as one allowed all three. */
             git_without_asking: r.git_without_asking === true && !r.trial,
@@ -1049,16 +1070,7 @@ const Finish = z.object({
 /** The most of a trial's answer kept: 8 000 characters. */
 export const ANSWER_KEPT = 8_000
 
-/*
- * What a trial's answer may not carry: control characters but line breaks
- * and tabs; every invisible format character (`\p{Cf}`: zero-width ones,
- * direction marks and overrides, the soft hyphen, the byte-order mark);
- * the tag characters, which spell hidden words; and the variation
- * selectors. An emoji stays, drawn without its selector; the zero-width
- * joiner stays always (`keptJoiner`), so a joined emoji is not split —
- * harmless with everything else around it gone.
- */
-const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u2028\u2029\p{Cf}\u{e0000}-\u{e007f}\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/gu
+/** What `HIDDEN` takes, but the zero-width joiner, which joins emoji. */
 const keptJoiner = (c: string) => (c === '\u200d' ? c : '')
 
 export function keptAnswer(s: string | null | undefined): string | null {
@@ -1216,6 +1228,8 @@ type Row = {
   created_by: string | null
   step: { seq: number; kind: string; title: string; at: string } | null
   steps_count: number
+  /** In a room: the thread it was started from, the room's own id for its line; null when nobody can say. */
+  room_thread: string | null
   /** In a room: the message that woke it, and the thread it is in. */
   woke: { id: string; parent_id: string | null } | null
   /** In a room: the last message handed to it while it works and not answered yet. */
@@ -1306,6 +1320,7 @@ function runRows(tx: Tx, which: Which, cursor: { at: string; id: string | null }
                              where cm.conversation_id = c.id and cm.deleted_at is null and cm.joined_at is not null) = 2))
              order by m.created_at desc
              limit 1) end as woke,
+           r.room_thread,
            /* In a room, while it runs: the last message handed to it
               there that it has not answered yet — one of its own after it
               in the room is the answer — so the screen says it has it,
@@ -1371,12 +1386,16 @@ function shaped(ctx: AuthContext, r: Row, mine: Side) {
     tokens_output,
     tokens_cache_read,
     tokens_cache_write,
-    woke,
+    woke: near,
+    room_thread,
     handed,
     ...rest
   } = facedAs(r as unknown as Record<string, unknown>, 'agent_avatar', 'agent_avatar_url') as unknown as Row & {
     agent_avatar_url: string | null
   }
+  /* The thread the run says itself; a message of another thread did not wake it. */
+  const thread = room_thread === null ? (near?.parent_id ?? null) : room_thread === rest.object_id ? null : room_thread
+  const woke = near && near.parent_id === thread ? near : null
   return {
     ...rest,
     /* A hooked run's `self` goes out as `assigned`: the apps already out
@@ -1401,9 +1420,7 @@ function shaped(ctx: AuthContext, r: Row, mine: Side) {
             cache_write: n(tokens_cache_write),
           },
     can_stop: gives,
-    ...(r.object_type === 'conversation'
-      ? { thread_id: woke?.parent_id ?? null, message_id: woke?.id ?? null, handed: handed ?? null }
-      : {}),
+    ...(r.object_type === 'conversation' ? { thread_id: thread, message_id: woke?.id ?? null, handed: handed ?? null } : {}),
   }
 }
 

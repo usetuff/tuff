@@ -5,6 +5,41 @@ import { COMMENTS as W } from '../words/comments.js'
 import { Icon } from './glyphs.jsx'
 import { notALogin } from './kit.jsx'
 
+/** A choice on its button: the agent's words, or — on an approval — the reader's, by what it means. */
+export function choiceSaid(
+  choices: readonly QuestionChoice[],
+  i: number,
+  approval: QuestionApproval | null | undefined,
+): string | undefined {
+  const label = choices[i]?.label
+  if (!approval) return label
+  const meant = approvalMeaning(choices, i)
+  return meant === 'approve' ? W.approve : meant === 'always' ? W.approveAlways : meant === 'deny' ? W.deny : label
+}
+
+/** What an approval of a kind the runner holds lets the agent do, in our words; null for any other kind. */
+export function kindSaid(kind: string): string | null {
+  return kind === 'git.push'
+    ? W.kindGitPush
+    : kind === 'branch.delete'
+      ? W.kindBranchDelete
+      : kind === 'github.merge'
+        ? W.kindGithubMerge
+        : null
+}
+
+/** The answer that stands, when a press was refused because somebody was first. */
+export function standingIn(e: unknown): { answer?: number | null; answer_text?: string | null; answered_by_name?: string } | null {
+  const said = e instanceof Refused ? (e.said as ReturnType<typeof standingIn> | undefined) : undefined
+  return said && (typeof said.answer === 'number' || typeof said.answer_text === 'string') ? said : null
+}
+
+/** Why a press was not taken: to be tried again, or — on the workspace's own domain — answered at usetuff.com. */
+export function notTaken(e: unknown): 'again' | 'elsewhere' {
+  const code = e instanceof Refused ? (e.said as { error?: { code?: string } } | undefined)?.error?.code : undefined
+  return code === 'not_on_a_host' ? 'elsewhere' : 'again'
+}
+
 /**
  * An agent's question, answered with one press.
  *
@@ -25,6 +60,7 @@ import { notALogin } from './kit.jsx'
  * for somebody the agent takes work from.
  */
 export function Choices({
+  on = 'comments',
   id,
   choices,
   answer,
@@ -39,7 +75,9 @@ export function Choices({
   closedMerged = false,
   closedBy = null,
 }: {
-  /** The comment that asks. */
+  /** What asks: a comment on a task, or a message in a conversation. */
+  on?: 'comments' | 'messages'
+  /** The comment or the message that asks. */
   id: string
   choices: readonly QuestionChoice[]
   answer: number | null | undefined
@@ -78,19 +116,15 @@ export function Choices({
     setFailed(null)
     setPicked({ answer: 'choice' in sent ? sent.choice : null, text: 'text' in sent ? sent.text : null, by: meName ?? null })
     try {
-      await api(`/comments/${id}/answer`, { method: 'PUT', body: JSON.stringify(sent) })
+      await api(`/${on}/${id}/answer`, { method: 'PUT', body: JSON.stringify(sent) })
       await onAnswered?.()
     } catch (e) {
-      const stands =
-        e instanceof Refused
-          ? (e.said as { answer?: number | null; answer_text?: string | null; answered_by_name?: string } | undefined)
-          : undefined
-      if (stands && (typeof stands.answer === 'number' || typeof stands.answer_text === 'string')) {
+      const stands = standingIn(e)
+      if (stands) {
         setPicked({ answer: stands.answer ?? null, text: stands.answer_text ?? null, by: stands.answered_by_name ?? null })
       } else {
         setPicked(null)
-        const code = e instanceof Refused ? (e.said as { error?: { code?: string } } | undefined)?.error?.code : undefined
-        setFailed(code === 'not_on_a_host' ? 'elsewhere' : 'again')
+        setFailed(notTaken(e))
       }
       await onAnswered?.()
     }
@@ -101,12 +135,7 @@ export function Choices({
     if (text) void send({ text })
   }
 
-  /* An approval's choices in the reader's words, by what each means. */
-  const labelOf = (c: QuestionChoice, i: number) => {
-    if (!approval) return c.label
-    const meant = approvalMeaning(choices, i)
-    return meant === 'approve' ? W.approve : meant === 'always' ? W.approveAlways : meant === 'deny' ? W.deny : c.label
-  }
+  const labelOf = (c: QuestionChoice, i: number) => choiceSaid(choices, i, approval) ?? c.label
   const answeredLine = (i: number | null, text: string | null) => {
     if (i === null) return W.answered(text ?? '')
     if (!approval) return W.answered(choices[i]?.label ?? '')
@@ -118,15 +147,7 @@ export function Choices({
 
   /* What the kind lets it do, in our words beside the agent's own: the
      line it wrote can say anything, the kind is what a press opens. */
-  const held = approval
-    ? approval.kind === 'git.push'
-      ? W.kindGitPush
-      : approval.kind === 'branch.delete'
-        ? W.kindBranchDelete
-        : approval.kind === 'github.merge'
-          ? W.kindGithubMerge
-          : null
-    : null
+  const held = approval ? kindSaid(approval.kind) : null
   const asks = approval && (
     <div className="flex min-w-px flex-col gap-1">
       <div data-asks className="flex min-w-px flex-wrap items-baseline gap-x-2 text-sm">

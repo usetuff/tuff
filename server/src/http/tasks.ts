@@ -64,7 +64,7 @@ import {
 import { keptOf, leavesSeveral, oneAssignee, refusesSeveral, severalAllowed, severalAllowedIn } from '../oneAssignee.js'
 import { passPlan, passesSpent } from '../pipeline.js'
 import { changesFrom, pullColumn, pullsFrom } from '../pullMarks.js'
-import { askAboutChain, connectorsOf } from '../questions.js'
+import { askAboutChain, connectorsOf, QuestionChoices } from '../questions.js'
 
 type Vars = { ctx: AuthContext }
 export const tasks = new Hono<{ Variables: Vars }>()
@@ -4049,11 +4049,7 @@ tasks.post('/tasks/:id/comments', async (c) => {
       parent_id: z.uuid().nullish(),
       said_as: z.string().max(120).nullish(),
       /* A question with choices. */
-      choices: z
-        .array(z.object({ label: z.string().trim().min(1).max(80), recommended: z.boolean().optional() }))
-        .min(2)
-        .max(4)
-        .optional(),
+      choices: QuestionChoices.optional(),
       to: z.array(z.uuid()).min(1).max(10).optional(),
       /* How it reaches an agent at work on the task. */
       agent_delivery: AgentDelivery.optional(),

@@ -199,6 +199,8 @@ export const ERRORS_ES: ErrorWords = {
       'Se esperan what (de 1 a 200 caracteres), kind (como github.merge) y ref.',
     'Only an agent asks for approval.': 'Solo un agente pide aprobación.',
     'No one who may approve this can see this task.': 'Nadie que pueda aprobar esto ve esta tarea.',
+    'No one who may approve this can see this conversation.': 'Nadie que pueda aprobar esto ve esta conversación.',
+    'No one who can see this conversation can be asked.': 'No hay a quién preguntar entre quienes ven esta conversación.',
     'Only the agent that asked closes its question.': 'Solo el agente que hizo la pregunta puede cerrarla.',
     'This question is closed already.': 'Esta pregunta ya está cerrada.',
     'An approval keeps the words it was asked with.': 'Una aprobación conserva las palabras con las que se pidió.',

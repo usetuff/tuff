@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { HEADS, MORE, ACTS, SAYS, shortDay } from '../../data/words.js'
 import { APP as W } from '../../words/app.js'
+import type { QuestionInInbox, RoomQuestionInInbox } from '@tracker/shared-schema'
+import { type Unread } from './model.js'
 import { dropQuestions, useQuestions, type Question } from '../../data/needsYou.js'
 import { useShown, SLIDING, EmptyState, Panel, Hairline, Avatar, Segments } from '../kit.jsx'
 import { Icon, type IconName } from '../glyphs.jsx'
@@ -70,6 +72,14 @@ export type Note = {
   /** False on a note about a sign-in this session may not mark read —
       `docs/specs/new-sign-in.md`. Absent means it may. */
   may_read?: boolean
+}
+
+/** One read of `GET /api/inbox`, as the app keeps it. */
+export type InboxRead = {
+  notifications: Note[]
+  unread: Unread
+  questions?: QuestionInInbox[]
+  room_questions?: RoomQuestionInInbox[]
 }
 
 /** Whether this window may mark it read: nothing is cleared on the screen
@@ -590,6 +600,25 @@ function ago(at: string): string {
 
 /** A question as the note the panel already knows how to open. */
 function asNote(q: Question): Note {
+  if (q.conversation_id !== undefined)
+    return {
+      id: q.id,
+      reason: 'asked',
+      object_type: 'message',
+      object_id: q.id,
+      conversation_id: q.conversation_id,
+      said_thread: q.parent_id,
+      project_id: q.project_id,
+      title: null,
+      read_at: q.created_at,
+      created_at: q.created_at,
+      project_name: q.project_name,
+      project_key: q.project_key ?? null,
+      project_slug: q.project_slug,
+      room_name: q.room_name,
+      room_channel: q.room_channel,
+      room_others: q.room_others,
+    }
   return {
     id: q.id,
     reason: 'asked',
@@ -635,13 +664,20 @@ function QuestionRow({ q, onAnswered, onGo }: { q: Question; onAnswered: () => v
           </span>
           {q.excerpt && !q.approval && <span className="text-base leading-[1.4] break-words text-ink">{q.excerpt}</span>}
           <span className="text-xs text-ink-3">
-            {q.project_key ? `${q.project_key}-${q.task_number} ` : ''}
-            {q.title} · {q.project_name}
+            {q.conversation_id !== undefined ? (
+              noteSubject(asNote(q))
+            ) : (
+              <>
+                {q.project_key ? `${q.project_key}-${q.task_number} ` : ''}
+                {q.title} · {q.project_name}
+              </>
+            )}
           </span>
         </button>
         {/* What it asks about, seen where it is answered. */}
         <Attached body={q.body} />
         <Choices
+          on={q.conversation_id !== undefined ? 'messages' : 'comments'}
           id={q.id}
           choices={q.choices}
           answer={null}

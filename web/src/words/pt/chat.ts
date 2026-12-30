@@ -109,6 +109,8 @@ export const CHAT: Words<typeof en.CHAT> = {
         : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]} estão trabalhando…`,
   agentDoing: (name: string, doing: string) => `${name} · ${/[….!?]$/.test(doing) ? doing : `${doing}…`}`,
   alsoSendTo: (room: string) => `Enviar também para ${room}`,
+  /** Over the line, how many questions wait on the reader. */
+  questionsWaiting: (n: number) => `${n} aguardando`,
   repliedToThread: 'respondeu em um tópico:',
   alsoSentToRoom: 'Também enviada ao canal',
   quote: 'Citar',

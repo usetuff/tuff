@@ -115,6 +115,11 @@ the pane's right edge, the edge the line to write in ends on, sharing one
 middle with the words. The head is part of the pane, so the pane's height
 does not change for it.
 
+### A question in it
+
+An agent's question asked in a thread waits over the thread's line and not
+over the room's, above the *Also send to* box.
+
 ### As wide as it is dragged
 
 360 pixels to start with, and as wide as the reader drags it,

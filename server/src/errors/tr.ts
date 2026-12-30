@@ -178,6 +178,8 @@ export const ERRORS_TR: ErrorWords = {
       'what (1–200 karakter), kind (github.merge gibi) ve ref beklenir.',
     'Only an agent asks for approval.': 'Onayı yalnızca bir ajan ister.',
     'No one who may approve this can see this task.': 'Bunu onaylayabilecek kimse bu görevi göremiyor.',
+    'No one who may approve this can see this conversation.': 'Bunu onaylayabilecek kimse bu sohbeti göremiyor.',
+    'No one who can see this conversation can be asked.': 'Bu sohbeti görenler arasında sorulabilecek kimse yok.',
     'Only the agent that asked closes its question.': 'Sorusunu yalnızca soran ajan kapatır.',
     'This question is closed already.': 'Bu soru zaten kapatıldı.',
     'An approval keeps the words it was asked with.': 'Bir onay, istendiği sözcükleri korur.',

@@ -505,3 +505,33 @@ test('the second review: migration 379 meets a standing branch deletion and the 
     /rolled back/,
   )
 })
+
+/** What an agent wrote to look like something else, and what is kept of it. */
+const DRESSED: [string, string][] = [
+  ['Fix \u202etypo\u2066\nand more', 'Fix typo and more'],
+  ['Push\u2028the fix\r\n\t now\u200b\u0000', 'Push the fix now'],
+  ['Pu\u00adsh\u061c the\u2060 fix\u{e0041}\u{e007f}', 'Push the fix'],
+]
+const NOTHING = ['\u202e\u2066\n', '\u200b \u200b', `${'x'.repeat(200)}\ny`]
+
+test('what is asked is kept on one line, with nothing hidden in it, and the run is told it', async () => {
+  const { a, yuriT, agent } = await setUp()
+  assert.equal((await send('POST', '/api/runner/hello', agent.token, HELLO)).status, 200)
+  const t = await task(yuriT, a, 'Ship the release')
+  for (const what of NOTHING) assert.equal((await ask(agent.token, t, { what, kind: 'git.push' })).status, 400)
+  for (const [wrote, kept] of DRESSED) {
+    const q = await asked(agent.token, t, 'git.push', wrote, 'fix/typo')
+    const read = (await send('GET', `/api/comments/${q.id}/answer`, yuriT)).body as { approval: { what: string } }
+    assert.equal(read.approval.what, kept)
+    const [row] = await owner<{ said: string }[]>`select body #>> '{content,0,content,0,text}' as said from comment where id = ${q.id}`
+    assert.equal(row!.said, kept, 'its comment says the same')
+    assert.equal((await press(yuriT, q.id, 0)).status, 200)
+    const claimed = await send('POST', '/api/runner/claim', agent.token, CLAIM)
+    const run = (claimed.body as { run: { id: string; allowed: string[]; approved: { link: string }[] } }).run
+    assert.deepEqual(run.allowed, ['git.push'])
+    const [given] = run.approved
+    assert.deepEqual({ ...given, link: '' }, { kind: 'git.push', what: kept, ref: 'fix/typo', thread_id: null, link: '' })
+    assert.ok(given!.link.endsWith(`#comment-${q.id}`))
+    assert.equal((await send('POST', `/api/runner/runs/${run.id}/finish`, agent.token, { outcome: 'done' })).status, 200)
+  }
+})

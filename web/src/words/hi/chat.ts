@@ -100,6 +100,8 @@ export const CHAT: Words<typeof en.CHAT> = {
     names.length > 3 ? 'कई एजेंट काम कर रहे हैं…' : names.length === 1 ? `${names[0]} काम कर रहा है…` : `${andList(names)} काम कर रहे हैं…`,
   agentDoing: (name: string, doing: string) => `${name} · ${/[….!?।]$/.test(doing) ? doing : `${doing}…`}`,
   alsoSendTo: (room: string) => `${room} में भी भेजें`,
+  /** Over the line, how many questions wait on the reader. */
+  questionsWaiting: (n: number) => `${n} बाकी`,
   repliedToThread: 'थ्रेड में जवाब दिया:',
   alsoSentToRoom: 'चैनल में भी भेजा गया',
   quote: 'कोट करें',

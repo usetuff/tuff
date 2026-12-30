@@ -103,6 +103,8 @@ export const CHAT: Words<typeof en.CHAT> = {
     names.length > 3 ? 'Birkaç ajan çalışıyor…' : names.length === 1 ? `${names[0]} çalışıyor…` : `${andList(names)} çalışıyor…`,
   agentDoing: (name: string, doing: string) => `${name} · ${/[….!?]$/.test(doing) ? doing : `${doing}…`}`,
   alsoSendTo: (room: string) => `${room} kanalına da gönder`,
+  /** Over the line, how many questions wait on the reader. */
+  questionsWaiting: (n: number) => `${n} soru bekliyor`,
   repliedToThread: 'bir ileti dizisine yanıt verdi:',
   alsoSentToRoom: 'Kanala da gönderildi',
   quote: 'Alıntıla',

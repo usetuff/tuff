@@ -197,6 +197,8 @@ export const ERRORS_HY: ErrorWords = {
       'Սպասվում են what (1–200 նիշ), kind (օրինակ՝ github.merge) և ref։',
     'Only an agent asks for approval.': 'Միայն գործակալն է հաստատում խնդրում։',
     'No one who may approve this can see this task.': 'Ոչ ոք, ով կարող է սա հաստատել, չի տեսնում այս առաջադրանքը։',
+    'No one who may approve this can see this conversation.': 'Ոչ ոք, ով կարող է սա հաստատել, չի տեսնում այս զրույցը։',
+    'No one who can see this conversation can be asked.': 'Այս զրույցը տեսնողներից ոչ մեկին հնարավոր չէ հարցնել։',
     'Only the agent that asked closes its question.': 'Միայն հարցը տված գործակալն է փակում իր հարցը։',
     'This question is closed already.': 'Այս հարցն արդեն փակված է։',
     'An approval keeps the words it was asked with.': 'Հաստատումը պահում է այն բառերը, որոնցով այն խնդրվել է։',

@@ -6,9 +6,9 @@ import { type Room, levelOf } from '../Sidebar.jsx'
 import { keepOpen } from '../../data/socket.js'
 import { watching, chime, readyChime } from '../../data/chime.js'
 import { warmRoom } from '../../data/warm.js'
-import { type Me, type Unread } from './model.js'
-import { type Note } from './notes.jsx'
-import { setQuestions, type Question } from '../../data/needsYou.js'
+import { type Me } from './model.js'
+import { questionsIn, setQuestions } from '../../data/needsYou.js'
+import { type InboxRead } from './notes.jsx'
 import { type AppState } from './useAppState.js'
 import { type AppLoad } from './useAppLoad.js'
 
@@ -139,12 +139,12 @@ export function useAppEvents({
         })
         .catch(() => {})
     const readNotes = () =>
-      api<{ notifications: Note[]; unread: Unread; questions?: Question[] }>('/inbox')
+      api<InboxRead>('/inbox')
         .then((r) => {
           setNotes(r.notifications)
           setUnread(r.unread)
-          setQuestions(r.questions)
-          shelve({ notes: r.notifications, unread: r.unread, questions: r.questions ?? [] })
+          setQuestions(questionsIn(r))
+          shelve({ notes: r.notifications, unread: r.unread, questions: questionsIn(r) })
         })
         .catch(() => {})
     /*
@@ -154,16 +154,13 @@ export function useAppEvents({
      * said 2 for one mention until the rooms caught up and took one back.
      */
     const readBoth = () =>
-      Promise.all([
-        api<{ conversations: Room[] }>('/conversations'),
-        api<{ notifications: Note[]; unread: Unread; questions?: Question[] }>('/inbox'),
-      ])
+      Promise.all([api<{ conversations: Room[] }>('/conversations'), api<InboxRead>('/inbox')])
         .then(([r, n]) => {
           setRooms(r.conversations)
           setNotes(n.notifications)
           setUnread(n.unread)
-          setQuestions(n.questions)
-          shelve({ rooms: r.conversations, notes: n.notifications, unread: n.unread, questions: n.questions ?? [] })
+          setQuestions(questionsIn(n))
+          shelve({ rooms: r.conversations, notes: n.notifications, unread: n.unread, questions: questionsIn(n) })
         })
         .catch(() => {})
     const soon = (what: 'rooms' | 'notes' | 'both') => {

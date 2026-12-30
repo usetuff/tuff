@@ -349,6 +349,35 @@ export const Forwarded = z.object({
   from: ForwardedFrom.nullable(),
 })
 
+/** One answer a question offers. */
+export const QuestionChoice = z.object({
+  label: z.string(),
+  recommended: z.boolean(),
+})
+
+/**
+ * What makes a question an approval. Its
+ * choices are the server's: Approve, Approve always and Deny (no Approve
+ * always for `git.push` and `github.merge`), read by their labels.
+ */
+export const QuestionApproval = z.object({
+  /** The sort of action, `github.merge`, `mail.send`. */
+  kind: z.string(),
+  /** One line in the agent's words: what it asks to do. */
+  what: z.string(),
+  /** What exactly — a commit, a version — or null. */
+  ref: z.string().nullable(),
+  /** Answered at once by a standing approval, and whose it was. */
+  standing: z.boolean(),
+  standing_by_name: z.string().nullable().optional(),
+  standing_at: z.string().nullable().optional(),
+  /** When a run took it: one press opens one run. */
+  used_at: z.string().nullable().optional(),
+  /** Whether the reader connected the agent that asks: with `approval.answer`
+      on the project, whether the buttons are theirs to press. */
+  mine: z.boolean(),
+})
+
 export const MessageInRoom = Message.partial({
   updated_at: true,
   deleted_at: true,
@@ -402,35 +431,24 @@ export const MessageInRoom = Message.partial({
   /** What it forwards, under the words of whoever sent it — absent or null on
       a message that forwards nothing. */
   forwarded: Forwarded.nullable().optional(),
-})
-
-/** One answer a question offers. */
-export const QuestionChoice = z.object({
-  label: z.string(),
-  recommended: z.boolean(),
-})
-
-/**
- * What makes a question an approval. Its
- * choices are the server's: Approve, Approve always and Deny (no Approve
- * always for `git.push` and `github.merge`), read by their labels.
- */
-export const QuestionApproval = z.object({
-  /** The sort of action, `github.merge`, `mail.send`. */
-  kind: z.string(),
-  /** One line in the agent's words: what it asks to do. */
-  what: z.string(),
-  /** What exactly — a commit, a version — or null. */
-  ref: z.string().nullable(),
-  /** Answered at once by a standing approval, and whose it was. */
-  standing: z.boolean(),
-  standing_by_name: z.string().nullable().optional(),
-  standing_at: z.string().nullable().optional(),
-  /** When a run took it: one press opens one run. */
-  used_at: z.string().nullable().optional(),
-  /** Whether the reader connected the agent that asks: with `approval.answer`
-      on the project, whether the buttons are theirs to press. */
-  mine: z.boolean(),
+  /** A question an agent asked in the conversation, and its answer — the
+      fields a comment carries them by. Absent on every other message, on a deleted one, and
+      from a server before migration 560. */
+  choices: z.array(QuestionChoice).optional(),
+  asked: z.array(Uuid).optional(),
+  answer: z.number().int().nullable().optional(),
+  answer_text: z.string().nullable().optional(),
+  can_answer_text: z.boolean().nullable().optional(),
+  answered_by: Uuid.nullable().optional(),
+  answered_by_name: z.string().nullable().optional(),
+  answered_at: z.string().nullable().optional(),
+  approval: QuestionApproval.nullable().optional(),
+  closed_at: z.string().nullable().optional(),
+  closed_why: z.enum(['replaced', 'closed']).nullable().optional(),
+  closed_by_name: z.string().nullable().optional(),
+  /** Whether the reader may answer it now, as the server decides: open, and
+      an approval only by whoever may approve it here. Without it, no buttons. */
+  can_answer: z.boolean().optional(),
 })
 
 /** An edit suggested on a document's words.
@@ -560,7 +578,39 @@ export const QuestionInInbox = z.object({
   can_answer_text: z.boolean().nullable().optional(),
 })
 
-/** `PUT` and `GET /api/comments/:id/answer` — the question's answer, or none yet. */
+/**
+ * A question still open, asked of the reader in a conversation — `GET
+ * /api/inbox`, `room_questions`. It opens at
+ * `/chat/:conversation_id/:id`, or in its thread,
+ * `/chat/:conversation_id/:parent_id/:id`.
+ */
+export const RoomQuestionInInbox = z.object({
+  /** The message that asks it. */
+  id: Uuid,
+  conversation_id: Uuid,
+  parent_id: Uuid.nullable(),
+  body: RichText,
+  excerpt: z.string().nullable().optional(),
+  choices: z.array(QuestionChoice),
+  created_at: z.string(),
+  by_id: Uuid,
+  by_name: z.string(),
+  by_avatar_url: z.string().nullable().optional(),
+  room_name: z.string().nullable(),
+  room_channel: z.boolean(),
+  /** The others in a direct conversation, by name. */
+  room_others: z.string().nullable(),
+  /** The room's project; null for a direct conversation and a channel outside every project. */
+  project_id: Uuid.nullable(),
+  project_name: z.string().nullable(),
+  project_key: z.string().nullable().optional(),
+  project_slug: z.string().nullable(),
+  approval: QuestionApproval.nullable().optional(),
+  can_answer_text: z.boolean().nullable().optional(),
+  can_answer: z.boolean(),
+})
+
+/** `PUT` and `GET /api/comments/:id/answer`, and `/api/messages/:id/answer` — the question's answer, or none yet. */
 export const QuestionAnswer = z.object({
   ok: z.boolean().optional(),
   id: Uuid.optional(),
@@ -585,7 +635,7 @@ export const QuestionAnswer = z.object({
 })
 
 /**
- * `POST /api/tasks/:id/approvals` — an approval asked. `approved` true when a
+ * `POST /api/tasks/:id/approvals`, and `/api/conversations/:id/approvals` — an approval asked. `approved` true when a
  * standing approval answered it at once (`standing`), null while it waits
  * for a press. `id` is null when nothing was asked: the agent's own switch
  * allows a push, a merge or a deleted branch, so there is no question to
@@ -670,6 +720,7 @@ export type QuestionChoice = z.infer<typeof QuestionChoice>
 export type QuestionApproval = z.infer<typeof QuestionApproval>
 export type AgentAllow = z.infer<typeof AgentAllow>
 export type QuestionInInbox = z.infer<typeof QuestionInInbox>
+export type RoomQuestionInInbox = z.infer<typeof RoomQuestionInInbox>
 export type QuestionAnswer = z.infer<typeof QuestionAnswer>
 export type PostInList = z.infer<typeof PostInList>
 export type ActivityLine = z.infer<typeof ActivityLine>
@@ -1357,8 +1408,24 @@ export const PinnedMessage = z.object({
   pinned_at: z.string(),
 })
 export type PinnedMessage = z.infer<typeof PinnedMessage>
+/** An open question the reader may answer, as the row over the line draws it. */
+export const WaitingQuestion = z.object({
+  id: Uuid,
+  parent_id: Uuid.nullable(),
+  author_id: Uuid,
+  author_name: z.string(),
+  author_avatar_url: SignedLink.nullable().optional(),
+  /** Its first 200 characters. */
+  said: z.string(),
+  created_at: z.string(),
+  choices: z.array(QuestionChoice),
+  approval: QuestionApproval.nullable().optional(),
+})
+export type WaitingQuestion = z.infer<typeof WaitingQuestion>
 export const MessagePage = z.object({
   messages: z.array(MessageInRoom),
+  /** The questions waiting on the reader in this room, or in the thread asked for, oldest first; on its newest page alone. */
+  waiting: z.array(WaitingQuestion).optional(),
   /** What is pinned in the room, the latest pin first and fifty at most; on its newest page alone. */
   pinned: z.array(PinnedMessage).optional(),
   next_cursor: z.string().nullable().optional(),
@@ -2031,6 +2098,15 @@ export const RunnerRun = z.object({
    */
   allowed: z.array(z.string()).optional(),
   /**
+   * The approvals that opened `allowed`, each with what was asked, its ref
+   * and where: the thread it was asked in, or null for a task and for a
+   * room's own line. The agent's words, which the runner puts in the prompt
+   * as data. Absent from a server from before migration 560.
+   */
+  approved: z
+    .array(z.object({ kind: z.string(), what: z.string(), ref: z.string().nullable(), thread_id: Uuid.nullable(), link: z.string() }))
+    .optional(),
+  /**
    * Whether the agent's switch lets this run push, merge pull requests
    * and delete branches without asking — the runner starts it as one a
    * person approved all three for. Read from the agent's own row as the
@@ -2366,6 +2442,8 @@ export const Inbox = z.object({
   notifications: z.array(NotificationInInbox),
   /** Needs you: the open questions asked of the reader, at most fifty, on the first page only. */
   questions: z.array(QuestionInInbox).optional(),
+  /** And those asked in a conversation, the same. Absent before migration 560. */
+  room_questions: z.array(RoomQuestionInInbox).optional(),
   /** Unread, by why. */
   unread: z.record(z.string(), Count).optional(),
   next_cursor: z.string().nullable().optional(),

@@ -8,7 +8,7 @@ import { pageSize, timeCursor } from './limits.js'
 import { readsAudit } from './audit.js'
 import { publish } from '../realtime.js'
 import { owesCount } from '../push.js'
-import { answerTextColumn, approvalColumn } from '../questions.js'
+import { answerTextColumn, approvalColumn, questionColumn, questionSaid } from '../questions.js'
 
 type Vars = { ctx: AuthContext }
 export const inbox = new Hono<{ Variables: Vars }>()
@@ -205,11 +205,12 @@ inbox.get('/inbox', async (c) => {
                 and (cm.joined_at is not null or not is_group_chat(cv.id))) as room_others,
              /* For a note about one message — a reminder on it — that
                 message, read under the reader's own policies. */
-             coalesce(said.author, mm.author) as said_by, coalesce(said.text, mm.text) as said,
+             coalesce(told.author, said.author, mm.author) as said_by, coalesce(told.text, said.text, mm.text) as said,
              /* The message itself and the thread it is in, so an answer
                 can go where the question was — an agent's, through MCP —
                 and a reminder opens where it was set. */
-             coalesce(said.id, mm.id) as said_id, coalesce(said.parent_id, said.id, mm.parent_id, mm.id) as said_thread,
+             coalesce(told.id, said.id, mm.id) as said_id,
+             coalesce(told.parent_id, told.id, said.parent_id, said.id, mm.parent_id, mm.id) as said_thread,
              /* The files in it, by id, for an agent to be handed links to —
                 each one still asked of the reader's own policies then. */
              said.files as said_files,
@@ -281,7 +282,8 @@ inbox.get('/inbox', async (c) => {
                (select array_agg(distinct x #>> '{}') from jsonb_path_query(message_whole(m.body, m.forwarded), 'strict $.**.fileId') x
                 where jsonb_typeof(x) = 'string') as files
         from message m join actor a on a.id = m.author_id
-        where n.object_type = 'conversation' and n.reason = 'mentioned'
+        where n.object_type = 'conversation'
+          and (n.reason = 'asked' or (n.reason = 'mentioned' and n.kind is distinct from 'answered'))
           and m.conversation_id = n.object_id and m.deleted_at is null
           and m.author_id <> ${ctx.actorId}
           and m.created_at <= n.created_at + interval '5 seconds'
@@ -292,13 +294,28 @@ inbox.get('/inbox', async (c) => {
           /* Naming them — or, in a conversation of two, any line of the
              other's: a message to an agent there is its mention without
              its name (notify.ts). */
-          and (m.body::text like ${'%' + ctx.actorId + '%'}
+          and (case when n.reason = 'asked'
+                    /* A question put to them, from whoever the note is. */
+                    then m.choices is not null and m.author_id = n.by_id and m.asked @> array[${ctx.actorId}]::uuid[]
+                    else m.body::text like ${'%' + ctx.actorId + '%'}
                or (not cv.channel and cv.project_id is null
                    and (select count(*) from conversation_member x
-                        where x.conversation_id = cv.id and x.deleted_at is null and x.joined_at is not null) = 2))
+                        where x.conversation_id = cv.id and x.deleted_at is null and x.joined_at is not null) = 2) end)
         order by m.created_at desc
         limit 1
       ) said on true
+      /* An agent's own question answered in a room: what was answered, and
+         which question by its message. */
+      left join lateral (
+        select m.id, m.parent_id, a.name as author, coalesce(m.answer_text, m.choices -> m.answer ->> 'label') as text
+        from message m left join actor a on a.id = m.answered_by
+        where n.object_type = 'conversation' and n.kind = 'answered'
+          and m.conversation_id = n.object_id and m.deleted_at is null and m.choices is not null
+          and m.author_id = ${ctx.actorId} and m.answered_by = n.by_id
+          and m.answered_at between n.created_at - interval '1 second' and n.created_at + interval '5 seconds'
+        order by m.answered_at desc
+        limit 1
+      ) told on true
       /* This workspace's notes only, chosen above. Bounded by the person
          alone, a mention in one company's room was listed in the other
          company's inbox — as "A conversation", since nothing about the room
@@ -335,10 +352,49 @@ inbox.get('/inbox', async (c) => {
       order by c.created_at desc
       limit 50`,
       )
+  /*
+   * And those asked in a conversation, apart from the tasks' so an app from
+   * before them decodes what it knows: each opens at its room, its thread
+   * and its message. Read in the rooms this person can open now.
+   */
+  const roomQuestions = cursor
+    ? []
+    : await withActor(
+        ctx.actorId,
+        ctx.workspaceId,
+        (tx) => tx<{ question: unknown }[]>`
+      select m.id, m.conversation_id, m.parent_id, m.body, m.created_at, substr(coalesce(m.said, ''), 1, 500) as excerpt,
+             m.author_id as by_id, a.name as by_name, a.avatar_key as by_avatar,
+             cv.name as room_name, cv.channel as room_channel,
+             (select string_agg(o.name, ', ' order by o.name)
+              from conversation_member cm join actor o on o.id = cm.actor_id
+              where cm.conversation_id = cv.id and cm.deleted_at is null and cm.actor_id <> ${ctx.actorId} and not cv.channel
+                and (cm.joined_at is not null or not is_group_chat(cv.id))) as room_others,
+             cv.project_id, pj.name as project_name, pj.key as project_key, pj.slug as project_slug,
+             ${questionColumn(tx)}
+      from visible_conversations() v(id)
+      join conversation cv on cv.id = v.id and cv.workspace_id = ${ctx.workspaceId}
+      join message m on m.conversation_id = v.id and m.choices is not null and m.answered_at is null
+      join actor a on a.id = m.author_id
+      left join project pj on pj.id = cv.project_id
+      where m.closed_at is null and m.deleted_at is null and m.asked @> array[${ctx.actorId}]::uuid[]
+      order by m.created_at desc, m.id desc
+      limit 50`,
+      )
   const last = rows[rows.length - 1]
   return c.json({
     notifications: rows.map(({ at_key: _, ...r }) => facedAs(r as Record<string, unknown>, 'by_avatar', 'by_avatar_url')),
     questions: questions.map((r) => facedAs(r as Record<string, unknown>, 'by_avatar', 'by_avatar_url')),
+    room_questions: roomQuestions.map(({ question, ...r }) => {
+      const q = questionSaid(ctx, question)
+      return {
+        ...facedAs(r as Record<string, unknown>, 'by_avatar', 'by_avatar_url'),
+        choices: q.choices,
+        approval: q.approval,
+        can_answer_text: q.can_answer_text,
+        can_answer: q.can_answer,
+      }
+    }),
     /* Every reason the bell counts, as a string as it always was, '0'
        where nothing is waiting. */
     unread,

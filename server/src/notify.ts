@@ -254,6 +254,9 @@ async function readers(tx: Tx, type: string, objectId: string, ids: string[]): P
   return [...rest, ...people.filter((id) => may.has(id))]
 }
 
+/** Others a thing is addressed to, and why. */
+type Also = { ids: readonly string[]; reason: Reason }
+
 /**
  * Tell the people who should hear about it — `docs/specs/notifications.md`.
  *
@@ -289,7 +292,11 @@ export async function notify(
     whatFor?: Partial<Record<Reason, Line>>
     /** Others it is addressed to, for a reason of their own: an announcement's
         project, a thread's people. */
-    also?: { ids: string[]; reason: Reason }
+    also?: Also | readonly Also[]
+    /** Whether a direct conversation tells everybody in it, as a message
+        does — not for an answer pressed on a question there, which is the
+        agent's to hear alone. */
+    everybodyThere?: boolean
     /** The answer to a question an agent asked: choices it wrote, pressed
         by somebody it asked, which reach it whoever pressed. */
     answers?: boolean
@@ -350,7 +357,8 @@ export async function notify(
     const room = await tx<{ actor_id: string }[]>`select * from room_people(${about.objectId})`
     for (const r of room) put(r.actor_id, 'mentioned')
   }
-  for (const id of about.also?.ids ?? []) put(id, about.also!.reason)
+  for (const also of about.also ? (Array.isArray(about.also) ? (about.also as readonly Also[]) : [about.also as Also]) : [])
+    for (const id of also.ids) put(id, also.reason)
 
   if (about.watchers !== false) {
     // Through the security definer function: a subscription is visible only to
@@ -379,7 +387,7 @@ export async function notify(
    * its name, as in a channel: every line of a group's chat waking it is
    * not what anybody asked it for.
    */
-  if (about.objectType === 'conversation') {
+  if (about.objectType === 'conversation' && about.everybodyThere !== false) {
     const others = await tx<{ actor_id: string; agent: boolean; two: boolean }[]>`
       select cm.actor_id,
              exists (select 1 from agent g where g.actor_id = cm.actor_id and g.deleted_at is null) as agent,
@@ -613,7 +621,8 @@ export async function notify(
   const kind = about.kind ?? null
   for (const h of hours) {
     const reason = targets.get(h.actor_id)!
-    if (about.isChat && !h.notify_chat) continue
+    /* A question waits on them, wherever it was asked. */
+    if (about.isChat && !h.notify_chat && reason !== 'asked') continue
     /*
      * Some notes wait before they may leave.
      *

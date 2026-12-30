@@ -206,6 +206,8 @@ export const ERRORS_RU: ErrorWords = {
       'Ожидаются what (от 1 до 200 символов), kind (например, github.merge) и ref.',
     'Only an agent asks for approval.': 'Запросить одобрение может только агент.',
     'No one who may approve this can see this task.': 'Никто из тех, кто может это одобрить, не видит эту задачу.',
+    'No one who may approve this can see this conversation.': 'Никто из тех, кто может это одобрить, не видит этот чат.',
+    'No one who can see this conversation can be asked.': 'Среди тех, кто видит этот чат, некого спросить.',
     'Only the agent that asked closes its question.': 'Закрыть вопрос может только агент, который его задал.',
     'This question is closed already.': 'Этот вопрос уже закрыт.',
     'An approval keeps the words it was asked with.': 'Текст запроса одобрения изменить нельзя.',

@@ -187,6 +187,8 @@ export const ERRORS_KO: ErrorWords = {
     'what (1–200 characters), kind (like github.merge) and ref are expected.': 'what(1~200자), kind(github.merge 등), ref가 필요해요.',
     'Only an agent asks for approval.': '승인은 에이전트만 요청할 수 있어요.',
     'No one who may approve this can see this task.': '이 요청을 승인할 수 있는 사람 중 이 작업을 볼 수 있는 사람이 없어요.',
+    'No one who may approve this can see this conversation.': '이 요청을 승인할 수 있는 사람 중 이 대화를 볼 수 있는 사람이 없어요.',
+    'No one who can see this conversation can be asked.': '이 대화를 볼 수 있는 사람 중 질문할 수 있는 사람이 없어요.',
     'Only the agent that asked closes its question.': '질문은 그 질문을 한 에이전트만 닫을 수 있어요.',
     'This question is closed already.': '이미 닫힌 질문이에요.',
     'An approval keeps the words it was asked with.': '승인 요청은 처음 요청한 문구를 그대로 유지해요.',

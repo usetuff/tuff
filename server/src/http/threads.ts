@@ -88,6 +88,7 @@ threads.get('/threads', async (c) => {
     const more = kept.length < page.length
     const said = new Map(
       asSaid(
+        ctx,
         await messagesById(
           tx,
           ctx.actorId,

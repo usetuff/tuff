@@ -14,6 +14,8 @@ import { ThreadPane } from './chat/thread.jsx'
 import { FirstAndMore, Round } from './chat/roomPeople.jsx'
 import { roomView } from './chat/roomView.jsx'
 import { PinnedLine, RoomPins } from './chat/roomPins.jsx'
+import { answerDrawn, inFullView, WaitingRow } from './chat/waitingRow.jsx'
+import { markFound } from './found.js'
 import { plain } from '../data/doc.js'
 import { api } from '../data/api.js'
 import { useRoomTools } from './chat/useRoomTools.jsx'
@@ -165,6 +167,7 @@ export function Chat({
     sayTyping,
     pins,
     setPins,
+    waitingHere,
   } = useRoomHistory({ projectId, conversationId, all, meId, open, onRoom })
   const {
     room,
@@ -696,6 +699,21 @@ export function Chat({
                   sheet={sheet}
                   onReach={(p) => void reach({ id: p.id, parent_id: p.parent_id } as Message)}
                   onUnpin={(p) => turnPin(p.id, null)}
+                />
+              ),
+              waitingLine: (
+                <WaitingRow
+                  key={roomId}
+                  waiting={waitingHere}
+                  onReach={(q) => {
+                    /* On the screen already: lit where it is, and the room
+                       stays at its newest for what the agent says next. */
+                    const row = inFullView(sheet.current, q.id)
+                    if (row) markFound(row)
+                    else void reach({ id: q.id, parent_id: null } as Message)
+                  }}
+                  onAnswer={(q, i) => setMessages((had) => answerDrawn(had, q.id, i, members.find((p) => p.actor_id === meId)?.name))}
+                  onSettled={load}
                 />
               ),
             })}

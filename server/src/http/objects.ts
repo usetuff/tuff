@@ -988,31 +988,32 @@ export async function connectedBy(ctx: AuthContext, agentId: string): Promise<bo
   })
 }
 
-/* An answer in words from somebody the agent does not take work from. */
-const notTakingWords = {
+/** An answer to a question: a choice, or words of the person's own — one of the two. */
+export const AnswerGiven = z
+  .object({
+    choice: z.int().min(0).max(3).optional(),
+    /* Long enough to be cleaned and then measured. */
+    text: z.string().max(2000).transform(answerWords).pipe(z.string().min(1).max(500)).optional(),
+  })
+  .refine((b) => (b.choice === undefined) !== (b.text === undefined))
+
+/** An answer in words from somebody the agent does not take work from. */
+export const notTakingWords = {
   error: {
     code: 'not_taking',
     message: 'This agent takes written answers only from the people it takes work from. Choose one of its answers.',
   },
 }
 
-/* An answer from the workspace's own domain, to a run that may push. */
-const notFromHere = {
+/** An answer from the workspace's own domain, to a run that may push. */
+export const notFromHere = {
   error: { code: 'not_on_a_host', message: 'This agent is working and may push. Open Tuff at usetuff.com to answer it.' },
 } as const
 
 comments.put('/comments/:id/answer', async (c) => {
   const ctx = c.get('ctx')
   const id = c.req.param('id')
-  /* A choice, or words of the person's own — one of the two. */
-  const body = z
-    .object({
-      choice: z.int().min(0).max(3).optional(),
-      /* Long enough to be cleaned and then measured. */
-      text: z.string().max(2000).transform(answerWords).pipe(z.string().min(1).max(500)).optional(),
-    })
-    .refine((b) => (b.choice === undefined) !== (b.text === undefined))
-    .safeParse(await c.req.json().catch(() => ({})))
+  const body = AnswerGiven.safeParse(await c.req.json().catch(() => ({})))
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
   const choice = body.data.choice ?? null
   const words = body.data.text ?? null

@@ -98,6 +98,8 @@ export const CHAT: Words<typeof en.CHAT> = {
   working: (names: string[]) => (names.length > 3 ? '有好幾個代理程式正在處理…' : `${andList(names)} 正在處理…`),
   agentDoing: (name: string, doing: string) => `${name} · ${/[….!?。！？]$/.test(doing) ? doing : `${doing}…`}`,
   alsoSendTo: (room: string) => `同時傳送到 ${room}`,
+  /** Over the line, how many questions wait on the reader. */
+  questionsWaiting: (n: number) => `${n} 個待回答`,
   repliedToThread: '回覆了討論串：',
   alsoSentToRoom: '也已傳送到頻道',
   quote: '引用',

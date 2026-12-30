@@ -2175,17 +2175,42 @@ export function tuffServer(
    * A question with the answers written, which a person answers with one
    * press. Only an agent may ask.
    */
+  /* Where a question is asked: a task, or a conversation and a thread in
+     it — exactly one of the two. */
+  const askedAt = (at: { task?: string | undefined; conversation_id?: string | undefined; thread_id?: string | undefined }) => {
+    if ((at.task === undefined) === (at.conversation_id === undefined) || (at.thread_id !== undefined && at.task !== undefined))
+      throw new Error('Name where to ask: a task, or a conversation_id (with thread_id for a thread in it), and not both.')
+  }
+  const saidAt = async (room: string, thread: string | undefined, id: string | null) =>
+    `${site}/${await workspace()}/chat/${[room, thread, id].filter(Boolean).join('/')}`
+  const AT = {
+    task: z.string().optional().describe('The task id or its handle, like ACM-41. Give this or conversation_id.'),
+    conversation_id: z.uuid().optional().describe('The conversation to ask in, when the work is there and not on a task.'),
+    thread_id: z.uuid().optional().describe('With conversation_id: the thread to ask in — its first message id.'),
+  }
+  /* A question's id is a comment's on a task or a message's in a
+     conversation; whoever holds it need not say which. */
+  const isMissing = (e: unknown) => e instanceof Error && /^(not_found|404)\b/.test(e.message)
+  const onQuestion = async (id: string, what: 'answer' | 'closed', init?: Parameters<typeof call>[1]) => {
+    try {
+      return await call(`/api/comments/${id}/${what}`, init)
+    } catch (e) {
+      if (!isMissing(e)) throw e
+      return call(`/api/messages/${id}/${what}`, init)
+    }
+  }
+
   made.ask = server.tool(
     'ask',
-    'Ask the people on a task a question they answer with one press, when you need a decision to go on. Give 2 to 4 short choices; mark at most one recommended. When it is about what something looks like, show it: upload each picture with upload_file, then put it in the question as ![Option A](file:<id>) on a line of its own, its caption naming the choice, or give the ids in attachments — the pictures stand beside the answers. It goes to the people the task is given to (or, with to, the people you name from list_people), lands in their inbox under Needs you, and is pushed to their phone. Then wait for the answer with get_answer.',
+    'Ask people a question they answer with one press, when you need a decision to go on: on a task (task), or in a conversation you were asked in (conversation_id, and thread_id for a thread there). Give 2 to 4 short choices; mark at most one recommended. When it is about what something looks like, show it: upload each picture with upload_file, then put it in the question as ![Option A](file:<id>) on a line of its own, its caption naming the choice, or give the ids in attachments — the pictures stand beside the answers. It goes to the people the task is given to — in a direct or group chat the people in it, in a channel whoever called you there — or, with to, the people you name from list_people; it lands in their inbox under Needs you, and is pushed to their phone. Then wait for the answer with get_answer.',
     {
-      task: z.string().describe('The task id or its handle, like ACM-41.'),
+      ...AT,
       question: z.string().min(1).describe('The question, in Markdown: say what you need decided and why.'),
       choices: z
         .array(z.object({ label: z.string().min(1).max(80), recommended: z.boolean().optional() }))
         .min(2)
         .max(4),
-      to: z.array(z.uuid()).min(1).max(10).optional().describe('Person ids to ask instead of the people the task is given to.'),
+      to: z.array(z.uuid()).min(1).max(10).optional().describe('Person ids to ask instead of those it goes to by itself.'),
       /* Dropped without a word before, and the question went out bare. */
       attachments: z
         .array(z.uuid())
@@ -2193,8 +2218,21 @@ export function tuffServer(
         .optional()
         .describe('Files from upload_file the question is about, put after its words: pictures, or a file to look at.'),
     },
-    async ({ task, question, choices, to, attachments }) => {
-      const id = await taskNamed(task)
+    async ({ task, conversation_id, thread_id, question, choices, to, attachments }) => {
+      askedAt({ task, conversation_id, thread_id })
+      if (conversation_id) {
+        const asked = (await call(`/api/conversations/${conversation_id}/messages`, {
+          method: 'POST',
+          body: JSON.stringify({
+            body: await text(question, attachments, ofRoom(conversation_id)),
+            choices,
+            ...(to ? { to } : {}),
+            ...(thread_id ? { parent_id: thread_id } : {}),
+          }),
+        })) as { id: string; asked?: string[] }
+        return brief({ id: asked.id, asked: asked.asked ?? [], url: await saidAt(conversation_id, thread_id, asked.id) })
+      }
+      const id = await taskNamed(task!)
       const made = (await call(`/api/tasks/${id}/comments`, {
         method: 'POST',
         body: JSON.stringify({ body: await text(question, attachments, ofTask(id)), choices, ...(to ? { to } : {}) }),
@@ -2228,10 +2266,10 @@ export function tuffServer(
         merged_pull?: number | null
       }
       const until = Date.now() + wait_seconds * 1000
-      let said = (await call(`/api/comments/${question_id}/answer`)) as Said
+      let said = (await onQuestion(question_id, 'answer')) as Said
       while (said.answered_at === null && !said.closed_why && Date.now() + 2000 <= until) {
         await new Promise((r) => setTimeout(r, 2000))
-        said = (await call(`/api/comments/${question_id}/answer`)) as Said
+        said = (await onQuestion(question_id, 'answer')) as Said
       }
       /* An approval says what it approved, and what exactly, to compare before acting. */
       const approval = said.approval
@@ -2274,18 +2312,19 @@ export function tuffServer(
    */
   made.ask_approval = server.tool(
     'ask_approval',
-    'Ask for approval before a step that cannot be taken back: pushing, merging a pull request, deleting a branch, sending mail to a client, spending money. what is one plain line (Merge #212 into main); kind names the sort of action (git.push, github.merge, branch.delete, mail.send, …); ref is what exactly, when there is one (the commit you will push or merge). Only the person who connected you or whoever runs the project can answer, with Approve or Deny, and Approve always for kinds other than git.push, branch.delete and github.merge — you do not write the choices. Asking the same kind again on the task replaces your older request. If it was allowed without asking, it answers approved: true at once, and so do git.push, github.merge and branch.delete while the switch on your page to push, merge and delete branches without asking is on, if it was on when this run started. A run with something in it from the workspace’s own domain asks all the same, and the answer says so in why. Otherwise wait with get_answer, or end your turn: when you run through the Tuff runner, pushing, merging and deleting branches are refused until approved, and the run after the approval may do that one thing; a branch is deleted through GitHub’s API (gh api -X DELETE …/git/refs/heads/<branch>) unless pushing is approved too. Before acting, check that ref is still what is there: a new commit is not what was approved.',
+    'Ask for approval before a step that cannot be taken back: pushing, merging a pull request, deleting a branch, sending mail to a client, spending money. Ask where the work is: on the task (task), or in the conversation you were asked in (conversation_id, and thread_id for a thread there). what is one plain line (Merge #212 into main); kind names the sort of action (git.push, github.merge, branch.delete, mail.send, …); ref is what exactly, when there is one (the commit you will push or merge). Only the person who connected you or whoever runs the project can answer — in a direct or group chat the person who connected you or the workspace’s owner, if they are in it — with Approve or Deny, and Approve always for kinds other than git.push, branch.delete and github.merge, in a project — you do not write the choices. Asking the same kind again there replaces your older request. If it was allowed without asking, it answers approved: true at once, and so do git.push, github.merge and branch.delete while the switch on your page to push, merge and delete branches without asking is on, if it was on when this run started. A run with something in it from the workspace’s own domain asks all the same, and the answer says so in why. Otherwise wait with get_answer, or end your turn: when you run through the Tuff runner, pushing, merging and deleting branches are refused until approved, and the run after the approval, on that same task or in that same thread, may do that one thing; a branch is deleted through GitHub’s API (gh api -X DELETE …/git/refs/heads/<branch>) unless pushing is approved too. Before acting, check that ref is still what is there: a new commit is not what was approved.',
     {
-      task: z.string().describe('The task id or its handle, like ACM-41.'),
+      ...AT,
       what: z.string().min(1).max(200).describe('One line: what you ask to do.'),
       kind: z.string().max(60).describe('The sort of action: git.push, github.merge, branch.delete, mail.send …'),
       ref: z.string().max(100).optional().describe('What exactly: a commit, a version, a file rev.'),
     },
-    async ({ task, what, kind, ref }) => {
-      const id = await taskNamed(task)
-      const made = (await call(`/api/tasks/${id}/approvals`, {
+    async ({ task, conversation_id, thread_id, what, kind, ref }) => {
+      askedAt({ task, conversation_id, thread_id })
+      const id = conversation_id ?? (await taskNamed(task!))
+      const made = (await call(conversation_id ? `/api/conversations/${id}/approvals` : `/api/tasks/${id}/approvals`, {
         method: 'POST',
-        body: JSON.stringify({ what, kind, ...(ref ? { ref } : {}) }),
+        body: JSON.stringify({ what, kind, ...(ref ? { ref } : {}), ...(thread_id ? { parent_id: thread_id } : {}) }),
       })) as {
         id: string | null
         asked: string[]
@@ -2294,7 +2333,11 @@ export function tuffServer(
         replaced: string[]
         held_by_domain?: boolean
       }
-      const { task: t } = (await call(`/api/tasks/${id}`)) as { task: { project_id: string; number: number } }
+      const at = async () => {
+        if (conversation_id) return saidAt(conversation_id, thread_id, made.id)
+        const { task: t } = (await call(`/api/tasks/${id}`)) as { task: { project_id: string; number: number } }
+        return url(t.project_id, 'tasks', t.number)
+      }
       return brief({
         question_id: made.id,
         approved: made.approved,
@@ -2306,7 +2349,7 @@ export function tuffServer(
               why: 'This run has to ask, although this is allowed without asking: something in it came from the workspace’s own domain, not from usetuff.com. A person has to approve this one.',
             }
           : {}),
-        url: await url(t.project_id, 'tasks', t.number),
+        url: await at(),
       })
     },
   )
@@ -2314,10 +2357,10 @@ export function tuffServer(
   /* Closing a question of its own nobody answered — it got its answer another way. */
   made.close_question = server.tool(
     'close_question',
-    'Close a question or approval request you asked that nobody has answered yet, because you got the answer another way (somebody said so in a comment). Its buttons go away and it reads Closed. Only your own.',
+    'Close a question or approval request you asked that nobody has answered yet, because you got the answer another way (somebody said so in a comment or a message). Its buttons go away and it reads Closed. Only your own.',
     { question_id: z.uuid() },
     async ({ question_id }) => {
-      await call(`/api/comments/${question_id}/closed`, { method: 'PUT', body: '{}' })
+      await onQuestion(question_id, 'closed', { method: 'PUT', body: '{}' })
       return brief({ question_id, closed: true })
     },
   )
@@ -2419,12 +2462,12 @@ export function tuffServer(
         notifications: {
           id: string
           reason: string
+          kind?: string | null
           object_type: string
           object_id: string
           created_at: string
           title: string | null
           what?: string | null
-          kind?: string | null
           project_id: string | null
           project_key: string | null
           task_number: number | null
@@ -2445,7 +2488,9 @@ export function tuffServer(
       const spoken = new Map<string, string>()
       const passedOn = new Map<string, { author: string | null; at: string; text: string }>()
       const asked = said.notifications.filter(
-        (n) => n.object_type === 'conversation' && n.said_id && (n.reason === 'mentioned' || n.reason === 'replied'),
+        /* An answer to a question of its own is said whole already. */
+        (n) =>
+          n.object_type === 'conversation' && n.said_id && n.kind !== 'answered' && (n.reason === 'mentioned' || n.reason === 'replied'),
       )
       await Promise.all(
         asked.slice(0, 20).map(async (n) => {
@@ -2487,6 +2532,7 @@ export function tuffServer(
                   thread_id: n.said_thread,
                   by: n.said_by,
                   said: spoken.get(n.id) ?? n.said,
+                  ...(n.kind === 'answered' && n.said_id ? { answers_question: n.said_id } : {}),
                   ...(passedOn.has(n.id) ? { forwarded: passedOn.get(n.id) } : {}),
                   ...filesOf(n),
                   at: n.created_at,
