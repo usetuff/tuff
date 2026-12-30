@@ -559,6 +559,9 @@ export const ERRORS_JA: ErrorWords = {
     'Publish this document to everyone on the project first. Agents read only what the whole project can.':
       '先にこのドキュメントをプロジェクトの全員に公開してください。エージェントが読むのは、プロジェクト全員が読めるものだけです。',
     'Not yours to say what agents read here.': 'ここでエージェントが読むものを決める権限がありません。',
+    'There is nothing left in this message to forward.': 'このメッセージには転送できる内容が残っていません。',
+    'That agent isn’t on this project.': 'そのエージェントはこのプロジェクトにいません。',
+    'Up to 20 quick actions. Delete one first.': 'クイックアクションは20個までです。先に1つ削除してください。',
     'A project can have up to 20 documents for agents.': '1つのプロジェクトに置けるエージェント向けドキュメントは20件までです。',
     'Only a written document has a colour and an icon.': '色とアイコンがあるのは、作成したドキュメントだけです。',
     'A folder takes a colour, not an icon.': 'フォルダに設定できるのは色だけで、アイコンは設定できません。',

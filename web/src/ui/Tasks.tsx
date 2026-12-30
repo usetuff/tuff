@@ -645,7 +645,21 @@ export function Tasks({
       {/* Where the pointer was, not where the row is: a menu opened by a
           right-click belongs under the hand that opened it. */}
       {onTask && <Over onClose={() => setOnTask(null)} />}
-      {taskMenu({ projectId, tasks, setOpen, lists, move, onTask, setOnTask, setTriageStart, duplicate, pin, remove })}
+      {taskMenu({
+        projectId,
+        projectKey,
+        canWrite,
+        tasks,
+        setOpen,
+        lists,
+        move,
+        onTask,
+        setOnTask,
+        setTriageStart,
+        duplicate,
+        pin,
+        remove,
+      })}
       {/*
         The way back, where a thing that just happened belongs.
         

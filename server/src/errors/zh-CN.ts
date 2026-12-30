@@ -506,6 +506,9 @@ export const ERRORS_ZH_CN: ErrorWords = {
     'Publish this document to everyone on the project first. Agents read only what the whole project can.':
       '请先向项目中的所有人发布此文档。智能体只读取整个项目都能看到的内容。',
     'Not yours to say what agents read here.': '你无权决定智能体在这里读取什么。',
+    'There is nothing left in this message to forward.': '这条消息中已没有可转发的内容。',
+    'That agent isn’t on this project.': '该智能体不在此项目中。',
+    'Up to 20 quick actions. Delete one first.': '最多 20 个快捷操作。请先删除一个。',
     'A project can have up to 20 documents for agents.': '一个项目最多可以有 20 篇供智能体使用的文档。',
     'Only a written document has a colour and an icon.': '只有撰写的文档才有颜色和图标。',
     'A folder takes a colour, not an icon.': '文件夹只能设置颜色，不能设置图标。',

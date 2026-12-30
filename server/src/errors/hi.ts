@@ -525,6 +525,9 @@ export const ERRORS_HI: ErrorWords = {
     'Publish this document to everyone on the project first. Agents read only what the whole project can.':
       'पहले यह दस्तावेज़ प्रोजेक्ट के सभी लोगों के लिए पब्लिश करें। एजेंट सिर्फ़ वही पढ़ते हैं जो पूरा प्रोजेक्ट पढ़ सकता है।',
     'Not yours to say what agents read here.': 'यहां एजेंट क्या पढ़ें, यह आप तय नहीं कर सकते।',
+    'There is nothing left in this message to forward.': 'इस संदेश में आगे भेजने के लिए कुछ नहीं बचा।',
+    'That agent isn’t on this project.': 'वह एजेंट इस प्रोजेक्ट में नहीं है।',
+    'Up to 20 quick actions. Delete one first.': '20 तक त्वरित कार्य। पहले एक हटाएँ।',
     'A project can have up to 20 documents for agents.': 'एक प्रोजेक्ट में एजेंटों के लिए ज़्यादा से ज़्यादा 20 दस्तावेज़ हो सकते हैं।',
     'Only a written document has a colour and an icon.': 'रंग और आइकॉन सिर्फ़ लिखे हुए दस्तावेज़ का होता है।',
     'A folder takes a colour, not an icon.': 'फ़ोल्डर का रंग होता है, आइकॉन नहीं।',

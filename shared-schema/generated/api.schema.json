@@ -11763,6 +11763,67 @@
         "event"
       ]
     },
+    "QuickAction": {
+      "title": "QuickAction",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "agent_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "text",
+        "agent_id"
+      ]
+    },
+    "QuickActions": {
+      "title": "QuickActions",
+      "type": "object",
+      "properties": {
+        "mine": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/QuickAction"
+          }
+        },
+        "project": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/QuickAction"
+          }
+        },
+        "may_share": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "mine",
+        "project",
+        "may_share"
+      ]
+    },
     "SpendOnTask": {
       "title": "SpendOnTask",
       "type": "object",

@@ -566,6 +566,9 @@ export const ERRORS_ES: ErrorWords = {
     'Publish this document to everyone on the project first. Agents read only what the whole project can.':
       'Publica primero este documento para todas las personas del proyecto. Los agentes solo leen lo que puede leer todo el proyecto.',
     'Not yours to say what agents read here.': 'No te corresponde decidir qué leen los agentes aquí.',
+    'There is nothing left in this message to forward.': 'No queda nada en este mensaje para reenviar.',
+    'That agent isn’t on this project.': 'Ese agente no está en este proyecto.',
+    'Up to 20 quick actions. Delete one first.': 'Hasta 20 acciones rápidas. Elimina una primero.',
     'A project can have up to 20 documents for agents.': 'Un proyecto puede tener hasta 20 documentos para agentes.',
     'Only a written document has a colour and an icon.': 'Solo un documento escrito tiene un color y un icono.',
     'A folder takes a colour, not an icon.': 'Una carpeta admite un color, no un icono.',

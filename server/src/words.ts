@@ -738,6 +738,9 @@ export const ERRORS_FR: Record<string, string> = {
   'Publish this document to everyone on the project first. Agents read only what the whole project can.':
     'Publiez d’abord ce document pour toutes les personnes du projet. Les agents ne lisent que ce que tout le projet peut lire.',
   'Not yours to say what agents read here.': 'Ce n’est pas à vous de choisir ce que les agents lisent ici.',
+  'There is nothing left in this message to forward.': 'Il ne reste rien à transférer dans ce message.',
+  'That agent isn’t on this project.': 'Cet agent n’est pas sur ce projet.',
+  'Up to 20 quick actions. Delete one first.': '20 actions rapides au plus. Supprimez-en une d’abord.',
   'A project can have up to 20 documents for agents.': 'Un projet peut avoir jusqu’à 20 documents pour les agents.',
   'Only a written document has a colour and an icon.': 'Seul un document rédigé a une couleur et une icône.',
   'A folder takes a colour, not an icon.': 'Un dossier prend une couleur, pas une icône.',
@@ -1403,6 +1406,9 @@ export const ERRORS_PT: Record<string, string> = {
   'Publish this document to everyone on the project first. Agents read only what the whole project can.':
     'Publique este documento para todos do projeto primeiro. Os agentes só leem o que o projeto inteiro pode ler.',
   'Not yours to say what agents read here.': 'Não cabe a você decidir o que os agentes leem aqui.',
+  'There is nothing left in this message to forward.': 'Não sobrou nada nesta mensagem para encaminhar.',
+  'That agent isn’t on this project.': 'Esse agente não está neste projeto.',
+  'Up to 20 quick actions. Delete one first.': 'Até 20 ações rápidas. Exclua uma antes.',
   'A project can have up to 20 documents for agents.': 'Um projeto pode ter até 20 documentos para agentes.',
   'Only a written document has a colour and an icon.': 'Só um documento escrito tem cor e ícone.',
   'A folder takes a colour, not an icon.': 'Uma pasta aceita uma cor, não um ícone.',

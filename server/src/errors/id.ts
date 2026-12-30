@@ -556,6 +556,9 @@ export const ERRORS_ID: ErrorWords = {
     'Publish this document to everyone on the project first. Agents read only what the whole project can.':
       'Publikasikan dokumen ini untuk semua orang di proyek terlebih dahulu. Agen hanya membaca apa yang dapat dibaca seluruh proyek.',
     'Not yours to say what agents read here.': 'Anda tidak berhak menentukan apa yang dibaca agen di sini.',
+    'There is nothing left in this message to forward.': 'Tidak ada lagi yang bisa diteruskan dari pesan ini.',
+    'That agent isn’t on this project.': 'Agen itu tidak ada di proyek ini.',
+    'Up to 20 quick actions. Delete one first.': 'Hingga 20 aksi cepat. Hapus satu dulu.',
     'A project can have up to 20 documents for agents.': 'Proyek dapat memiliki hingga 20 dokumen untuk agen.',
     'Only a written document has a colour and an icon.': 'Hanya dokumen tertulis yang memiliki warna dan ikon.',
     'A folder takes a colour, not an icon.': 'Folder memakai warna, bukan ikon.',

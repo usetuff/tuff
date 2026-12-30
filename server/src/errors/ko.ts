@@ -537,6 +537,9 @@ export const ERRORS_KO: ErrorWords = {
     'Publish this document to everyone on the project first. Agents read only what the whole project can.':
       '먼저 이 문서를 프로젝트의 모든 사람에게 게시하세요. 에이전트는 프로젝트 전체가 볼 수 있는 것만 읽어요.',
     'Not yours to say what agents read here.': '여기서 에이전트가 읽을 내용을 정할 권한이 없어요.',
+    'There is nothing left in this message to forward.': '이 메시지에는 전달할 내용이 남아 있지 않아요.',
+    'That agent isn’t on this project.': '그 에이전트는 이 프로젝트에 없어요.',
+    'Up to 20 quick actions. Delete one first.': '빠른 작업은 20개까지예요. 먼저 하나를 삭제하세요.',
     'A project can have up to 20 documents for agents.': '프로젝트에는 에이전트용 문서를 20개까지 둘 수 있어요.',
     'Only a written document has a colour and an icon.': '색상과 아이콘은 작성한 문서에만 있어요.',
     'A folder takes a colour, not an icon.': '폴더에는 아이콘이 아니라 색상만 지정할 수 있어요.',

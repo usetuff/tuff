@@ -6,6 +6,8 @@ import { onABoard } from '../../data/boardApi.js'
 import { inWindow } from '../kit.jsx'
 import { Icon } from '../glyphs.jsx'
 import { acceptInto, declineInto } from '../../data/triage.js'
+import { askQuick, warmQuick } from '../QuickActions.jsx'
+import { QUICK } from '../../words/quickActions.js'
 import { Glass } from '../Glass.jsx'
 import { type TasksProps } from '../Tasks.jsx'
 import { type TaskData } from './useTaskData.js'
@@ -16,6 +18,8 @@ import { type TaskActions } from './useTaskActions.js'
  */
 export function taskMenu({
   projectId,
+  projectKey,
+  canWrite,
   tasks,
   setOpen,
   lists,
@@ -26,7 +30,7 @@ export function taskMenu({
   duplicate,
   pin,
   remove,
-}: Pick<TasksProps, 'projectId'> &
+}: Pick<TasksProps, 'projectId' | 'projectKey' | 'canWrite'> &
   Pick<TaskData, 'tasks' | 'setOpen' | 'lists' | 'move'> &
   Pick<TaskActions, 'onTask' | 'setOnTask' | 'setTriageStart' | 'duplicate' | 'pin' | 'remove'>): React.ReactNode {
   return (
@@ -103,6 +107,26 @@ export function taskMenu({
                 </button>
               )
             })()}
+          {/* A request kept to send again. */}
+          {!onABoard() && canWrite && (
+            <button
+              role="menuitem"
+              data-row
+              data-testid="task-quick"
+              onPointerEnter={() => warmQuick(projectId)}
+              onFocus={() => warmQuick(projectId)}
+              onClick={() => {
+                const t = (tasks ?? []).find((x) => x.id === onTask.id)
+                setOnTask(null)
+                askQuick({ taskId: onTask.id, projectId, handle: t?.number != null ? `${projectKey}-${t.number}` : null })
+              }}
+              className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+              style={{ height: 'var(--row-h)' }}
+            >
+              <Icon name="bolt" size={16} className="text-ink-2" />
+              {QUICK.quickActions}
+            </button>
+          )}
           {/* A board makes its tasks one by one. */}
           {!onABoard() && (
             <button

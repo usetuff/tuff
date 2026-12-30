@@ -52,10 +52,10 @@ export function trailersIn(messages: string[], key: string): number[] {
 }
 
 /** The end of a commit's message, where its trailers are: a long one's last 20,000 characters, from the start of a line. */
-export function messageEnd(message: unknown): string {
-  if (typeof message !== 'string') return ''
-  if (message.length <= 20_000) return message
-  const end = message.slice(-20_000)
+export function messageEnd(said: unknown): string {
+  if (typeof said !== 'string') return ''
+  if (said.length <= 20_000) return said
+  const end = said.slice(-20_000)
   return end.slice(end.indexOf('\n') + 1)
 }
 

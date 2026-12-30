@@ -35,6 +35,7 @@ import * as fileDetail from './fileDetail.js'
 import * as firstProject from './firstProject.js'
 import * as forge from './forge.js'
 import * as forward from './forward.js'
+import * as quickActions from './quickActions.js'
 import * as github from './github.js'
 import * as groups from './groups.js'
 import * as hostJoin from './hostJoin.js'
@@ -139,6 +140,7 @@ const words: Dictionary = {
   firstProject,
   forge,
   forward,
+  quickActions,
   github,
   groups,
   hostJoin,

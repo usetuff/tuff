@@ -1,3 +1,7 @@
+import type { QuickAction, QuickActions } from '@tracker/shared-schema'
+import { ahead, known } from '../data/ahead.js'
+import { quickPath } from './QuickActions.jsx'
+import { QUICK } from '../words/quickActions.js'
 import { membersSaid } from '../data/membersSaid.js'
 import { solo } from '../data/solo.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -113,6 +117,8 @@ export type Destination =
   | { kind: 'create'; projectId: string; title: string }
   /* The open task waits on another. */
   | { kind: 'block'; taskId: string; blockerId: string }
+  /* A request kept to send again, over the open task. */
+  | { kind: 'quick'; taskId: string; projectId: string; start: string | null }
   | { kind: 'person'; id: string }
   | { kind: 'room'; id: string; message?: { id: string; thread: string | null } }
   /* The window that connects an agent, over People & Agents — `docs/specs/palette.md`. */
@@ -326,6 +332,20 @@ export function Palette({
   const [at, setAt] = useState(0)
   const input = useRef<HTMLInputElement>(null)
   const listId = 'palette-list'
+  /* The open task's quick actions, read as the palette opens over it. */
+  const [kept, setKept] = useState<{ mine: QuickAction[]; project: QuickAction[] }>({ mine: [], project: [] })
+  const keptIn = open && openTask && canWrite ? (inProject?.id ?? null) : null
+  useEffect(() => {
+    if (!keptIn) return
+    let gone = false
+    setKept(known<QuickActions>(quickPath(keptIn)) ?? { mine: [], project: [] })
+    void ahead<QuickActions>(quickPath(keptIn), true)
+      .then((r) => gone || setKept(r))
+      .catch(() => {})
+    return () => {
+      gone = true
+    }
+  }, [keptIn])
 
   const setOpen = onOpenChange
 
@@ -481,8 +501,28 @@ export function Palette({
             }))
         : []
 
+    /* What is kept to be asked again, by its name; and the window itself. */
+    const quick: Row[] =
+      openTask && inProject && canWrite && term && !blocking
+        ? [
+            ...[...kept.mine, ...kept.project].map((a) => ({ start: a.id as string | null, label: a.name, hint: a.text })),
+            { start: null, label: QUICK.quickActions, hint: '' },
+          ]
+            .filter((a) => matches(a.label))
+            .slice(0, 5)
+            .map<Row>((a) => ({
+              key: `quick:${a.start ?? 'all'}`,
+              label: a.label,
+              hint: a.hint,
+              group: 'This task',
+              icon: 'bolt',
+              go: { kind: 'quick', taskId: openTask, projectId: inProject.id, start: a.start },
+            }))
+        : []
+
     return [
       ...waitsOn,
+      ...quick,
       /* With nothing typed, what was asked and opened lately first — the
          places somebody goes, before the list of everywhere they could. */
       ...(term || onlyHits
@@ -645,6 +685,7 @@ export function Palette({
     asked,
     blocking,
     openTask,
+    kept,
     narrowedChat,
     mayConnect,
     away,
@@ -668,7 +709,7 @@ export function Palette({
       /* Nor connecting an agent, which is a window rather than a place, and
          a right that can be taken away after it was kept. */
       /* Nor a door that leaves for usetuff.com, which is not a place here. */
-      if (go.kind !== 'create' && go.kind !== 'block' && go.kind !== 'connect' && go.kind !== 'away') {
+      if (go.kind !== 'create' && go.kind !== 'block' && go.kind !== 'quick' && go.kind !== 'connect' && go.kind !== 'away') {
         const { group: _g, count: _c, badge: _b, ...kept } = row
         remember(RECENT, [{ ...kept, go } as Kept, ...recent.filter((k) => k.key !== row.key)].slice(0, 5))
         const said = q.trim()

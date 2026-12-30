@@ -65,6 +65,7 @@ import { events } from './events.js'
 import { reminders } from './reminders.js'
 import { threads } from './threads.js'
 import { forward } from './forward.js'
+import { quickActions } from './quickActions.js'
 import { seen } from './seen.js'
 import { scheduled } from './scheduled.js'
 import { keysInText } from './secrets.js'
@@ -1495,6 +1496,7 @@ app.route('/api', versions)
 app.route('/api', search)
 app.route('/api', threads)
 app.route('/api', forward)
+app.route('/api', quickActions)
 app.route('/api', chat)
 app.route('/api', groupChats)
 /* What was shared in a room. */

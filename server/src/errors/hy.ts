@@ -555,6 +555,9 @@ export const ERRORS_HY: ErrorWords = {
     'Publish this document to everyone on the project first. Agents read only what the whole project can.':
       'Նախ հրապարակեք այս փաստաթուղթը նախագծի բոլոր մասնակիցների համար։ Գործակալները կարդում են միայն այն, ինչ կարող է կարդալ ամբողջ նախագիծը։',
     'Not yours to say what agents read here.': 'Դուք չեք որոշում, թե ինչ են կարդում գործակալներն այստեղ։',
+    'There is nothing left in this message to forward.': 'Այս հաղորդագրության մեջ փոխանցելու ոչինչ չի մնացել։',
+    'That agent isn’t on this project.': 'Այդ գործակալն այս նախագծում չէ։',
+    'Up to 20 quick actions. Delete one first.': 'Մինչև 20 արագ գործողություն։ Նախ ջնջեք մեկը։',
     'A project can have up to 20 documents for agents.': 'Նախագիծը կարող է ունենալ մինչև 20 փաստաթուղթ գործակալների համար։',
     'Only a written document has a colour and an icon.': 'Միայն գրավոր փաստաթուղթն ունի գույն և պատկերակ։',
     'A folder takes a colour, not an icon.': 'Թղթապանակն ընդունում է գույն, ոչ թե պատկերակ։',

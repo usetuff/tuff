@@ -511,6 +511,9 @@ export const ERRORS_ZH_TW: ErrorWords = {
     'Publish this document to everyone on the project first. Agents read only what the whole project can.':
       '請先向專案中的所有人發布這份文件。代理程式只會讀取整個專案都能看到的內容。',
     'Not yours to say what agents read here.': '你無權決定代理程式在這裡讀取什麼。',
+    'There is nothing left in this message to forward.': '這則訊息中已沒有可轉寄的內容。',
+    'That agent isn’t on this project.': '該代理程式不在此專案中。',
+    'Up to 20 quick actions. Delete one first.': '最多 20 個快速動作。請先刪除一個。',
     'A project can have up to 20 documents for agents.': '一個專案最多可以有 20 份供代理程式使用的文件。',
     'Only a written document has a colour and an icon.': '只有撰寫的文件才有顏色和圖示。',
     'A folder takes a colour, not an icon.': '資料夾只能設定顏色，不能設定圖示。',

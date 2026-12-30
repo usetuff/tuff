@@ -690,6 +690,12 @@ data class Contract (
     @SerialName("QuestionInInbox")
     val questionInInbox: QuestionInInbox? = null,
 
+    @SerialName("QuickAction")
+    val quickAction: QuickAction? = null,
+
+    @SerialName("QuickActions")
+    val quickActions: QuickActions? = null,
+
     @SerialName("RealtimeEvent")
     val realtimeEvent: RealtimeEvent? = null,
 
@@ -6320,6 +6326,25 @@ data class QuestionAnswer (
     val objectID: String? = null,
 
     val ok: Boolean? = null
+)
+
+@Serializable
+data class QuickAction (
+    @SerialName("agent_id")
+    val agentID: String? = null,
+
+    val id: String,
+    val name: String,
+    val text: String
+)
+
+@Serializable
+data class QuickActions (
+    @SerialName("may_share")
+    val mayShare: Boolean,
+
+    val mine: List<QuickAction>,
+    val project: List<QuickAction>
 )
 
 @Serializable

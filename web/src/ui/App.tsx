@@ -8,6 +8,7 @@ import { FinishAsk } from './TaskTick.jsx'
 import { MorePage, PhoneTabs } from './PhoneTabs.jsx'
 import { Chats } from './chat/Chats.jsx'
 import { Threads } from './chat/Threads.jsx'
+import { QuickActionsHost } from './QuickActions.jsx'
 import { ForwardHost } from './chat/forwardWindow.jsx'
 import { membersDoor, reportsDoor } from '../data/doors.js'
 import { mayReadLoad } from '../data/load.js'
@@ -210,8 +211,11 @@ export function App() {
    */
   /* The address says the post's number; its id is what the screen resolved
      it to, the same way the project screen is handed it. */
-  const openPost =
-    beneath.view === 'projects' && beneath.tool === 'posts' ? (beneath.objectId ?? (key ? (found[key] ?? carriedAt(key)) : null)) : null
+  const openIn = (tool: string) =>
+    beneath.view === 'projects' && beneath.tool === tool
+      ? (beneath.objectId ?? (key ? (found[key] ?? carriedAt(key)) : null) ?? null)
+      : null
+  const openPost = openIn('posts')
   useEffect(() => {
     if (!openPost) return
     const open = openPost
@@ -515,7 +519,7 @@ export function App() {
                 views={reachable}
                 away={away}
                 inProject={beneath.view === 'projects' ? project : null}
-                openTask={beneath.view === 'projects' && beneath.tool === 'tasks' ? (beneath.objectId ?? null) : null}
+                openTask={openIn('tasks')}
                 canWrite={me.can.includes('content.create')}
                 onGo={(to) => void go(to)}
                 mayConnect={mayConnect}
@@ -1104,6 +1108,8 @@ export function App() {
             <FinishAsk />
             {/* A message on its way to another room. */}
             <ForwardHost rooms={rooms} people={people} meId={me.actor.id} />
+            {/* A request kept to send again. */}
+            <QuickActionsHost onSent={() => setRevision((r) => r + 1)} />
             {/* A sign-in on another device, said once here — `docs/specs/new-sign-in.md`. */}
             <SignInNotice
               notes={notes}

@@ -556,6 +556,9 @@ export const ERRORS_UK: ErrorWords = {
     'Publish this document to everyone on the project first. Agents read only what the whole project can.':
       'Спершу опублікуйте цей документ для всіх у проєкті. Агенти читають лише те, що може читати весь проєкт.',
     'Not yours to say what agents read here.': 'Не вам вирішувати, що тут читають агенти.',
+    'There is nothing left in this message to forward.': 'У цьому повідомленні не лишилося нічого, що можна переслати.',
+    'That agent isn’t on this project.': 'Цього агента немає в проєкті.',
+    'Up to 20 quick actions. Delete one first.': 'До 20 швидких дій. Спершу видаліть одну.',
     'A project can have up to 20 documents for agents.': 'У проєкті може бути до 20 документів для агентів.',
     'Only a written document has a colour and an icon.': 'Колір і значок є лише в написаного документа.',
     'A folder takes a colour, not an icon.': 'Папці можна задати колір, але не значок.',

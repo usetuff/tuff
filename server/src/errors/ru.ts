@@ -567,6 +567,9 @@ export const ERRORS_RU: ErrorWords = {
     'Publish this document to everyone on the project first. Agents read only what the whole project can.':
       'Сначала опубликуйте документ для всех в проекте. Агенты читают только то, что доступно всему проекту.',
     'Not yours to say what agents read here.': 'Вы не можете решать, что здесь читают агенты.',
+    'There is nothing left in this message to forward.': 'В этом сообщении не осталось ничего, что можно переслать.',
+    'That agent isn’t on this project.': 'Этого агента нет в проекте.',
+    'Up to 20 quick actions. Delete one first.': 'До 20 быстрых действий. Сначала удалите одно.',
     'A project can have up to 20 documents for agents.': 'В проекте может быть до 20 документов для агентов.',
     'Only a written document has a colour and an icon.': 'Цвет и значок бывают только у текстового документа.',
     'A folder takes a colour, not an icon.': 'У папки может быть цвет, но не значок.',

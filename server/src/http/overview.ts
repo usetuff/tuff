@@ -1042,10 +1042,12 @@ overview.post('/projects/:id/copy', async (c) => {
     /* Its switch for several people on a task comes with it: it is how the
        work is shaped, not a fact about the tasks. */
     await tx`
-      insert into project (id, workspace_id, name, description, tools, calendar, tool_order, home, several_assignees, week_starts, weekend)
+      insert into project (id, workspace_id, name, description, tools, calendar, tool_order, home, several_assignees, week_starts, weekend, quick_actions)
       values (${newId}, ${ctx.workspaceId}, ${body.data.name}, ${source.description},
               ${source.tools}::tool_kind[], ${source.calendar}, ${source.tool_order}::text[], ${source.home}, ${source.several_assignees},
-              ${source.week_starts}, ${source.weekend}::smallint[])`
+              ${source.week_starts}, ${source.weekend}::smallint[],
+              /* Its quick actions, which are how it is worked in. */
+              (select quick_actions from project where id = ${sourceId}))`
     await tx`
       insert into project_member (id, workspace_id, project_id, actor_id, added_by, rights)
       values (${uuidv7()}, ${ctx.workspaceId}, ${newId}, ${ctx.actorId}, ${ctx.actorId}, ${rightsOfItsMaker(ctx.role)})`

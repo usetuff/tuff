@@ -509,6 +509,9 @@ export const ERRORS_TR: ErrorWords = {
     'Publish this document to everyone on the project first. Agents read only what the whole project can.':
       'Önce bu belgeyi projedeki herkese yayınlayın. Ajanlar yalnızca tüm projenin okuyabildiklerini okur.',
     'Not yours to say what agents read here.': 'Burada ajanların ne okuyacağına siz karar veremezsiniz.',
+    'There is nothing left in this message to forward.': 'Bu mesajda iletilecek bir şey kalmadı.',
+    'That agent isn’t on this project.': 'Bu ajan bu projede değil.',
+    'Up to 20 quick actions. Delete one first.': 'En fazla 20 hızlı eylem. Önce birini silin.',
     'A project can have up to 20 documents for agents.': 'Bir projede ajanlar için en fazla 20 belge olabilir.',
     'Only a written document has a colour and an icon.': 'Rengi ve simgesi yalnızca yazılı bir belgenin olur.',
     'A folder takes a colour, not an icon.': 'Klasör simge değil renk alır.',

@@ -4641,3 +4641,23 @@ export const CalendarFeedMade = z.object({
   created_at: z.string(),
 })
 export type CalendarFeedMade = z.infer<typeof CalendarFeedMade>
+
+/**
+ * A request kept to send again: words, and the agent they are for — a
+ * comment for nobody when it has none.
+ */
+export const QuickAction = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  text: z.string(),
+  agent_id: z.uuid().nullable(),
+})
+export type QuickAction = z.infer<typeof QuickAction>
+
+/** `GET /api/projects/:id/quick-actions`: the reader's own, the project's, and whether they may change the project's. */
+export const QuickActions = z.object({
+  mine: z.array(QuickAction),
+  project: z.array(QuickAction),
+  may_share: z.boolean(),
+})
+export type QuickActions = z.infer<typeof QuickActions>

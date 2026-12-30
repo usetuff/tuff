@@ -70,6 +70,8 @@ import { format, goTo, numbered } from '../data/route.js'
 import { notPointed, readBackTo } from '../data/commentPages.js'
 import { useCommentArrival } from './commentArrival.js'
 import { CopyTaskDialog } from './CopyTask.jsx'
+import { askQuick, warmQuick } from './QuickActions.jsx'
+import { QUICK as KEPT } from '../words/quickActions.js'
 import { RemindMe, ahead } from './RemindMe.jsx'
 import {
   type Person,
@@ -1500,6 +1502,24 @@ export function TaskDetail({
                               <Icon name="download" size={16} className="text-ink-2" />
                               {W.exportPdf}
                             </button>
+                            {/* A request kept to send again. */}
+                            {canWrite && !onABoard() && (
+                              <button
+                                data-row
+                                data-testid="quick-actions-open"
+                                onPointerEnter={() => warmQuick(projectId)}
+                                onFocus={() => warmQuick(projectId)}
+                                onClick={() => {
+                                  close()
+                                  askQuick({ taskId, projectId, handle: `${projectKey}-${task.number}` })
+                                }}
+                                className="flex w-full items-center gap-3 px-3 text-left text-base text-ink"
+                                style={{ height: 'var(--row-h)' }}
+                              >
+                                <Icon name="bolt" size={16} className="text-ink-2" />
+                                {KEPT.quickActions}
+                              </button>
+                            )}
                             {canWrite && !onABoard() && !task.ancestors?.length && task.list_id && (
                               <button
                                 data-row

@@ -214,6 +214,8 @@ const RESPONSES: Record<string, z.ZodType> = {
   EventInDetail: S.EventInDetail,
   EventRead: S.EventRead,
   EventChanged: S.EventChanged,
+  QuickAction: S.QuickAction,
+  QuickActions: S.QuickActions,
   TimeOnObject: S.TimeOnObject,
   SpendOnTask: S.SpendOnTask,
   AiBudget: S.AiBudget,

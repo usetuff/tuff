@@ -1,3 +1,4 @@
+import { askQuick } from '../QuickActions.jsx'
 import { membersSaid } from '../../data/membersSaid.js'
 import { solo } from '../../data/solo.js'
 import { edition } from '../../edition.jsx'
@@ -349,6 +350,7 @@ export function shellParts({
       navigate(keepLook({ view: 'projects', projectId: to.projectId, tool: 'tasks' }))
       setRevision((r) => r + 1)
     }
+    if (to.kind === 'quick') askQuick(to)
     /* The open task waits on the one named, and the task's screen and the
        list behind it read again. */
     if (to.kind === 'block') {
