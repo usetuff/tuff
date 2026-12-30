@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /*
@@ -182,5 +182,7 @@ test('only the browser’s own settings are written past keepHere', () => {
   const found = readdirSync(src, { recursive: true, encoding: 'utf8' })
     .filter((f) => /\.tsx?$/.test(f) && /(?<!sessionStorage)\.setItem\(/.test(readFileSync(join(src, f), 'utf8')))
     .map((f) => f.replaceAll('\\', '/'))
-  assert.deepEqual(found.sort(), BY_THEMSELVES.sort())
+  /* The service's folder is not in the edition for your own server. */
+  const here = BY_THEMSELVES.filter((f) => !f.startsWith('cloud/') || existsSync(join(src, 'cloud')))
+  assert.deepEqual(found.sort(), here.sort())
 })
