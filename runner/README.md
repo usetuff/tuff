@@ -843,11 +843,12 @@ agent is not set to be reached by a runner on its page.
   `pushInsteadOf` or `pushurl` of your own can undo that lock, so with one
   present a CLI other than Claude Code does not start a run that is not
   allowed to push, and says why (`push_unlocked`). The default branch can
-  never be deleted. The guard does not stop everything. A run woken by a task's schedule starts a fresh session and is told
-  it is a scheduled run. A CLI that is installed but will not start (such
-  as Antigravity left half-updated) is reported as broken, takes no work,
-  and its run ends with `cli_broken`; once it starts again it is found
-  without a restart.
+  never be deleted. The guard does not stop everything. A run woken by a
+  task's schedule starts a fresh session and is told it is a scheduled
+  run. A CLI that is installed but will not start (such as Antigravity
+  left half-updated) is reported as broken, takes no work, and its run
+  ends with `cli_broken`; once it starts again it is found without a
+  restart.
 
 - **0.5.0** — Antigravity runs work for everybody, with no setting: it is
   offered on the agent's page and looked for every minute while missing,
