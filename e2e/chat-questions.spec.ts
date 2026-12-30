@@ -181,7 +181,7 @@ test('an approval in a room: the owner has the row and Needs you, a member the w
   const them = await (await browser.newContext()).newPage()
   try {
     await them.goto(await invitationTo(email, invite))
-    await them.getByTestId('join-name').fill('Robin')
+    await them.getByTestId('join-name').fill('Quinn')
     await them.getByTestId('join-email').fill(email)
     await them.getByTestId('join-password').fill(PASSWORD)
     await them.getByTestId('join').click()
