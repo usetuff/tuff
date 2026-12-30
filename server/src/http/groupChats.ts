@@ -22,8 +22,10 @@ async function held(tx: Tx, id: string): Promise<{ channel: boolean; group: bool
   const [row] = await tx<{ channel: boolean }[]>`
     select channel from conversation where id = ${id} and deleted_at is null for update`
   if (!row) return null
-  /* Asked once it is held: a statement of its own sees who came meanwhile. */
-  const [g] = await tx<{ yes: boolean }[]>`select is_group_chat(${id}) as yes`
+  /* Asked once it is held: a statement of its own sees who came meanwhile,
+     and whether whoever is asking has left meanwhile. */
+  const [g] = await tx<{ yes: boolean; seen: boolean }[]>`select is_group_chat(${id}) as yes, can_see_conversation(${id}) as seen`
+  if (!g?.seen) return null
   return { channel: row.channel, group: Boolean(g?.yes) }
 }
 
@@ -36,7 +38,7 @@ export async function toldOfGroup(ctx: AuthContext, id: string, said: string, he
   await publishMany(
     [...new Set([...heard, ctx.actorId])].map((a) => `actor:${a}`),
     'conversation',
-    { id },
+    { id, conversation_id: id, workspace_id: ctx.workspaceId },
   )
 }
 
@@ -59,11 +61,8 @@ groupChats.post('/conversations/:id/people', async (c) => {
     if (!room) return 'missing' as const
     if (room.channel || !allow(ctx, 'group.change')) return 'forbidden' as const
     if (!room.group) return 'pair' as const
-    const inside = await tx<{ actor_id: string }[]>`
-      select actor_id from membership
-      where workspace_id = ${ctx.workspaceId} and deleted_at is null and joined_at is not null
-        and actor_id = any(${asked}::uuid[])`
-    if (inside.length !== asked.length) return 'missing' as const
+    const [inside] = await tx<{ n: number }[]>`select members_held(${asked}::uuid[]) as n`
+    if (inside?.n !== asked.length) return 'missing' as const
     const come = (
       await tx<{ actor_id: string }[]>`
         select a as actor_id from unnest(${asked}::uuid[]) a
@@ -139,13 +138,13 @@ export async function leaveGroup(tx: Tx, ctx: AuthContext, id: string): Promise<
     where conversation_id = ${id} and actor_id <> ${ctx.actorId} and joined_at is not null and deleted_at is null`
   if (!others.length) return 'direct'
   const said = uuidv7()
-  /* The line first, while the group is still theirs to write in. */
+  /* The line, and their place with it. */
   await tx`select room_notice(${said}, ${id}, 'left')`
-  await tx`
-    update conversation_member set joined_at = null, hidden_at = null, surfaced_at = null, updated_at = now()
-    where conversation_id = ${id} and actor_id = ${ctx.actorId} and joined_at is not null and deleted_at is null`
   return { said, heard: others.map((o) => o.actor_id) }
 }
+
+/** A group's name as it is kept: one line, up to eighty characters, or none. */
+export const groupName = (said: string | null | undefined) => (said ?? '').replace(/\s+/g, ' ').trim().slice(0, 80) || null
 
 const GroupName = z.object({ name: z.string().max(200).nullable() }).strict()
 
@@ -153,7 +152,7 @@ const GroupName = z.object({ name: z.string().max(200).nullable() }).strict()
 export async function nameGroup(c: Context<{ Variables: Vars }>, ctx: AuthContext, id: string) {
   const body = GroupName.safeParse(await c.req.json().catch(() => ({})))
   if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
-  const name = (body.data.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 80) || null
+  const name = groupName(body.data.name)
   const said = uuidv7()
   const done = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     const room = await held(tx, id)

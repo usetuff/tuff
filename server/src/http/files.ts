@@ -273,6 +273,7 @@ files.get('/projects/:projectId/files', async (c) => {
                        or (wc.channel = false and exists (
                          select 1 from conversation_member wcm join actor wpa on wpa.id = wcm.actor_id
                          where wcm.conversation_id = wc.id and wcm.deleted_at is null
+                           and (wcm.joined_at is not null or not is_group_chat(wc.id))
                            and wcm.actor_id <> ${ctx.actorId} and wpa.name ilike ${like})))))
               or (f.origin_type = 'task' and exists (
                 select 1 from task wt join project wtp on wtp.id = wt.project_id
@@ -379,7 +380,7 @@ files.get('/projects/:projectId/files', async (c) => {
         select string_agg(pa.name, ', ' order by pa.name) as names
         from conversation_member cm join actor pa on pa.id = cm.actor_id
         where cm.conversation_id = oc.id and cm.deleted_at is null and cm.actor_id <> ${ctx.actorId}
-          and oc.channel = false
+          and oc.channel = false and (cm.joined_at is not null or not is_group_chat(oc.id))
       ) oc_people on true
       left join task ot on f.origin_type = 'task' and ot.id = f.origin_id and ot.deleted_at is null
       left join project otp on otp.id = ot.project_id

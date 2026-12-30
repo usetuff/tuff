@@ -449,7 +449,7 @@ function noteSubject(n: Note): string {
       const own = (n.room_name ?? 'main').toLowerCase().replace(/\s+/g, '-')
       return `# ${n.project_slug ? `${n.project_slug}-${own}` : own}`
     }
-    return n.room_others ?? W.aConversation
+    return n.room_name || (n.room_others ?? W.aConversation)
   }
   return n.title ?? n.object_type
 }

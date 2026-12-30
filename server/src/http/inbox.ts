@@ -201,7 +201,8 @@ inbox.get('/inbox', async (c) => {
              (select string_agg(a.name, ', ' order by a.name)
               from conversation_member cm join actor a on a.id = cm.actor_id
               where cm.conversation_id = cv.id and cm.deleted_at is null
-                and cm.actor_id <> ${ctx.actorId} and not cv.channel) as room_others,
+                and cm.actor_id <> ${ctx.actorId} and not cv.channel
+                and (cm.joined_at is not null or not is_group_chat(cv.id))) as room_others,
              /* For a note about one message — a reminder on it — that
                 message, read under the reader's own policies. */
              coalesce(said.author, mm.author) as said_by, coalesce(said.text, mm.text) as said,

@@ -18,7 +18,7 @@ import { put, remove } from '../storage.js'
 import { fits, roomFor } from '../ceilings.js'
 import { AN_ID, isMoment, pageSize, timeCursor } from './limits.js'
 import { used } from './used.js'
-import { leaveGroup, nameGroup, toldOfGroup } from './groupChats.js'
+import { groupName, leaveGroup, nameGroup, toldOfGroup } from './groupChats.js'
 import { listTaker, onTask } from './tasks.js'
 import { momentFor, readAsked } from './reminders.js'
 import { connectorOf, mayGive, othersSaid, workFromSaid, type WorkFrom } from '../intake.js'
@@ -160,7 +160,7 @@ chat.get('/conversations', async (c) => {
                where cm3.conversation_id = c.id and cm3.deleted_at is null
                  and cm3.actor_id <> current_actor()
                  /* Not whoever left a group: */
-                 and cm3.joined_at is not null
+                 and (cm3.joined_at is not null or not g.yes)
                  and not c.channel) as others,
               /*
                * And where that count starts, so the screen can draw the
@@ -180,8 +180,8 @@ chat.get('/conversations', async (c) => {
                from conversation_member cm4
                where cm4.conversation_id = c.id and cm4.deleted_at is null
                  and cm4.actor_id <> current_actor()
-                 and cm4.joined_at is not null
-                 and not is_group_chat(c.id)
+                 and (cm4.joined_at is not null or not g.yes)
+                 and not g.yes
                  and not c.channel) as other_id,
               /*
                * And how that one person is -- docs/specs/presence.md.
@@ -206,8 +206,8 @@ chat.get('/conversations', async (c) => {
                join actor a5 on a5.id = cm5.actor_id
                where cm5.conversation_id = c.id and cm5.deleted_at is null
                  and cm5.actor_id <> current_actor()
-                 and cm5.joined_at is not null
-                 and not is_group_chat(c.id)
+                 and (cm5.joined_at is not null or not g.yes)
+                 and not g.yes
                  and not c.channel) as other_presence,
               /*
                * Whether everybody else in a direct conversation has been
@@ -220,11 +220,11 @@ chat.get('/conversations', async (c) => {
                                              and mg.actor_id = cm9.actor_id
                                              and mg.deleted_at is null)),
                                /* Or a group everybody else has left. */
-                               is_group_chat(c.id))
+                               g.yes)
                from conversation_member cm9
                where cm9.conversation_id = c.id and cm9.deleted_at is null
                  and cm9.actor_id <> current_actor()
-                 and cm9.joined_at is not null
+                 and (cm9.joined_at is not null or not g.yes)
                  and not c.channel) as others_gone,
               /* And their picture, for the row in the column: a direct
                  conversation is that person, and the column drew their
@@ -234,11 +234,14 @@ chat.get('/conversations', async (c) => {
                join actor a6 on a6.id = cm6b.actor_id
                where cm6b.conversation_id = c.id and cm6b.deleted_at is null
                  and cm6b.actor_id <> current_actor()
-                 and cm6b.joined_at is not null
-                 and not is_group_chat(c.id)
+                 and (cm6b.joined_at is not null or not g.yes)
+                 and not g.yes
                  and not c.channel) as other_avatar,
-              not c.channel and is_group_chat(c.id) as "group"
+              g.yes as "group"
        from conversation c
+       /* A direct one of more than two. In a conversation of two whoever is
+          gone is still who it is with, and says so -- group-chats.md. */
+       cross join lateral (select not c.channel and c.project_id is null and is_group_chat(c.id) as yes offset 0) g
        left join project p on p.id = c.project_id
        /* Where this person keeps it in their own sidebar, if they have ever
           said -- docs/specs/sidebar-order.md. No backticks in here: this is
@@ -862,9 +865,10 @@ chat.post('/conversations/direct', async (c) => {
 
   const id = uuidv7()
   await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+    /* A conversation of two is called by who it is with, whatever its maker says. */
     await tx`
       insert into conversation (id, workspace_id, project_id, name)
-      values (${id}, ${ctx.workspaceId}, null, ${body.data.name ?? null})`
+      values (${id}, ${ctx.workspaceId}, null, ${everyone.length > 2 ? groupName(body.data.name) : null})`
     for (const actorId of [...new Set([ctx.actorId, ...body.data.actor_ids])]) {
       /* `joined_at`, because for a direct room the membership is the access
          rule — there is no project to fall back on. Without it the room is
@@ -1796,6 +1800,18 @@ chat.post('/conversations/:id/messages', async (c) => {
 })
 
 /**
+ * Whether a direct conversation reaches nobody: everybody else in it was
+ * removed from the workspace, or left the group. `c` is the conversation.
+ */
+export const directGone = (tx: Tx, actorId: string) => tx`(
+  select coalesce(bool_and(not exists (select 1 from membership mg
+                                       where mg.workspace_id = c.workspace_id
+                                         and mg.actor_id = cm.actor_id and mg.deleted_at is null)), is_group_chat(c.id))
+  from conversation_member cm
+  where cm.conversation_id = c.id and cm.deleted_at is null and cm.actor_id <> ${actorId} and not c.channel
+    and (cm.joined_at is not null or not is_group_chat(c.id)))`
+
+/**
  * One message written into a room, as `ctx` — the one way a message is
  * sent, whether the person pressed Enter or the worker is sending one they
  * scheduled: the row, the room coming
@@ -1813,17 +1829,9 @@ export async function writeMessage(
   const alsoInRoom = Boolean(m.parentId && m.alsoInRoom)
   const [conv] = await tx<{ project_id: string | null; channel: boolean; gone: boolean | null }[]>`
     select project_id, channel,
-           /* A direct conversation whose everybody else was removed:
-              what is written there reaches nobody. */
-           (select coalesce(bool_and(not exists (select 1 from membership mg
-                                        where mg.workspace_id = c.workspace_id
-                                          and mg.actor_id = cm.actor_id
-                                          and mg.deleted_at is null)), is_group_chat(c.id))
-            from conversation_member cm
-            where cm.conversation_id = c.id and cm.deleted_at is null
-              and cm.actor_id <> ${ctx.actorId} and cm.joined_at is not null and not c.channel) as gone
+           ${directGone(tx, ctx.actorId)} as gone
     from conversation c
-    where id = ${conversationId} and deleted_at is null`
+    where c.id = ${conversationId} and c.deleted_at is null`
   if (!conv) return null
   if (conv.gone) return 'gone' as const
   await tx`
@@ -1847,7 +1855,16 @@ export async function writeMessage(
   // channel otherwise drowns the assignments and nobody reads either.
   /* A reply reaches the thread's people — whoever started it and
      whoever has answered — named or not. `docs/specs/notifications.md`. */
-  const thread = m.parentId ? (await tx<{ actor_id: string }[]>`select * from thread_people(${m.parentId})`).map((r) => r.actor_id) : []
+  const thread = m.parentId
+    ? (
+        await tx<{ actor_id: string }[]>`
+        select t.actor_id from thread_people(${m.parentId}) t(actor_id)
+        /* Not whoever left the group since. */
+        where not (is_group_chat(${conversationId}) and exists (
+          select 1 from conversation_member cm
+          where cm.conversation_id = ${conversationId} and cm.actor_id = t.actor_id and cm.deleted_at is null and cm.joined_at is null))`
+      ).map((r) => r.actor_id)
+    : []
   const who = thread.length ? await doer(tx, ctx.actorId) : null
   /* The message its notes are about, for an agent at work in this room,
      and how its writer chose to send it: a mention of it is handed to the

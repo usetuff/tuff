@@ -218,3 +218,58 @@ test('the line about a group is nobody’s to write, change, delete or unsend', 
   >`select count(*)::int as n from message where conversation_id = ${id} and notice is not null`
   assert.equal(n!.n, 1)
 })
+
+test('removed from the workspace, somebody is out of a group of any size, and does not come back to it by themselves', async () => {
+  const { boss, ws, ann, bo, cy, id, say, room, read, person } = await group()
+  assert.equal((await send('POST', `/api/conversations/${id}/people`, ann.t, { actor_ids: [cy.id] })).status, 200)
+  for (const t of [cy.t, boss.token]) assert.equal((await send('POST', `/api/conversations/${id}/leave`, t)).status, 200)
+  assert.equal((await send('DELETE', `/api/people/${bo.id}`, boss.token)).status, 200)
+  const dee = await person()
+  assert.equal((await send('POST', `/api/conversations/${id}/people`, ann.t, { actor_ids: [dee.id] })).status, 200)
+  await say(ann.t, 'About Bo')
+  assert.ok(!(await room(dee.t))?.others?.includes(', '))
+  await asTableOwner()`update membership set deleted_at = null where actor_id = ${bo.id} and workspace_id = ${ws}`
+  const back = (await startSession(bo.id, ws, {}, null)).access_token
+  assert.equal((await read(back)).length, 0)
+  assert.equal((await send('POST', `/api/conversations/${id}/people`, back, { actor_ids: [bo.id] })).status, 404)
+})
+
+test('a conversation of two with an agent that was removed says who it was with and takes no more', async () => {
+  const { boss, ws, ann, room } = await group()
+  const site = await makeProject(boss.ctx, ws, 'Site')
+  const agent = (await send('POST', '/api/agents', boss.token, { name: 'Helper', project_ids: [site], reach: 'mcp' })).body
+    .agent_id as string
+  /* And a name its maker gave it is not kept: it is called by who it is with. */
+  const pair = (await send('POST', '/api/conversations/direct', ann.t, { actor_ids: [agent], name: 'The CEO' })).body.id as string
+  assert.equal((await room(ann.t, pair))?.name ?? null, null)
+  assert.equal((await send('DELETE', `/api/agents/${agent}`, boss.token)).status, 200)
+  const now = await room(ann.t, pair)
+  assert.deepEqual([now?.others, now?.others_gone, now?.other_id], ['Helper', true, agent])
+  assert.equal((await send('POST', `/api/conversations/${pair}/messages`, ann.t, { body: doc('Hello?') })).status, 409)
+})
+
+test('leaving while adding or renaming changes nothing after it, and never fails', async () => {
+  for (let i = 0; i < 4; i++) {
+    const { ann, cy, id, room, bo } = await group()
+    const [out, add, name] = await Promise.all([
+      send('POST', `/api/conversations/${id}/leave`, ann.t),
+      send('POST', `/api/conversations/${id}/people`, ann.t, { actor_ids: [cy.id] }),
+      send('PATCH', `/api/conversations/${id}`, ann.t, { name: 'Late' }),
+    ])
+    assert.equal(out.status, 200)
+    assert.ok([200, 404].includes(add.status), String(add.status))
+    assert.ok([200, 404].includes(name.status), String(name.status))
+    assert.equal((await room(cy.t)) !== undefined, add.status === 200)
+    assert.equal((await room(bo.t))?.name ?? null, name.status === 200 ? 'Late' : null)
+  }
+})
+
+test('nobody left to read it, nothing is scheduled there; and saying one left is leaving', async () => {
+  const { boss, ws, ann, bo, id, room } = await group()
+  for (const t of [bo.t, boss.token]) await send('POST', `/api/conversations/${id}/leave`, t)
+  const at = new Date(Date.now() + 86_400_000).toISOString()
+  const later = await send('POST', `/api/conversations/${id}/scheduled-messages`, ann.t, { body: doc('Later'), at })
+  assert.equal(later.status, 409, JSON.stringify(later.body))
+  await withActor(ann.id, ws, (tx) => tx`select room_notice(${uuidv7()}, ${id}, 'left')`)
+  assert.equal(await room(ann.t), undefined)
+})

@@ -7,7 +7,7 @@ import { publish } from '../realtime.js'
 import { LINES } from '../notify.js'
 import { languageOf } from '../words.js'
 import { RichBody } from './body.js'
-import { onlyKlipy, told, writeMessage } from './chat.js'
+import { directGone, onlyKlipy, told, writeMessage } from './chat.js'
 import { momentFor, readAsked } from './reminders.js'
 import { forbidden, missing } from './objects.js'
 import { pageSize, timeCursor } from './limits.js'
@@ -116,12 +116,7 @@ scheduled.post('/conversations/:id/scheduled-messages', async (c) => {
          asks — and a direct conversation with somebody still in it. */
       const [room] = await tx<{ project_id: string | null; ok: boolean; gone: boolean | null }[]>`
         select c.project_id, can_see_conversation(c.id) as ok,
-               (select bool_and(not exists (select 1 from membership mg
-                                            where mg.workspace_id = c.workspace_id
-                                              and mg.actor_id = cm.actor_id and mg.deleted_at is null))
-                from conversation_member cm
-                where cm.conversation_id = c.id and cm.deleted_at is null
-                  and cm.actor_id <> ${ctx.actorId} and not c.channel) as gone
+               ${directGone(tx, ctx.actorId)} as gone
         from conversation c where c.id = ${conversationId} and c.deleted_at is null`
       if (!room?.ok) return 'missing' as const
       if (!allowIn(ctx, 'message.schedule', room.project_id)) return 'forbidden' as const

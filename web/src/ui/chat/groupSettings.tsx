@@ -97,7 +97,10 @@ function GroupBody({
   onLeave: () => void
 }) {
   const group = Boolean(room.group)
-  const [name, setName] = useState(room.name ?? '')
+  /* As it was when this opened: somebody else's new name since is not undone
+     by adding a person. */
+  const [was] = useState(room.name ?? null)
+  const [name, setName] = useState(was ?? '')
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -108,7 +111,7 @@ function GroupBody({
   /* The room's people say whom an agent takes work from, and nothing else marks one. */
   const agents = members.filter((m) => m.agent || m.takes_work_from)
   const named = name.replace(/\s+/g, ' ').trim() || null
-  const renamed = group && named !== (room.name ?? null)
+  const renamed = group && named !== was
 
   const doing = async (work: () => Promise<unknown>) => {
     if (busy) return
