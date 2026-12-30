@@ -185,7 +185,7 @@ export function NotesPanel({
         }}
         onPointerDown={onClose}
       />
-      <aside
+      <section
         ref={ref}
         data-notes-panel
         role="dialog"
@@ -309,7 +309,7 @@ export function NotesPanel({
             </Panel>
           )}
         </div>
-      </aside>
+      </section>
     </>
   )
 }

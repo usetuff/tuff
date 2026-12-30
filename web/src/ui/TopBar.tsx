@@ -235,6 +235,8 @@ export function TopBar({
       ) : (
         <div
           data-bar-title
+          role="heading"
+          aria-level={1}
           className="flex min-w-px flex-1 items-center gap-2 text-lg font-medium text-ink"
           style={{ letterSpacing: 'var(--track-title)' }}
         >

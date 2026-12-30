@@ -76,7 +76,7 @@ export function sideColumn({
        * closed. `visibility` after the slide, so the slide is still
        * visible; `inert` for the rest.
        */
-      {...(!wide && !drawer ? { inert: '' as unknown as boolean } : {})}
+      inert={!wide && !drawer}
       style={
         wide
           ? undefined

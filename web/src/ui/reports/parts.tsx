@@ -101,7 +101,7 @@ export function Lane({
       <div
         data-lane-body
         aria-hidden={shut || undefined}
-        {...(shut ? { inert: '' as unknown as boolean } : {})}
+        inert={shut}
         className="grid motion-reduce:transition-none"
         style={{ gridTemplateRows: shut ? '0fr' : '1fr', transition: 'grid-template-rows 200ms var(--ease-out)' }}
       >

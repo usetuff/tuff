@@ -378,6 +378,7 @@ export function ListRow({
         <input
           {...notALogin}
           data-list-name
+          aria-label={W.nameOf(list.name)}
           className="min-w-px flex-1 bg-transparent text-base outline-none text-ink"
           style={{ letterSpacing: 'var(--track-body)' }}
           value={name}

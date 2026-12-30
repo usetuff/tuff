@@ -172,7 +172,7 @@ export function Time({
                 </button>
                 <div
                   aria-hidden={!open || undefined}
-                  {...(!open ? { inert: '' as unknown as boolean } : {})}
+                  inert={!open}
                   className="grid transition-[grid-template-rows] duration-200 ease-[var(--ease-out)] motion-reduce:transition-none"
                   style={{ gridTemplateRows: open ? '1fr' : '0fr' }}
                 >
@@ -379,7 +379,7 @@ function AiUsage({
               </button>
               <div
                 aria-hidden={!open || undefined}
-                {...(!open ? { inert: '' as unknown as boolean } : {})}
+                inert={!open}
                 className="grid transition-[grid-template-rows] duration-200 ease-[var(--ease-out)] motion-reduce:transition-none"
                 style={{ gridTemplateRows: open ? '1fr' : '0fr' }}
               >

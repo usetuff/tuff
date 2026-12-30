@@ -63,6 +63,7 @@ import { Editor, type EditorHandle } from './Editor.jsx'
 import { DropHere, useDropFiles } from './DropFiles.jsx'
 import { EDITOR } from '../words/editor.js'
 import { DOCS } from '../words/docs.js'
+import { NEW } from '../words/new.js'
 import { Discussion, type Comment } from './Comments.jsx'
 import { setDetail } from '../data/title.js'
 import { format, goTo, numbered } from '../data/route.js'
@@ -1643,6 +1644,7 @@ export function TaskDetail({
                 ref={titleField}
                 rows={1}
                 data-testid="task-title"
+                aria-label={NEW.taskTitle}
                 /* Down from the title, or Enter at the end of it, is into the
                body — the way every editor with a title over its text has it.
                Not while a word is still being composed: Enter there accepts

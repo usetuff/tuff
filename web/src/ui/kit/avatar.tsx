@@ -336,6 +336,7 @@ export function Avatar({
       {face}
       <span
         data-presence={presence}
+        role="img"
         aria-label={presence === 'here' ? W.active : presence === 'busy' ? W.doNotDisturb : W.away}
         title={presence === 'here' ? W.active : presence === 'busy' ? W.doNotDisturb : W.away}
         className="absolute flex items-center justify-center"

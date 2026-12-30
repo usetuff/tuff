@@ -388,6 +388,8 @@ export const ChatComposer = forwardRef<ChatComposerHandle, Props>(function ChatC
       attributes: {
         class: 'outline-none max-h-[240px] overflow-y-auto',
         'data-message-field': '',
+        role: 'textbox',
+        'aria-multiline': 'true',
         'aria-label': W.message,
       },
       /*

@@ -957,7 +957,9 @@ export function CalendarView({
                 <div
                   ref={panelRef}
                   data-calendar-grid
-                  role="grid"
+                  /* A group and not a grid: a grid promises rows and cells, and
+                     what is in here are weeks of buttons. */
+                  role="group"
                   aria-label={title}
                   tabIndex={0}
                   onKeyDown={onKey}

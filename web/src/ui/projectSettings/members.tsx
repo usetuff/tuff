@@ -190,6 +190,8 @@ export function MemberRow({
           <button
             type="button"
             data-testid="member-rights-toggle"
+            /* A phone draws the chevron alone. */
+            aria-label={summary}
             aria-expanded={open}
             onClick={onToggle}
             /* Open, the summary has faded but keeps its width, so the row
@@ -221,7 +223,7 @@ export function MemberRow({
       {mayRestrict && (
         <div
           aria-hidden={!open || undefined}
-          {...(!open ? { inert: '' as unknown as boolean } : {})}
+          inert={!open}
           className="grid transition-[grid-template-rows] duration-200 ease-[var(--ease-out)] motion-reduce:transition-none"
           style={{ gridTemplateRows: open ? '1fr' : '0fr' }}
         >

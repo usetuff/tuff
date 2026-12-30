@@ -10,6 +10,7 @@ import { DayPill } from './dayJump.jsx'
 import { Icon } from '../glyphs.jsx'
 import { MessageRow, editLastIn } from './messageRow.jsx'
 import { TypingLine } from './typing.jsx'
+import { Heard } from './heard.jsx'
 import { quoteOf } from './quote.js'
 import { ScheduledOverLine, scheduleFrom } from './scheduledRows.jsx'
 import { AgentField } from './agentField.jsx'
@@ -408,6 +409,7 @@ export function roomView({
           {/* Not on a workspace's own domain, where push is not offered. */}
           {!onHost() && <PushOffer />}
         </div>
+        <Heard room={roomId} messages={messages} me={meId ?? null} ready={ready} />
         <div {...(room.others_gone ? {} : attach.drop)}>
           {/* Who the line wakes, said in the typing line's slot under it. */}
           <WakesOfLine people={members} meId={meId} two={oneOther(room)} place={roomId ?? ''}>

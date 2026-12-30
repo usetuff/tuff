@@ -407,7 +407,9 @@
   --mark-wash-pct: 16%;
   --ink: var(--n-9);
   --ink-2: var(--n-8);
-  --ink-3: var(--n-7);
+  /* A step darker than the ramp's own seven: that one is 4.3 to 1 on the
+     greys it is most often drawn on, and 4.5 is what small words need. */
+  --ink-3: #68686c;
   /* A place in the side column that is not where you are — `ui/Sidebar.tsx`. */
   --side-ink: #6e6e76;
 
@@ -1742,7 +1744,9 @@ html:lang(ja) :is(h1, h2, h3) {
   --mark-wash-pct: 20%;
   --ink: var(--n-9);
   --ink-2: var(--n-7);
-  --ink-3: var(--n-6);
+  /* Small words on a #191919 card read 4.8 to 1 at this grey and 2.9 at
+     the ramp's six. */
+  --ink-3: #85858c;
   --side-ink: #8f8f97;
 
   --hover: rgb(255 255 255 / 0.06);

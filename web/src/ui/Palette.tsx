@@ -791,7 +791,7 @@ export function Palette({
         <div
           data-palette-chat-filters
           aria-hidden={!chatOnly || undefined}
-          {...(!chatOnly ? { inert: '' as unknown as boolean } : {})}
+          inert={!chatOnly}
           className={`${outer} transition-opacity duration-150 motion-reduce:transition-none`}
           style={{ opacity: chatOnly ? 1 : 0 }}
         >
@@ -816,7 +816,7 @@ export function Palette({
         <div
           data-palette-filters
           aria-hidden={!narrowing || undefined}
-          {...(!narrowing ? { inert: '' as unknown as boolean } : {})}
+          inert={!narrowing}
           className={`${outer} transition-opacity duration-150 motion-reduce:transition-none`}
           style={{ opacity: narrowing ? 1 : 0 }}
         >
@@ -1031,6 +1031,7 @@ export function Palette({
          it the way New project is. `docs/specs/palette.md`. */}
       <div
         data-palette
+        role="search"
         className="relative flex w-[min(640px,92vw)] flex-col overflow-hidden bg-surface"
         style={{
           borderRadius: 16,

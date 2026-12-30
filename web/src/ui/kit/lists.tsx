@@ -251,6 +251,9 @@ export function Segments<T extends string>({
               data-testid={it.testId}
               data-pick={it.key}
               data-on={on || undefined}
+              /* The answer said, and the word where only the glyph is drawn. */
+              aria-pressed={on}
+              aria-label={glyphsWhenNarrow ? it.label : undefined}
               /* The one that is not the answer lights under the pointer, the
                way every other pressable thing does. The chip is the answer,
                and an answer does not need saying twice. */

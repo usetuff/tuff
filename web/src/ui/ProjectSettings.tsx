@@ -11,6 +11,7 @@ import { onHost } from '../data/host.js'
 import { FACTS, HEADS, MAKE, MORE, PROJECT, SAYS, now } from '../data/words.js'
 import { PROJECT_SETTINGS as W } from '../words/projectSettings.js'
 import { TIME_LOG } from '../words/timeLog.js'
+import { NEW } from '../words/new.js'
 import { warmTimeLog } from './TimeLog.jsx'
 import { TOP_BAR } from '../words/topBar.js'
 import type {
@@ -456,6 +457,7 @@ export function ProjectSettings({
               <input
                 {...notALogin}
                 data-testid="project-name"
+                aria-label={NEW.projectName}
                 className="min-w-px flex-1 bg-transparent text-lg font-medium outline-none text-ink"
                 style={{ letterSpacing: 'var(--track-title)' }}
                 value={name}

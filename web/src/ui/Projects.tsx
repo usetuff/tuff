@@ -184,16 +184,18 @@ export function Projects({
                   <div
                     data-row
                     data-project-row
-                    role="button"
-                    tabIndex={0}
                     onClick={() => onOpen(p.id)}
-                    onKeyDown={(e) => e.key === 'Enter' && onOpen(p.id)}
                     className="group flex cursor-pointer items-center gap-3 px-4 text-left"
                     style={{ minHeight: 56 }}
                   >
                     <ProjectMark {...markOf(p)} size={24} />
                     <span className="flex min-w-px flex-1 items-center gap-2">
-                      <span className="min-w-px truncate text-base font-medium text-ink">{p.name}</span>
+                      {/* The name is the button, and the whole row its target: a
+                          row that was one hid Archive and the rest from a screen
+                          reader, and Enter on Archive opened the project too. */}
+                      <button type="button" data-project-open className="min-w-px truncate text-left text-base font-medium text-ink">
+                        {p.name}
+                      </button>
                       {/* Its board on the web: said where it is listed, so nobody
                           shares one and forgets. */}
                       {p.public_board && (
