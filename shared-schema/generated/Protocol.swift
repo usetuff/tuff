@@ -6291,18 +6291,47 @@ public enum API {
         public let at: String?
         public let messages: [MessageInRoom]
         public let newerCursor, nextCursor: String?
+        public let pinned: [Pinned]?
 
         public enum CodingKeys: String, CodingKey {
             case at, messages
             case newerCursor = "newer_cursor"
             case nextCursor = "next_cursor"
+            case pinned
         }
 
-        public init(at: String?, messages: [MessageInRoom], newerCursor: String?, nextCursor: String?) {
+        public init(at: String?, messages: [MessageInRoom], newerCursor: String?, nextCursor: String?, pinned: [Pinned]?) {
             self.at = at
             self.messages = messages
             self.newerCursor = newerCursor
             self.nextCursor = nextCursor
+            self.pinned = pinned
+        }
+    }
+
+    // MARK: - Pinned
+    public struct Pinned: Codable, Sendable {
+        public let authorName, createdAt: String
+        public let id: String
+        public let parentID: String?
+        public let pinnedAt, said: String
+
+        public enum CodingKeys: String, CodingKey {
+            case authorName = "author_name"
+            case createdAt = "created_at"
+            case id
+            case parentID = "parent_id"
+            case pinnedAt = "pinned_at"
+            case said
+        }
+
+        public init(authorName: String, createdAt: String, id: String, parentID: String?, pinnedAt: String, said: String) {
+            self.authorName = authorName
+            self.createdAt = createdAt
+            self.id = id
+            self.parentID = parentID
+            self.pinnedAt = pinnedAt
+            self.said = said
         }
     }
 

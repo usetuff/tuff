@@ -60,6 +60,8 @@ export const CHAT: Words<typeof en.CHAT> = {
     `${who} ${you || many ? 'відреагували' : 'відреагував(-ла)'} ${emoji}`,
   addReaction: 'Додати реакцію',
   markUnread: 'Позначити як непрочитане',
+  pinnedMessages: (n: number) => `Закріплені повідомлення: ${n}`,
+  pinnedFile: 'Файл',
   jumpToDate: 'Перейти до дати',
   weekAgo: 'Тиждень тому',
   monthAgo: 'Місяць тому',

@@ -4621,7 +4621,28 @@ data class MessagePage (
     val newerCursor: String? = null,
 
     @SerialName("next_cursor")
-    val nextCursor: String? = null
+    val nextCursor: String? = null,
+
+    val pinned: List<Pinned>? = null
+)
+
+@Serializable
+data class Pinned (
+    @SerialName("author_name")
+    val authorName: String,
+
+    @SerialName("created_at")
+    val createdAt: String,
+
+    val id: String,
+
+    @SerialName("parent_id")
+    val parentID: String? = null,
+
+    @SerialName("pinned_at")
+    val pinnedAt: String,
+
+    val said: String
 )
 
 @Serializable

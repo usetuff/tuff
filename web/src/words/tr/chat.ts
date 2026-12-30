@@ -55,6 +55,8 @@ export const CHAT: Words<typeof en.CHAT> = {
   reactedWith: (who: string, emoji: string, you: boolean, _many: boolean) => `${who} ${emoji} ile tepki ${you ? 'verdiniz' : 'verdi'}`,
   addReaction: 'Tepki ekle',
   markUnread: 'Okunmadı olarak işaretle',
+  pinnedMessages: (n: number) => `${n} sabitlenmiş mesaj`,
+  pinnedFile: 'Dosya',
   jumpToDate: 'Bir tarihe git',
   weekAgo: 'Bir hafta önce',
   monthAgo: 'Bir ay önce',

@@ -1329,8 +1329,21 @@ export const ConversationInList = z.object({
 export const ConversationList = z.object({ conversations: z.array(ConversationInList) })
 
 /** `GET /api/conversations/:id/messages`, oldest first; `next_cursor` reads older. */
+/** A message kept at the head of its room, as a line: whose it is and how it begins, `said` empty when it is only files. */
+export const PinnedMessage = z.object({
+  id: Uuid,
+  /** The message its thread hangs from, for a reply. */
+  parent_id: Uuid.nullable(),
+  author_name: z.string(),
+  said: z.string(),
+  created_at: z.string(),
+  pinned_at: z.string(),
+})
+export type PinnedMessage = z.infer<typeof PinnedMessage>
 export const MessagePage = z.object({
   messages: z.array(MessageInRoom),
+  /** What is pinned in the room, the latest pin first and fifty at most; on its newest page alone. */
+  pinned: z.array(PinnedMessage).optional(),
   next_cursor: z.string().nullable().optional(),
   /** Asked `from=` or `at=`: the message the window opens on, null when it fell back to the newest page. */
   at: Uuid.nullable().optional(),

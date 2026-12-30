@@ -57,6 +57,8 @@ export const CHAT: Words<typeof en.CHAT> = {
     `${who} ${you ? 'արձագանքեցիք' : many ? 'արձագանքեցին' : 'արձագանքեց'}՝ ${emoji}`,
   addReaction: 'Ավելացնել արձագանք',
   markUnread: 'Նշել որպես չկարդացված',
+  pinnedMessages: (n: number) => `Ամրացված հաղորդագրություններ՝ ${n}`,
+  pinnedFile: 'Ֆայլ',
   jumpToDate: 'Անցնել ամսաթվին',
   weekAgo: 'Մեկ շաբաթ առաջ',
   monthAgo: 'Մեկ ամիս առաջ',

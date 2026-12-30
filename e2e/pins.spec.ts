@@ -95,3 +95,48 @@ test('a task, a comment and an announcement are pinned and let go', async ({ pag
   await cards.first().getByTestId('pin-post').click()
   await expect(cards.first()).toContainText('Newer news')
 })
+
+test('a message is pinned over its room, reached from there, and let go', async ({ page }) => {
+  test.setTimeout(60_000)
+  await login(page)
+  await page.goto('/')
+  await expect(page.getByTestId('nav-my')).toBeVisible()
+  const stamp = Date.now()
+  const project = await asMe<{ id: string; slug: string }>(page, 'POST', '/projects', { name: `Pins ${stamp}` })
+  const ws = new URL(page.url()).pathname.split('/')[1]
+  const rooms = await asMe<{ conversations: { id: string; project_id: string | null }[] }>(page, 'GET', '/conversations')
+  const room = rooms.conversations.find((c) => c.project_id === project.id)!.id
+  for (let i = 0; i < 70; i++)
+    await asMe(page, 'POST', `/conversations/${room}/messages`, { body: words(i === 0 ? 'The key is in the drawer' : `Line ${i}`) })
+  await page.goto(`/${ws}/${project.slug}/messages`)
+  const last = page.locator('[data-message]').filter({ hasText: 'Line 69' })
+  await expect(last).toBeInViewport()
+  await expect(page.locator('[data-pinned-line]')).toHaveCount(0)
+
+  /* Pinned from its own menu: the line comes, and the message stays where it was. */
+  const before = (await last.boundingBox())!.y
+  await last.hover()
+  await last.getByRole('button', { name: 'More' }).click()
+  await page.getByTestId('pin-message').click()
+  await expect(page.getByTestId('pinned-messages')).toContainText('Line 69')
+  expect(Math.abs((await last.boundingBox())!.y - before)).toBeLessThan(2)
+
+  /* One far above what is loaded, and the line takes the room to it. */
+  const found = await asMe<{ messages: { id: string }[] }>(page, 'GET', `/conversations/${room}/messages?q=drawer`)
+  await asMe(page, 'PUT', `/messages/${found.messages[0]!.id}/pin`, { pinned: true })
+  await page.reload()
+  await expect(page.getByTestId('pinned-messages')).toContainText('The key is in the drawer')
+  await page.getByTestId('pinned-messages').click()
+  await expect(page.locator('[data-pinned-message]')).toHaveCount(2)
+  if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/pinned-messages.png` })
+  await page.locator('[data-pinned-message]').first().locator('[data-row]').click()
+  await expect(page.locator('[data-message]').filter({ hasText: 'The key is in the drawer' })).toBeInViewport()
+
+  await page.getByTestId('pinned-messages').click()
+  await page.getByTestId('unpin-message').first().click()
+  await page.getByTestId('unpin-message').first().click()
+  await expect(page.locator('[data-pinned-line]')).toHaveCount(0)
+  await page.reload()
+  await expect(last).toBeInViewport()
+  await expect(page.locator('[data-pinned-line]')).toHaveCount(0)
+})

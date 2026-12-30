@@ -53,6 +53,8 @@ export const CHAT: Words<typeof en.CHAT> = {
   reactedWith: (who: string, emoji: string, _you: boolean, _many: boolean) => `${who}が${emoji}でリアクションしました`,
   addReaction: 'リアクションを追加',
   markUnread: '未読にする',
+  pinnedMessages: (n: number) => `ピン留めされたメッセージ ${n}件`,
+  pinnedFile: 'ファイル',
   jumpToDate: '日付に移動',
   weekAgo: '1週間前',
   monthAgo: '1か月前',

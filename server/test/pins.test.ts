@@ -175,3 +175,50 @@ test('a pinned comment is read whole with its task, and pinning changes nothing 
   const [left] = await asTableOwner()<{ by: string }[]>`select pinned_by as by from comment where id = ${said}`
   assert.equal(left!.by, mate.actorId)
 })
+
+test('a message is pinned at the head of its room, by whoever is in it and nobody else', async () => {
+  const boss = await makeOwner()
+  const site = (await send('POST', '/api/projects', boss.token, { name: 'Site' })).body.id as string
+  const mate = await addPerson(boss.ctx, boss.workspaceId, 'member', [site])
+  const outsider = await addPerson(boss.ctx, boss.workspaceId, 'member', [])
+  const elsewhere = await makeOwner()
+  const token = async (who: { actorId: string }) => startSession(who.actorId, boss.workspaceId, {}, null).then((s) => s.access_token)
+  const [mateToken, outToken] = [await token(mate), await token(outsider)]
+  const room = ((await send('GET', '/api/conversations', boss.token)).body.conversations as Body[]).find((c) => c.project_id === site)!.id
+  const say = async (text: string, more: Body = {}) =>
+    (await send('POST', `/api/conversations/${room}/messages`, boss.token, { body: doc(text), ...more })).body.id as string
+  const pins = async (q = '') => (await send('GET', `/api/conversations/${room}/messages${q}`, boss.token)).body
+  const pin = async (id: string, pinned: boolean, t: string) => (await send('PUT', `/api/messages/${id}/pin`, t, { pinned })).status
+
+  const a = await say('Deploys are on Thursdays')
+  const b = await say('And never on Fridays', { parent_id: a })
+  assert.deepEqual((await pins()).pinned, [])
+  assert.equal(await pin(a, true, mateToken), 200, 'somebody else’s message too')
+  assert.equal(await pin(b, true, boss.token), 200)
+  assert.equal(await pin(a, true, boss.token), 200, 'a second press changes nothing')
+  assert.deepEqual(
+    ((await pins()).pinned as Body[]).map((p) => [p.said, p.parent_id]),
+    [
+      ['And never on Fridays', a],
+      ['Deploys are on Thursdays', null],
+    ],
+  )
+  assert.equal('pinned' in (await pins(`?thread=${a}`)), false)
+  assert.equal('pinned' in (await pins(`?at=${a}`)), false)
+
+  /* Not on the project, and another workspace: it is not there for them. */
+  assert.equal(await pin(a, false, outToken), 404)
+  assert.equal(await pin(a, false, elsewhere.token), 404)
+  assert.equal(await pin('nothing', true, boss.token), 404)
+  assert.equal((await send('PUT', `/api/messages/${a}/pin`, boss.token, {})).status, 400)
+  assert.equal(((await pins()).pinned as Body[]).length, 2)
+
+  assert.equal((await send('DELETE', `/api/messages/${b}`, boss.token)).status, 200)
+  assert.deepEqual(
+    ((await pins()).pinned as Body[]).map((p) => p.id),
+    [a],
+  )
+  assert.equal(await pin(b, true, boss.token), 404, 'a deleted one is not pinned')
+  assert.equal(await pin(a, false, mateToken), 200)
+  assert.deepEqual((await pins()).pinned, [])
+})

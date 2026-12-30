@@ -72,7 +72,8 @@ export function roomView({
   runs,
   sayTyping,
   phone,
-}: { meId: ChatProps['meId']; phone: boolean } & Pick<
+  pinnedLine,
+}: { meId: ChatProps['meId']; phone: boolean; pinnedLine: React.ReactNode } & Pick<
   RoomHistory,
   | 'messages'
   | 'ready'
@@ -150,6 +151,7 @@ export function roomView({
             conversation is short, and resolves to nothing once it is long
             enough to scroll.
           */}
+        {pinnedLine}
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div
             ref={sheet}

@@ -6866,6 +6866,51 @@
             "$ref": "#/$defs/MessageInRoom"
           }
         },
+        "pinned": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "parent_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "author_name": {
+                "type": "string"
+              },
+              "said": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "string"
+              },
+              "pinned_at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "parent_id",
+              "author_name",
+              "said",
+              "created_at",
+              "pinned_at"
+            ]
+          }
+        },
         "next_cursor": {
           "type": [
             "string",

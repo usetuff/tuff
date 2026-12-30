@@ -1726,9 +1726,27 @@ chat.get('/conversations/:id/messages', async (c) => {
   return c.json({
     messages: asSaid(page.rows.slice().reverse()),
     next_cursor: page.cursor,
+    ...(!from && !placed && parent === null ? { pinned: await pinnedIn(ctx, room) } : {}),
     ...(placed ? { at: null, newer_cursor: null } : {}),
   })
 })
+
+/** The most pinned messages a room says, the latest pin first. */
+const PINNED_MOST = 50
+
+/** A room's pinned messages, as a line each: whose, when, and how it begins. Under the reader's own policies. */
+const pinnedIn = (ctx: AuthContext, room: string) =>
+  withActor(
+    ctx.actorId,
+    ctx.workspaceId,
+    (tx) => tx`
+      select m.id, m.parent_id, m.created_at, m.pinned_at, coalesce(m.said_as, a.name) as author_name,
+             substr(coalesce(nullif(m.said, ''), m.forwarded_said, ''), 1, 200) as said
+      from message m join actor a on a.id = m.author_id
+      where m.conversation_id = ${room} and m.pinned_at is not null and m.deleted_at is null
+      order by m.pinned_at desc, m.id desc
+      limit ${PINNED_MOST}`,
+  )
 
 /** How much of message bodies one page carries. */
 export const MESSAGE_BYTES_MOST = 4 * 1024 * 1024
@@ -2176,6 +2194,34 @@ chat.post('/messages/:id/unsend', async (c) => {
     'message.unsent',
     { conversation_id: row.conversation_id, workspace_id: ctx.workspaceId },
   )
+  return c.json({ ok: true })
+})
+
+/**
+ * A message kept at the head of its room for everybody in it, and let go.
+ * Whoever may write in the room, somebody else's
+ * message too: a pin changes nothing of what was said. It is nobody's news,
+ * so nothing is counted unread and nobody is told.
+ */
+chat.put('/messages/:id/pin', async (c) => {
+  const ctx = c.get('ctx')
+  const id = c.req.param('id')
+  const body = z.object({ pinned: z.boolean() }).safeParse(await c.req.json().catch(() => ({})))
+  if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
+  if (!AN_ID.test(id)) return c.json(missing, 404)
+  const { pinned } = body.data
+  const [row] = await withActor(
+    ctx.actorId,
+    ctx.workspaceId,
+    (tx) => tx<{ conversation_id: string }[]>`
+      update message m
+      set pinned_at = ${pinned ? tx`coalesce(m.pinned_at, now())` : null},
+          pinned_by = ${pinned ? tx`coalesce(m.pinned_by, ${ctx.actorId})` : null}
+      where m.id = ${id} and m.workspace_id = ${ctx.workspaceId} and m.deleted_at is null and m.notice is null
+      returning m.conversation_id`,
+  )
+  if (!row) return c.json(missing, 404)
+  await publish(`conversation:${row.conversation_id}`, 'message', { id, conversation_id: row.conversation_id, tab: ctx.tab ?? null })
   return c.json({ ok: true })
 })
 

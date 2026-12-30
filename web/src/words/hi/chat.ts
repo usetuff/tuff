@@ -53,6 +53,8 @@ export const CHAT: Words<typeof en.CHAT> = {
   reactedWith: (who: string, emoji: string, _you: boolean, _many: boolean) => `${who} ने ${emoji} से प्रतिक्रिया दी`,
   addReaction: 'प्रतिक्रिया जोड़ें',
   markUnread: 'बिना पढ़ा मार्क करें',
+  pinnedMessages: (n: number) => `पिन किए गए संदेश: ${n}`,
+  pinnedFile: 'फ़ाइल',
   jumpToDate: 'किसी तारीख पर जाएं',
   weekAgo: 'एक हफ़्ता पहले',
   monthAgo: 'एक महीना पहले',

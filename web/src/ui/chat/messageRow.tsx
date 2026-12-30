@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useContext, useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { dayMonth } from '../../data/words.js'
 import { CHAT as W } from '../../words/chat.js'
@@ -20,6 +20,7 @@ import { ForwardedBlock, hasNote, saidIn } from './forwarded.jsx'
 import { askForward } from './forwardWindow.jsx'
 import { readThread } from './threadRead.js'
 import { MessageEditor, MessageMenu } from './messageMenu.jsx'
+import { RoomPins } from './roomPins.jsx'
 import { isKey } from '../../data/keys.js'
 import { api } from '../../data/api.js'
 import { RemindMenu, ahead } from '../RemindMe.jsx'
@@ -171,6 +172,7 @@ export function MessageRow({
   /* What was selected in it when its ⋯ was pressed — `quote.ts`. */
   const [picked, setPicked] = useState('')
   const mine = Boolean(meId) && m.author_id === meId
+  const pins = useContext(RoomPins)
   const canDelete = Boolean(onDelete) && (mine || mayDelete)
   /*
    * A phone has no pointer to hover with, so the card of actions beside a
@@ -406,6 +408,15 @@ export function MessageRow({
           onUnread: () => {
             close()
             onUnread(m)
+          },
+        }
+      : {}),
+    ...(pins && !m.deleted && !(m as Message & { uploading?: boolean }).uploading
+      ? {
+          pinned: pins.on(m.id),
+          onPin: () => {
+            close()
+            pins.turn(m, !pins.on(m.id))
           },
         }
       : {}),

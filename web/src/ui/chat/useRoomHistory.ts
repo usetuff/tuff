@@ -13,11 +13,13 @@ import { sending } from './thread.jsx'
 import { useAgentsWorking, useSayTyping, useTypists } from './typing.jsx'
 import { useRoomRuns } from './roomRuns.jsx'
 import { type ChatProps } from '../Chat.jsx'
+import type { PinnedMessage } from '@tracker/shared-schema'
 import { keepHere } from '../../data/device.js'
 
 /* What this machine kept of a room the server no longer shows this reader. */
 function forgetRoom(roomId: string): void {
   unremember(`room-messages:${roomId}`)
+  unremember(`room-pins:${roomId}`)
   unremember(`room-members:${roomId}`)
 }
 
@@ -69,6 +71,8 @@ export function useRoomHistory({
     if (open) setPicked(open)
   }, [open])
   const [messages, setMessages] = useState<Message[]>([])
+  /* What is pinned here, drawn with the page it came with. */
+  const [pins, setPins] = useState<PinnedMessage[]>([])
   /*
    * Whether this room's messages have arrived.
    *
@@ -296,9 +300,11 @@ export function useRoomHistory({
      */
     const waiting = mark.current?.roomId === roomId ? mark.current.count : 0
     const wide = waiting > 40 ? `limit=${Math.min(200, waiting + 20)}` : ''
-    let r: { messages: Message[]; next_cursor?: string | null }
+    let r: { messages: Message[]; next_cursor?: string | null; pinned?: PinnedMessage[] }
     try {
-      r = await api<{ messages: Message[]; next_cursor?: string | null }>(`/conversations/${roomId}/messages${wide ? `?${wide}` : ''}`)
+      r = await api<{ messages: Message[]; next_cursor?: string | null; pinned?: PinnedMessage[] }>(
+        `/conversations/${roomId}/messages${wide ? `?${wide}` : ''}`,
+      )
     } catch (e) {
       /* Not there for this reader any more: nothing of it is kept to open
          on, here or at the next start, and the page kept of it goes. */
@@ -308,7 +314,9 @@ export function useRoomHistory({
       }
       throw e
     }
-    if (mine < readDrawn.current || aheadNow.current) return
+    if (mine < readDrawn.current) return
+    if (r.pinned) setPins(remember(`room-pins:${roomId}`, r.pinned))
+    if (aheadNow.current) return
     remember(`room-messages:${roomId}`, r.messages)
     /* The cards of the tasks it names, with it rather than a round trip
        after it — up to 400 ms, and nothing for a card already read. */
@@ -502,6 +510,7 @@ export function useRoomHistory({
     setReady(whole)
     setHeard(false)
     setMessages(whole ? had : [])
+    setPins(recall<PinnedMessage[]>(`room-pins:${roomId}`) ?? [])
     heardHere.current = false
     /* And its history starts again: the page back belongs to the room it
        came from, and asking this room for that one's cursor is a page of
@@ -525,6 +534,9 @@ export function useRoomHistory({
       await cardsWithin(tasksOnPage(kept))
       // Not when the server's page has been drawn meanwhile: that is newer.
       if (!alive || readDrawn.current !== drawnBefore) return
+      const keptPins = recall<PinnedMessage[]>(`room-pins:${roomId}`) ?? (await recallKept<PinnedMessage[]>(`room-pins:${roomId}`))
+      if (!alive || readDrawn.current !== drawnBefore) return
+      if (keptPins) setPins(keptPins)
       setMessages(kept)
       setReady(true)
     })
@@ -825,6 +837,8 @@ export function useRoomHistory({
     if (box.scrollHeight - box.scrollTop - box.clientHeight < 400) void newer()
   }, [messages, ahead, newer])
   return {
+    pins,
+    setPins,
     setFetched,
     messages,
     setMessages,

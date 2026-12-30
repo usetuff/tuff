@@ -53,6 +53,8 @@ export const CHAT: Words<typeof en.CHAT> = {
   reactedWith: (who: string, emoji: string, _you: boolean, _many: boolean) => `${emoji} 반응: ${who}`,
   addReaction: '반응 추가',
   markUnread: '읽지 않음으로 표시',
+  pinnedMessages: (n: number) => `고정된 메시지 ${n}개`,
+  pinnedFile: '파일',
   jumpToDate: '날짜로 이동',
   weekAgo: '1주 전',
   monthAgo: '1개월 전',

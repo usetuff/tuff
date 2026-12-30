@@ -61,6 +61,8 @@ export const CHAT: Words<typeof en.CHAT> = {
     `${who} ${you ? (many ? 'zareagowaliście' : 'zareagowałeś(-aś)') : many ? 'zareagowali' : 'zareagował(a)'}: ${emoji}`,
   addReaction: 'Dodaj reakcję',
   markUnread: 'Oznacz jako nieprzeczytane',
+  pinnedMessages: (n: number) => `Przypięte wiadomości: ${n}`,
+  pinnedFile: 'Plik',
   jumpToDate: 'Przejdź do daty',
   weekAgo: 'Tydzień temu',
   monthAgo: 'Miesiąc temu',

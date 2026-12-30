@@ -9,6 +9,7 @@ import { asDoc } from '../../data/doc.js'
 import { ChatComposer } from '../ChatComposer.jsx'
 import { type Message } from './lines.jsx'
 import { FORWARD } from '../../words/forward.js'
+import { DOCS } from '../../words/docs.js'
 import { REMIND } from '../../words/remind.js'
 import { writtenMoment } from '../RemindMe.jsx'
 import type { MessageSeen } from '@tracker/shared-schema'
@@ -37,6 +38,8 @@ export function MessageMenu({
   onForward,
   onRemind,
   onUnread,
+  onPin,
+  pinned = false,
   reminderAt = null,
   seen,
   tall = false,
@@ -53,6 +56,9 @@ export function MessageMenu({
   onRemind?: () => void
   /** The room unread again from here. */
   onUnread?: () => void
+  /** Kept at the head of the room for everybody, or let go. */
+  onPin?: () => void
+  pinned?: boolean
   /** The one you set, still to come, said on its row. */
   reminderAt?: string | null
   /** The address that opens the room at it. */
@@ -138,6 +144,7 @@ export function MessageMenu({
       {onQuote && row('quote-message', 'quote', quotesPart ? W.quoteSelected : W.quote, onQuote)}
       {onForward && row('forward-message', 'forward', FORWARD.forward, onForward)}
       {onCopyLink && row('copy-message-link', 'link', W.copyMessageLink, onCopyLink)}
+      {onPin && row('pin-message', 'pin', pinned ? DOCS.unpin : DOCS.pinToTop, onPin)}
       {onUnread && row('mark-unread', 'eyeOff', W.markUnread, onUnread)}
       {onRemind && row('remind-message', 'bell', reminderAt ? REMIND.reminderSet(writtenMoment(reminderAt)) : REMIND.remindMe, onRemind)}
       {onPromote && row('make-task-from-message', 'tasks', MORE.makeATask, onPromote)}

@@ -13,6 +13,9 @@ import { LABEL } from '../data/tools.js'
 import { ThreadPane } from './chat/thread.jsx'
 import { FirstAndMore, Round } from './chat/roomPeople.jsx'
 import { roomView } from './chat/roomView.jsx'
+import { PinnedLine, RoomPins } from './chat/roomPins.jsx'
+import { plain } from '../data/doc.js'
+import { api } from '../data/api.js'
 import { useRoomTools } from './chat/useRoomTools.jsx'
 import { useRoomHistory } from './chat/useRoomHistory.js'
 import { SharedPane, readShared, sharedReady } from './chat/sharedPane.jsx'
@@ -160,6 +163,8 @@ export function Chat({
     working,
     runs,
     sayTyping,
+    pins,
+    setPins,
   } = useRoomHistory({ projectId, conversationId, all, meId, open, onRoom })
   const {
     room,
@@ -485,9 +490,33 @@ export function Chat({
     return () => seen.disconnect()
   }, [barBox, roomIds, counts, broad])
 
+  /* Pinned for everybody in the room, or let go: drawn at once, and read
+     again from the server if it said no. */
+  const turnPin = (id: string, m: Message | null) => {
+    setPins((had) => {
+      const rest = had.filter((p) => p.id !== id)
+      if (!m) return rest
+      const said = plain(m.body).trim() || plain(m.forwarded?.body).trim()
+      return [
+        {
+          id,
+          parent_id: m.parent_id ?? null,
+          author_name: m.author_name,
+          said: said.slice(0, 200),
+          created_at: m.created_at,
+          pinned_at: new Date().toISOString(),
+        },
+        ...rest,
+      ]
+    })
+    void api(`/messages/${id}/pin`, { method: 'PUT', body: JSON.stringify({ pinned: m !== null }) }).catch(() => void load())
+  }
+  const roomPins = { on: (id: string) => pins.some((p) => p.id === id), turn: (m: Message, on: boolean) => turnPin(m.id, on ? m : null) }
+
   return (
     <AgentMessagesThing.Provider value={roomId ? roomThing(roomId) : null}>
-      {/*
+      <RoomPins.Provider value={roomPins}>
+        {/*
         The room's head inside a project, across the sheet on the project's
         own head, where the tool's bar is — one row, or two when one will
         not hold it: the tool's name, its plus and the channels over the
@@ -498,108 +527,108 @@ export function Chat({
         changes it in place — the name and the people give way, the buttons
         keep their place at the end.
       */}
-      {bar && (
-        <Toolbar>
-          <div ref={setBarBox} data-room-head data-rows={oneRow ? 1 : 2} className="flex w-full min-w-px flex-col gap-2">
-            {oneRow ? (
-              <div className="flex h-9 min-w-px items-center">
-                {tool}
-                {titled('ml-4')}
-                {people && <span className="ml-2 flex min-w-px items-center">{people}</span>}
-                <span className="ml-auto flex shrink-0 items-center gap-4 pl-4">
-                  {switcher}
-                  {controls}
-                </span>
-              </div>
-            ) : (
-              <>
+        {bar && (
+          <Toolbar>
+            <div ref={setBarBox} data-room-head data-rows={oneRow ? 1 : 2} className="flex w-full min-w-px flex-col gap-2">
+              {oneRow ? (
                 <div className="flex h-9 min-w-px items-center">
                   {tool}
-                  <span className="ml-auto flex min-w-px pl-4">{switcher}</span>
-                </div>
-                <div className="flex h-9 min-w-px items-center" style={under ? { marginLeft: -under } : undefined}>
-                  {titled('pl-2')}
+                  {titled('ml-4')}
                   {people && <span className="ml-2 flex min-w-px items-center">{people}</span>}
-                  {controls}
+                  <span className="ml-auto flex shrink-0 items-center gap-4 pl-4">
+                    {switcher}
+                    {controls}
+                  </span>
                 </div>
-              </>
-            )}
-          </div>
-        </Toolbar>
-      )}
-      {/*
+              ) : (
+                <>
+                  <div className="flex h-9 min-w-px items-center">
+                    {tool}
+                    <span className="ml-auto flex min-w-px pl-4">{switcher}</span>
+                  </div>
+                  <div className="flex h-9 min-w-px items-center" style={under ? { marginLeft: -under } : undefined}>
+                    {titled('pl-2')}
+                    {people && <span className="ml-2 flex min-w-px items-center">{people}</span>}
+                    {controls}
+                  </div>
+                </>
+              )}
+            </div>
+          </Toolbar>
+        )}
+        {/*
         On a phone the tool's bar is the tab menu, the switcher and the
         plus, and the room's people and its four buttons are a row under it:
         the switcher just above already names the channel, and the row has
         the width for the people or the name, not both. Drawn as soon as the
         screen is, at the buttons' height, filled when the names arrive.
       */}
-      {inProject && phone && (
-        <div data-room-head className={`mb-3 flex h-9 w-full shrink-0 items-center gap-2 ${covered ? 'hidden' : ''}`}>
-          {people && <span className="flex min-w-px items-center">{people}</span>}
-          {controls}
-        </div>
-      )}
-      {/*
-       * A reading column down the middle of the screen.
-       *
-       * A line of chat is one sentence, and at 1200px a sentence runs the width
-       * of the window and the eye loses the start of the next one. Centred
-       * rather than left-aligned: a room is the only tool here that is read
-       * rather than scanned, and a column of text with the whole window to one
-       * side of it reads as a thing that failed to fill its space.
-       */}
-      <div ref={frame} className={`mx-auto flex w-full ${inProject ? 'min-h-0 flex-1' : 'h-full'} ${held}`}>
-        {/* The room. Kept, not unmounted, while a thread is over it on a narrow
+        {inProject && phone && (
+          <div data-room-head className={`mb-3 flex h-9 w-full shrink-0 items-center gap-2 ${covered ? 'hidden' : ''}`}>
+            {people && <span className="flex min-w-px items-center">{people}</span>}
+            {controls}
+          </div>
+        )}
+        {/*
+         * A reading column down the middle of the screen.
+         *
+         * A line of chat is one sentence, and at 1200px a sentence runs the width
+         * of the window and the eye loses the start of the next one. Centred
+         * rather than left-aligned: a room is the only tool here that is read
+         * rather than scanned, and a column of text with the whole window to one
+         * side of it reads as a thing that failed to fill its space.
+         */}
+        <div ref={frame} className={`mx-auto flex w-full ${inProject ? 'min-h-0 flex-1' : 'h-full'} ${held}`}>
+          {/* The room. Kept, not unmounted, while a thread is over it on a narrow
         screen — coming back is to where it was read to. */}
-        <div ref={roomColumn} className={`min-w-px flex-1 flex-col ${covered ? 'hidden' : 'flex'}`}>
-          {conversationId && room && (
-            /* One bar across the whole sheet, as an open task has: the room,
+          <div ref={roomColumn} className={`min-w-px flex-1 flex-col ${covered ? 'hidden' : 'flex'}`}>
+            {conversationId && room && (
+              /* One bar across the whole sheet, as an open task has: the room,
              who is in it, and its controls as round buttons at the end — on
              the bar `RoomBar` lays above the room (`App.tsx`), not in the
              reading column. `docs/specs/room-people.md`. */
-            <Toolbar>
-              {onBack && (
-                <button
-                  type="button"
-                  aria-label={W.back}
-                  data-testid="room-back"
-                  onClick={onBack}
-                  className="flex shrink-0 transition-transform active:scale-[0.94]"
-                >
-                  <Round icon="chevL" />
-                </button>
-              )}
-              {alone ? (
-                <PersonFace actorId={room.other_id ?? ''} name={room.others ?? ''} meId={meId}>
-                  <span data-dm-head className="flex min-w-px items-center gap-2 pl-2">
-                    <Avatar
-                      name={room.others ?? 'Direct'}
-                      id={room.other_id ?? ''}
-                      url={members.find((x) => x.actor_id === room.other_id)?.avatar_url ?? null}
-                      size={28}
-                      {...(room.other_presence ? { presence: room.other_presence } : {})}
-                    />
-                    <h1 className="truncate text-lg font-medium text-ink">{room.others}</h1>
-                  </span>
-                </PersonFace>
-              ) : (
-                titled('pl-2')
-              )}
-              {people && !phone && <span className="ml-2 flex min-w-px items-center">{people}</span>}
-              {controls}
-            </Toolbar>
-          )}
+              <Toolbar>
+                {onBack && (
+                  <button
+                    type="button"
+                    aria-label={W.back}
+                    data-testid="room-back"
+                    onClick={onBack}
+                    className="flex shrink-0 transition-transform active:scale-[0.94]"
+                  >
+                    <Round icon="chevL" />
+                  </button>
+                )}
+                {alone ? (
+                  <PersonFace actorId={room.other_id ?? ''} name={room.others ?? ''} meId={meId}>
+                    <span data-dm-head className="flex min-w-px items-center gap-2 pl-2">
+                      <Avatar
+                        name={room.others ?? 'Direct'}
+                        id={room.other_id ?? ''}
+                        url={members.find((x) => x.actor_id === room.other_id)?.avatar_url ?? null}
+                        size={28}
+                        {...(room.other_presence ? { presence: room.other_presence } : {})}
+                      />
+                      <h1 className="truncate text-lg font-medium text-ink">{room.others}</h1>
+                    </span>
+                  </PersonFace>
+                ) : (
+                  titled('pl-2')
+                )}
+                {people && !phone && <span className="ml-2 flex min-w-px items-center">{people}</span>}
+                {controls}
+              </Toolbar>
+            )}
 
-          {inProject && phone && (
-            <Toolbar>
-              <span className="mr-auto flex shrink-0">{tool}</span>
-              {switcher}
-              {!broad && newChannel}
-            </Toolbar>
-          )}
+            {inProject && phone && (
+              <Toolbar>
+                <span className="mr-auto flex shrink-0">{tool}</span>
+                {switcher}
+                {!broad && newChannel}
+              </Toolbar>
+            )}
 
-          {/*
+            {/*
           Who is in the room, said out loud, on its own line under the head
           when the room was opened from the sidebar on a phone: the head
           there has the width for the name alone.
@@ -609,109 +638,118 @@ export function Chat({
           was to say something in it and see who answered. Its height is
           reserved and filled when the names arrive.
         */}
-          {conversationId && room && !alone && phone && (
-            <div className="flex h-6 shrink-0 items-center gap-2 pb-3 box-content max-md:px-2">{people}</div>
+            {conversationId && room && !alone && phone && (
+              <div className="flex h-6 shrink-0 items-center gap-2 pb-3 box-content max-md:px-2">{people}</div>
+            )}
+
+            {(all ? true : listedSelf) && !room && <p className="text-base text-ink-2">{SAYS.noChannelHere}</p>}
+
+            {roomView({
+              meId,
+              messages,
+              ready,
+              thread,
+              field,
+              members,
+              bottom,
+              sheet,
+              atBottom,
+              column,
+              pinning,
+              roomId,
+              load,
+              older,
+              ahead,
+              newer,
+              toPresent,
+              room,
+              newCount,
+              firstNew,
+              attach,
+              send,
+              unsend,
+              delivery,
+              openThread,
+              asked,
+              hits,
+              hitsNext,
+              moreHits,
+              reach,
+              jumpToDay,
+              toRecent,
+              react,
+              markUnread,
+              made,
+              canPromote,
+              promote,
+              edit,
+              remove,
+              mayDeleteSaid,
+              typists,
+              working,
+              runs,
+              sayTyping,
+              phone,
+              pinnedLine: (
+                <PinnedLine
+                  pins={pins}
+                  sheet={sheet}
+                  onReach={(p) => void reach({ id: p.id, parent_id: p.parent_id } as Message)}
+                  onUnpin={(p) => turnPin(p.id, null)}
+                />
+              ),
+            })}
+          </div>
+          {sharedShown && !paneHead && room && roomId && (
+            <Beside on={beside} shutting={!shared} frame={frame}>
+              <SharedPane
+                key={roomId}
+                roomId={roomId}
+                roomName={(room.channel ?? Boolean(room.project_id)) ? `#${roomName(room)}` : roomName(room)}
+                kind={sharedShown}
+                beside={beside}
+                onKind={(k) => onShared?.(k, roomId)}
+                onClose={() => onShared?.(null, roomId)}
+                onReach={fromShared}
+              />
+            </Beside>
           )}
-
-          {(all ? true : listedSelf) && !room && <p className="text-base text-ink-2">{SAYS.noChannelHere}</p>}
-
-          {roomView({
-            meId,
-            messages,
-            ready,
-            thread,
-            field,
-            members,
-            bottom,
-            sheet,
-            atBottom,
-            column,
-            pinning,
-            roomId,
-            load,
-            older,
-            ahead,
-            newer,
-            toPresent,
-            room,
-            newCount,
-            firstNew,
-            attach,
-            send,
-            unsend,
-            delivery,
-            openThread,
-            asked,
-            hits,
-            hitsNext,
-            moreHits,
-            reach,
-            jumpToDay,
-            toRecent,
-            react,
-            markUnread,
-            made,
-            canPromote,
-            promote,
-            edit,
-            remove,
-            mayDeleteSaid,
-            typists,
-            working,
-            runs,
-            sayTyping,
-            phone,
-          })}
+          {paneHead && room && roomId && (
+            <Beside on={beside} shutting={!head} frame={frame}>
+              <ThreadPane
+                roomId={roomId}
+                head={paneHead}
+                roomName={room.name ?? room.others ?? ''}
+                meId={meId}
+                people={members}
+                projectId={room.project_id ?? null}
+                beat={beat}
+                beside={beside}
+                onClose={shutThread}
+                onSent={() => void load()}
+                onReact={react}
+                onUnread={markUnread}
+                onPromote={canPromote ? promote : undefined}
+                made={made}
+                mayDelete={mayDeleteSaid}
+                onEdit={edit}
+                onDelete={remove}
+                typists={typists}
+                working={working}
+                runs={runs}
+                onTyping={() => sayTyping(paneHead.id)}
+                alsoTo={(room.channel ?? Boolean(room.project_id)) ? `#${roomName(room)}` : roomName(room)}
+                atButton={!alone}
+                otherId={alone ? (room.other_id ?? null) : null}
+                onAlso={{
+                  put: (m) => setMessages((had) => [...had, m].sort((a, b) => a.created_at.localeCompare(b.created_at))),
+                  drop: (id) => setMessages((had) => had.filter((m) => m.id !== id)),
+                }}
+              />
+            </Beside>
+          )}
         </div>
-        {sharedShown && !paneHead && room && roomId && (
-          <Beside on={beside} shutting={!shared} frame={frame}>
-            <SharedPane
-              key={roomId}
-              roomId={roomId}
-              roomName={(room.channel ?? Boolean(room.project_id)) ? `#${roomName(room)}` : roomName(room)}
-              kind={sharedShown}
-              beside={beside}
-              onKind={(k) => onShared?.(k, roomId)}
-              onClose={() => onShared?.(null, roomId)}
-              onReach={fromShared}
-            />
-          </Beside>
-        )}
-        {paneHead && room && roomId && (
-          <Beside on={beside} shutting={!head} frame={frame}>
-            <ThreadPane
-              roomId={roomId}
-              head={paneHead}
-              roomName={room.name ?? room.others ?? ''}
-              meId={meId}
-              people={members}
-              projectId={room.project_id ?? null}
-              beat={beat}
-              beside={beside}
-              onClose={shutThread}
-              onSent={() => void load()}
-              onReact={react}
-              onUnread={markUnread}
-              onPromote={canPromote ? promote : undefined}
-              made={made}
-              mayDelete={mayDeleteSaid}
-              onEdit={edit}
-              onDelete={remove}
-              typists={typists}
-              working={working}
-              runs={runs}
-              onTyping={() => sayTyping(paneHead.id)}
-              alsoTo={(room.channel ?? Boolean(room.project_id)) ? `#${roomName(room)}` : roomName(room)}
-              atButton={!alone}
-              otherId={alone ? (room.other_id ?? null) : null}
-              onAlso={{
-                put: (m) => setMessages((had) => [...had, m].sort((a, b) => a.created_at.localeCompare(b.created_at))),
-                drop: (id) => setMessages((had) => had.filter((m) => m.id !== id)),
-              }}
-            />
-          </Beside>
-        )}
-      </div>
+      </RoomPins.Provider>
     </AgentMessagesThing.Provider>
   )
 }

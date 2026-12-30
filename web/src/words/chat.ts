@@ -64,6 +64,9 @@ export const CHAT = say('chat', 'CHAT', {
   /* The ⋯ menu's row: the room unread again from this message.
      Slack's words. */
   markUnread: 'Mark unread',
+  /** The line over a room's history. */
+  pinnedMessages: (n: number) => (n === 1 ? '1 pinned message' : `${n} pinned messages`),
+  pinnedFile: 'A file',
   /* A day's line, pressed. Slack's menu on
      the same line says "Jump to…"; its French and Portuguese "Accéder à" and
      "Ir para". */
