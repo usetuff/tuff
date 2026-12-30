@@ -1,0 +1,20 @@
+{{- range $name, $on := dict "uploads" true "backups" .Values.backups.enabled }}
+{{- if $on }}
+{{- $v := index $.Values $name }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "tuff.name" $ }}-{{ $name }}
+  labels: {{- include "tuff.labels" $ | nindent 4 }}
+  annotations:
+    # People's files, and copies of their work: uninstalling leaves them.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with $v.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources: { requests: { storage: {{ $v.storage | quote }} } }
+{{- end }}
+{{- end }}

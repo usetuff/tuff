@@ -1,0 +1,90 @@
+# Tuff on Kubernetes. docs/self-hosting.md, "On Kubernetes", is the guide;
+# every setting of the server itself is described there under "Settings".
+
+# The address people open. Required: links in emails are made from it.
+appUrl: ""            # https://tuff.example.com
+
+# Your email. Only this address can become the server's owner. Empty: any
+# address can, through the setup link.
+ownerEmail: ""
+
+image:
+  repository: ghcr.io/usetuff/tuff
+  tag: ""             # the chart's appVersion
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Everything secret: the database passwords, JWT_SECRET, ENCRYPTION_KEY and
+# SETUP_TOKEN. Empty: the chart makes them once, keeps them on every upgrade
+# and leaves them behind when it is uninstalled.
+#
+# Name a Secret of your own when something else renders the chart (Argo CD,
+# `helm template`): there the chart cannot see what it made before and would
+# make new ones every time. Its keys: POSTGRES_PASSWORD, APP_DB_PASSWORD,
+# WORKER_DB_PASSWORD (letters and digits only), JWT_SECRET, ENCRYPTION_KEY
+# and, until the server has an owner, SETUP_TOKEN.
+existingSecret: ""
+
+# Settings from the guide that are not secret: PURGE_AFTER_DAYS: "60"
+env: {}
+# And the secret ones (SMTP_URL, GOOGLE_CLIENT_SECRET, STORAGE_S3_SECRET…):
+# a Secret of yours whose every key becomes a variable. Restart the app after
+# changing it.
+envSecret: ""
+
+# The database the chart runs: one Postgres, no replicas. For anything you
+# cannot lose, back it up or bring your own below.
+postgres:
+  enabled: true
+  image: postgres:17-alpine
+  storage: 10Gi
+  storageClass: ""    # the cluster's default
+  resources: {}
+
+# Your own Postgres, with postgres.enabled=false. `user` owns the database
+# and runs the migrations: a superuser, or on Postgres 16 and later a role
+# with ADMIN OPTION on tracker_app. Its password is POSTGRES_PASSWORD in
+# existingSecret, which is then required.
+externalDatabase:
+  host: ""
+  port: 5432
+  name: tracker
+  user: tracker
+  params: ""          # sslmode=require
+
+# Files people attach. Not used once STORAGE_S3_* names a bucket.
+uploads:
+  storage: 20Gi
+  storageClass: ""
+# The copy of the database taken before each migration.
+backups:
+  enabled: true
+  storage: 10Gi
+  storageClass: ""
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+    # What ingress-nginx needs: uploads are up to 100 MB, and every open
+    # screen holds a websocket.
+    # nginx.ingress.kubernetes.io/proxy-body-size: 100m
+    # nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    # cert-manager.io/cluster-issuer: letsencrypt
+  tlsSecret: ""       # the Secret with the certificate for appUrl's host
+
+app:
+  resources: {}
+  # How long the first start may take: a big database's migrations and the
+  # copy taken before them. In seconds.
+  startupSeconds: 1800
+worker:
+  resources: {}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

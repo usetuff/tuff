@@ -8,6 +8,8 @@
 #     BuildKit, and a provenance attestation signed through GitHub's
 #     Sigstore, checkable with `gh attestation verify`;
 #   - a keyless cosign signature on the image's digest;
+#   - the Helm chart of the same version, pushed to
+#     ghcr.io/usetuff/charts/tuff and signed the same way;
 #   - the GitHub release, with that version's section of CHANGELOG.md.
 #
 # A section with a `### Security` heading makes a security release: every
@@ -62,6 +64,8 @@ jobs:
           version=${TAG#v}
           grep -qF "export const VERSION = '$version'" server/src/version.ts \
             || { echo "::error::server/src/version.ts does not say $version"; exit 1; }
+          [ "$(grep -cE "^(version: $version|appVersion: \"$version\")\$" charts/tuff/Chart.yaml)" = 2 ] \
+            || { echo "::error::charts/tuff/Chart.yaml does not say $version"; exit 1; }
           awk -v v="$version" '
             /^## \[/ { if (on) exit; if (index($0, "## [" v "]") == 1) { on = 1; next } }
             /^\[[^]]+\]: / { if (on) exit }
@@ -129,6 +133,24 @@ jobs:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
+
+      # Helm is on the runner. It signs in with the job's own token, which
+      # goes in on stdin and never into the command line.
+      - name: Push and sign the Helm chart
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+          ACTOR: ${{ github.actor }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          helm registry login ghcr.io -u "$ACTOR" --password-stdin <<<"$GH_TOKEN"
+          helm lint charts/tuff --set appUrl=https://tuff.example.com
+          helm package charts/tuff -d "$RUNNER_TEMP"
+          helm push "$RUNNER_TEMP/tuff-$VERSION.tgz" "oci://ghcr.io/$OWNER/charts" 2>&1 | tee "$RUNNER_TEMP/push.txt"
+          digest=$(sed -n 's/^Digest: *//p' "$RUNNER_TEMP/push.txt")
+          [[ "$digest" == sha256:* ]] || { echo "::error::helm push did not say the chart's digest"; exit 1; }
+          cosign sign --yes "ghcr.io/$OWNER/charts/tuff@$digest"
 
       - name: Publish the GitHub release
         env:

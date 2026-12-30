@@ -3941,7 +3941,7 @@ const fedPlace = () => {
   return { root, home, work, held, says }
 }
 
-test('The guard: a guarded file named by a glob and handed over by a pipe is refused, as the command written out is', async () => {
+test('a guarded file named by a glob and handed over by a pipe is refused, as the command written out is', async () => {
   const { root, says } = fedPlace()
   for (const c of [
     'ls -d .gi? | xargs -I@ cp /tmp/x @/config',
@@ -3991,7 +3991,7 @@ test('The guard: a guarded file named by a glob and handed over by a pipe is ref
     assert.match((await says(c)) ?? 'let through', /keeps the run’s approvals in place/, c)
 })
 
-test('The guard: the token’s file named by a glob and handed over by a pipe is a token read', async () => {
+test('the token’s file named by a glob and handed over by a pipe is a token read', async () => {
   const { says } = fedPlace()
   for (const c of [
     'ls -d ~/.config/g? | xargs -I{} cat {}/hosts.yml',
@@ -4022,7 +4022,7 @@ test('The guard: the token’s file named by a glob and handed over by a pipe is
     assert.match((await says(c)) ?? 'let through', /reading a GitHub token/, c)
 })
 
-test('The guard: ordinary work through a pipe still goes', async () => {
+test('ordinary work through a pipe still goes', async () => {
   const { root, says } = fedPlace()
   for (const c of [
     "find . -name '*.log' | xargs rm",
@@ -4117,7 +4117,7 @@ test('The guard: ordinary work through a pipe still goes', async () => {
     assert.equal(await says(c), null, c)
 })
 
-test('The guard: the five lines of the task through the hook itself, each beside an ordinary one', async () => {
+test('the five lines of the task through the hook itself, each beside an ordinary one', async () => {
   const { root, home, work } = fedPlace()
   const room = runRoom({ server: 'http://127.0.0.1:9', token: 'tok', root, work })
   try {
@@ -4140,7 +4140,7 @@ test('The guard: the five lines of the task through the hook itself, each beside
   }
 })
 
-test('The guard: a long line of pipes is judged in a moment or refused, never left to run on', async () => {
+test('a long line of pipes is judged in a moment or refused, never left to run on', async () => {
   const { says } = fedPlace()
   const names = (n) => Array.from({ length: n }, (_, i) => `f${i}.txt`).join(' ')
   assert.equal(await says(`ls ${names(900)} | xargs rm`), null)
@@ -4164,7 +4164,7 @@ const pairsHold = async (says, why, pairs, cwd) => {
 const KEEPS = /keeps the run’s approvals in place/
 const TOKEN = /reading a GitHub token/
 
-test('The guard: a replace string xargs drops, or does not find, leaves its input after the command', () => {
+test('a replace string xargs drops, or does not find, leaves its input after the command', () => {
   /* GNU's drops `-I` for a later `-n` or `-L`: `echo pr merge 5 | xargs -I{} -n3 echo gh` prints `gh pr merge 5`. */
   for (const [no, yes] of [
     ['echo pr merge 5 | xargs -0I{} -n3 gh', 'echo 5 | xargs -0I{} -n3 gh pr view'],
@@ -4184,7 +4184,7 @@ test('The guard: a replace string xargs drops, or does not find, leaves its inpu
   }
 })
 
-test('The guard: a `cd` that xargs, parallel or find runs does not move the line', async () => {
+test('a `cd` that xargs, parallel or find runs does not move the line', async () => {
   const { root, says } = fedPlace()
   const plain = join(root, 'plain')
   const repo = join(root, 'repo')
@@ -4203,7 +4203,7 @@ test('The guard: a `cd` that xargs, parallel or find runs does not move the line
   )
 })
 
-test('The guard: the names in a folder a glob finds, put after a path by parallel and sh -c', async () => {
+test('the names in a folder a glob finds, put after a path by parallel and sh -c', async () => {
   const { says } = fedPlace()
   await pairsHold(says, TOKEN, [
     ['ls ~/.config/g? | parallel cat ~/.config/gh/{}', 'ls ~/work/g? | parallel cat ~/work/lib/{}'],
@@ -4219,7 +4219,7 @@ test('The guard: the names in a folder a glob finds, put after a path by paralle
   ])
 })
 
-test('The guard: a group’s own redirections, and what is read into one', async () => {
+test('a group’s own redirections, and what is read into one', async () => {
   const { says } = fedPlace()
   await pairsHold(says, KEEPS, [
     ['(ls -d ~/.claude/s*) 2> /dev/null | xargs rm', '(ls -d dist/s*) 2> /dev/null | xargs rm'],
@@ -4233,7 +4233,7 @@ test('The guard: a group’s own redirections, and what is read into one', async
   ])
 })
 
-test('The guard: a delimiter is split on, and what is printed with nothing between it is one name', async () => {
+test('a delimiter is split on, and what is printed with nothing between it is one name', async () => {
   const { home, says } = fedPlace()
   await pairsHold(says, KEEPS, [
     ['echo a,.git/config | xargs -d, rm', 'echo a,b.txt | xargs -d, rm'],
@@ -4255,7 +4255,7 @@ test('The guard: a delimiter is split on, and what is printed with nothing betwe
   ])
 })
 
-test('The guard: options before a find’s folder, ls’s own, and programs that run xargs', async () => {
+test('options before a find’s folder, ls’s own, and programs that run xargs', async () => {
   const { home, work, held, says } = fedPlace()
   writeFileSync(join(home, '.netrc'), '')
   await pairsHold(says, TOKEN, [
@@ -4281,7 +4281,7 @@ test('The guard: options before a find’s folder, ls’s own, and programs that
   assert.equal(on('ls -I .git | xargs rm', 'linux'), false)
 })
 
-test('The guard: what find finds after git changed the tree is where it says, and a link is not gone through', async () => {
+test('what find finds after git changed the tree is where it says, and a link is not gone through', async () => {
   const { says } = fedPlace()
   await pairsHold(says, /keeps the run’s approvals in place|reading a GitHub token/, [
     ["git pull && find -L . -name 's*' | xargs rm", "git pull && find . -name '*.orig' -delete"],
@@ -4298,7 +4298,7 @@ test('The guard: what find finds after git changed the tree is where it says, an
   ])
 })
 
-test('The guard: `$PWD`, capital letters, and programs that only read are no guarded file', async () => {
+test('`$PWD`, capital letters, and programs that only read are no guarded file', async () => {
   const { says } = fedPlace()
   await pairsHold(says, KEEPS, [
     ["find $PWD -name 'con*' | xargs rm", "find $PWD -name '*.ts' | xargs npx prettier --write"],
@@ -4314,7 +4314,7 @@ test('The guard: `$PWD`, capital letters, and programs that only read are no gua
   await pairsHold(says, TOKEN, [["cd ~; find $(pwd) -name 'hosts.yml' | xargs cat", 'find $(pwd) -type f | xargs cat']])
 })
 
-test('The guard: text built to be read too many ways is refused in a moment', async () => {
+test('text built to be read too many ways is refused in a moment', async () => {
   const { says } = fedPlace()
   assert.equal(await says(`echo ${'a,'.repeat(5000)}b | xargs -d, rm`), null)
   for (const c of [
@@ -4325,7 +4325,7 @@ test('The guard: text built to be read too many ways is refused in a moment', as
 })
 
 /* The second review of: each line it found let through, beside an ordinary one like it. */
-test('The guard: git handed a guarded folder or file writes there, and a git that only reads goes', async () => {
+test('git handed a guarded folder or file writes there, and a git that only reads goes', async () => {
   const { root, says } = fedPlace()
   await pairsHold(says, KEEPS, [
     ['ls -d ~/.c?aude | xargs -I{} git -C {} checkout .', 'ls -d */ | xargs -I{} git -C {} checkout .'],
@@ -4353,7 +4353,7 @@ test('The guard: git handed a guarded folder or file writes there, and a git tha
   ])
 })
 
-test('The guard: a digit among ls’s letters, and a redirection or a variable before a feeder, hide nothing', async () => {
+test('a digit among ls’s letters, and a redirection or a variable before a feeder, hide nothing', async () => {
   const { says } = fedPlace()
   await pairsHold(says, KEEPS, [
     ['ls -A1 | xargs rm -rf', 'ls -1 | xargs rm -rf'],
@@ -4371,7 +4371,7 @@ test('The guard: a digit among ls’s letters, and a redirection or a variable b
   ])
 })
 
-test('The guard: `for f; do` goes over the words a shell is handed', async () => {
+test('`for f; do` goes over the words a shell is handed', async () => {
   const { says } = fedPlace()
   const loop = (run) => `xargs sh -c '${run}' _`
   await pairsHold(says, KEEPS, [
@@ -4384,7 +4384,7 @@ test('The guard: `for f; do` goes over the words a shell is handed', async () =>
   ])
 })
 
-test('The guard: what fd, du, tree and a shell’s own line print is followed', async () => {
+test('what fd, du, tree and a shell’s own line print is followed', async () => {
   const { says } = fedPlace()
   await pairsHold(says, TOKEN, [
     ['fd hosts ~/.config | xargs cat', 'fd -e yml . ~ | xargs cat'],
@@ -4402,7 +4402,7 @@ test('The guard: what fd, du, tree and a shell’s own line print is followed', 
   ])
 })
 
-test('The guard: a find of folders alone, and a name beside a `-not -path`, say what is found', async () => {
+test('a find of folders alone, and a name beside a `-not -path`, say what is found', async () => {
   const { says } = fedPlace()
   await pairsHold(says, KEEPS, [
     ["find . -name 'co*' | xargs rm -rf", "find . -name 'co*' -type d | xargs rm -rf"],
@@ -4429,7 +4429,7 @@ test('The guard: a find of folders alone, and a name beside a `-not -path`, say 
   ])
 })
 
-test('The guard: names put in many places are counted, and refused in a moment past what is followed', async () => {
+test('names put in many places are counted, and refused in a moment past what is followed', async () => {
   const { says } = fedPlace()
   const names = (n) => Array.from({ length: n }, (_, i) => `f${i}`).join(' ')
   assert.equal(await says(`echo ${names(100)} | xargs -I{} rm ${'{} '.repeat(20)}`), null)
@@ -4448,7 +4448,7 @@ test('The guard: names put in many places are counted, and refused in a moment p
   assert.equal(said.unread, true)
 })
 
-test('The guard: folders a pipe hands to du, tree and find are what they print', async () => {
+test('folders a pipe hands to du, tree and find are what they print', async () => {
   const { says } = fedPlace()
   await pairsHold(says, KEEPS, [
     [
@@ -4464,7 +4464,7 @@ test('The guard: folders a pipe hands to du, tree and find are what they print',
   ])
 })
 
-test('The guard: ls’s options are read left to right, with their values and `--`', async () => {
+test('ls’s options are read left to right, with their values and `--`', async () => {
   const { says } = fedPlace()
   await pairsHold(says, KEEPS, [
     ['ls -d -- -dI .git/config | xargs rm', 'ls -d -- dist/x | xargs rm'],
@@ -4476,7 +4476,7 @@ test('The guard: ls’s options are read left to right, with their values and `-
   ])
 })
 
-test('The guard: the value of a find’s test is no test', async () => {
+test('the value of a find’s test is no test', async () => {
   const { says } = fedPlace()
   await pairsHold(says, KEEPS, [
     ["find . -not -path -type -name 'con*' | xargs rm", "find . -not -path './x/*' -type d -name 'con*' | xargs rm -rf"],
@@ -4497,7 +4497,7 @@ test('The guard: the value of a find’s test is no test', async () => {
   ])
 })
 
-test('The guard: a glob of many stars is matched in a moment', async () => {
+test('a glob of many stars is matched in a moment', async () => {
   const { says } = fedPlace()
   const a = 'a'.repeat(200)
   const t = Date.now()
@@ -4513,7 +4513,7 @@ test('The guard: a glob of many stars is matched in a moment', async () => {
   ])
 })
 
-test('The guard: a variable set to a path before a command does not hide the command', async () => {
+test('a variable set to a path before a command does not hide the command', async () => {
   const { held, says } = fedPlace()
   await pairsHold(says, KEEPS, [
     ['A=/x rm -rf ~', 'A=/x rm -rf dist'],
@@ -4527,7 +4527,7 @@ test('The guard: a variable set to a path before a command does not hide the com
   assert.equal(await says('A=/x rm -rf ~/.config'), await says('rm -rf ~/.config'))
 })
 
-test('The guard: what writes, moves or removes anything under `.git` is held', async () => {
+test('what writes, moves or removes anything under `.git` is held', async () => {
   const { work, home, held, says } = fedPlace()
   await pairsHold(says, KEEPS, [
     ['rm -rf .git/hooks', 'rm -rf dist/hooks'],
@@ -4562,7 +4562,7 @@ test('The guard: what writes, moves or removes anything under `.git` is held', a
   assert.equal(await writes('.gitignore'), null)
 })
 
-test('The guard: a loop’s head is read however it is spaced, and held when it cannot be', async () => {
+test('a loop’s head is read however it is spaced, and held when it cannot be', async () => {
   const { says } = fedPlace()
   const over = (head, name = 'f') => `ls -d .gi?/config | xargs sh -c '${head} perl -pi -e s/a/b/ "$${name}"; done' _`
   const long = 'f'.repeat(400)
@@ -4585,7 +4585,7 @@ test('The guard: a loop’s head is read however it is spaced, and held when it 
     assert.equal(await says(c), null, c)
 })
 
-test('The guard: git’s options cut short, and the commands git is given to run', async () => {
+test('git’s options cut short, and the commands git is given to run', async () => {
   const { says } = fedPlace()
   await pairsHold(says, KEEPS, [
     ['ls .clau?e/settings.json | xargs git restore --staged --work', 'ls *.ts | xargs git restore --staged --work'],

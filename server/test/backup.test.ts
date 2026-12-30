@@ -12,6 +12,7 @@ import {
   dumpConnection,
   migrateWithBackup,
   isMountPoint,
+  underMount,
   pgTool,
   readDumpName,
   type BackupSettings,
@@ -607,4 +608,18 @@ test('pg_dump is given every part of the connection but the password, which goes
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('a volume on the same disk as the container is a volume, by its mount', () => {
+  const mounts = [
+    '100 90 254:0 /snap/1/fs / rw,relatime - ext4 /dev/vda rw',
+    '101 100 254:0 /volumes/pvc-1 /backups rw,relatime - ext4 /dev/vda rw',
+    '102 100 254:0 /volumes/pvc-2 /my\\040files rw,relatime - ext4 /dev/vda rw',
+  ].join('\n')
+  assert.equal(underMount(mounts, '/backups'), true)
+  assert.equal(underMount(mounts, '/backups/daily'), true)
+  assert.equal(underMount(mounts, '/my files'), true)
+  assert.equal(underMount(mounts, '/backups-of-mine'), false, 'only named like it')
+  assert.equal(underMount(mounts, '/data'), false)
+  assert.equal(underMount('', '/backups'), false)
 })

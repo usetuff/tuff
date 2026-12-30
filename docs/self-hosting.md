@@ -71,6 +71,79 @@ Then set `APP_URL` on it to `https://` and that domain, so links and email
 use it. Keep the app at one replica: realtime updates expect a single
 container.
 
+## On Kubernetes
+
+A Helm chart, for Kubernetes 1.25 or later and Helm 3.14 or later. It runs
+what the compose file runs, without Caddy: the app and the worker in one
+pod, a Postgres, and volumes for the files and the backups. An ingress of
+yours leads to it.
+
+```sh
+helm install tuff oci://ghcr.io/usetuff/charts/tuff -n tuff --create-namespace \
+  --set appUrl=https://tuff.example.com \
+  --set ownerEmail=you@example.com \
+  --set ingress.enabled=true \
+  --set ingress.className=nginx \
+  --set ingress.tlsSecret=tuff-tls
+```
+
+It ends by printing the command that shows the [setup link](#the-first-opening).
+`helm show values oci://ghcr.io/usetuff/charts/tuff` lists every setting. The
+server's own are given as `env`, and the secret ones, like `SMTP_URL`, in a
+Secret of yours that `envSecret` names.
+
+- **One pod.** Live updates are held in the app's memory, so there is no
+  second replica, and an update stops the old pod before it starts the new
+  one: Tuff is away for as long as that takes.
+- **The secrets** are made on the first install, kept on every upgrade and
+  left behind by `helm uninstall`, as are the volumes. Copy them somewhere
+  safe: a backup of the database does not open what `ENCRYPTION_KEY` sealed.
+
+  ```sh
+  kubectl -n tuff get secret tuff -o yaml
+  ```
+- **Argo CD, Flux with `helm template`, or anything else that renders the
+  chart itself** cannot see the Secret that is there and would make a new
+  one on every pass. Make the Secret yourself and name it in
+  `existingSecret`; `values.yaml` lists its keys.
+- **Your own Postgres:** `postgres.enabled=false`, `externalDatabase` and
+  `existingSecret`. What the owner role needs is under
+  [Four database roles](#four-database-roles).
+- **Files in a bucket:** `STORAGE_S3_*` in `envSecret` ([Files](#files)).
+
+**The ingress** has to pass uploads of 100 MB and keep websockets open.
+ingress-nginx does neither until it is told, in `ingress.annotations`:
+
+```yaml
+nginx.ingress.kubernetes.io/proxy-body-size: 100m
+nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+```
+
+It replaces `X-Forwarded-For`, which is what Tuff expects. If yours adds to
+it, or a load balancer stands in front, read how
+[Tuff finds a person's IP](#behind-a-proxy-of-your-own) and set `PROXY_HOPS`
+in `env`.
+
+**Updating** is `helm upgrade tuff oci://ghcr.io/usetuff/charts/tuff -n tuff
+--reset-then-reuse-values --version X.Y.Z`; the chart has the release's own number. The
+app backs the database up into the backups volume before it migrates, as
+[everywhere](#before-every-migration). To go back to a backup, copy it out,
+stop the app, and restore it beside the database that is there:
+
+```sh
+kubectl -n tuff exec deploy/tuff -c app -- ls /backups
+kubectl -n tuff exec deploy/tuff -c app -- cat /backups/NAME.dump > NAME.dump
+kubectl -n tuff scale deploy/tuff --replicas=0
+kubectl -n tuff wait --for=delete pod -l app.kubernetes.io/component=app --timeout=2m
+kubectl -n tuff exec tuff-postgres-0 -- psql -h 127.0.0.1 -U tracker -d postgres \
+  -c 'alter database tracker rename to tracker_before_restore'
+kubectl -n tuff exec -i tuff-postgres-0 -- \
+  pg_restore -h 127.0.0.1 -U tracker -d postgres --create --exit-on-error < NAME.dump
+```
+
+Then `helm upgrade` to the version in the file's name, which starts the app
+again, and drop `tracker_before_restore` once everything is there.
+
 ## What runs
 
 `docker compose up -d` starts four containers from `docker-compose.prod.yml`:

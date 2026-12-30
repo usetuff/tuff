@@ -1,0 +1,11 @@
+apiVersion: v2
+name: tuff
+description: Tuff, a project manager for small teams and their AI agents, on your own Kubernetes.
+type: application
+# Both are the release's, the one in `server/src/version.ts`;
+# `server/test/chart.test.ts` holds them to it.
+version: 1.13.0
+appVersion: "1.13.0"
+home: https://usetuff.com
+sources: ["https://github.com/usetuff/tuff"]
+kubeVersion: ">=1.25.0-0"

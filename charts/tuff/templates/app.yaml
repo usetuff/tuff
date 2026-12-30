@@ -1,0 +1,125 @@
+{{- /* The app and the worker in one pod. The app is one container by its
+       nature — live updates are held in its memory — and the two share the
+       disk the files are on, which most clusters let one node mount. */}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tuff.name" . }}
+  labels: {{- include "tuff.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  # The old one stops before the new one starts: two at once would each hold
+  # half of the live updates, and the new one migrates.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: {{- include "tuff.selector" . | nindent 6 }}
+      app.kubernetes.io/component: app
+  template:
+    metadata:
+      labels: {{- include "tuff.labels" . | nindent 8 }}
+        app.kubernetes.io/component: app
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+      {{- if .Values.postgres.enabled }}
+      # The app gives up when the database is not there; on a first install it
+      # is a minute behind.
+      initContainers:
+        - name: wait-for-postgres
+          image: {{ .Values.postgres.image | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          command: ["sh", "-c", "until pg_isready -q -U tracker -d tracker -h {{ include "tuff.name" . }}-postgres; do sleep 2; done"]
+      {{- end }}
+      containers:
+        - name: app
+          {{- include "tuff.container" . | nindent 10 }}
+          env:
+            {{- include "tuff.env" . | nindent 12 }}
+            - { name: MIGRATE_ON_START, value: "1" }
+            {{- if .Values.backups.enabled }}
+            - { name: BACKUP_DIR, value: /backups }
+            {{- else }}
+            - { name: SKIP_PRE_MIGRATION_BACKUP, value: "1" }
+            {{- end }}
+          ports: [{ name: http, containerPort: 8787 }]
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: {{ max 12 (div (int .Values.app.startupSeconds) 5) }}
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          # Only that it answers at all: a database that is away for a minute
+          # is not mended by starting the app again.
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 20
+            failureThreshold: 6
+          {{- with .Values.app.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - { name: uploads, mountPath: /data/storage }
+            - { name: tmp, mountPath: /tmp }
+            {{- if .Values.backups.enabled }}
+            - { name: backups, mountPath: /backups }
+            {{- end }}
+        - name: worker
+          {{- include "tuff.container" . | nindent 10 }}
+          # After the app, which makes the database's tables and migrates them.
+          command:
+            - sh
+            - -c
+            - until wget -q -T 3 -O /dev/null http://127.0.0.1:8787/health; do sleep 2; done;
+              exec node --conditions=compiled server/dist/worker.js
+          env:
+            {{- include "tuff.env" . | nindent 12 }}
+          {{- with .Values.worker.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - { name: uploads, mountPath: /data/storage }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: uploads
+          persistentVolumeClaim: { claimName: {{ include "tuff.name" . }}-uploads }
+        {{- if .Values.backups.enabled }}
+        - name: backups
+          persistentVolumeClaim: { claimName: {{ include "tuff.name" . }}-backups }
+        {{- end }}
+        - { name: tmp, emptyDir: {} }
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "tuff.name" . }}
+  labels: {{- include "tuff.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports: [{ name: http, port: {{ .Values.service.port }}, targetPort: http }]
+  selector: {{- include "tuff.selector" . | nindent 4 }}
+    app.kubernetes.io/component: app

@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { chmod, lstat, mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { chmod, lstat, mkdir, open, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { hostname } from 'node:os'
 import { join } from 'node:path'
 import type postgres from 'postgres'
@@ -171,8 +171,10 @@ export const pgTool: DumpTool = {
 
 /**
  * Whether `dir` is on a volume, which outlives the container: on another
- * device than the container's own `/`. A folder inside a volume counts, as
- * a mount point alone would not. False for a folder that is not there yet
+ * device than the container's own `/`, or under a mount of its own that is
+ * on the same one — a cluster that keeps containers and volumes on one disk
+ * without overlayfs. A folder inside a volume counts, as a mount point alone
+ * would not. False for a folder that is not there yet
  * (it would be made on the container's own disk). Null off Linux — a
  * developer's machine — where nothing is known and the dump goes ahead.
  */
@@ -181,7 +183,18 @@ export const isMountPoint: Mounted = async (dir) => {
   if (process.platform !== 'linux') return null
   const [here, root] = await Promise.all([stat(dir).catch(() => null), stat('/').catch(() => null)])
   if (!root) return null
-  return Boolean(here && here.dev !== root.dev)
+  if (!here) return false
+  if (here.dev !== root.dev) return true
+  const [mounts, path] = await Promise.all([readFile('/proc/self/mountinfo', 'utf8').catch(() => ''), realpath(dir)])
+  return underMount(mounts, path)
+}
+
+/** Whether a mount other than `/` holds `path`; the fifth field of a line of mountinfo is where it is, with spaces as `\\040`. */
+export function underMount(mountinfo: string, path: string): boolean {
+  return mountinfo.split('\n').some((line) => {
+    const at = line.split(' ')[4]?.replace(/\\([0-7]{3})/g, (_, o: string) => String.fromCharCode(Number.parseInt(o, 8)))
+    return Boolean(at && at !== '/' && (path === at || path.startsWith(`${at}/`)))
+  })
 }
 
 /** A backup that could not be taken into a folder that holds one: nothing was applied. Already logged. */
