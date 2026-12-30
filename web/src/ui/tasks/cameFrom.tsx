@@ -12,7 +12,9 @@ import { drawnAt } from './arrivals.js'
 
 /** How long it is said, of the time somebody could have read it. */
 const SAID_FOR = 6000
-const LEAVES_IN = 200
+/** Slower than a window leaves, and even at both ends: nobody pressed anything,
+    so it should go without being noticed going. */
+const LEAVES_IN = 900
 
 let made: ReadonlyMap<string, string> = new Map()
 const heard = new Set<() => void>()
@@ -89,8 +91,8 @@ export function CameFrom({
     <span
       data-came-from={agent.actor_id}
       title={words}
-      className={`flex min-w-0 items-center gap-1 text-sm text-ink-3 transition-opacity ease-[var(--ease-out)] motion-reduce:transition-none ${className}`}
-      style={{ opacity: leaving ? 0 : 1, transitionDuration: `${LEAVES_IN}ms` }}
+      className={`flex min-w-0 items-center gap-1 text-sm text-ink-3 transition-opacity motion-reduce:transition-none ${className}`}
+      style={{ opacity: leaving ? 0 : 1, transitionDuration: `${LEAVES_IN}ms`, transitionTimingFunction: 'cubic-bezier(0.37, 0, 0.63, 1)' }}
     >
       <Avatar name={agent.name} id={agent.actor_id} url={agent.avatar_url} size={16} />
       <span className="truncate">{short ? agent.name : words}</span>
