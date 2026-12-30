@@ -825,7 +825,7 @@ const ACCOUNT_ONLY =
 /* And, from a project, a link that sends its work out of the workspace — a
    Slack channel, a GitHub repository, one on GitLab or Gitea —
    made or taken away. */
-const SENT_OUT = /^\/api\/projects\/[^/]+\/(slack|discord|github|forge)$/
+const SENT_OUT = /^\/api\/projects\/[^/]+\/(slack|discord|github(\/[^/]+)?|forge)$/
 /* And a pull request merged, which is done with the person's own GitHub. */
 const PULL_MERGE = /^\/api\/tasks\/[^/]+\/pulls\/[^/]+\/merge$/
 /* And a project or a file deleted for good, which nothing brings back —

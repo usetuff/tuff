@@ -477,7 +477,14 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
     return new Response(png, { status: 200, headers: { 'content-type': 'image/png', 'content-length': String(png.length) } })
   }
   if (!url.startsWith('https://api.github.com')) return real(input, init)
-  const path = url.slice('https://api.github.com'.length)
+  /* Asked by its id, a repository is written down here under its name. */
+  const byItsId = /^\/repositories\/(\d+)(.*)$/.exec(url.slice('https://api.github.com'.length))
+  const [link] = byItsId
+    ? await asTableOwner()<{ repo_name: string }[]>`
+        select repo_name from github_link where repo_id = ${byItsId[1]!} order by created_at desc limit 1`
+    : []
+  if (link && !byItsId![2]) return new Response(JSON.stringify({ id: Number(byItsId![1]), full_name: link.repo_name }))
+  const path = link ? `/repos/${link.repo_name}${byItsId![2]}` : url.slice('https://api.github.com'.length)
   const method = init?.method ?? 'GET'
   const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null
   /* Which token it carried: the installation's, or a person's own. */

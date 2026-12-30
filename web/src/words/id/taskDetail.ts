@@ -40,7 +40,7 @@ export const TASK_DETAIL: Words<typeof en.TASK_DETAIL> = {
     'Salinan berulang seperti aslinya. Jika salinan menggantikan aslinya, atur tugas aslinya ke “Tidak berulang”, atau keduanya akan terus berulang.',
   copyRepeatTime: 'Jadwal tetap di tugas aslinya. Atur lagi di salinan.',
   copyRepeatDropped: (l: string) => `Salinan masuk ke ${l} dalam keadaan selesai, jadi tidak akan berulang.`,
-  copyGithubTo: (p: string) => `Salinan ini menjadi issue di repositori GitHub ${p}.`,
+  copyGithubTo: (r: string) => `Salinan ini menjadi issue di ${r} di GitHub.`,
   copy: 'Salin',
   copying: 'Menyalin…',
   couldntCopy: 'Tidak dapat menyalin tugas. Coba lagi.',

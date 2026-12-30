@@ -2256,6 +2256,10 @@ export const PullOnTask = z.object({
   /** Whether it says it closes the task — "Fixes RED-12". */
   closes: z.boolean(),
   repo_name: z.string(),
+  /** GitHub's id of its repository: a task can have #12 from two of a
+      project's. Absent
+      from a server before it. */
+  repo_id: z.string().optional(),
   /**
    * What it goes into, its size, and whether it conflicts — GitHub's own
    * counts, never the code. `mergeable` false is a conflict, null not yet
@@ -3426,7 +3430,9 @@ export const GithubLink = z.object({
   linked_by_name: z.string(),
   stopped_at: z.string().nullable(),
 })
-export const ProjectGithub = z.object({ link: GithubLink.nullable() })
+/** `link` is the first, all there was before a project could have several;
+    `links` is every one, that one first. Absent from a server before it. */
+export const ProjectGithub = z.object({ link: GithubLink.nullable(), links: GithubLink.array().optional() })
 
 /**
  * A project's repository on GitLab or Gitea — `GET /api/projects/:id/forge`,
@@ -4316,8 +4322,12 @@ export const TaskCopied = z.object({
   /** Files of the original's own project its words show, each copied as a
       file of the target; any other file it names keeps its id. */
   files: z.number().int(),
-  /** Whether that project keeps its tasks as GitHub issues, so the copy becomes one. */
+  /** Whether the copy becomes a GitHub issue. */
   github_to: z.boolean(),
+  /** The repository it becomes one in, as `owner/name`: in the original's own
+      project the original's, in another that project's first in sync. Null
+      for none. Absent from a server before migration 570. */
+  github_repo: z.string().nullable().optional(),
   /** The comments on it and its parts the copy can take with `comments: true` —
       every one the copier reads but an agent's question or approval, one
       whose words somebody other than its author changed last, and the
@@ -4364,6 +4374,10 @@ export const TaskTemplate = z.object({
   template_at: z.string(),
   labels: z.array(LabelOnTask),
   subtasks: z.array(z.lazy(() => TaskTemplatePart)),
+  /** The repository a task made from it belongs to, by GitHub's id, unless
+      another is said; null when it has none written down. Absent from a
+      server before migration 570. */
+  github_repo_id: z.number().int().nullable().optional(),
   /** What the one asking may do with it: `rename` (their own, or with
       `content.edit.any`) and `delete` (their own, or with `task.delete`). */
   can: z.array(z.string()),

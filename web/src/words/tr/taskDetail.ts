@@ -41,7 +41,7 @@ export const TASK_DETAIL: Words<typeof en.TASK_DETAIL> = {
     'Kopya, orijinal gibi tekrarlanır. Kopya orijinalin yerini alıyorsa orijinali “Tekrarlanmaz” olarak ayarlayın, yoksa ikisi de tekrarlanır.',
   copyRepeatTime: 'Zamanlama orijinalde kalır. Kopyada yeniden ayarlayın.',
   copyRepeatDropped: (l: string) => `Kopya ${l} listesine tamamlanmış olarak gider, bu yüzden tekrarlanmaz.`,
-  copyGithubTo: (p: string) => `${p} projesinin GitHub deposunda bir issue olur.`,
+  copyGithubTo: (r: string) => `GitHub’da ${r} deposunda bir issue olur.`,
   copy: 'Kopyala',
   copying: 'Kopyalanıyor…',
   couldntCopy: 'Görev kopyalanamadı. Tekrar deneyin.',

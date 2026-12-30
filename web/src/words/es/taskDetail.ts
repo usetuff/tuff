@@ -47,7 +47,7 @@ export const TASK_DETAIL: Words<typeof en.TASK_DETAIL> = {
   copyRepeats: 'Se repite como la original. Si la copia la sustituye, cambia la original a «No se repite», o se repetirán las dos.',
   copyRepeatTime: 'La programación se queda con la original. Vuelve a configurarla en la copia.',
   copyRepeatDropped: (l: string) => `Llega completada a ${l}, así que no se repetirá.`,
-  copyGithubTo: (p: string) => `Se convierte en una issue del repositorio de GitHub de ${p}.`,
+  copyGithubTo: (r: string) => `Se convierte en una issue de ${r} en GitHub.`,
   copy: 'Copiar',
   copying: 'Copiando…',
   couldntCopy: 'No se pudo copiar la tarea. Inténtalo de nuevo.',

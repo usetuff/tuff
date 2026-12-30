@@ -16,6 +16,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   ownerConnects: 'O proprietário do espaço de trabalho conecta o GitHub nas Configurações.',
   repository: 'Repositório',
   noRepository: 'Nenhum repositório',
+  addRepository: 'Adicionar repositório',
   linkedBy: (who: string) => `Vinculado por ${who}. As alterações vindas do GitHub são feitas em nome dessa pessoa.`,
   linkHint: 'Cite uma tarefa em um branch ou pull request, como RED-12, para vinculá-la. “Fixes RED-12” a conclui quando for mesclado.',
   takenBy: 'Vinculado a outro projeto',
@@ -28,6 +29,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   confirmPublic: (repo: string) =>
     `${repo} é público, e todas as tarefas e comentários deste projeto também serão. Digite ${repo} para confirmar.`,
   unlink: 'Desvincular',
+  unlinked: 'Desvinculado',
   yours: 'Seu GitHub',
   linkYours: 'Conectar seu GitHub',
   unlinkYours: 'Desconectar',

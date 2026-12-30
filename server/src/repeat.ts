@@ -217,6 +217,8 @@ export async function makeNext(tx: Tx, ctx: AuthContext, t: Finished, opened?: {
     await write(partId, id, at, { ...p, due_on: partDue }, {})
   }
   await tx`select set_config('app.series_of', '', true)`
+  /* The series stays with its repository, whichever is the project's first. */
+  for (const [old, fresh] of made) await tx`select github_choice_carry(${old}, ${fresh})`
   /* Written as the finisher, as the policies ask, and then the series'
      author put back on: finishing somebody's weekly task does not make the
      rest of it the finisher's own. */

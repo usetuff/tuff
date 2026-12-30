@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { withoutNewAgentsIfTimed } from './schedule.js'
 import { asWorker, type Tx, withActor } from './db.js'
 import { issueAccessToken } from './auth/tokens.js'
@@ -23,14 +24,22 @@ import { keptOf, severalAllowed } from './oneAssignee.js'
  */
 
 /* What GitHub last said, field by field — and `here`, the description as
-   this side drew it then. A body does not come back from Markdown and go out
-   again letter for letter (GitHub's <img> becomes a picture of ours, a list
-   is renumbered), so whether it changed here is asked of our own drawing,
-   not of GitHub's text: otherwise renaming a task sent its description too. */
+   this side drew it then, by the chips' own words. A body does not come back
+   from Markdown and go out again letter for letter (GitHub's <img> becomes a
+   picture of ours, a list is renumbered), so whether it changed here is
+   asked of our own drawing, not of GitHub's text: otherwise renaming a task
+   sent its description too.
+
+   `here_hash` is of the body itself (`hashOf`), and is asked first: what is
+   sent says other tasks' titles as they are now, so a drawing moves when one
+   of those is renamed and nobody touched this one. A pairing from before it
+   has none, and is told by `here`, as it always was — which is why `here`
+   keeps the chips' own words, and not what is sent. */
 type Seen = {
   title?: string
   body?: string
   here?: string
+  here_hash?: string
   state?: 'open' | 'closed'
   reason?: string | null
   assignees?: string[]
@@ -42,12 +51,14 @@ type Seen = {
 }
 type Target = {
   link_id: string
+  repo_id: string
   repo_name: string
   installation_id: string
   linked_by: string
   issues: boolean
   workspace_id: string
   project_key: string
+  project_id: string
 }
 type Person = { actor_id: string; github_id: string; login: string }
 
@@ -56,10 +67,24 @@ export class Later extends Error {}
 
 /* ----------------------------------------------------------- the means */
 
-async function target(projectId: string): Promise<Target | null> {
-  const [t] = await asWorker((tx) => tx<Target[]>`select * from github_target(${projectId})`)
-  if (!t?.issues) return null
+/* The project's repositories kept in sync, the first first — several since. */
+async function synced(projectId: string): Promise<Target[]> {
+  const all = await asWorker((tx) => tx<Target[]>`select * from github_targets(${projectId})`)
+  return all.filter((t) => t.issues).map((t) => ({ ...t, project_id: projectId }))
+}
+
+/** One of them by its link, while whoever it acts as may still work there. */
+async function target(projectId: string, linkId: string): Promise<Target | null> {
+  const t = (await synced(projectId)).find((x) => x.link_id === linkId)
+  if (!t) return null
   return (await linkerCan(t.link_id, t.linked_by, t.workspace_id, projectId)) ? t : null
+}
+
+/* The link a task's news goes to, or null for nowhere: decided by the
+   database, in one place (`github_task_link`, migration 570). */
+async function linkOf(projectId: string, taskId: string): Promise<string | null> {
+  const [r] = await asWorker((tx) => tx<{ link: string | null }[]>`select github_task_link(${projectId}, ${taskId}) as link`)
+  return r?.link ?? null
 }
 
 /**
@@ -99,15 +124,63 @@ async function rest<T>(
   return { status: r.status, body: (text ? JSON.parse(text) : null) as T }
 }
 
-const gh = <T>(t: Target, path: string, opts: { method?: string; body?: unknown } = {}) =>
-  asInstallation<T>(Number(t.installation_id), path, opts).catch((e) => {
+/*
+ * Asked of GitHub by the repository's id, `/repositories/:id/…`, and never by
+ * its name. A name is GitHub's to give away: renamed, a private repository's
+ * can be a public one's the next minute, and the tasks of the first were
+ * written into the second. Deleted and made again under the name, the id is
+ * not found, which is the truth. The name is for showing.
+ */
+const gh = async <T>(t: Target, path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> => {
+  const said = await asInstallation<T>(Number(t.installation_id), path, { ...opts, stay: true }).catch((e) => {
+    /* Of an issue, sent on is transferred: it is another repository's now,
+       perhaps a public one, and nothing of ours is written there. */
+    const number = /\/issues\/(\d+)(?:[/?]|$)/.exec(path)?.[1]
+    if (e instanceof GithubRefused && e.status >= 300 && e.status < 400 && number)
+      throw new Transferred(e.status, e.message, Number(number))
     if (e instanceof GithubRefused && (e.status >= 500 || e.status === 429 || e.status === 403)) throw new Later(e.message)
     throw e
   })
+  /* An issue of this repository says the name it has now; one that says it
+     is another's says nothing of this one. */
+  const own = path === `/repositories/${t.repo_id}/issues` || path.replace(/\d+$/, '') === `/repositories/${t.repo_id}/issues/`
+  const issue = own && !Array.isArray(said) ? (said as Issue | null) : null
+  const at = issue?.repository_url?.split('/repos/')[1]
+  if (at && (issue!.repository?.id == null || String(issue!.repository.id) === t.repo_id)) await heardName(t, at)
+  return said
+}
+
+/** An issue GitHub says is in another repository now. */
+class Transferred extends GithubRefused {
+  constructor(
+    status: number,
+    message: string,
+    readonly number: number,
+  ) {
+    super(status, message)
+  }
+}
+
+/* What the event of it does (`fromIssue`): the pairing goes, the task stays. */
+async function letGoOf(t: Target, e: unknown): Promise<void> {
+  if (!(e instanceof Transferred)) throw e
+  await withActor(t.linked_by, t.workspace_id, (tx) => tx`delete from github_issue where link_id = ${t.link_id} and number = ${e.number}`)
+}
+
+/* Not there any more, or not in this repository. */
+const notHere = (e: unknown) => e instanceof Transferred || (e instanceof GithubRefused && (e.status === 404 || e.status === 410))
+
+async function heardName(t: Target, name: string): Promise<void> {
+  if (name === t.repo_name) return
+  await asWorker((tx) => tx`select github_repo_named(${t.installation_id}, ${t.repo_id}, ${name})`)
+  t.repo_name = name
+}
 
 async function asPerson<T>(token: string, path: string, opts: { method?: string; body?: unknown }): Promise<T> {
   const r = await fetch(`https://api.github.com${path}`, {
     method: opts.method ?? 'GET',
+    /* As the app's (`gh`): not followed into another repository. */
+    redirect: 'manual',
     headers: {
       accept: 'application/vnd.github+json',
       authorization: `Bearer ${token}`,
@@ -147,23 +220,52 @@ type Node = { type: string; text?: string; attrs?: Record<string, unknown>; cont
 
 /* A person named here is `@login` there if they have linked, their name in
    bold if not; Markdown has no mention, and one written as nothing was
-   simply lost. */
-async function outText(t: Target, body: unknown): Promise<string> {
+   simply lost.
+
+   A task named here is its handle, and its title only when it is of this
+   same repository (`github_named`): the title of a private repository's
+   task was told to a public one by a comment that named it. A document is
+   of no repository, so its title goes only where the project has never had
+   two. What the node itself says of either is not read. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+async function outText(t: Target, body: unknown, itsOwnWords = false): Promise<string> {
   if (!body) return ''
   const ids = new Set<string>()
+  const tasks = new Set<string>()
+  let documents = false
   const walk = (n: Node) => {
     if (n.type === 'mention' && typeof n.attrs?.id === 'string') ids.add(n.attrs.id)
+    if (!itsOwnWords && n.type === 'taskref' && typeof n.attrs?.id === 'string' && UUID.test(n.attrs.id))
+      tasks.add(n.attrs.id.toLowerCase())
+    if (!itsOwnWords && n.type === 'docref') documents = true
     n.content?.forEach(walk)
   }
   walk(body as Node)
-  if (!ids.size) return md(body)
-  const folks = await people(t.workspace_id)
-  const names = await withActor(
-    t.linked_by,
-    t.workspace_id,
-    (tx) => tx<{ id: string; name: string }[]>`select id, name from actor where id = any(${[...ids]}::uuid[])`,
-  )
+  const folks = ids.size ? await people(t.workspace_id) : []
+  const names = ids.size
+    ? await withActor(
+        t.linked_by,
+        t.workspace_id,
+        (tx) => tx<{ id: string; name: string }[]>`select id, name from actor where id = any(${[...ids]}::uuid[])`,
+      )
+    : []
+  const { named, several } =
+    !tasks.size && !documents
+      ? { named: [], several: false }
+      : await asWorker(async (tx) => ({
+          named: tasks.size
+            ? await tx<
+                { id: string; handle: string; title: string | null }[]
+              >`select * from github_named(${t.link_id}, ${[...tasks]}::uuid[])`
+            : [],
+          several: documents ? (await tx<{ yes: boolean }[]>`select github_had_several(${t.project_id}) as yes`)[0]?.yes !== false : false,
+        }))
   const swap = (n: Node): Node => {
+    if (n.type === 'taskref' && !itsOwnWords) {
+      const it = named.find((x) => x.id === String(n.attrs?.id).toLowerCase())
+      return { type: 'text', text: it ? `${it.handle}${it.title ? ` ${it.title}` : ''}` : 'a task' }
+    }
+    if (n.type === 'docref' && several) return { type: 'text', text: 'a document' }
     if (n.type === 'mention' && typeof n.attrs?.id === 'string') {
       const login = folks.find((f) => f.actor_id === n.attrs!.id)?.login
       const name = names.find((x) => x.id === n.attrs!.id)?.name ?? String(n.attrs.label ?? 'somebody')
@@ -173,6 +275,33 @@ async function outText(t: Target, body: unknown): Promise<string> {
   }
   return md(swap(body as Node))
 }
+
+/* A body as nobody but its writer changes it: what names a task, a document
+   or a person counts by which one, not by what that is called. */
+const NAMES = new Set(['taskref', 'docref', 'mention'])
+const hashOf = (body: unknown): string => {
+  const bare = (n: Node): Node =>
+    NAMES.has(n.type) ? { type: n.type, attrs: { id: n.attrs?.id } } : n.content ? { ...n, content: n.content.map(bare) } : n
+  return createHash('sha256')
+    .update(body ? JSON.stringify(bare(body as Node)) : '')
+    .digest('hex')
+    .slice(0, 32)
+}
+const names = (body: unknown): boolean => {
+  const n = body as Node | null
+  return Boolean(n && (n.type === 'taskref' || n.type === 'docref' || n.content?.some(names)))
+}
+
+/* A description: as it is sent, and how it is known again (`Seen`). */
+type Drawn = { out: string; here: string; here_hash: string }
+const drawn = async (t: Target, body: unknown): Promise<Drawn> => ({
+  out: await outText(t, body),
+  here: await outText(t, body, true),
+  here_hash: hashOf(body),
+})
+/* Whether somebody here changed it since it was last the same on both sides.
+   The hash alone moves for a change Markdown does not say, which is none. */
+const changedHere = (was: Seen, now: Drawn): boolean => was.here_hash !== now.here_hash && now.here !== (was.here ?? was.body ?? '')
 
 /*
  * The pictures in what GitHub says, kept here as the project's files — the
@@ -448,6 +577,7 @@ type Issue = {
   labels?: ({ name: string } | string)[]
   pull_request?: unknown
   repository_url?: string
+  repository?: { id?: number }
   sub_issues_summary?: { total?: number }
 }
 
@@ -588,8 +718,8 @@ async function reattach(t: Target, project: string, pair: Pair, issue: Issue, by
       t.workspace_id,
       (tx) => tx<{ title: string }[]>`select title from task where id = ${pair.task_id}`,
     )
-    const here = (await taskBody(t, pair.task_id)) ?? ''
-    const body = now.body && now.body !== (was.body ?? '') && now.body !== here ? now.body : null
+    const here = await taskBody(t, pair.task_id)
+    const body = now.body && now.body !== (was.body ?? '') && now.body !== here?.out && now.body !== here?.here ? now.body : null
     const title = now.title && now.title !== was.title && now.title !== task?.title ? now.title : null
     if (body !== null || title !== null) {
       const said = await rest<{ id: string }>(t.linked_by, t.workspace_id, 'POST', `/tasks/${pair.task_id}/comments`, {
@@ -624,7 +754,7 @@ async function reattach(t: Target, project: string, pair: Pair, issue: Issue, by
      nothing was linked is not known, so it is asked. Before the mark goes,
      so a refusal is finished by the next try. */
   if (by === 'import') await nest(t, project, pair.task_id, true)
-  const comments = await gh<GhComment[]>(t, `/repos/${t.repo_name}/issues/${issue.number}/comments?per_page=100`)
+  const comments = await gh<GhComment[]>(t, `/repositories/${t.repo_id}/issues/${issue.number}/comments?per_page=100`)
   const known = await pairedComments(
     t,
     comments.map((c) => c.id),
@@ -638,8 +768,8 @@ async function reattach(t: Target, project: string, pair: Pair, issue: Issue, by
 }
 
 /** An issue's event: its task made, changed, closed, reopened or removed. */
-export async function fromIssue(project: string, p: Record<string, any>): Promise<void> {
-  const t = await target(project)
+export async function fromIssue(project: string, link: string, p: Record<string, any>): Promise<void> {
+  const t = await target(project, link)
   if (!t) return
   if (p.sender?.type === 'Bot') return // our own, as the installation
   const issue = p.issue as Issue
@@ -652,7 +782,8 @@ export async function fromIssue(project: string, p: Record<string, any>): Promis
     if (pair) {
       /* Its sub-issues are still there on GitHub, standing alone now, so
          their tasks stand alone here rather than going with it — paired
-         under this link or an earlier one of the same repository here. */
+         under this link or an earlier one of the same repository here, or
+         in another repository the project still has. */
       const kids = await withActor(
         t.linked_by,
         t.workspace_id,
@@ -662,7 +793,10 @@ export async function fromIssue(project: string, p: Record<string, any>): Promis
           join github_link was on was.id = g.link_id
           join github_link cur on cur.id = ${t.link_id}
           where k.parent_id = ${pair.task_id} and k.deleted_at is null
-            and was.repo_id = cur.repo_id and was.project_id = cur.project_id`,
+            and was.project_id = cur.project_id
+            and (was.repo_id = cur.repo_id
+                 or exists (select 1 from github_link l
+                            where l.project_id = cur.project_id and l.repo_id = was.repo_id and l.deleted_at is null))`,
       )
       let stuck = false
       for (const k of kids) {
@@ -728,19 +862,21 @@ async function taskFrom(t: Target, project: string, issue: Issue): Promise<strin
     /* The first of the issue's people, unless the project says several. */
     assignee_ids: keptOf(assignees, await several(t, project)),
     labels: await labelIds(t, project, labelNames(issue)),
+    /* This repository's from the start, not the project's first. */
+    github_repo_id: Number(t.repo_id),
   })
   if (made.status !== 201) {
     console.log(`github: issue #${issue.number} not made a task, ${made.status}`)
     return null
   }
-  const here = (await taskBody(t, made.body.id)) ?? ''
+  const here = await taskBody(t, made.body.id)
   const paired = await withActor(
     t.linked_by,
     t.workspace_id,
     (tx) => tx`
     insert into github_issue (workspace_id, project_id, link_id, task_id, number, issue_id, seen)
     values (${t.workspace_id}, ${project}, ${t.link_id}, ${made.body.id}, ${issue.number}, ${issue.id ?? null},
-            ${tx.json({ ...seenOf(issue), here } as never)})
+            ${tx.json({ ...seenOf(issue), here: here?.here ?? '', here_hash: here?.here_hash } as never)})
     on conflict do nothing
     returning 1`,
   )
@@ -765,9 +901,9 @@ async function apply(t: Target, project: string, pair: Pair, issue: Issue): Prom
     /* Both sides wrote since the last sync: GitHub's is the later, and ours
        is kept as a comment rather than lost. */
     const here = await taskBody(t, pair.task_id)
-    if (here !== null && here !== (was.here ?? was.body ?? '') && here !== now.body) {
+    if (here && changedHere(was, here) && here.out !== now.body && here.here !== now.body) {
       await rest(t.linked_by, t.workspace_id, 'POST', `/tasks/${pair.task_id}/comments`, {
-        body: await readMarkdownOrPlain(`Edited on GitHub and here at the same time — this was replaced:\n\n${here}`),
+        body: await readMarkdownOrPlain(`Edited on GitHub and here at the same time — this was replaced:\n\n${here.here}`),
       })
     }
     patch.body = (await inDoc(t, now.body, project, await picturesOn(t, pair.task_id), trusted(issue))) ?? { type: 'doc', content: [] }
@@ -809,8 +945,9 @@ async function apply(t: Target, project: string, pair: Pair, issue: Issue): Prom
     patch.labels = await labelIds(t, project, now.labels ?? [])
   }
   if (Object.keys(patch).length) await rest(t.linked_by, t.workspace_id, 'PATCH', `/tasks/${pair.task_id}`, patch)
-  const drawn = patch.body ? ((await taskBody(t, pair.task_id)) ?? '') : was.here
-  if (drawn !== undefined) now.here = drawn
+  const known = patch.body ? await taskBody(t, pair.task_id) : was
+  if (known?.here !== undefined) now.here = known.here
+  if (known?.here_hash) now.here_hash = known.here_hash
   if (was.reattach) now.reattach = was.reattach
   await withActor(
     t.linked_by,
@@ -834,9 +971,9 @@ async function picturesOn(t: Target, task: string): Promise<Map<string, string>>
   return out
 }
 
-async function taskBody(t: Target, task: string): Promise<string | null> {
+async function taskBody(t: Target, task: string): Promise<Drawn | null> {
   const [r] = await withActor(t.linked_by, t.workspace_id, (tx) => tx<{ body: unknown }[]>`select body from task where id = ${task}`)
-  return r ? outText(t, r.body) : null
+  return r ? drawn(t, r.body) : null
 }
 async function taskParent(t: Target, task: string): Promise<string | null> {
   const [r] = await withActor(
@@ -871,8 +1008,8 @@ async function several(t: Target, project: string): Promise<boolean> {
 type GhComment = { id: number; body: string | null; user: { id: number; login: string; type?: string }; author_association?: string }
 
 /** A comment on an issue: made, changed or withdrawn on its task. */
-export async function fromComment(project: string, p: Record<string, any>): Promise<void> {
-  const t = await target(project)
+export async function fromComment(project: string, link: string, p: Record<string, any>): Promise<void> {
+  const t = await target(project, link)
   if (!t) return
   const issue = p.issue as Issue
   if (!issue?.number || issue.pull_request) return
@@ -951,16 +1088,28 @@ async function commentHere(t: Target, project: string, task: string, c: GhCommen
 type Job = { id: string; workspace_id: string; project_id: string; kind: string; object_id: string; actor_id: string }
 
 export async function githubOut(n = 10): Promise<number> {
-  const jobs = await asWorker((tx) => tx<Job[]>`select * from github_out_claim(${n})`)
+  const jobs = await asWorker((tx) => tx<Job[]>`select * from github_out_take(${n})`)
   for (const j of jobs) {
     try {
-      const t = await target(j.project_id)
       /* Done, with what an import could not bring across said beside it. */
       let said: string | null = null
-      if (t) {
-        if (j.kind === 'import') said = await importIssues(t, j.project_id)
-        else if (j.kind === 'gone') await gone(t, j.object_id)
-        else await toIssue(t, j.project_id, j.object_id)
+      if (j.kind === 'import') {
+        /* One repository's, by its link. An import queued before a project
+           could have several names the project: each of them is read, and
+           what was brought across before is found done. */
+        const links = j.object_id === j.project_id ? (await synced(j.project_id)).map((x) => x.link_id) : [j.object_id]
+        const missed: string[] = []
+        for (const link of links) {
+          const t = await target(j.project_id, link)
+          const not = t && (await importIssues(t, j.project_id))
+          if (not) missed.push(not)
+        }
+        said = missed.length ? missed.join('; ') : null
+      } else if (j.kind === 'gone') await gone(j.project_id, j.object_id)
+      else {
+        const link = await linkOf(j.project_id, j.object_id)
+        const t = link && (await target(j.project_id, link))
+        if (t) await toIssue(t, j.project_id, j.object_id)
       }
       await asWorker((tx) => tx`select github_out_done(${j.id}, ${said}, false)`)
     } catch (e) {
@@ -1001,9 +1150,20 @@ async function toIssue(
 ): Promise<void> {
   const { up = true, down = true, reattaching = false } = how
   const parent = await taskParent(t, taskId)
-  if (parent && up && !(await pairHere(t, parent))) await toIssue(t, project, parent, { up: false, down: false })
-  await fieldsOut(t, project, taskId, reattaching)
-  await nest(t, project, taskId)
+  /* A parent whose issue is, or would be, another repository's is that
+     one's: never made a second time here. */
+  if (parent && up && !(await pairHere(t, parent)) && (await linkOf(project, parent)) === t.link_id)
+    await toIssue(t, project, parent, { up: false, down: false })
+  try {
+    await fieldsOut(t, project, taskId, reattaching)
+    await nest(t, project, taskId)
+  } catch (e) {
+    /* Its issue transferred, or its parent's: let go of, and no more of it
+       now. Taken back by an event, the rest of that is not done either. */
+    await letGoOf(t, e)
+    if (reattaching) throw e
+    return
+  }
   if (!parent && down) {
     const kids = await withActor(
       t.linked_by,
@@ -1026,7 +1186,9 @@ async function toIssue(
         order by k.sort_key`,
     )
     if (kids.length && (await pairHere(t, taskId))) {
-      for (const k of kids) await toIssue(t, project, k.id, { up: false, down: false })
+      /* Each by its own repository: one moved in from under another's
+         parent is not sent with this one. */
+      for (const k of kids) if ((await linkOf(project, k.id)) === t.link_id) await toIssue(t, project, k.id, { up: false, down: false })
     }
   }
 }
@@ -1043,6 +1205,21 @@ async function pairHere(t: Target, task: string): Promise<Pair | null> {
       where g.task_id = ${task} and g.link_id = ${t.link_id}`,
   )
   return p ?? null
+}
+
+/* Whether a task's issue is in another repository the project has. */
+async function inAnother(t: Target, task: string): Promise<boolean> {
+  const rows = await withActor(
+    t.linked_by,
+    t.workspace_id,
+    (tx) => tx`
+      select 1 from github_issue g
+      join github_link was on was.id = g.link_id
+      join github_link l on l.project_id = was.project_id and l.repo_id = was.repo_id and l.deleted_at is null
+      join github_link cur on cur.id = ${t.link_id} and cur.project_id = was.project_id and cur.repo_id <> was.repo_id
+      where g.task_id = ${task}`,
+  )
+  return rows.length > 0
 }
 
 async function fieldsOut(t: Target, project: string, taskId: string, reattaching = false): Promise<void> {
@@ -1070,9 +1247,11 @@ async function fieldsOut(t: Target, project: string, taskId: string, reattaching
       ? 'closed'
       : 'open'
   const reason = state === 'closed' ? (task.icon === 'stopped' ? 'not_planned' : 'completed') : null
-  const want: Seen = {
+  const words = await drawn(t, task.body)
+  const { here, here_hash } = words
+  const want: Seen & { body: string } = {
     title: task.title,
-    body: await outText(t, task.body),
+    body: words.out,
     state,
     reason,
     assignees: logins.sort(),
@@ -1081,14 +1260,21 @@ async function fieldsOut(t: Target, project: string, taskId: string, reattaching
   let pair = await withActor(
     t.linked_by,
     t.workspace_id,
-    (tx) => tx<(Pair & { current: boolean; same: boolean })[]>`
+    (tx) => tx<(Pair & { current: boolean; same: boolean; stands: boolean })[]>`
       select g.task_id, g.number, g.seen, g.left_list, g.link_id = cur.id as current,
-             (was.repo_id = cur.repo_id and was.project_id = cur.project_id) as same
+             (was.repo_id = cur.repo_id and was.project_id = cur.project_id) as same,
+             (was.repo_id <> cur.repo_id and exists (
+               select 1 from github_link l
+               where l.project_id = cur.project_id and l.repo_id = was.repo_id and l.deleted_at is null)) as stands
       from github_issue g
       join github_link was on was.id = g.link_id
       join github_link cur on cur.id = ${t.link_id}
       where g.task_id = ${taskId}`,
   ).then((r) => r[0] ?? null)
+
+  /* An issue of another repository the project still has: that one's to
+     keep, and none of this one's business. */
+  if (pair?.stands) return
 
   /* Paired under a link that has gone. Its number means nothing
      in another repository, where it used to be sent to whichever issue had
@@ -1109,8 +1295,8 @@ async function fieldsOut(t: Target, project: string, taskId: string, reattaching
     }
     /* Read before the pairing is taken back, so GitHub refusing for now
        leaves it as it was for the next try. */
-    const issue = await gh<Issue>(t, `/repos/${t.repo_name}/issues/${pair.number}`).catch((e) => {
-      if (e instanceof GithubRefused && (e.status === 404 || e.status === 410)) return null
+    const issue = await gh<Issue>(t, `/repositories/${t.repo_id}/issues/${pair.number}`).catch((e) => {
+      if (notHere(e)) return null
       throw e
     })
     if (!issue) {
@@ -1123,7 +1309,7 @@ async function fieldsOut(t: Target, project: string, taskId: string, reattaching
   }
 
   if (!pair) {
-    const path = `/repos/${t.repo_name}/issues`
+    const path = `/repositories/${t.repo_id}/issues`
     const made = await gh<Issue>(t, path, {
       method: 'POST',
       body: { title: want.title, body: want.body, assignees: want.assignees, labels: want.labels },
@@ -1143,11 +1329,11 @@ async function fieldsOut(t: Target, project: string, taskId: string, reattaching
       (tx) => tx`
       insert into github_issue (workspace_id, project_id, link_id, task_id, number, issue_id, seen)
       values (${t.workspace_id}, ${project}, ${t.link_id}, ${taskId}, ${made.number}, ${made.id ?? null},
-              ${tx.json({ ...seenOf(made), here: want.body } as never)})
+              ${tx.json({ ...seenOf(made), here, here_hash } as never)})
       on conflict do nothing`,
     )
     if (state === 'closed') {
-      const closed = await gh<Issue>(t, `/repos/${t.repo_name}/issues/${made.number}`, {
+      const closed = await gh<Issue>(t, `/repositories/${t.repo_id}/issues/${made.number}`, {
         method: 'PATCH',
         body: { state, state_reason: reason },
       })
@@ -1155,7 +1341,7 @@ async function fieldsOut(t: Target, project: string, taskId: string, reattaching
         t.linked_by,
         t.workspace_id,
         (tx) => tx`
-        update github_issue set seen = ${tx.json({ ...seenOf(closed), state, reason, here: want.body } as never)}
+        update github_issue set seen = ${tx.json({ ...seenOf(closed), state, reason, here, here_hash } as never)}
         where task_id = ${taskId} and link_id = ${t.link_id}`,
       )
     }
@@ -1166,10 +1352,12 @@ async function fieldsOut(t: Target, project: string, taskId: string, reattaching
   const was = pair.seen
   const send: Record<string, unknown> = {}
   if (want.title !== was.title) send.title = want.title
-  if (want.body !== (was.here ?? was.body ?? '')) {
+  /* Found again by an import, the task's words go over GitHub's wherever
+     they differ from what is there, changed since or not (`reattach`). */
+  if (was.reattach === 'import' ? want.body !== (was.body ?? '') : changedHere(was, words)) {
     /* GitHub's body moved on since we last saw it too: theirs is kept on the
        task as a comment, then ours goes over it. */
-    const there = await gh<Issue>(t, `/repos/${t.repo_name}/issues/${pair.number}`)
+    const there = await gh<Issue>(t, `/repositories/${t.repo_id}/issues/${pair.number}`)
     const theirs = (there.body ?? '').trim()
     if (theirs !== (was.body ?? '') && theirs !== want.body) {
       await rest(t.linked_by, t.workspace_id, 'POST', `/tasks/${taskId}/comments`, {
@@ -1201,7 +1389,7 @@ async function fieldsOut(t: Target, project: string, taskId: string, reattaching
   if (Object.keys(send).length) {
     /* GitHub refuses an assignee who cannot be one there (no access to the
        repository); the rest still goes. */
-    const path = `/repos/${t.repo_name}/issues/${pair.number}`
+    const path = `/repositories/${t.repo_id}/issues/${pair.number}`
     const after = await gh<Issue>(t, path, { method: 'PATCH', body: send }).catch((e) => {
       if (e instanceof GithubRefused && e.status === 422 && send.assignees) {
         const { assignees: _drop, ...rest } = send
@@ -1211,7 +1399,8 @@ async function fieldsOut(t: Target, project: string, taskId: string, reattaching
     })
     const seen = {
       ...seenOf(after),
-      here: send.body !== undefined ? want.body : was.here,
+      here,
+      here_hash,
       ...(was.reattach ? { reattach: was.reattach } : {}),
     }
     await withActor(
@@ -1219,6 +1408,13 @@ async function fieldsOut(t: Target, project: string, taskId: string, reattaching
       t.workspace_id,
       (tx) => tx`
       update github_issue set seen = ${tx.json(seen as never)}, synced_at = now() where task_id = ${taskId}`,
+    )
+  } else if (was.here_hash !== here_hash || was.here !== here) {
+    /* Nothing to send, and known by its hash from now on. */
+    await withActor(
+      t.linked_by,
+      t.workspace_id,
+      (tx) => tx`update github_issue set seen = seen || ${tx.json({ here, here_hash } as never)} where task_id = ${taskId}`,
     )
   }
   await commentsOut(t, project, taskId, pair.number)
@@ -1275,11 +1471,11 @@ async function commentsOut(t: Target, project: string, taskId: string, number: n
         and c.copied_from is null
       order by c.created_at`,
   )
-  const comments = `/repos/${t.repo_name}/issues/${number}/comments`
+  const comments = `/repositories/${t.repo_id}/issues/${number}/comments`
   for (const c of rows) {
     const body = await outText(t, c.body)
     if (c.github_id && c.deleted_at) {
-      await gh(t, `/repos/${t.repo_name}/issues/comments/${c.github_id}`, { method: 'DELETE' }).catch(() => null)
+      await gh(t, `/repositories/${t.repo_id}/issues/comments/${c.github_id}`, { method: 'DELETE' }).catch(() => null)
       await withActor(t.linked_by, t.workspace_id, (tx) => tx`delete from github_comment where comment_id = ${c.id}`)
       continue
     }
@@ -1302,7 +1498,9 @@ async function commentsOut(t: Target, project: string, taskId: string, number: n
        they unlink or leave. A row from before `said_hash` counts a comment
        nobody has written to since (`changed_by` null) as unchanged. */
     const changed = !c.github_id || (c.said_hash ? c.said_hash !== c.hash : c.changed_by !== null)
-    if (c.github_id && [body.trim(), signed.trim()].includes(c.seen_body ?? '')) {
+    /* As sent, or as the version before drew it: by the chips' own words. */
+    const own = names(c.body) ? await outText(t, c.body, true) : body
+    if (c.github_id && [body, signed, own, `**${c.author_name}** on Tuff:\n\n${own}`].some((x) => x.trim() === (c.seen_body ?? ''))) {
       if (c.said_hash !== c.hash)
         await withActor(
           t.linked_by,
@@ -1312,6 +1510,8 @@ async function commentsOut(t: Target, project: string, taskId: string, number: n
         )
       continue
     }
+    /* It names a task or a document, and only what that is called moved. */
+    if (!changed && names(c.body)) continue
     /* As them only when the last change was theirs — whether or not the
        words changed since they were sent. Unchanged is not theirs: the
        owner's words the app edited into their comment, where GitHub would
@@ -1341,7 +1541,7 @@ async function commentsOut(t: Target, project: string, taskId: string, number: n
       await keep(made.id, made.seen, made.by)
       continue
     }
-    const path = `/repos/${t.repo_name}/issues/comments/${c.github_id}`
+    const path = `/repositories/${t.repo_id}/issues/comments/${c.github_id}`
     const patchAsApp = () => gh(t, path, { method: 'PATCH', body: { body: signed } }).then(() => true, refused)
     if (!c.author_github_id) {
       /* The app's own comment: the app changes it, under their name. */
@@ -1378,17 +1578,25 @@ async function commentsOut(t: Target, project: string, taskId: string, number: n
  * the issues of the subtasks that went with it, since deleting a task
  * deletes its subtasks.
  */
-async function gone(t: Target, taskId: string): Promise<void> {
+async function gone(project: string, taskId: string): Promise<void> {
+  /* Read as whoever one of the repositories acts as; each issue is closed
+     in its own. */
+  let as: Target | null = null
+  for (const s of await synced(project)) as ??= await target(project, s.link_id)
+  if (!as) return
   const kids = await withActor(
-    t.linked_by,
-    t.workspace_id,
+    as.linked_by,
+    as.workspace_id,
     (tx) => tx<{ id: string }[]>`
       select c.id from task c join task p on p.id = ${taskId}
       where c.parent_id = p.id and p.deleted_at is not null
         and c.deleted_at = p.deleted_at and c.deleted_by is not distinct from p.deleted_by`,
   )
-  for (const k of kids) await closeAsGone(t, k.id)
-  await closeAsGone(t, taskId)
+  for (const id of [...kids.map((k) => k.id), taskId]) {
+    const link = await linkOf(project, id)
+    const t = link && (await target(project, link))
+    if (t) await closeAsGone(t, id)
+  }
 }
 
 async function closeAsGone(t: Target, taskId: string): Promise<void> {
@@ -1421,8 +1629,16 @@ async function closeAsGone(t: Target, taskId: string): Promise<void> {
     await withActor(t.linked_by, t.workspace_id, (tx) => tx`delete from github_issue where task_id = ${taskId}`)
     return
   }
-  await gh(t, `/repos/${t.repo_name}/issues/${pair.number}/comments`, { method: 'POST', body: { body: 'Deleted in Tuff.' } })
-  await gh(t, `/repos/${t.repo_name}/issues/${pair.number}`, { method: 'PATCH', body: { state: 'closed', state_reason: 'not_planned' } })
+  try {
+    await gh(t, `/repositories/${t.repo_id}/issues/${pair.number}/comments`, { method: 'POST', body: { body: 'Deleted in Tuff.' } })
+    await gh(t, `/repositories/${t.repo_id}/issues/${pair.number}`, {
+      method: 'PATCH',
+      body: { state: 'closed', state_reason: 'not_planned' },
+    })
+  } catch (e) {
+    /* Transferred, it is another repository's to close. */
+    if (!(e instanceof Transferred)) throw e
+  }
   await withActor(t.linked_by, t.workspace_id, (tx) => tx`delete from github_issue where task_id = ${taskId}`)
 }
 
@@ -1437,7 +1653,7 @@ async function importIssues(t: Target, project: string): Promise<string | null> 
      start would move the next page past as many as were closed. */
   const all: Issue[] = []
   for (let page = 1; page <= 50; page++) {
-    const issues = await gh<Issue[]>(t, `/repos/${t.repo_name}/issues?state=open&sort=created&direction=asc&per_page=100&page=${page}`)
+    const issues = await gh<Issue[]>(t, `/repositories/${t.repo_id}/issues?state=open&sort=created&direction=asc&per_page=100&page=${page}`)
     all.push(...issues)
     if (issues.length < 100) break
   }
@@ -1461,7 +1677,7 @@ async function importIssues(t: Target, project: string): Promise<string | null> 
       if (pair) continue
       const task = await taskFrom(t, project, issue)
       if (!task) continue
-      const comments = await gh<GhComment[]>(t, `/repos/${t.repo_name}/issues/${issue.number}/comments?per_page=100`)
+      const comments = await gh<GhComment[]>(t, `/repositories/${t.repo_id}/issues/${issue.number}/comments?per_page=100`)
       for (const c of comments) if (c.user?.type !== 'Bot') await commentHere(t, project, task, c)
     } catch (e) {
       /* Worth another try: the whole import is tried again, and what was
@@ -1517,20 +1733,37 @@ async function heldElsewhere(t: Target, project: string, taskId: string, number:
  * endpoint a person uses; what Tuff cannot hold is said on the task, once.
  */
 
-/* Whether an issue is in this link's repository, by the address it says it
-   is at. Strict: an issue that does not say is not taken for ours. */
-const sameRepo = (t: Target, i: Issue | null | undefined) =>
-  Boolean(i?.repository_url) && i!.repository_url!.toLowerCase().endsWith(`/repos/${t.repo_name.toLowerCase()}`)
+/* Whether an issue is in this link's repository: by its id where the issue
+   says it, else by the address it says it is at, against the name the
+   repository has now — GitHub's, asked once for a piece of work, since the
+   one kept may be another's by today. Strict: an issue that does not say is
+   not taken for ours. */
+async function sameRepo(t: Target, i: Issue, name?: string): Promise<boolean> {
+  if (i.repository?.id != null) return String(i.repository.id) === t.repo_id
+  if (!i.repository_url) return false
+  if (!name) {
+    name = asked.get(t)
+    if (!name) {
+      const now = await gh<{ id?: number; full_name: string }>(t, `/repositories/${t.repo_id}`)
+      if (String(now.id) !== t.repo_id) return false
+      name = now.full_name
+      asked.set(t, name)
+      await heardName(t, name)
+    }
+  }
+  return i.repository_url.toLowerCase().endsWith(`/repos/${name.toLowerCase()}`)
+}
+const asked = new WeakMap<Target, string>()
 
 /* What GitHub has an issue under now: its number when that is an issue of
    this repository, or that it is under another repository's. */
 async function githubParent(t: Target, number: number): Promise<{ number: number | null; elsewhere: boolean }> {
-  const up = await gh<Issue>(t, `/repos/${t.repo_name}/issues/${number}/parent`).catch((e) => {
+  const up = await gh<Issue>(t, `/repositories/${t.repo_id}/issues/${number}/parent`).catch((e) => {
     if (e instanceof GithubRefused && (e.status === 404 || e.status === 410)) return null
     throw e
   })
   if (!up) return { number: null, elsewhere: false }
-  return sameRepo(t, up) ? { number: up.number, elsewhere: false } : { number: null, elsewhere: true }
+  return (await sameRepo(t, up)) ? { number: up.number, elsewhere: false } : { number: null, elsewhere: true }
 }
 
 /*
@@ -1543,10 +1776,10 @@ async function githubParent(t: Target, number: number): Promise<{ number: number
 async function unNest(t: Target, pair: Pair, from: number): Promise<void> {
   const id = await issueIdOf(t, pair)
   const out = (parent: number) =>
-    gh(t, `/repos/${t.repo_name}/issues/${parent}/sub_issue`, { method: 'DELETE', body: { sub_issue_id: id } }).then(
+    gh(t, `/repositories/${t.repo_id}/issues/${parent}/sub_issue`, { method: 'DELETE', body: { sub_issue_id: id } }).then(
       () => true,
       (e) => {
-        if (e instanceof GithubRefused && (e.status === 404 || e.status === 410)) return false
+        if (notHere(e)) return false
         throw e
       },
     )
@@ -1558,7 +1791,7 @@ async function unNest(t: Target, pair: Pair, from: number): Promise<void> {
 /* GitHub's id for a paired issue, asked once and kept. */
 async function issueIdOf(t: Target, pair: Pair): Promise<number> {
   if (pair.issue_id) return Number(pair.issue_id)
-  const issue = await gh<Issue>(t, `/repos/${t.repo_name}/issues/${pair.number}`)
+  const issue = await gh<Issue>(t, `/repositories/${t.repo_id}/issues/${pair.number}`)
   if (!issue.id) throw new Error(`issue #${pair.number} came without its id`)
   await withActor(
     t.linked_by,
@@ -1631,8 +1864,10 @@ async function nest(t: Target, project: string, taskId: string, force = false): 
   const parentPair = held && !held.dead ? held : null
   /* A parent with no issue (its own refused): this one's issue stands
      alone, as Linear's does under a parent that is not synced — and
-     `parent_here` is left behind, so it is tried again on the next sync. */
-  if (row.parent_id && !parentPair) return
+     `parent_here` is left behind, so it is tried again on the next sync.
+     One whose issue is in another repository of the project: alone here,
+     and settled. */
+  if (row.parent_id && !parentPair && !(await inAnother(t, row.parent_id))) return
   const want = parentPair?.number ?? null
 
   if (want === there) return void (await mark({ nest_said: null }))
@@ -1648,7 +1883,7 @@ async function nest(t: Target, project: string, taskId: string, force = false): 
   if (row.refused === want && row.refused_lately) return
   const id = await issueIdOf(t, row)
   try {
-    await gh(t, `/repos/${t.repo_name}/issues/${want}/sub_issues`, {
+    await gh(t, `/repositories/${t.repo_id}/issues/${want}/sub_issues`, {
       method: 'POST',
       body: { sub_issue_id: id, replace_parent: true },
     })
@@ -1688,7 +1923,7 @@ async function order(t: Target, parent: string, taskId: string, number: number, 
   const at = sibs.findIndex((s) => s.id === taskId)
   if (at < 0 || at === sibs.length - 1) return
   const before = sibs[at - 1]
-  await gh(t, `/repos/${t.repo_name}/issues/${number}/sub_issues/priority`, {
+  await gh(t, `/repositories/${t.repo_id}/issues/${number}/sub_issues/priority`, {
     method: 'PATCH',
     body: before
       ? { sub_issue_id: id, after_id: Number(before.issue_id) }
@@ -1766,8 +2001,8 @@ async function nestFromGithub(t: Target, project: string, pair: Pair): Promise<v
 }
 
 /** A sub-issue added or removed on GitHub: a subtask made, moved or let go here. */
-export async function fromSubIssue(project: string, p: Record<string, any>): Promise<void> {
-  const t = await target(project)
+export async function fromSubIssue(project: string, link: string, p: Record<string, any>): Promise<void> {
+  const t = await target(project, link)
   if (!t) return
   /* Our own, come back as the app — and only ours: another app moving
      sub-issues (an automation of the team's) is somebody's change. */
@@ -1789,9 +2024,10 @@ export async function fromSubIssue(project: string, p: Record<string, any>): Pro
   const parentSide = p.action === 'sub_issue_added' || p.action === 'sub_issue_removed'
   const ours = Number(p.repository?.id)
   if (!ours) return
-  const named = (repo: { id?: unknown } | undefined, i: Issue) => (repo?.id != null ? Number(repo.id) === ours : sameRepo(t, i))
-  const childOurs = parentSide ? named(p.sub_issue_repo, child) : true
-  const parentOurs = parentSide ? true : named(p.parent_issue_repo, parent)
+  const name = typeof p.repository?.full_name === 'string' ? p.repository.full_name : undefined
+  const named = async (repo: { id?: unknown } | undefined, i: Issue) => (repo?.id != null ? Number(repo.id) === ours : sameRepo(t, i, name))
+  const childOurs = parentSide ? await named(p.sub_issue_repo, child) : true
+  const parentOurs = parentSide ? true : await named(p.parent_issue_repo, parent)
   /* Another repository's issue under one of ours is not ours to keep. */
   if (!childOurs) return
 
@@ -1859,9 +2095,11 @@ async function importNesting(t: Target, project: string, parents: number[]): Pro
     const parentPair = await pairOf(t, project, number)
     if (!parentPair || parentPair.dead) continue
     for (let page = 1; page <= 10; page++) {
-      const subs = await gh<Issue[]>(t, `/repos/${t.repo_name}/issues/${number}/sub_issues?per_page=100&page=${page}`)
+      const subs = await gh<Issue[]>(t, `/repositories/${t.repo_id}/issues/${number}/sub_issues?per_page=100&page=${page}`).catch(
+        async (e) => (await letGoOf(t, e), [] as Issue[]),
+      )
       for (const c of subs) {
-        if (!sameRepo(t, c)) continue
+        if (!(await sameRepo(t, c))) continue
         const [pair] = await withActor(
           t.linked_by,
           t.workspace_id,

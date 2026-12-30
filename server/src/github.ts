@@ -81,9 +81,11 @@ export class GithubRefused extends Error {
 }
 
 /** One request to GitHub's API, as the app or as an installation. */
-export async function call<T>(path: string, opts: { method?: string; as: string; body?: unknown }): Promise<T> {
+export async function call<T>(path: string, opts: { method?: string; as: string; body?: unknown; stay?: boolean }): Promise<T> {
   const r = await fetch(`${API}${path}`, {
     method: opts.method ?? 'GET',
+    /* `stay`: sent on somewhere else is an answer, a 301, and not followed. */
+    ...(opts.stay ? { redirect: 'manual' as const } : {}),
     headers: {
       accept: 'application/vnd.github+json',
       authorization: `Bearer ${opts.as}`,
@@ -111,7 +113,11 @@ export async function call<T>(path: string, opts: { method?: string; as: string;
 }
 
 /** The same, as an installation. */
-export async function asInstallation<T>(installationId: number, path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function asInstallation<T>(
+  installationId: number,
+  path: string,
+  opts: { method?: string; body?: unknown; stay?: boolean } = {},
+): Promise<T> {
   return call<T>(path, { ...opts, as: await installationToken(installationId) })
 }
 

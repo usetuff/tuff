@@ -7930,9 +7930,11 @@ public enum API {
     // MARK: - ProjectGithub
     public struct ProjectGithub: Codable, Sendable {
         public let link: GithubLink?
+        public let links: [GithubLink]?
 
-        public init(link: GithubLink?) {
+        public init(link: GithubLink?, links: [GithubLink]?) {
             self.link = link
+            self.links = links
         }
     }
 
@@ -8874,6 +8876,7 @@ public enum API {
         public let mergeable: Bool?
         public let mergedAt, mergedByName, mergedLogin: String?
         public let number: Int
+        public let repoID: String?
         public let repoName: String
         public let review: String?
         public let state, title, url: String
@@ -8893,11 +8896,12 @@ public enum API {
             case mergedByName = "merged_by_name"
             case mergedLogin = "merged_login"
             case number
+            case repoID = "repo_id"
             case repoName = "repo_name"
             case review, state, title, url
         }
 
-        public init(additions: Int?, authorAvatar: String?, authorLogin: String?, baseRef: String?, changedFiles: Int?, checks: String?, closes: Bool, deletions: Int?, deploys: [Deploy]?, draft: Bool, fromFork: Bool?, headLabel: String?, headRef: String?, linked: Bool?, mergeable: Bool?, mergedAt: String?, mergedByName: String?, mergedLogin: String?, number: Int, repoName: String, review: String?, state: String, title: String, url: String) {
+        public init(additions: Int?, authorAvatar: String?, authorLogin: String?, baseRef: String?, changedFiles: Int?, checks: String?, closes: Bool, deletions: Int?, deploys: [Deploy]?, draft: Bool, fromFork: Bool?, headLabel: String?, headRef: String?, linked: Bool?, mergeable: Bool?, mergedAt: String?, mergedByName: String?, mergedLogin: String?, number: Int, repoID: String?, repoName: String, review: String?, state: String, title: String, url: String) {
             self.additions = additions
             self.authorAvatar = authorAvatar
             self.authorLogin = authorLogin
@@ -8917,6 +8921,7 @@ public enum API {
             self.mergedByName = mergedByName
             self.mergedLogin = mergedLogin
             self.number = number
+            self.repoID = repoID
             self.repoName = repoName
             self.review = review
             self.state = state
@@ -11249,6 +11254,7 @@ public enum API {
         public let cycle: String?
         public let files: Int
         public let fromProjectID: String
+        public let githubRepo: String?
         public let githubTo: Bool
         public let id: String?
         public let labelsDropped, labelsKept: [String]
@@ -11269,6 +11275,7 @@ public enum API {
             case commentsEdited = "comments_edited"
             case cycle, files
             case fromProjectID = "from_project_id"
+            case githubRepo = "github_repo"
             case githubTo = "github_to"
             case id
             case labelsDropped = "labels_dropped"
@@ -11283,7 +11290,7 @@ public enum API {
             case subtasks, tasks
         }
 
-        public init(assigneesDropped: [AssigneesDropped], commentFiles: Int?, comments: Int?, commentsCopied: Int?, commentsEdited: Int?, cycle: String?, files: Int, fromProjectID: String, githubTo: Bool, id: String?, labelsDropped: [String], labelsKept: [String], listID: String?, listName: String?, number: Int?, projectID: String, taskCopiedRepeat: Repeat?, repeatDropped: Bool?, repeatTimeLeft: Bool?, subtasks: Int, tasks: [TaskInProject]?) {
+        public init(assigneesDropped: [AssigneesDropped], commentFiles: Int?, comments: Int?, commentsCopied: Int?, commentsEdited: Int?, cycle: String?, files: Int, fromProjectID: String, githubRepo: String?, githubTo: Bool, id: String?, labelsDropped: [String], labelsKept: [String], listID: String?, listName: String?, number: Int?, projectID: String, taskCopiedRepeat: Repeat?, repeatDropped: Bool?, repeatTimeLeft: Bool?, subtasks: Int, tasks: [TaskInProject]?) {
             self.assigneesDropped = assigneesDropped
             self.commentFiles = commentFiles
             self.comments = comments
@@ -11292,6 +11299,7 @@ public enum API {
             self.cycle = cycle
             self.files = files
             self.fromProjectID = fromProjectID
+            self.githubRepo = githubRepo
             self.githubTo = githubTo
             self.id = id
             self.labelsDropped = labelsDropped
@@ -11921,6 +11929,7 @@ public enum API {
         public let authorID: String
         public let body: [String: JSONAny]?
         public let can: [String]
+        public let githubRepoID: Int?
         public let id: String
         public let labels: [LabelOnTask]
         public let listID: String?
@@ -11932,7 +11941,9 @@ public enum API {
 
         public enum CodingKeys: String, CodingKey {
             case authorID = "author_id"
-            case body, can, id, labels
+            case body, can
+            case githubRepoID = "github_repo_id"
+            case id, labels
             case listID = "list_id"
             case number, priority
             case projectID = "project_id"
@@ -11941,10 +11952,11 @@ public enum API {
             case title
         }
 
-        public init(authorID: String, body: [String: JSONAny]?, can: [String], id: String, labels: [LabelOnTask], listID: String?, number: Int, priority: Priority?, projectID: String, subtasks: [TaskTemplatePart], templateAt: String, title: String) {
+        public init(authorID: String, body: [String: JSONAny]?, can: [String], githubRepoID: Int?, id: String, labels: [LabelOnTask], listID: String?, number: Int, priority: Priority?, projectID: String, subtasks: [TaskTemplatePart], templateAt: String, title: String) {
             self.authorID = authorID
             self.body = body
             self.can = can
+            self.githubRepoID = githubRepoID
             self.id = id
             self.labels = labels
             self.listID = listID

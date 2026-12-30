@@ -457,6 +457,10 @@ export const ERRORS_JA: ErrorWords = {
     'You can put up to 20 reactions on a task.': '1つのタスクに付けられるリアクションは20個までです。',
     'The end is before the start.': '終了が開始より前になっています。',
     'That sprint belongs to another project.': '別のプロジェクトのスプリントです。',
+    'Two repositories have a pull request with that number. Say which.':
+      'その番号のプルリクエストは2つのリポジトリにあります。どちらかを指定してください。',
+    'A project can have up to 20 repositories.': '1つのプロジェクトに追加できるリポジトリは20個までです。',
+    'Choose a repository this project keeps issues in sync with.': 'このプロジェクトがissueを同期しているリポジトリを選んでください。',
     'A task can’t wait on itself.': 'タスクは自分自身を待てません。',
     'That would make a loop: it already waits on this task.': 'ループになります。すでにこのタスクを待っています。',
     'A task can wait on fifty things at most.': '1つのタスクが待てるのは最大50件です。',

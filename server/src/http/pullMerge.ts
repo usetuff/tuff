@@ -47,13 +47,27 @@ type Found = {
  * The pull request by its number among those that name this task, under
  * this project's live link, of an installation this workspace holds — so
  * a number of another repository, project or workspace is nothing here.
- * As the person, under the policies everything else is read under.
+ * As the person, under the policies everything else is read under. `repo`
+ * is GitHub's id of the repository, where the task has that number from
+ * two of the project's.
+ *
+ * Which there are is counted by repository, not by live link: a repository's
+ * link is made anew when its sync is turned on, and its pull requests stay
+ * under the last one until GitHub tells of them again. Counted by links, a
+ * task with two #12 had one of them, and it was merged unasked.
  */
-async function find(ctx: AuthContext, taskId: string, number: number): Promise<Found | null> {
-  const [row] = await withActor(
-    ctx.actorId,
-    ctx.workspaceId,
-    (tx) => tx<Found[]>`
+async function find(ctx: AuthContext, taskId: string, number: number, repo: string | null): Promise<Found | 'which' | null> {
+  const { rows, repos } = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+    const [count] = await tx<{ n: number }[]>`
+      select count(distinct was.repo_id)::int as n
+      from task t
+      join github_pull_task pt on pt.task_id = t.id
+      join github_pull p on p.id = pt.pull_id and p.number = ${number} and p.project_id = t.project_id
+      join github_link was on was.id = p.link_id and was.project_id = t.project_id and was.workspace_id = t.workspace_id
+      where t.id = ${taskId} and t.deleted_at is null and t.workspace_id = ${ctx.workspaceId}
+        and exists (select 1 from github_link l
+                    where l.project_id = t.project_id and l.repo_id = was.repo_id and l.deleted_at is null)`
+    const rows = await tx<Found[]>`
       select p.id as pull_id, p.number, l.repo_id::text as repo_id, l.repo_name, t.project_id, t.id as task_id
       from task t
       join github_pull_task pt on pt.task_id = t.id
@@ -61,9 +75,15 @@ async function find(ctx: AuthContext, taskId: string, number: number): Promise<F
       join github_link l on l.id = p.link_id and l.project_id = t.project_id and l.workspace_id = t.workspace_id
                         and l.deleted_at is null and l.stopped_at is null
       join github_install i on i.id = l.install_id and i.workspace_id = t.workspace_id and i.deleted_at is null
-      where t.id = ${taskId} and t.deleted_at is null and t.workspace_id = ${ctx.workspaceId}`,
-  )
-  return row ?? null
+      where t.id = ${taskId} and t.deleted_at is null and t.workspace_id = ${ctx.workspaceId}
+        and (${repo}::bigint is null or l.repo_id = ${repo}::bigint)
+      limit 2`
+    return { rows, repos: count?.n ?? 0 }
+  })
+  /* Two repositories of the project with that number on this task, and
+     nobody said which: never guessed. */
+  if (rows.length > 1 || (repo === null && repos > 1)) return 'which'
+  return rows[0] ?? null
 }
 
 type Repo = {
@@ -270,8 +290,15 @@ async function ready(c: Ctx): Promise<{ ctx: AuthContext; found: Found; token: s
   const taskId = c.req.param('id') ?? ''
   const number = Number(c.req.param('number'))
   if (!/^[0-9a-f-]{36}$/i.test(taskId) || !Number.isInteger(number) || number < 1 || number > 2 ** 31 - 1) return c.json(missing, 404)
-  const found = await find(ctx, taskId, number)
+  const repo = c.req.query('repo_id') ?? null
+  if (repo !== null && !/^[1-9][0-9]{0,17}$/.test(repo)) return c.json(missing, 404)
+  const found = await find(ctx, taskId, number, repo)
   if (!found) return c.json(missing, 404)
+  if (found === 'which')
+    return c.json(
+      { error: { code: 'which_repository', message: 'Two repositories have a pull request with that number. Say which.' } },
+      409,
+    )
   if (!allowIn(ctx, 'pull.merge', found.project_id, { inProject: true })) return c.json(forbidden, 403)
   const token = await personToken(ctx.actorId)
   if (!token) return c.json({ error: { code: 'link_github', message: 'Connect your GitHub to merge from Tuff.' } }, 409)
@@ -363,7 +390,7 @@ pullMerge.post('/tasks/:id/pulls/:number/merge', async (c) => {
        finds it merged already and tells nobody. */
     if (mark) await tellMarks(tx, null, { state: 'merged', draft: false, ...mark })
     const rows = await tx<{ id: string; asked: string[] | null; spent: boolean }[]>`
-      select * from fold_merge_approvals(${found.task_id}, ${found.number}, ${body.data.head_sha})`
+      select * from fold_pull_approvals(${found.task_id}, ${found.pull_id}, ${body.data.head_sha})`
     await record(tx, ctx, 'task.merge', {
       projectId: found.project_id,
       objectType: 'task',

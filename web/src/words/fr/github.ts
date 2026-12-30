@@ -17,6 +17,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   ownerConnects: 'Le propriétaire de l’espace de travail connecte GitHub dans les paramètres.',
   repository: 'Dépôt',
   noRepository: 'Aucun dépôt',
+  addRepository: 'Ajouter un dépôt',
   linkedBy: (who: string) => `Lié par ${who}. Les changements venus de GitHub sont faits en son nom.`,
   linkHint:
     'Citez une tâche dans une branche ou une pull request, par exemple RED-12, pour la lier. « Fixes RED-12 » la termine à la fusion.',
@@ -30,6 +31,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   confirmPublic: (repo: string) =>
     `${repo} est public, et chaque tâche et commentaire de ce projet le sera aussi. Saisissez ${repo} pour confirmer.`,
   unlink: 'Délier',
+  unlinked: 'Délié',
   yours: 'Votre GitHub',
   linkYours: 'Connecter votre GitHub',
   unlinkYours: 'Déconnecter',

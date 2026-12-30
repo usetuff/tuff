@@ -462,6 +462,11 @@ export const ERRORS_RU: ErrorWords = {
     'You can put up to 20 reactions on a task.': 'На задачу можно поставить до 20 реакций.',
     'The end is before the start.': 'Конец раньше начала.',
     'That sprint belongs to another project.': 'Этот спринт из другого проекта.',
+    'Two repositories have a pull request with that number. Say which.':
+      'Pull request с таким номером есть в двух репозиториях. Укажите, в каком.',
+    'A project can have up to 20 repositories.': 'В проекте может быть до 20 репозиториев.',
+    'Choose a repository this project keeps issues in sync with.':
+      'Выберите репозиторий, issues которого синхронизируются с этим проектом.',
     'A task can’t wait on itself.': 'Задача не может ждать саму себя.',
     'That would make a loop: it already waits on this task.': 'Получится цикл: она уже ждёт эту задачу.',
     'A task can wait on fifty things at most.': 'Задача может ждать не больше пятидесяти других.',

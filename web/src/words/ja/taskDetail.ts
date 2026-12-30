@@ -40,7 +40,7 @@ export const TASK_DETAIL: Words<typeof en.TASK_DETAIL> = {
     '元のタスクと同じように繰り返します。コピーで置き換える場合は、元のタスクを「繰り返さない」にしてください。そうしないと両方が繰り返します。',
   copyRepeatTime: 'スケジュールは元のタスクに残ります。コピーでもう一度設定してください。',
   copyRepeatDropped: (l: string) => `「${l}」に完了した状態で入るため、繰り返しません。`,
-  copyGithubTo: (p: string) => `${p}のGitHubリポジトリのIssueになります。`,
+  copyGithubTo: (r: string) => `GitHubの${r}のIssueになります。`,
   copy: 'コピー',
   copying: 'コピー中…',
   couldntCopy: 'タスクをコピーできませんでした。もう一度お試しください。',

@@ -342,40 +342,65 @@ type LinkRow = {
 
 githubApi.get('/projects/:id/github', async (c) => {
   const ctx = c.get('ctx')
-  const [link] = await withActor(
+  const links = await withActor(
     ctx.actorId,
     ctx.workspaceId,
     (tx) =>
       tx<LinkRow[]>`
       select l.id, l.repo_id::text, l.repo_name, l.private, l.issues, l.linked_by, a.name as linked_by_name, l.stopped_at
       from github_link l join actor a on a.id = l.linked_by
-      where l.project_id = ${c.req.param('id')} and l.deleted_at is null`,
+      where l.project_id = ${c.req.param('id')} and l.deleted_at is null
+      order by coalesce(l.place, l.created_at), l.id`,
   )
-  return c.json({ link: link ?? null })
+  /* `link` is the first, which is all the clients before know of. */
+  return c.json({ link: links[0] ?? null, links })
 })
 
 /* A person's, and not from a workspace's own domain — `routes.ts` refuses
    that before this, and the row's own policy asks the same (migration 527). */
 const byHand = (ctx: AuthContext): boolean => !ctx.viaMcp && !ctx.viaGithub && !ctx.viaImport && !ctx.agent && !ctx.host
 
+/* A project links a handful; this is where a mistake stops. */
+const REPOSITORIES_A_PROJECT = 20
+
+const REPO_ID = /^[1-9][0-9]{0,15}$/
+
 /**
  * A repository for this project, by whoever may change the project's
  * settings — and they are who GitHub's changes are made as. A public one
  * with its issues is confirmed by typing its name: everything synced there
  * is public.
+ *
+ * One the project has already is changed — its sync, or who it acts as —
+ * and keeps its place among the others. A new one is added beside them. The
+ * way it was asked while a project had one (`instead`), the repository named
+ * is the first from then on: a new one comes instead of the first, and one
+ * the project has already is only brought before it.
  */
-githubApi.put('/projects/:id/github', async (c) => {
+async function link(
+  c: Context<{ Vars: Vars; Variables: Vars }>,
+  asked: { repo_id: number; issues?: boolean | undefined; confirm?: string | undefined },
+  instead: boolean,
+) {
   const ctx = c.get('ctx')
-  const projectId = c.req.param('id')
-  if (!byHand(ctx) || !allowIn(ctx, 'project.tools', projectId)) return c.json(forbidden, 403)
-  const body = z
-    .object({ repo_id: z.number().int().positive(), issues: z.boolean().default(false), confirm: z.string().optional() })
-    .safeParse(await c.req.json().catch(() => ({})))
-  if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
+  const projectId = c.req.param('id')!
   const row = await installed(ctx)
   if (!row) return c.json({ error: { code: 'invalid', message: 'Connect GitHub in the workspace’s settings first.' } }, 400)
-  const repo = (await repositories(Number(row.installation_id))).find((r) => r.id === body.data.repo_id)
+  const repo = (await repositories(Number(row.installation_id))).find((r) => r.id === asked.repo_id)
   if (!repo) return c.json({ error: { code: 'invalid', message: 'The Tuff app can’t see that repository.' } }, 400)
+  /* Its sync not said: as it is, and off for one not linked yet. The older
+     way, off for the first too, which is how the clients that know of one
+     turn it off; another the project has is only being brought first. */
+  const linked = await withActor(
+    ctx.actorId,
+    ctx.workspaceId,
+    (tx) => tx<{ repo_id: string; issues: boolean }[]>`
+      select repo_id::text, issues from github_link where project_id = ${projectId} and deleted_at is null
+      order by coalesce(place, created_at), id`,
+  )
+  const had = linked.find((l) => l.repo_id === String(repo.id))
+  const kept = asked.issues === undefined && had !== undefined && !(instead && had === linked[0])
+  const issues = asked.issues ?? (kept ? had.issues : false)
   /*
    * Somebody who is not the owner links only what they can see on GitHub
    * themselves. The installation is the workspace's, and its repositories
@@ -387,11 +412,12 @@ githubApi.put('/projects/:id/github', async (c) => {
        kept in sync, since our changes are then written there as the app. */
     const mine = await personToken(ctx.actorId)
     const may = mine ? await personOnRepo(mine, repo.full_name) : 'none'
-    if (may === 'none' || (body.data.issues && may !== 'write')) {
+    if (may === 'none' || (issues && may !== 'write')) {
       return c.json({ error: { code: 'forbidden', message: 'Connect your own GitHub with access to that repository to link it.' } }, 403)
     }
   }
-  if (body.data.issues && !repo.private && body.data.confirm !== repo.full_name) {
+  /* On already and nothing said of it: its name was typed when it was turned on. */
+  if (issues && !kept && !repo.private && asked.confirm !== repo.full_name) {
     return c.json(
       {
         error: {
@@ -403,6 +429,9 @@ githubApi.put('/projects/:id/github', async (c) => {
     )
   }
   const done = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
+    /* One at a time in a project: which is the first, and how many there
+       are, is read here and written below. */
+    await tx`select pg_advisory_xact_lock(hashtextextended(${`github:${projectId}`}, 0))`
     const [p] = await tx<{ sample: boolean }[]>`select sample from project where id = ${projectId} and deleted_at is null`
     if (!p) return 'missing' as const
     /* A sample is nobody's work, and anybody on it deletes it for good in
@@ -417,41 +446,101 @@ githubApi.put('/projects/:id/github', async (c) => {
       select 1 from github_link
       where workspace_id = ${ctx.workspaceId} and repo_id = ${repo.id} and project_id <> ${projectId} and deleted_at is null`
     if (elsewhere) return 'taken' as const
-    await tx`update github_link set deleted_at = now() where project_id = ${projectId} and deleted_at is null`
+    const live = await tx<{ id: string; repo_id: string; place: string }[]>`
+      select id, repo_id::text, coalesce(place, created_at)::text as place from github_link
+      where project_id = ${projectId} and deleted_at is null
+      order by coalesce(place, created_at), id`
+    const same = live.find((l) => l.repo_id === String(repo.id))
+    const goes = same ?? (instead ? live[0] : undefined)
+    if (!goes && live.length >= REPOSITORIES_A_PROJECT) return 'many' as const
+    if (goes) await tx`update github_link set deleted_at = now() where id = ${goes.id} and deleted_at is null`
+    /* Where it stands: where the row it comes instead of stood. */
+    const before = instead && same !== undefined && same !== live[0]
+    const place = before ? live[0]!.place : (goes?.place ?? null)
+    const id = uuidv7()
     await tx`
-      insert into github_link (id, workspace_id, project_id, install_id, repo_id, repo_name, private, issues, linked_by)
-      values (${uuidv7()}, ${ctx.workspaceId}, ${projectId}, ${row.id}, ${repo.id}, ${repo.full_name}, ${repo.private},
-              ${body.data.issues}, ${ctx.actorId})`
+      insert into github_link (id, workspace_id, project_id, install_id, repo_id, repo_name, private, issues, linked_by, place)
+      values (${id}, ${ctx.workspaceId}, ${projectId}, ${row.id}, ${repo.id}, ${repo.full_name}, ${repo.private},
+              ${issues}, ${ctx.actorId}, ${place}::text::timestamptz - ${before ? '1 microsecond' : '0'}::text::interval)`
     await record(tx, ctx, 'project.github', { projectId, objectType: 'project', objectId: projectId, meta: { repo: repo.full_name } })
-    /* Its open issues brought across, by the worker. */
-    if (body.data.issues) {
+    /* Its open issues brought across, by the worker.
+       This repository's alone, by its link. */
+    if (issues) {
       await tx`
         insert into github_out (id, workspace_id, project_id, kind, object_id, actor_id)
-        values (${uuidv7()}, ${ctx.workspaceId}, ${projectId}, 'import', ${projectId}, ${ctx.actorId})`
+        values (${uuidv7()}, ${ctx.workspaceId}, ${projectId}, 'import', ${id}, ${ctx.actorId})`
     }
     return 'ok' as const
+  }).catch((e) => {
+    /* Linked by somebody at the same moment, or to a project this person
+       cannot see: the database holds it, one project a repository. */
+    if ((e as { code?: string }).code === '23505') return 'taken' as const
+    throw e
   })
   if (done === 'missing') return c.json(missing, 404)
   if (done === 'sample') return c.json({ error: { code: 'sample', message: 'A sample project can’t be linked to a repository.' } }, 409)
   if (done === 'taken') return c.json({ error: { code: 'conflict', message: 'That repository is linked to another project.' } }, 409)
+  if (done === 'many') return c.json({ error: { code: 'conflict', message: 'A project can have up to 20 repositories.' } }, 409)
   if (done === 'forge')
     return c.json(
       { error: { code: 'conflict', message: 'This project is linked to a GitLab or Gitea repository. Disconnect it first.' } },
       409,
     )
   return c.json({ repo_name: repo.full_name }, 200)
+}
+
+const Linking = z.object({ issues: z.boolean().optional(), confirm: z.string().optional() })
+
+/* As it was asked while a project had one repository, and by what still
+   knows of one: it speaks of the first. */
+githubApi.put('/projects/:id/github', async (c) => {
+  const ctx = c.get('ctx')
+  if (!byHand(ctx) || !allowIn(ctx, 'project.tools', c.req.param('id'))) return c.json(forbidden, 403)
+  const body = Linking.extend({ repo_id: z.number().int().positive() }).safeParse(await c.req.json().catch(() => ({})))
+  if (!body.success) return c.json({ error: { code: 'invalid' } }, 400)
+  return link(c, body.data, true)
+})
+
+/* One of several, by GitHub's id: added beside the others, or changed. */
+githubApi.put('/projects/:id/github/:repo', async (c) => {
+  const ctx = c.get('ctx')
+  if (!byHand(ctx) || !allowIn(ctx, 'project.tools', c.req.param('id'))) return c.json(forbidden, 403)
+  const body = Linking.safeParse(await c.req.json().catch(() => ({})))
+  if (!body.success || !REPO_ID.test(c.req.param('repo'))) return c.json({ error: { code: 'invalid' } }, 400)
+  return link(c, { ...body.data, repo_id: Number(c.req.param('repo')) }, false)
 })
 
 githubApi.delete('/projects/:id/github', async (c) => {
   const ctx = c.get('ctx')
   const projectId = c.req.param('id')
   if (!byHand(ctx) || !allowIn(ctx, 'project.tools', projectId)) return c.json(forbidden, 403)
+  /* The first, which is the one whoever asks this way was shown. */
   await withActor(
     ctx.actorId,
     ctx.workspaceId,
-    (tx) => tx`update github_link set deleted_at = now() where project_id = ${projectId} and deleted_at is null`,
+    (tx) => tx`
+      update github_link set deleted_at = now()
+      where deleted_at is null and id = (
+        select id from github_link where project_id = ${projectId} and deleted_at is null
+        order by coalesce(place, created_at), id limit 1)`,
   )
   return c.body(null, 204)
+})
+
+githubApi.delete('/projects/:id/github/:repo', async (c) => {
+  const ctx = c.get('ctx')
+  const projectId = c.req.param('id')
+  if (!byHand(ctx) || !allowIn(ctx, 'project.tools', projectId)) return c.json(forbidden, 403)
+  if (!REPO_ID.test(c.req.param('repo'))) return c.json(missing, 404)
+  const gone = await withActor(
+    ctx.actorId,
+    ctx.workspaceId,
+    (tx) => tx`
+      update github_link set deleted_at = now()
+      where project_id = ${projectId} and repo_id = ${c.req.param('repo')}::bigint and deleted_at is null
+      returning id`,
+  )
+  return gone.length ? c.body(null, 204) : c.json(missing, 404)
 })
 
 /* ------------------------------------------------- a person's own account */

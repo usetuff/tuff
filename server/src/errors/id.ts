@@ -453,6 +453,10 @@ export const ERRORS_ID: ErrorWords = {
     'You can put up to 20 reactions on a task.': 'Anda dapat memberi hingga 20 reaksi pada satu tugas.',
     'The end is before the start.': 'Waktu selesai lebih awal dari waktu mulai.',
     'That sprint belongs to another project.': 'Sprint itu milik proyek lain.',
+    'Two repositories have a pull request with that number. Say which.':
+      'Dua repositori punya pull request dengan nomor itu. Sebutkan yang mana.',
+    'A project can have up to 20 repositories.': 'Satu proyek bisa punya hingga 20 repositori.',
+    'Choose a repository this project keeps issues in sync with.': 'Pilih repositori yang issue-nya disinkronkan dengan proyek ini.',
     'A task can’t wait on itself.': 'Tugas tidak dapat menunggu dirinya sendiri.',
     'That would make a loop: it already waits on this task.': 'Itu akan membuat putaran: tugas itu sudah menunggu tugas ini.',
     'A task can wait on fifty things at most.': 'Tugas dapat menunggu paling banyak 50 hal.',

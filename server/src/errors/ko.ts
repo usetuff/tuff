@@ -436,6 +436,10 @@ export const ERRORS_KO: ErrorWords = {
     'You can put up to 20 reactions on a task.': '작업 하나에 반응을 최대 20개까지 남길 수 있습니다.',
     'The end is before the start.': '끝이 시작보다 앞서 있어요.',
     'That sprint belongs to another project.': '다른 프로젝트의 스프린트예요.',
+    'Two repositories have a pull request with that number. Say which.':
+      '그 번호의 풀 리퀘스트가 저장소 두 곳에 있어요. 어느 저장소인지 알려 주세요.',
+    'A project can have up to 20 repositories.': '프로젝트에는 저장소를 20개까지 둘 수 있어요.',
+    'Choose a repository this project keeps issues in sync with.': '이 프로젝트가 이슈를 동기화하는 저장소를 선택하세요.',
     'A task can’t wait on itself.': '작업은 자기 자신을 기다릴 수 없어요.',
     'That would make a loop: it already waits on this task.': '순환이 생겨요. 이미 이 작업을 기다리고 있어요.',
     'A task can wait on fifty things at most.': '작업 하나는 최대 50개까지 기다릴 수 있어요.',

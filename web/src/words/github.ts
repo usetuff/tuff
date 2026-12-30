@@ -16,6 +16,7 @@ export const GITHUB = say('github', 'GITHUB', {
 
   repository: 'Repository',
   noRepository: 'No repository',
+  addRepository: 'Add repository',
   linkedBy: (who: string) => `Linked by ${who}. Changes from GitHub are made as them.`,
   linkHint: 'Name a task in a branch or pull request, like RED-12, to link it. “Fixes RED-12” finishes it when merged.',
   takenBy: 'Linked to another project',
@@ -26,6 +27,7 @@ export const GITHUB = say('github', 'GITHUB', {
     'Its issues and this project’s tasks become the same, both ways: titles, descriptions, status, people, labels and comments. Open issues are brought in.',
   confirmPublic: (repo: string) => `${repo} is public, and so will be every task and comment in this project. Type ${repo} to confirm.`,
   unlink: 'Unlink',
+  unlinked: 'Unlinked',
 
   yours: 'Your GitHub',
   linkYours: 'Connect your GitHub',

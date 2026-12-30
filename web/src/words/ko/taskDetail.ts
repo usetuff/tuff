@@ -40,7 +40,7 @@ export const TASK_DETAIL: Words<typeof en.TASK_DETAIL> = {
   copyRepeats: '사본도 원본처럼 반복돼요. 사본이 원본을 대신한다면 원본을 ‘반복 안함’으로 바꿔 주세요. 그렇지 않으면 둘 다 반복돼요.',
   copyRepeatTime: '예약 실행은 원본에 남아요. 사본에서 다시 설정해 주세요.',
   copyRepeatDropped: (l: string) => `사본이 ${l}에 완료 상태로 들어가서 반복되지 않아요.`,
-  copyGithubTo: (p: string) => `${p}의 GitHub 저장소에 이슈로 만들어져요.`,
+  copyGithubTo: (r: string) => `GitHub의 ${r} 저장소에 이슈로 만들어져요.`,
   copy: '복사',
   copying: '복사하는 중…',
   couldntCopy: '작업을 복사하지 못했어요. 다시 시도해 주세요.',

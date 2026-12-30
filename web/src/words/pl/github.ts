@@ -17,6 +17,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   ownerConnects: 'GitHub łączy właściciel przestrzeni roboczej w Ustawieniach.',
   repository: 'Repozytorium',
   noRepository: 'Brak repozytorium',
+  addRepository: 'Dodaj repozytorium',
   linkedBy: (who: string) => `Powiązał(a): ${who}. Zmiany z GitHuba są wprowadzane w imieniu tej osoby.`,
   linkHint: 'Wymień zadanie w gałęzi lub pull requeście, np. RED-12, aby je powiązać. „Fixes RED-12” ukończy je po scaleniu.',
   takenBy: 'Powiązane z innym projektem',
@@ -29,6 +30,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   confirmPublic: (repo: string) =>
     `${repo} jest publiczne, więc publiczne będą też wszystkie zadania i komentarze w tym projekcie. Wpisz ${repo}, aby potwierdzić.`,
   unlink: 'Odłącz',
+  unlinked: 'Odłączone',
   yours: 'Twój GitHub',
   linkYours: 'Połącz swój GitHub',
   unlinkYours: 'Odłącz',

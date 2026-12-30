@@ -7535,6 +7535,9 @@
         "repo_name": {
           "type": "string"
         },
+        "repo_id": {
+          "type": "string"
+        },
         "base_ref": {
           "type": [
             "string",
@@ -9751,6 +9754,12 @@
         "github_to": {
           "type": "boolean"
         },
+        "github_repo": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "comments": {
           "type": "integer",
           "minimum": -9007199254740991,
@@ -9893,6 +9902,18 @@
           "items": {
             "$ref": "#/$defs/TaskTemplatePart"
           }
+        },
+        "github_repo_id": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "can": {
           "type": "array",
@@ -14184,6 +14205,12 @@
               "type": "null"
             }
           ]
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GithubLink"
+          }
         }
       },
       "required": [

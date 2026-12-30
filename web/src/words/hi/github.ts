@@ -17,6 +17,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
 
   repository: 'रिपॉज़िटरी',
   noRepository: 'कोई रिपॉज़िटरी नहीं',
+  addRepository: 'रिपॉज़िटरी जोड़ें',
   linkedBy: (who: string) => `${who} ने लिंक किया। GitHub से आए बदलाव उनके नाम से होते हैं।`,
   linkHint: 'लिंक करने के लिए किसी ब्रांच या pull request में टास्क का नाम लें, जैसे RED-12। “Fixes RED-12” मर्ज होने पर उसे पूरा कर देता है।',
   takenBy: 'दूसरे प्रोजेक्ट से लिंक है',
@@ -28,6 +29,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   confirmPublic: (repo: string) =>
     `${repo} सार्वजनिक है, और इस प्रोजेक्ट का हर टास्क और हर टिप्पणी भी सार्वजनिक हो जाएगी। पुष्टि करने के लिए ${repo} टाइप करें।`,
   unlink: 'लिंक हटाएं',
+  unlinked: 'अनलिंक किया गया',
 
   yours: 'आपका GitHub',
   linkYours: 'अपना GitHub कनेक्ट करें',

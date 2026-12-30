@@ -16,6 +16,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   ownerConnects: 'GitHub подключает владелец рабочего пространства в настройках.',
   repository: 'Репозиторий',
   noRepository: 'Без репозитория',
+  addRepository: 'Добавить репозиторий',
   linkedBy: (who: string) => `Привязал(а) ${who}. Изменения из GitHub вносятся от этого имени.`,
   linkHint: 'Упомяните задачу в ветке или pull request, например RED-12, чтобы привязать её. «Fixes RED-12» выполнит её при слиянии.',
   takenBy: 'Привязан к другому проекту',
@@ -28,6 +29,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   confirmPublic: (repo: string) =>
     `${repo} — публичный репозиторий, и все задачи и комментарии этого проекта тоже станут публичными. Введите ${repo}, чтобы подтвердить.`,
   unlink: 'Отвязать',
+  unlinked: 'Отвязан',
   yours: 'Ваш GitHub',
   linkYours: 'Подключить свой GitHub',
   unlinkYours: 'Отключить',

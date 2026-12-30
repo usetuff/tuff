@@ -134,7 +134,7 @@ export function CopyTaskDialog({
           plan.labels_dropped.length ? W.copyLabels(inList(plan.labels_dropped)) : null,
           plan.assignees_dropped.length ? W.copyUnassigned(names(plan.assignees_dropped), target.name) : null,
           withTalk ? W.copyNotCarriedButComments : W.copyNotCarried,
-          plan.github_to ? W.copyGithubTo(target.name) : null,
+          plan.github_repo ? W.copyGithubTo(plan.github_repo) : null,
         ].filter((l): l is string => Boolean(l))
       : []
 

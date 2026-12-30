@@ -931,7 +931,9 @@ tasks.get('/projects/:projectId/tasks', async (c) => {
 /* Made from a template: its subtasks are made under the new task. What
    else the task carries is what the request says — the window sends the
    template's fields as it holds them, changed or not. */
-const CreateBody = Body.extend({ template_id: z.uuid().nullish() })
+/* And GitHub's id of the repository its issue is to be made in, where the
+   project keeps several in sync. */
+const CreateBody = Body.extend({ template_id: z.uuid().nullish(), github_repo_id: z.number().int().positive().nullish() })
 
 tasks.post('/projects/:projectId/tasks', async (c) => {
   const ctx = c.get('ctx')
@@ -1026,6 +1028,15 @@ tasks.post('/projects/:projectId/tasks', async (c) => {
         select 1 from cycle
         where id = ${body.data.cycle_id} and project_id = ${projectId} and deleted_at is null`
         if (!ours) return 'cycle' as const
+      }
+      /* A repository of this project's, kept in sync; a subtask's issue goes
+         where its task's is. */
+      const repoId = body.data.github_repo_id
+      if (repoId) {
+        const [ours] = await tx`
+        select 1 from github_link
+        where project_id = ${projectId} and repo_id = ${repoId} and issues and deleted_at is null and stopped_at is null`
+        if (!ours || parent) return 'repository' as const
       }
 
       /*
@@ -1129,6 +1140,15 @@ tasks.post('/projects/:projectId/tasks', async (c) => {
               ${at ? tx.json(at as never) : null}, ${runAt}, ${body.data.repeat_on_date ?? false},
               /* Made as whoever turned it on. */
               ${body.data.repeat_on_date ? ctx.actorId : null})`
+      /* The project's first was written down as the row went in (migration
+         570); the one chosen instead, over it. */
+      if (repoId)
+        await tx`
+          insert into github_choice (task_id, workspace_id, project_id, repo_id)
+          values (${id}, ${ctx.workspaceId}, ${projectId}, ${repoId})
+          on conflict (task_id) do update set repo_id = excluded.repo_id`
+      /* Unsaid, a template's words go where the task they came from did. */ else if (body.data.template_id)
+        await tx`select github_choice_carry(${body.data.template_id}, ${id})`
       /* Whoever left as this was written is not on it (`assignee_still_here`),
          and is neither told nor said to have been given it. */
       const given = await onTask(tx, id)
@@ -1211,6 +1231,8 @@ tasks.post('/projects/:projectId/tasks', async (c) => {
   if (made === 'cap_agent' || made === 'cap_workspace') return c.json(capAnswer(made), 422)
   if (made === 'forbidden') return c.json(forbidden, 403)
   if (made === 'cycle') return c.json({ error: { code: 'invalid', message: 'That sprint belongs to another project.' } }, 400)
+  if (made === 'repository')
+    return c.json({ error: { code: 'invalid', message: 'Choose a repository this project keeps issues in sync with.' } }, 400)
   return made === 'ok' ? c.json({ id, number }, 201) : c.json(missing, 404)
 })
 
@@ -1508,7 +1530,7 @@ tasks.get('/tasks/:id', async (c) => {
        Newest first. */
       tx`
       select p.number, p.title, p.url, p.state, p.draft, p.review, p.checks,
-             p.author_login, p.author_avatar, p.head_ref, pt.closes, l.repo_name,
+             p.author_login, p.author_avatar, p.head_ref, pt.closes, l.repo_name, l.repo_id::text,
              /* Its size, whether it conflicts, and who merged it. */
              p.base_ref, p.additions, p.deletions, p.changed_files, p.mergeable,
              p.merged_at, mb.name as merged_by_name, p.merged_login,
@@ -3344,8 +3366,18 @@ async function copyTask(
   const [cycle] = from.cycle_id
     ? await tx<{ name: string }[]>`select name from cycle where id = ${from.cycle_id} and deleted_at is null`
     : []
-  const [github] = await tx<{ on: boolean }[]>`
-    select exists (select 1 from github_link where project_id = ${target} and issues and deleted_at is null) as on`
+  /*
+   * The repository it would become an issue in. Its own project's: where the
+   * original goes, which may be nowhere. Another's: the first there in sync,
+   * as for any new task.
+   */
+  const [github] = same
+    ? await tx<{ repo: string | null }[]>`select github_task_goes(${id}) as repo`
+    : await tx<{ repo: string | null }[]>`
+        select case when stopped_at is null then repo_name end as repo from github_link
+        where project_id = ${target} and issues and deleted_at is null
+        order by coalesce(place, created_at), id limit 1`
+  const repository = github?.repo ?? null
   const said = {
     id: null as string | null,
     from_project_id: from.project_id,
@@ -3359,7 +3391,8 @@ async function copyTask(
     cycle: cycle?.name ?? null,
     assignees_dropped: notOnNames,
     files: files.filter((f) => shown.has(f.id as string)).length,
-    github_to: github?.on === true,
+    github_to: repository !== null,
+    github_repo: repository,
     /* The comments it can take, and the files they show beyond the description's. */
     comments: talk?.n ?? 0,
     comment_files: talkFiles,
@@ -3464,6 +3497,8 @@ async function copyTask(
               ${f.pixel_width as number | null}, ${f.pixel_height as number | null}, 'task', ${madeId})`
   }
   const byOld = new Map([[id, madeId], ...parts.map((p, i) => [p.id, madeParts[i]!] as [string, string])])
+  /* In its own project, each belongs to the repository its original does. */
+  if (same) for (const [old, fresh] of byOld) await tx`select github_choice_carry(${old}, ${fresh})`
   const wanted = labels
     .filter((l) => labelFor.has(l.name.toLowerCase()))
     .map((l) => ({
@@ -3584,6 +3619,7 @@ type TemplateRow = {
   list_id: string | null
   author_id: string
   template_at: string
+  github_repo_id: number | null
   labels: { id: string; name: string; color: string | null }[]
   subtasks: { title: string }[]
   can: string[]
@@ -3618,7 +3654,8 @@ async function templatesOf(tx: Tx, ctx: AuthContext, projectId: string, ids?: st
                      from task_label tl join label l on l.id = tl.label_id and l.deleted_at is null
                      where tl.task_id = t.id), '[]') as labels,
            coalesce((select json_agg(json_build_object('title', p.title) order by p.sort_key)
-                     from task p where p.parent_id = t.id and p.deleted_at is null), '[]') as subtasks
+                     from task p where p.parent_id = t.id and p.deleted_at is null), '[]') as subtasks,
+           (select c.repo_id::float8 from github_choice c where c.task_id = t.id) as github_repo_id
     from task t
     where t.project_id = ${projectId} and t.template_at is not null and t.parent_id is null and t.deleted_at is null
       ${ids ? tx`and t.id = any(${ids}::uuid[])` : tx``}

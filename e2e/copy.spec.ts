@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Route } from '@playwright/test'
 import { add, login, make, openProject, drawnWhole } from './helpers.js'
 
 /**
@@ -34,9 +34,18 @@ test('a task is copied to another project, and the original stays', async ({ pag
   // This project is offered first: copied there, it is a duplicate.
   await expect(dialog.getByTestId('copy-task-project').first()).toContainText(`Source ${stamp}`)
 
+  // Where it becomes an issue is said by the repository, and only where it does.
+  await expect(dialog.getByTestId('copy-task-plan')).not.toContainText('GitHub')
+  const synced = async (r: Route) => {
+    const said = await r.fetch()
+    await r.fulfill({ response: said, json: { ...(await said.json()), github_to: true, github_repo: 'acme/web' } })
+  }
+  await page.route('**/api/tasks/*/copy', synced)
   const row = dialog.getByTestId('copy-task-project').filter({ hasText: `Other ${stamp}` })
   await row.click()
   await expect(row).toHaveAttribute('aria-checked', 'true')
+  await expect(dialog.getByTestId('copy-task-plan')).toContainText('It becomes an issue in acme/web on GitHub.', { timeout: 15_000 })
+  await page.unroute('**/api/tasks/*/copy', synced)
   await expect(dialog.getByTestId('copy-task-plan')).toContainText(`A copy in Other ${stamp}`, { timeout: 15_000 })
   await expect(dialog.getByTestId('copy-task-plan')).toContainText('stay with the original')
 

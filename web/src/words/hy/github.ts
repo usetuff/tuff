@@ -15,6 +15,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   ownerConnects: 'Աշխատանքային տարածքի սեփականատերը միացնում է GitHub-ը Կարգավորումներում։',
   repository: 'Պահոց',
   noRepository: 'Առանց պահոցի',
+  addRepository: 'Ավելացնել պահոց',
   linkedBy: (who: string) => `Կապել է՝ ${who}։ GitHub-ից եկող փոփոխությունները կատարվում են նրա անունից։`,
   linkHint:
     'Նշեք առաջադրանքը ճյուղում կամ pull request-ում, օրինակ՝ RED-12, այն կապելու համար։ «Fixes RED-12»-ը կատարում է այն միաձուլելիս։',
@@ -28,6 +29,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   confirmPublic: (repo: string) =>
     `${repo} պահոցը հրապարակային է, և այդպիսին կլինեն նաև այս նախագծի բոլոր առաջադրանքներն ու մեկնաբանությունները։ Հաստատելու համար մուտքագրեք ${repo}։`,
   unlink: 'Անջատել կապը',
+  unlinked: 'Կապն անջատված է',
   yours: 'Ձեր GitHub-ը',
   linkYours: 'Միացրեք Ձեր GitHub-ը',
   unlinkYours: 'Անջատել',

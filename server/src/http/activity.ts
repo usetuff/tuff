@@ -103,7 +103,9 @@ export async function recordAll(tx: Tx, ctx: AuthContext, action: string, abouts
       select x.id, ${ctx.workspaceId}, x.project_id, ${kind}, x.object_id, ${ctx.actorId}
       from unnest(${owed.map(() => uuidv7())}::uuid[], ${owed.map((l) => l.about.projectId!)}::uuid[],
                   ${owed.map((l) => l.about.objectId!)}::uuid[]) as x(id, project_id, object_id)
-      join github_link g on g.project_id = x.project_id and g.issues and g.deleted_at is null`
+      /* Once, however many repositories the project has: which one it goes
+         to is the worker's to decide (github_task_link). */
+      where exists (select 1 from github_link g where g.project_id = x.project_id and g.issues and g.deleted_at is null)`
   }
 
   /*

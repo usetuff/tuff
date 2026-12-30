@@ -424,6 +424,10 @@ export const ERRORS_TR: ErrorWords = {
     'You can put up to 20 reactions on a task.': 'Bir göreve en fazla 20 tepki ekleyebilirsiniz.',
     'The end is before the start.': 'Bitiş, başlangıçtan önce.',
     'That sprint belongs to another project.': 'Bu sprint başka bir projeye ait.',
+    'Two repositories have a pull request with that number. Say which.':
+      'İki depoda bu numarayla bir pull request var. Hangisi olduğunu belirtin.',
+    'A project can have up to 20 repositories.': 'Bir projenin en fazla 20 deposu olabilir.',
+    'Choose a repository this project keeps issues in sync with.': 'Bu projenin issue’larını eşitlediği bir depo seçin.',
     'A task can’t wait on itself.': 'Bir görev kendini bekleyemez.',
     'That would make a loop: it already waits on this task.': 'Bu bir döngü oluşturur: o görev zaten bu görevi bekliyor.',
     'A task can wait on fifty things at most.': 'Bir görev en fazla elli şeyi bekleyebilir.',

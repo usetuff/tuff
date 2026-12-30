@@ -29,7 +29,7 @@ type Route = {
 }
 
 export async function githubWork(n = 20, wait = '3 seconds'): Promise<number> {
-  const events = await asWorker((tx) => tx<Event[]>`select * from github_events_claim(${n}, ${wait}::interval)`)
+  const events = await asWorker((tx) => tx<Event[]>`select * from github_events_take(${n}, ${wait}::interval)`)
   for (const e of events) {
     try {
       await apply(e)
@@ -66,12 +66,15 @@ async function apply(e: Event): Promise<void> {
   const repo = Number(p.repository?.id ?? 0)
   const [route] = await withoutActor((tx) => tx<Route[]>`select * from github_route(${installation}, ${repo})`)
   if (!route?.link_id || !route.project_id || !route.project_key || !route.linked_by) return
+  /* What it is called now, for showing: it may have been renamed. */
+  const name = (p.repository as { full_name?: unknown }).full_name
+  if (typeof name === 'string') await asWorker((tx) => tx`select github_repo_named(${installation}, ${repo}, ${name})`)
   const as = route as Required<{ [K in keyof Route]: NonNullable<Route[K]> }>
   if (!(await linkerCan(as.link_id, as.linked_by, as.workspace_id, as.project_id))) return
 
-  if (e.event === 'issues') await fromIssue(as.project_id, p)
-  else if (e.event === 'issue_comment') await fromComment(as.project_id, p)
-  else if (e.event === 'sub_issues') await fromSubIssue(as.project_id, p)
+  if (e.event === 'issues') await fromIssue(as.project_id, as.link_id, p)
+  else if (e.event === 'issue_comment') await fromComment(as.project_id, as.link_id, p)
+  else if (e.event === 'sub_issues') await fromSubIssue(as.project_id, as.link_id, p)
   else if (e.event === 'pull_request' || e.event === 'pull_request_review') await pull(as, installation, p)
   else if (e.event === 'check_suite') await checks(as, p)
   else if (e.event === 'push') await push(as, p)
@@ -213,7 +216,7 @@ async function pull(r: Linked, installation: number, p: Record<string, any>): Pr
        pressed here folds them, and the tasks whose agent asked to merge
        this one go to done with those it says it closes. */
     const intoDefault = typeof pr.base?.ref === 'string' && pr.base.ref === p.repository?.default_branch
-    const asked = e_action(p) === 'closed' && intoDefault ? await mergedOnGithub(r, pr, p, tasks) : []
+    const asked = e_action(p) === 'closed' && intoDefault ? await mergedOnGithub(r, linked.pullId, pr, p, tasks) : []
     await move(r, [...new Set([...tasks.filter((t) => t.closes).map((t) => t.id), ...asked])], ['done'])
     /* A deploy that came before the merge was told: carried now. */
     if (linked.mergeSha) await carryKnown(r, linked.pullId, linked.mergeSha)
@@ -247,7 +250,7 @@ async function commitsOf(installation: number, p: Record<string, any>): Promise<
   try {
     const list = await asInstallation<{ commit?: { message?: unknown } }[]>(
       installation,
-      `/repos/${repo}/pulls/${pr.number}/commits?per_page=100`,
+      `/repositories/${Number(p.repository.id)}/pulls/${pr.number}/commits?per_page=100`,
     )
     if (!Array.isArray(list)) return null
     /* Only the lines that matter are kept: a hundred messages of any length are not this process's to hold. */
@@ -345,21 +348,27 @@ const BRANCH = /^[A-Za-z0-9._/-]{1,200}$/
  * A pull request merged on GitHub itself.
  *
  * Each task it names has its `github.merge` approvals folded by the rule a
- * merge pressed here follows (`fold_merge_approvals_github`, the worker's
+ * merge pressed here follows (`fold_pull_approvals_github`, the worker's
  * alone): the open ones naming this pull request closed as merged by
  * GitHub's login, and every Approve no run has used spent. Answers the
  * tasks whose agent asked to merge this one — an approval on the task
  * naming it, in any state — which go to done as a press of Approve & merge
  * on the task would take them. A subtask is finished by its tick.
  */
-async function mergedOnGithub(r: Linked, pr: Record<string, any>, p: Record<string, any>, tasks: { id: string }[]): Promise<string[]> {
+async function mergedOnGithub(
+  r: Linked,
+  pullId: string,
+  pr: Record<string, any>,
+  p: Record<string, any>,
+  tasks: { id: string }[],
+): Promise<string[]> {
   if (!tasks.length) return []
   const login = [pr.merged_by?.login, p.sender?.login].find((x): x is string => typeof x === 'string' && LOGIN.test(x)) ?? null
   const head = typeof pr.head?.sha === 'string' && SHA.test(pr.head.sha) ? (pr.head.sha as string) : null
   for (const t of tasks) {
     await asWorker(async (tx) => {
       const rows = await tx<{ id: string; asked: string[] | null; spent: boolean }[]>`
-        select * from fold_merge_approvals_github(${t.id}, ${pr.number}, ${head}, ${login})`
+        select * from fold_pull_approvals_github(${t.id}, ${pullId}, ${head}, ${login})`
       const asked = [...new Set(rows.flatMap((q) => q.asked ?? []))]
       if (asked.length)
         await publishTo(
@@ -379,7 +388,7 @@ async function mergedOnGithub(r: Linked, pr: Record<string, any>, p: Record<stri
         and exists (
           select 1 from comment c
           where c.object_type = 'task' and c.object_id = t.id and c.approval_kind = 'github.merge' and c.deleted_at is null
-            and approval_names_pull(c.approval_ref, c.approval_what, ${pr.number}, ${head}))`,
+            and approval_names_this_pull(c.approval_ref, c.approval_what, t.id, ${pullId}, ${head}))`,
   )
   return named.map((n) => n.id)
 }
@@ -429,8 +438,9 @@ async function deployment(r: Linked, installation: number, event: string, p: Rec
   if (!branch || !(named || SHA.test(ref))) return
   if (d.transient_environment === true) return
   const environment = environmentOf(d.environment)
-  const full = p.repository?.full_name
-  const fullName = typeof full === 'string' && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(full) ? full : null
+  /* By its id: the name may be another's by the time this is read. */
+  const at = Number(p.repository?.id)
+  const repo = Number.isSafeInteger(at) && at > 0 ? at : null
 
   let state: 'deploying' | 'deployed' | 'failed'
   let url: string | null = null
@@ -460,8 +470,8 @@ async function deployment(r: Linked, installation: number, event: string, p: Rec
   if (!named) {
     const [known] = await asLinker(r, (tx) => tx`select 1 from github_deploy where link_id = ${r.link_id} and deployment_id = ${id}`)
     if (!known) {
-      if (!fullName) return
-      const on = await compared(installation, fullName, branch, sha)
+      if (!repo) return
+      const on = await compared(installation, repo, branch, sha)
       if (on !== 'identical' && on !== 'behind') return
     }
   }
@@ -498,11 +508,11 @@ async function deployment(r: Linked, installation: number, event: string, p: Rec
   if (!kept.changed) return
   const carried = kept.waiting.filter((w) => w.merge_sha === sha).map((w) => w.id)
   for (const w of kept.waiting.filter((w) => w.merge_sha !== sha).slice(0, COMPARED_MOST)) {
-    if (!fullName) break
+    if (!repo) break
     /* GitHub's own answer to whether the deployed commit holds the merge:
        `ahead` or `identical` from the merge to it. Anything else, or no
        answer, carries nothing. */
-    const holds = await compared(installation, fullName, w.merge_sha, sha)
+    const holds = await compared(installation, repo, w.merge_sha, sha)
     if (holds === 'ahead' || holds === 'identical') carried.push(w.id)
   }
   const touched = await asLinker(r, async (tx) => {
@@ -529,13 +539,13 @@ async function deployment(r: Linked, installation: number, event: string, p: Rec
  * the least the compare will send; it still lists the changed files, which
  * no smaller call says.
  */
-async function compared(installation: number, fullName: string, base: string, head: string): Promise<string | null> {
+async function compared(installation: number, repo: number, base: string, head: string): Promise<string | null> {
   try {
-    const c = await asInstallation<{ status?: unknown }>(installation, `/repos/${fullName}/compare/${base}...${head}?per_page=1`)
+    const c = await asInstallation<{ status?: unknown }>(installation, `/repositories/${repo}/compare/${base}...${head}?per_page=1`)
     return typeof c?.status === 'string' ? c.status : null
   } catch (e) {
     /* GitHub saying no — an unknown commit, say — is an answer; anything else is worth a line. */
-    if (!(e instanceof GithubRefused)) console.error('github: a compare was not answered', fullName, e instanceof Error ? e.message : e)
+    if (!(e instanceof GithubRefused)) console.error('github: a compare was not answered', repo, e instanceof Error ? e.message : e)
     return null
   }
 }

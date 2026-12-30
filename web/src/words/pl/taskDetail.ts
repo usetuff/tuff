@@ -71,7 +71,7 @@ export const TASK_DETAIL: Words<typeof en.TASK_DETAIL> = {
     'Kopia powtarza się jak oryginał. Jeśli kopia ma go zastąpić, ustaw w oryginale „Nie powtarza się”, inaczej oba będą się powtarzać.',
   copyRepeatTime: 'Harmonogram zostaje przy oryginale. Ustaw go ponownie w kopii.',
   copyRepeatDropped: (l: string) => `Trafi na listę „${l}” jako ukończone, więc nie będzie się powtarzać.`,
-  copyGithubTo: (p: string) => `Stanie się issue w repozytorium GitHub projektu „${p}”.`,
+  copyGithubTo: (r: string) => `Stanie się issue w repozytorium ${r} na GitHubie.`,
   copy: 'Kopiuj',
   copying: 'Kopiowanie…',
   couldntCopy: 'Nie udało się skopiować zadania. Spróbuj ponownie.',

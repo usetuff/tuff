@@ -455,6 +455,11 @@ export const ERRORS_IT: ErrorWords = {
     'You can put up to 20 reactions on a task.': 'Puoi aggiungere fino a 20 reazioni a un’attività.',
     'The end is before the start.': 'La fine è prima dell’inizio.',
     'That sprint belongs to another project.': 'Questo sprint appartiene a un altro progetto.',
+    'Two repositories have a pull request with that number. Say which.':
+      'Due repository hanno una pull request con quel numero. Indica quale.',
+    'A project can have up to 20 repositories.': 'Un progetto può avere fino a 20 repository.',
+    'Choose a repository this project keeps issues in sync with.':
+      'Scegli un repository di cui questo progetto tiene sincronizzate le issue.',
     'A task can’t wait on itself.': 'Un’attività non può attendere se stessa.',
     'That would make a loop: it already waits on this task.': 'Si creerebbe un ciclo: attende già questa attività.',
     'A task can wait on fifty things at most.': 'Un’attività può attendere al massimo cinquanta cose.',

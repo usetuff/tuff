@@ -16,6 +16,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   ownerConnects: 'ワークスペースのオーナーが設定でGitHubを接続します。',
   repository: 'リポジトリ',
   noRepository: 'リポジトリなし',
+  addRepository: 'リポジトリを追加',
   linkedBy: (who: string) => `${who}が連携しました。GitHubからの変更はこの人として行われます。`,
   linkHint: 'ブランチやpull requestにRED-12のようにタスクを書くと連携されます。「Fixes RED-12」と書くと、マージ時にタスクが完了します。',
   takenBy: '別のプロジェクトに連携済み',
@@ -28,6 +29,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   confirmPublic: (repo: string) =>
     `${repo}は公開リポジトリのため、このプロジェクトのすべてのタスクとコメントも公開されます。確認のため${repo}と入力してください。`,
   unlink: '連携を解除',
+  unlinked: '連携解除済み',
   yours: '自分のGitHub',
   linkYours: '自分のGitHubを接続',
   unlinkYours: '接続を解除',

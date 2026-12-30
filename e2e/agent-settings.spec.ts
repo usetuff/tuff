@@ -231,7 +231,13 @@ test('Runtime: the CLI, model, thinking and how many at once are saved, read bac
   )
   const claimed = await asRunner(page, a.token, '/runner/claim', { machine: 'iMac', cli: 'claude', cli_version: '2.1.332' })
   expect(claimed.status).toBe(200)
-  expect((claimed.body.run as { agent: unknown }).agent).toEqual({ cli: 'codex', model: 'gpt-5.1-codex', thinking: 'high' })
+  // And the agent's name, which the runner says in its log.
+  expect((claimed.body.run as { agent: unknown }).agent).toEqual({
+    name: expect.any(String),
+    cli: 'codex',
+    model: 'gpt-5.1-codex',
+    thinking: 'high',
+  })
 })
 
 test('Runtime: the model is picked from what its CLI offers, Other… takes an id by hand, and a reader sees its name', async ({ page }) => {

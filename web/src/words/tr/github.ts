@@ -18,6 +18,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   ownerConnects: 'GitHub’ı çalışma alanı sahibi Ayarlar bölümünden bağlar.',
   repository: 'Depo',
   noRepository: 'Depo yok',
+  addRepository: 'Depo ekle',
   linkedBy: (who: string) => `Bağlayan: ${who}. GitHub’dan gelen değişiklikler bu kişi adına yapılır.`,
   linkHint:
     'Bağlamak için bir dalda veya pull request’te RED-12 gibi bir görevden bahsedin. “Fixes RED-12”, birleştirildiğinde görevi tamamlar.',
@@ -31,6 +32,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   confirmPublic: (repo: string) =>
     `${repo} herkese açık; bu projedeki her görev ve yorum da herkese açık olacak. Onaylamak için ${repo} yazın.`,
   unlink: 'Bağlantıyı kaldır',
+  unlinked: 'Bağlantı kaldırıldı',
   yours: 'GitHub hesabınız',
   linkYours: 'GitHub hesabınızı bağlayın',
   unlinkYours: 'Bağlantıyı kes',

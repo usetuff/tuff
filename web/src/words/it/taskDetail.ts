@@ -51,7 +51,7 @@ export const TASK_DETAIL: Words<typeof en.TASK_DETAIL> = {
     'Si ripete come l’originale. Se la copia la sostituisce, imposta l’originale su “Non si ripete”, altrimenti si ripeteranno entrambe.',
   copyRepeatTime: 'La pianificazione resta con l’originale. Impostala di nuovo sulla copia.',
   copyRepeatDropped: (l: string) => `Arriva completata in ${l}, quindi non si ripeterà.`,
-  copyGithubTo: (p: string) => `Diventa una issue nel repository GitHub di ${p}.`,
+  copyGithubTo: (r: string) => `Diventa una issue in ${r} su GitHub.`,
   copy: 'Copia',
   copying: 'Copia in corso…',
   couldntCopy: 'Impossibile copiare l’attività. Riprova.',

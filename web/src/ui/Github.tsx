@@ -196,134 +196,257 @@ export function GithubAccount() {
 type Repo = { id: number; name: string; private: boolean; project_id: string | null }
 type Link = { repo_id: string; repo_name: string; private: boolean; issues: boolean; linked_by_name: string; stopped_at: string | null }
 
-/** In a project's settings: which repository is its, for whoever may change its settings. */
-export function ProjectGithub({ projectId, may }: { projectId: string; may: boolean }) {
-  const [hello, setHello] = useState<Hello | null>(() => known<Hello>('/github') ?? null)
-  const [link, setLink] = useState<Link | null>(() => known<{ link: Link | null }>(`/projects/${projectId}/github`)?.link ?? null)
-  const [repos, setRepos] = useState<Repo[] | null>(null)
-  const [trouble, setTrouble] = useState<string | null>(null)
-  /* The switch moves when pressed, not when the server has answered. */
-  const [syncing, setSyncing] = useState<boolean | null>(null)
+type Links = { link: Link | null; links?: Link[] }
+/* A server before there could be several says only the one. */
+const linksOf = (r: Links | null | undefined): Link[] => r?.links ?? (r?.link ? [r.link] : [])
 
-  const load = useCallback(async () => {
-    const [h, l] = await Promise.all([ahead<Hello>('/github'), ahead<{ link: Link | null }>(`/projects/${projectId}/github`)])
-    setHello(h)
-    setLink(l.link)
-    if (h.install && may) setRepos((await api<{ repos: Repo[] }>('/github/repos')).repos)
-  }, [projectId, may])
+/**
+ * In a project's settings: which repositories are its, for whoever may
+ * change its settings. One
+ * is chosen in place, as it was while there could only be one; from the
+ * second on, each is a row of its own.
+ */
+export function ProjectGithub({ projectId, may }: { projectId: string; may: boolean }) {
+  const at = `/projects/${projectId}/github`
+  const [hello, setHello] = useState<Hello | null>(() => known<Hello>('/github') ?? null)
+  const [links, setLinks] = useState<Link[]>(() => linksOf(known<Links>(at)))
+  const [repos, setRepos] = useState<Repo[] | null>(null)
+  /* What went wrong, and with which: said on its own row. */
+  const [trouble, setTrouble] = useState<{ repo: string; said: string } | null>(null)
+  /* The switch moves when pressed, not when the server has answered. */
+  const [syncing, setSyncing] = useState<{ repo: string; on: boolean } | null>(null)
+  const [adding, setAdding] = useState(false)
+  /* The rows as they stood when one was first unlinked. It keeps its place,
+     said to be unlinked, until this is opened again: taken away at once, the
+     next row slid under the pointer, and a second press unlinked that. */
+  const [stood, setStood] = useState<Link[]>([])
+  const rows = [
+    ...stood.map((s) => links.find((l) => l.repo_id === s.repo_id) ?? s),
+    ...links.filter((l) => !stood.some((s) => s.repo_id === l.repo_id)),
+  ]
+  const isGone = (l: Link) => !links.some((x) => x.repo_id === l.repo_id)
+  /* Asked to go and not answered yet: a second press does nothing, and it
+     is called unlinked only once the server has unlinked it. */
+  const [going, setGoing] = useState<string[]>([])
+  const inert = (l: Link) => isGone(l) || going.includes(l.repo_id)
+
+  const load = useCallback(
+    async (again = false) => {
+      const [h, l] = await Promise.all([ahead<Hello>('/github'), ahead<Links>(at, again)])
+      setHello(h)
+      setLinks(linksOf(l))
+      if (h.install && may) setRepos((await api<{ repos: Repo[] }>('/github/repos')).repos)
+    },
+    [at, may],
+  )
   useEffect(() => void load().catch(() => {}), [load])
 
+  /* One change, and what the server has after it, whether it took it or not. */
+  const change = async (repo: string, path: string, init: RequestInit, done?: () => void) => {
+    setTrouble(null)
+    try {
+      await api(path, init)
+      done?.()
+    } catch (err) {
+      setTrouble({ repo, said: err instanceof Refused ? err.message : String(err) })
+    }
+    await load(true).catch(() => {})
+  }
+  const put = (body: Record<string, unknown>) => ({ method: 'PUT', body: JSON.stringify(body) })
+
   if (!hello?.configured) return null
+  const several = rows.length > 1
+  const one = several ? null : (links[0] ?? null)
+  const free = (repos ?? []).filter((r) => !r.project_id)
+
+  const said = (l: Link | null, repo: string) => (
+    <span className="text-sm" style={{ color: trouble?.repo === repo || l?.stopped_at ? 'var(--danger)' : 'var(--ink-3)' }}>
+      {(trouble?.repo === repo ? trouble.said : null) ??
+        (l ? (l.stopped_at ? W.stopped(l.linked_by_name) : W.linkedBy(l.linked_by_name)) : W.linkHint)}
+    </span>
+  )
+  const relink = (l: Link) =>
+    l.stopped_at &&
+    may && (
+      /* Linked again as whoever presses it, who is who it acts as now. */
+      <Button
+        data-testid="github-relink"
+        onClick={() => void change(l.repo_id, `${at}/${l.repo_id}`, put({ issues: l.issues, confirm: l.repo_name }))}
+      >
+        {W.relink}
+      </Button>
+    )
+  /* Code, or code and issues — chosen here, not a setting with a default:
+     A public repository is confirmed by its name,
+     since all of it becomes public. */
+  const sync = (l: Link, hint: boolean) => (
+    <div className="flex min-h-[56px] items-center gap-4 px-4 py-3">
+      <span className="flex min-w-px flex-1 flex-col gap-1">
+        <span className="text-base text-ink">{W.syncIssues}</span>
+        {hint && <span className="text-sm text-ink-3">{W.syncIssuesHint}</span>}
+      </span>
+      <Switch
+        testId="github-issues"
+        said={several ? `${W.syncIssues}: ${l.repo_name}` : W.syncIssues}
+        on={isGone(l) ? false : syncing?.repo === l.repo_id ? syncing.on : l.issues}
+        disabled={!may || inert(l)}
+        onChange={async (on) => {
+          let confirm: string | undefined
+          if (on && !l.private) {
+            confirm = window.prompt(W.confirmPublic(l.repo_name)) ?? undefined
+            if (confirm === undefined) return
+          }
+          setSyncing({ repo: l.repo_id, on })
+          await change(l.repo_id, `${at}/${l.repo_id}`, put({ issues: on, ...(confirm ? { confirm } : {}) }))
+          setSyncing(null)
+        }}
+      />
+    </div>
+  )
+
   return (
     <section data-testid="project-github" className="flex flex-col gap-3">
       <SectionHead>{W.head}</SectionHead>
       <Panel>
-        <div className="flex min-h-[56px] items-center gap-3 px-4 py-3">
-          <Icon name="github" size={20} className="text-ink" />
-          <div className="flex min-w-px flex-1 flex-col gap-1">
-            {hello.install && may ? (
-              <select
-                data-testid="github-repo"
-                aria-label={W.repository}
-                data-pill
-                value={link?.repo_id ?? ''}
-                onChange={async (e) => {
-                  setTrouble(null)
-                  try {
-                    if (!e.target.value) await api(`/projects/${projectId}/github`, { method: 'DELETE' })
-                    else
-                      await api(`/projects/${projectId}/github`, {
-                        method: 'PUT',
-                        body: JSON.stringify({ repo_id: Number(e.target.value) }),
-                      })
-                  } catch (err) {
-                    setTrouble(err instanceof Refused ? err.message : String(err))
-                  }
-                  await load()
-                }}
-                className="h-8 max-w-full rounded-full bg-transparent px-3 text-base text-ink"
-                style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}
-              >
-                <option value="">{W.noRepository}</option>
-                {(repos ?? (link ? [{ id: Number(link.repo_id), name: link.repo_name, private: true, project_id: projectId }] : [])).map(
-                  (r) => (
-                    <option key={r.id} value={String(r.id)} disabled={Boolean(r.project_id && r.project_id !== projectId)}>
-                      {r.name}
-                      {r.project_id && r.project_id !== projectId ? ` — ${W.takenBy}` : ''}
-                    </option>
-                  ),
+        {several ? (
+          rows.map((l, i) => (
+            <div key={l.repo_id} data-repo={l.repo_name} data-gone={isGone(l) || undefined}>
+              {i > 0 && <Hairline inset={0} />}
+              <div className="flex min-h-[56px] items-center gap-3 px-4 py-3">
+                <Icon name="github" size={20} className="text-ink" />
+                <div className="flex min-w-px flex-1 flex-col gap-1">
+                  <span className={`text-base [overflow-wrap:anywhere] ${isGone(l) ? 'text-ink-3' : 'text-ink'}`}>{l.repo_name}</span>
+                  {/* The line it had holds its height, two of them on a phone. */}
+                  <span className="grid *:col-start-1 *:row-start-1">
+                    <span className={isGone(l) ? 'invisible' : undefined}>{said(l, l.repo_id)}</span>
+                    {isGone(l) && <span className="text-sm text-ink-3">{W.unlinked}</span>}
+                  </span>
+                </div>
+                {l.stopped_at && may && <span className={isGone(l) ? 'invisible' : undefined}>{relink(l)}</span>}
+                {may && (
+                  <span className={inert(l) ? 'opacity-40' : undefined}>
+                    <Button
+                      data-testid="github-unlink"
+                      aria-label={`${W.unlink}: ${l.repo_name}`}
+                      aria-disabled={inert(l) || undefined}
+                      onClick={() => {
+                        if (inert(l)) return
+                        setStood((was) => (was.length ? was : links))
+                        setGoing((was) => [...was, l.repo_id])
+                        void change(l.repo_id, `${at}/${l.repo_id}`, { method: 'DELETE' }, () =>
+                          setLinks((was) => was.filter((x) => x.repo_id !== l.repo_id)),
+                        ).finally(() => setGoing((was) => was.filter((id) => id !== l.repo_id)))
+                      }}
+                    >
+                      {W.unlink}
+                    </Button>
+                  </span>
                 )}
-              </select>
-            ) : (
-              <span className="text-base text-ink">{link?.repo_name ?? (hello.install ? W.noRepository : W.ownerConnects)}</span>
-            )}
-            <span className="text-sm" style={{ color: trouble || link?.stopped_at ? 'var(--danger)' : 'var(--ink-3)' }}>
-              {trouble ?? (link ? (link.stopped_at ? W.stopped(link.linked_by_name) : W.linkedBy(link.linked_by_name)) : W.linkHint)}
-            </span>
-          </div>
-          {link?.stopped_at && may && (
-            /* Linked again as whoever presses it, who is who it acts as now. */
-            <Button
-              data-testid="github-relink"
-              onClick={async () => {
-                setTrouble(null)
-                try {
-                  await api(`/projects/${projectId}/github`, {
-                    method: 'PUT',
-                    body: JSON.stringify({ repo_id: Number(link.repo_id), issues: link.issues, confirm: link.repo_name }),
-                  })
-                } catch (err) {
-                  setTrouble(err instanceof Refused ? err.message : String(err))
-                }
-                await load()
-              }}
-            >
-              {W.relink}
-            </Button>
-          )}
-        </div>
-        {link && (
+              </div>
+              <Hairline inset={16} />
+              {sync(l, i === 0)}
+            </div>
+          ))
+        ) : (
           <>
-            <Hairline inset={16} />
-            {/* Code, or code and issues — chosen here, not a setting with a
-                default: A public repository is
-                confirmed by its name, since all of it becomes public. */}
-            <div className="flex min-h-[56px] items-center gap-4 px-4 py-3">
-              <span className="flex min-w-px flex-1 flex-col gap-1">
-                <span className="text-base text-ink">{W.syncIssues}</span>
-                <span className="text-sm text-ink-3">{W.syncIssuesHint}</span>
-              </span>
-              <Switch
-                testId="github-issues"
-                said={W.syncIssues}
-                on={syncing ?? link.issues}
-                disabled={!may}
-                onChange={async (on) => {
-                  let confirm: string | undefined
-                  if (on && !link.private) {
-                    confirm = window.prompt(W.confirmPublic(link.repo_name)) ?? undefined
-                    if (confirm === undefined) return
-                  }
-                  setTrouble(null)
-                  setSyncing(on)
-                  try {
-                    await api(`/projects/${projectId}/github`, {
-                      method: 'PUT',
-                      body: JSON.stringify({ repo_id: Number(link.repo_id), issues: on, ...(confirm ? { confirm } : {}) }),
-                    })
-                  } catch (err) {
-                    setTrouble(err instanceof Refused ? err.message : String(err))
-                  }
-                  await load()
-                  setSyncing(null)
-                }}
-              />
+            <div className="flex min-h-[56px] items-center gap-3 px-4 py-3">
+              <Icon name="github" size={20} className="text-ink" />
+              <div className="flex min-w-px flex-1 flex-col gap-1">
+                {hello.install && may ? (
+                  <select
+                    data-testid="github-repo"
+                    aria-label={W.repository}
+                    data-pill
+                    value={one?.repo_id ?? ''}
+                    onChange={(e) =>
+                      void (e.target.value
+                        ? change(one?.repo_id ?? '', at, put({ repo_id: Number(e.target.value) }))
+                        : change(one?.repo_id ?? '', at, { method: 'DELETE' }))
+                    }
+                    className="h-8 max-w-full rounded-full bg-transparent px-3 text-base text-ink"
+                    style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}
+                  >
+                    <option value="">{W.noRepository}</option>
+                    {(repos ?? (one ? [{ id: Number(one.repo_id), name: one.repo_name, private: true, project_id: projectId }] : [])).map(
+                      (r) => (
+                        <option key={r.id} value={String(r.id)} disabled={Boolean(r.project_id && r.project_id !== projectId)}>
+                          {r.name}
+                          {r.project_id && r.project_id !== projectId ? ` — ${W.takenBy}` : ''}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                ) : (
+                  <span className="text-base text-ink">{one?.repo_name ?? (hello.install ? W.noRepository : W.ownerConnects)}</span>
+                )}
+                {said(one, one?.repo_id ?? '')}
+              </div>
+              {one && relink(one)}
+            </div>
+            {one && (
+              <>
+                <Hairline inset={16} />
+                {sync(one, true)}
+              </>
+            )}
+          </>
+        )}
+        {/* Another beside it. Its row is there from the first frame, whatever
+            GitHub's list says later, so nothing under it moves. */}
+        {links.length > 0 && hello.install && may && (
+          <>
+            <Hairline inset={several ? 0 : 16} />
+            <div className="flex min-h-[56px] items-center gap-3 px-4 py-3">
+              <Icon name="plus" size={20} className="text-ink-3" />
+              <div className="flex min-w-px flex-1 flex-col gap-1">
+                <select
+                  data-testid="github-add"
+                  aria-label={W.addRepository}
+                  data-pill
+                  value=""
+                  disabled={adding || free.length === 0}
+                  onChange={async (e) => {
+                    if (!e.target.value) return
+                    setAdding(true)
+                    await change('add', `${at}/${e.target.value}`, put({}))
+                    setAdding(false)
+                  }}
+                  className="h-8 max-w-full self-start rounded-full bg-transparent px-3 text-base text-ink-2 disabled:opacity-50"
+                  style={{ boxShadow: 'inset 0 0 0 1px var(--line)' }}
+                >
+                  <option value="">{W.addRepository}</option>
+                  {free.map((r) => (
+                    <option key={r.id} value={String(r.id)}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+                {trouble?.repo === 'add' && (
+                  <span role="alert" className="text-sm text-danger">
+                    {trouble.said}
+                  </span>
+                )}
+              </div>
             </div>
           </>
         )}
       </Panel>
     </section>
   )
+}
+
+/** The repositories a project keeps in sync, for the window a task is made
+    in: which one its issue is made in, where there are several. */
+export type Synced = { id: string; name: string }
+export const syncedIn = (r: Links | null | undefined): Synced[] => {
+  const kept = linksOf(r).filter((l) => l.issues && !l.stopped_at)
+  return shortly(kept.map((l) => l.repo_name)).map((name, i) => ({ id: kept[i]!.repo_id, name }))
+}
+
+/** Repositories by the name that tells them apart: without the owner they share. */
+function shortly(names: string[]): string[] {
+  const owners = new Set(names.map((n) => n.split('/')[0]))
+  return owners.size === 1 ? names.map((n) => n.slice(n.indexOf('/') + 1)) : names
 }
 
 /** On a task: the pull requests that name it, as GitHub last said they stand. */
@@ -345,6 +468,9 @@ export function PullsOnTask({
 }) {
   const [merging, setMerging] = useState<{ pull: PullOnTask; first: PullToMerge | null } | null>(null)
   if (pulls.length === 0 && !issue) return null
+  /* Which repository each is in, said only when they are not all in one. */
+  const named = [...new Set([...pulls.map((p) => p.repo_name), ...(issue ? [issue.repo_name] : [])])]
+  const short = new Map(shortly(named).map((name, i) => [named[i]!, name]))
   return (
     <section data-testid="task-pulls" className="flex flex-col gap-2">
       <SectionHead>{W.onGithub}</SectionHead>
@@ -392,6 +518,11 @@ export function PullsOnTask({
                     </span>
                   )}
                   <span className="flex shrink-0 items-center gap-2">
+                    {named.length > 1 && (
+                      <span data-repo className="max-w-[160px] truncate text-sm text-ink-3 @max-[480px]:max-w-[96px]" title={p.repo_name}>
+                        {short.get(p.repo_name)}
+                      </span>
+                    )}
                     <span className="shrink-0 text-sm tabular-nums text-ink-3">#{p.number}</span>
                     <StatePill p={p} />
                     {review(p) && <span className="whitespace-nowrap text-sm text-ink-2">{review(p)}</span>}
@@ -420,10 +551,10 @@ export function PullsOnTask({
                     aria-label={W.approveMerge}
                     data-control
                     /* Read ahead on the way to the press, so the window opens whole. */
-                    onPointerEnter={() => void readAhead(taskId, p.number)}
-                    onFocus={() => void readAhead(taskId, p.number)}
+                    onPointerEnter={() => void readAhead(taskId, p)}
+                    onFocus={() => void readAhead(taskId, p)}
                     onClick={() => {
-                      const key = `${taskId}#${p.number}`
+                      const key = keyOf(taskId, p)
                       const had = ready.get(key) ?? null
                       if (had) {
                         setMerging({ pull: p, first: had })
@@ -436,7 +567,7 @@ export function PullsOnTask({
                         opened = true
                         setMerging({ pull: p, first: null })
                       }, 400)
-                      void readAhead(taskId, p.number).finally(() => {
+                      void readAhead(taskId, p).finally(() => {
                         clearTimeout(late)
                         if (!opened) setMerging({ pull: p, first: ready.get(key) ?? null })
                       })
@@ -458,10 +589,11 @@ export function PullsOnTask({
         <MergeDialog
           taskId={taskId}
           pull={merging.pull}
+          repo={named.length > 1 ? (short.get(merging.pull.repo_name) ?? null) : null}
           first={merging.first}
           onClose={() => setMerging(null)}
           onMerged={() => {
-            ready.delete(`${taskId}#${merging.pull.number}`)
+            ready.delete(keyOf(taskId, merging.pull))
             setMerging(null)
             void onMerged?.()
           }}
@@ -504,11 +636,16 @@ function merged(p: PullOnTask): string | null {
 /* What GitHub said last, kept for the window: read on the way to the press. */
 const ready = new Map<string, PullToMerge>()
 const reading = new Map<string, Promise<void>>()
-function readAhead(taskId: string, number: number): Promise<void> {
-  const key = `${taskId}#${number}`
+/* A pull request is its repository and its number: #12 of one is not #12 of
+   the other. */
+const keyOf = (taskId: string, p: PullOnTask) => `${taskId}:${p.repo_id ?? p.repo_name}#${p.number}`
+const mergeAt = (taskId: string, p: PullOnTask) =>
+  `/tasks/${taskId}/pulls/${p.number}/merge${p.repo_id ? `?repo_id=${encodeURIComponent(p.repo_id)}` : ''}`
+function readAhead(taskId: string, pull: PullOnTask): Promise<void> {
+  const key = keyOf(taskId, pull)
   const going = reading.get(key)
   if (going) return going
-  const p = api<PullToMerge>(`/tasks/${taskId}/pulls/${number}/merge`)
+  const p = api<PullToMerge>(mergeAt(taskId, pull))
     .then((r) => {
       ready.set(key, r)
     })
@@ -543,12 +680,15 @@ const refusalOf = (e: unknown): string => {
 function MergeDialog({
   taskId,
   pull,
+  repo,
   first,
   onClose,
   onMerged,
 }: {
   taskId: string
   pull: PullOnTask
+  /** Which repository, where the task's are in more than one. */
+  repo: string | null
   first: PullToMerge | null
   onClose: () => void
   onMerged: () => void
@@ -561,10 +701,10 @@ function MergeDialog({
   useEffect(() => {
     /* Asked again on opening, so what is pressed is what GitHub has now. */
     let gone = false
-    api<PullToMerge>(`/tasks/${taskId}/pulls/${pull.number}/merge`)
+    api<PullToMerge>(mergeAt(taskId, pull))
       .then((r) => {
         if (gone) return
-        ready.set(`${taskId}#${pull.number}`, r)
+        ready.set(keyOf(taskId, pull), r)
         setNow(r)
         setMethod((m) => (m && r.methods.includes(m) ? m : (r.methods[0] ?? null)))
       })
@@ -574,14 +714,14 @@ function MergeDialog({
     return () => {
       gone = true
     }
-  }, [taskId, pull.number])
+  }, [taskId, pull])
 
   const go = async () => {
     if (!now || !method) return
     setBusy(true)
     setRefusal(null)
     try {
-      await api(`/tasks/${taskId}/pulls/${pull.number}/merge`, {
+      await api(mergeAt(taskId, pull), {
         method: 'POST',
         body: JSON.stringify({ merge: true, method, head_sha: now.head_sha }),
       })
@@ -641,6 +781,11 @@ function MergeDialog({
           <>
             {/* What goes into what: the branch, then its base. */}
             <p data-testid="merge-what" className="flex min-w-0 items-center gap-2 text-sm text-ink-2">
+              {repo && (
+                <span data-testid="merge-repo" className="max-w-[160px] shrink-0 truncate text-ink" title={pull.repo_name}>
+                  {repo}
+                </span>
+              )}
               {/* owner:branch, so a fork's is seen for one. */}
               <code className="min-w-0 truncate rounded-[var(--r-tile)] bg-sunken px-1 font-mono text-sm">{now.head_label}</code>
               <span className="shrink-0 text-ink-3" role="img" aria-label={W.into}>

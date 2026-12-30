@@ -15,6 +15,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   ownerConnects: '워크스페이스 소유자가 설정에서 GitHub를 연결해요.',
   repository: '저장소',
   noRepository: '저장소 없음',
+  addRepository: '저장소 추가',
   linkedBy: (who: string) => `${who} 님이 연결했어요. GitHub에서 온 변경 사항은 이 사람 이름으로 반영돼요.`,
   linkHint: '브랜치나 풀 리퀘스트에 RED-12처럼 작업을 적으면 연결돼요. “Fixes RED-12”라고 쓰면 병합될 때 작업이 완료돼요.',
   takenBy: '다른 프로젝트에 연결됨',
@@ -27,6 +28,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   confirmPublic: (repo: string) =>
     `${repo}은(는) 공개 저장소라서 이 프로젝트의 모든 작업과 댓글도 공개돼요. 확인하려면 ${repo}을(를) 입력하세요.`,
   unlink: '연결 해제',
+  unlinked: '연결 해제됨',
   yours: '내 GitHub',
   linkYours: '내 GitHub 연결',
   unlinkYours: '연결 해제',

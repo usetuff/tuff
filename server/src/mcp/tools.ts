@@ -1276,6 +1276,23 @@ export function tuffServer(
     return found.id
   }
 
+  /* A repository the project keeps in sync, by its full name as GitHub has
+     it; the ones there are said when that is not one. */
+  const repositoryNamed = async (project: string, name: string): Promise<number> => {
+    const { links } = (await call(`/api/projects/${project}/github`)) as {
+      links: { repo_id: string; repo_name: string; issues: boolean; stopped_at: string | null }[]
+    }
+    const kept = links.filter((l) => l.issues && !l.stopped_at)
+    /* Two by one name, one of them renamed and not heard of yet, are neither. */
+    const found = kept.filter((l) => l.repo_name.toLowerCase() === name.trim().toLowerCase())
+    if (found.length === 1) return Number(found[0]!.repo_id)
+    throw new Error(
+      kept.length
+        ? `This project keeps issues in sync with ${kept.map((l) => l.repo_name).join(', ')}. Name one of them, or leave repository out.`
+        : 'This project keeps no GitHub issues in sync. Leave repository out.',
+    )
+  }
+
   made.read_task = server.tool(
     'read_task',
     `One task with its description, subtasks, comments and labels, its votes (how many people voted for it, and their names), its reactions (each emoji with who put it there, the plain 👍 being the votes), what it is blocked by and what it blocks, plus the lists of its project and its instructions for agents when it has them. Takes the task id or its handle, like ACM-41. ${BLOCKED_SAID} With stopped, a person asked you to stop working on it: stop, and leave it until somebody mentions you there or gives it to you again. ${CLOCK_SAID}`,
@@ -1396,12 +1413,22 @@ export function tuffServer(
       /* When it is on the calendar. */
       starts_at: z.string().optional().describe('When it starts, an ISO time with its offset, for the calendar.'),
       ends_at: z.string().optional().describe('When it ends, an ISO time with its offset.'),
+      /* Of several kept in sync. */
+      repository: z
+        .string()
+        .max(200)
+        .optional()
+        .describe(
+          'The GitHub repository its issue is made in, by its full name (acme/api), when the project keeps the issues of several in sync. Left out, the first of them.',
+        ),
     },
-    async ({ project_id, description, label_ids, attachments, ...task }) => {
+    async ({ project_id, description, label_ids, attachments, repository, ...task }) => {
+      const github_repo_id = repository === undefined ? undefined : await repositoryNamed(project_id, repository)
       const made = (await call(`/api/projects/${project_id}/tasks`, {
         method: 'POST',
         body: JSON.stringify({
           ...task,
+          ...(github_repo_id !== undefined ? { github_repo_id } : {}),
           ...(label_ids !== undefined ? { labels: label_ids } : {}),
           ...(description !== undefined || attachments?.length
             ? { body: await text(description ?? '', attachments, inProject(project_id)) }
@@ -2317,7 +2344,13 @@ export function tuffServer(
       ...AT,
       what: z.string().min(1).max(200).describe('One line: what you ask to do.'),
       kind: z.string().max(60).describe('The sort of action: git.push, github.merge, branch.delete, mail.send …'),
-      ref: z.string().max(100).optional().describe('What exactly: a commit, a version, a file rev.'),
+      ref: z
+        .string()
+        .max(100)
+        .optional()
+        .describe(
+          'What exactly: a commit, a version, a file rev; for a pull request where the project has several repositories, acme/web/pull/212.',
+        ),
     },
     async ({ task, conversation_id, thread_id, what, kind, ref }) => {
       askedAt({ task, conversation_id, thread_id })

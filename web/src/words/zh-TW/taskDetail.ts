@@ -39,7 +39,7 @@ export const TASK_DETAIL: Words<typeof en.TASK_DETAIL> = {
   copyRepeats: '副本會像原始任務一樣重複。如果副本要取代原始任務，請將原始任務設為「不重複」，否則兩者都會持續重複。',
   copyRepeatTime: '排程會留在原始任務上。請在副本上重新設定。',
   copyRepeatDropped: (l: string) => `副本放進 ${l} 時已完成，因此不會重複。`,
-  copyGithubTo: (p: string) => `它會成為 ${p} 的 GitHub 存放庫中的一個 issue。`,
+  copyGithubTo: (r: string) => `它會成為 GitHub 上 ${r} 中的一個 issue。`,
   copy: '複製',
   copying: '正在複製…',
   couldntCopy: '無法複製任務，請再試一次。',

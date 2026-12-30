@@ -9,6 +9,7 @@ import { EVENTS } from '../words/events.js'
 import type { EventInDetail } from '../data/events.js'
 import { EventMaker, useEventMaking } from './EventWindow.jsx'
 import { api, everyPage } from '../data/api.js'
+import { ahead, known as lastAnswer, warm } from '../data/ahead.js'
 import { recall, remember } from '../data/memory.js'
 import { cutKeys, keysInBody, keysInText, useKeyAsk } from '../data/secrets.js'
 import { knowSeveral } from '../data/several.js'
@@ -28,6 +29,8 @@ import { useTemplates, type TaskTemplate } from '../data/taskTemplates.js'
 import { readList, isAList, type ReadList } from '../data/taskList.js'
 import { TASKS } from '../words/tasks.js'
 import { EDITOR } from '../words/editor.js'
+import { GITHUB } from '../words/github.js'
+import { syncedIn, type Synced } from './Github.jsx'
 import { Fact } from './TaskDetail.jsx'
 import { Icon } from './glyphs.jsx'
 import { Glass } from './Glass.jsx'
@@ -191,6 +194,9 @@ type Draft = {
   priority: Priority | null
   labels: Label[]
   cycle: string
+  /** GitHub's id of the repository its issue is made in, once picked, where
+      the project keeps several in sync. */
+  repo: string
   tools: string[]
   /** The template it was started from, whose subtasks are made with it.
       A project's own, so it goes with it. */
@@ -208,13 +214,14 @@ const EMPTY: Draft = {
   priority: null,
   labels: [],
   cycle: '',
+  repo: '',
   tools: TOOL_ORDER.filter(offeredTool),
   template: null,
 }
 
 /** What follows the project when it changes: each belonged to the one it
     was chosen in. */
-const OF_THE_PROJECT: Partial<Draft> = { list: '', assignees: [], labels: [], cycle: '', template: null }
+const OF_THE_PROJECT: Partial<Draft> = { list: '', assignees: [], labels: [], cycle: '', repo: '', template: null }
 
 /**
  * The dialog, which outlives being closed.
@@ -282,6 +289,14 @@ export function NewDialog({
       }
     })
   }, [open])
+
+  /* Whether the project keeps several repositories in sync decides a line of
+     the window, so it is asked before the window is, the first time. */
+  const mayAsk = what.kind === 'task' ? what.projectId : null
+  useEffect(() => {
+    const at = `/projects/${mayAsk}/github`
+    if (mayAsk && lastAnswer(at) === null) warm([at])
+  }, [mayAsk])
 
   /* The task just made while the window stays open for the next one —
      said at the foot of the screen, with the way into it, and outliving
@@ -711,6 +726,24 @@ export function useOffered(projectId: string) {
   return { lists, people, labels, cycles, makeLabel }
 }
 
+/** The repositories a new task's issue could be made in. From the last
+    answer first, which `NewDialog` has asked for before it is opened. */
+function useSynced(projectId: string): Synced[] {
+  const at = `/projects/${projectId}/github`
+  const [read, setRead] = useState<{ at: string; repos: Synced[] }>(() => ({ at, repos: projectId ? syncedIn(lastAnswer(at)) : [] }))
+  useEffect(() => {
+    if (!projectId) return
+    let live = true
+    void ahead<Parameters<typeof syncedIn>[0]>(at)
+      .then((r) => live && setRead({ at, repos: syncedIn(r) }))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [at, projectId])
+  return read.at === at ? read.repos : projectId ? syncedIn(lastAnswer(at)) : []
+}
+
 /** Where the projects are kept, in the sidebar's order — `/projects`
     answers in it — so the first is the one at the top. */
 const TOP = 'projects:pick'
@@ -1045,6 +1078,8 @@ function useTaskMaking({ what, d, setD, onClose, onMade, onMore, tabs }: TaskMak
    * afresh, which the editor otherwise reads only once.
    */
   const templates = useTemplates(d.project)
+  const repos = useSynced(d.project)
+  const repo = repos.find((r) => r.id === d.repo) ?? repos[0]
   const [fills, setFills] = useState(0)
   const fillFrom = (t: TaskTemplate | null) => {
     setFills((n) => n + 1)
@@ -1061,6 +1096,8 @@ function useTaskMaking({ what, d, setD, onClose, onMade, onMore, tabs }: TaskMak
       list: t.list_id && lists.some((l) => l.id === t.list_id) ? t.list_id : '',
       labels: t.labels.map((l) => ({ id: l.id, name: l.name, color: l.color ?? null })),
       priority: t.priority,
+      /* Its repository, where the project has several. */
+      repo: t.github_repo_id ? String(t.github_repo_id) : '',
     })
   }
   /* The top project, once the list has been read for the first time —
@@ -1173,7 +1210,8 @@ function useTaskMaking({ what, d, setD, onClose, onMade, onMore, tabs }: TaskMak
     ),
     d,
     set,
-    submit,
+    /* The repository the window says, and none where it says none. */
+    submit: (draft, kept) => submit({ ...draft, repo: repos.length > 1 && repo ? repo.id : '' }, kept),
     busy,
     onClose,
     projectId: d.project,
@@ -1302,6 +1340,29 @@ function useTaskMaking({ what, d, setD, onClose, onMade, onMore, tabs }: TaskMak
             />
           </Fact>
         )}
+        {/* Which repository its issue is made in, only where there are two
+            to choose from. */}
+        {repos.length > 1 && repo && (
+          <Fact chip={chips} lead icon="github" label={GITHUB.repository} testId="new-repository">
+            {/* The platform's own menu over the words, as a sort order has. */}
+            <span data-control className="relative flex h-8 min-w-px items-center gap-2">
+              <span className="truncate">{repo.name}</span>
+              <Icon name="updown" size={12} className="text-ink-3" style={{ flexShrink: 0 }} />
+              <select
+                aria-label={GITHUB.repository}
+                value={repo.id}
+                onChange={(e) => set({ repo: e.target.value })}
+                className="absolute inset-0 w-full cursor-pointer opacity-0"
+              >
+                {repos.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </Fact>
+        )}
         {/* What the template adds besides what the window shows: its
             subtasks, made with the task. */}
         {d.template && d.template.subtasks.length > 0 && (
@@ -1422,6 +1483,7 @@ async function make(what: What, d: Draft, title: string, kept = false): Promise<
       priority: d.priority,
       labels: d.labels.map((l) => l.id),
       cycle_id: d.cycle || null,
+      ...(d.repo ? { github_repo_id: Number(d.repo) } : {}),
       body: written(d.doc) ? d.doc : null,
       /* Its subtasks are made under it. */
       ...(d.template ? { template_id: d.template.id } : {}),

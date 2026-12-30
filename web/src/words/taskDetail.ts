@@ -50,7 +50,7 @@ export const TASK_DETAIL = say('taskDetail', 'TASK_DETAIL', {
   copyRepeats: 'It repeats like the original. If the copy replaces it, set the original to “Doesn’t repeat”, or both will keep repeating.',
   copyRepeatTime: 'The schedule stays with the original. Set it again on the copy.',
   copyRepeatDropped: (l: string) => `It arrives done in ${l}, so it won’t repeat.`,
-  copyGithubTo: (p: string) => `It becomes an issue in ${p}’s GitHub repository.`,
+  copyGithubTo: (r: string) => `It becomes an issue in ${r} on GitHub.`,
   copy: 'Copy',
   copying: 'Copying…',
   couldntCopy: 'Couldn’t copy the task. Try again.',

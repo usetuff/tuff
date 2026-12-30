@@ -16,6 +16,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   ownerConnects: 'Pemilik ruang kerja menghubungkan GitHub di Pengaturan.',
   repository: 'Repositori',
   noRepository: 'Tidak ada repositori',
+  addRepository: 'Tambah repositori',
   linkedBy: (who: string) => `Ditautkan oleh ${who}. Perubahan dari GitHub dibuat atas nama mereka.`,
   linkHint:
     'Sebut tugas di nama branch atau pull request, seperti RED-12, untuk menautkannya. “Fixes RED-12” menyelesaikannya saat di-merge.',
@@ -29,6 +30,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   confirmPublic: (repo: string) =>
     `${repo} bersifat publik, begitu juga setiap tugas dan komentar di proyek ini nantinya. Ketik ${repo} untuk mengonfirmasi.`,
   unlink: 'Lepas tautan',
+  unlinked: 'Tautan dilepas',
   yours: 'GitHub Anda',
   linkYours: 'Hubungkan GitHub Anda',
   unlinkYours: 'Putuskan',

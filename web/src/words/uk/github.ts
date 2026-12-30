@@ -21,6 +21,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   ownerConnects: 'GitHub підключає власник робочого простору в налаштуваннях.',
   repository: 'Репозиторій',
   noRepository: 'Без репозиторію',
+  addRepository: 'Додати репозиторій',
   linkedBy: (who: string) => `Зв’язав(-ла): ${who}. Зміни з GitHub вносяться від цього імені.`,
   linkHint: 'Згадайте завдання в гілці чи pull request, наприклад RED-12, щоб зв’язати їх. «Fixes RED-12» виконує завдання після злиття.',
   takenBy: 'Зв’язано з іншим проєктом',
@@ -33,6 +34,7 @@ export const GITHUB: Words<typeof en.GITHUB> = {
   confirmPublic: (repo: string) =>
     `${repo} — публічний, тож такими стануть і всі завдання та коментарі цього проєкту. Введіть ${repo}, щоб підтвердити.`,
   unlink: 'Від’єднати',
+  unlinked: 'Від’єднано',
   yours: 'Ваш GitHub',
   linkYours: 'Підключити свій GitHub',
   unlinkYours: 'Відключити',

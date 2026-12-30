@@ -5785,7 +5785,8 @@ data class ProjectForge (
 
 @Serializable
 data class ProjectGithub (
-    val link: GithubLink? = null
+    val link: GithubLink? = null,
+    val links: List<GithubLink>? = null
 )
 
 @Serializable
@@ -6412,6 +6413,9 @@ data class PullOnTask (
     val mergedLogin: String? = null,
 
     val number: Long,
+
+    @SerialName("repo_id")
+    val repoID: String? = null,
 
     @SerialName("repo_name")
     val repoName: String,
@@ -8011,6 +8015,9 @@ data class TaskCopied (
     @SerialName("from_project_id")
     val fromProjectID: String,
 
+    @SerialName("github_repo")
+    val githubRepo: String? = null,
+
     @SerialName("github_to")
     val githubTo: Boolean,
 
@@ -8494,6 +8501,10 @@ data class TaskTemplate (
 
     val body: JsonObject? = null,
     val can: List<String>,
+
+    @SerialName("github_repo_id")
+    val githubRepoID: Long? = null,
+
     val id: String,
     val labels: List<LabelOnTask>,
 
