@@ -35,7 +35,17 @@ test('a stretch narrows what is found, a range of days too, and the calendar ope
   await page.getByTestId('filter-when').selectOption('week')
   await expect(hit).toBeVisible()
 
+  /* The kinds and both menus are one line, and an answer chosen moves none of them. */
+  const boxes = async () => {
+    const all = []
+    for (const id of ['filter-task', 'filter-project', 'filter-when']) all.push((await page.getByTestId(id).boundingBox())!)
+    return all
+  }
+  const row = await boxes()
+  expect(new Set(row.map((b) => Math.round(b.y))).size, 'one line').toBe(1)
+
   await page.getByTestId('filter-when').selectOption('custom')
+  expect(await boxes()).toEqual(row)
   const from = page.getByTestId('filter-when-from')
   await expect(from).toHaveAttribute('data-date', /^\d{4}-\d{2}-\d{2}$/)
   await expect(hit).toBeVisible()

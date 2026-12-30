@@ -771,6 +771,14 @@ export function Palette({
    */
   const narrowing = Boolean(q.trim()) || kinds.length > 0 || Boolean(scope) || stretch !== 'any'
   /*
+   * A menu is a pill on the same ground as the kinds beside it. In the box
+   * the two of the first row share what the kinds leave, so the row is one
+   * line and choosing a longer answer moves nothing: a name too long for its
+   * pill is cut. On a phone the row scrolls, and each is its own width.
+   */
+  const pill = `${page ? 'h-8 shrink-0 pl-4 text-base' : 'h-7 pl-3 text-sm'} cursor-pointer truncate rounded-full bg-track font-medium outline-none`
+  const shared = page ? pill : `${pill} min-w-28 flex-1 basis-0`
+  /*
    * And under it, while Chat is the one kind chosen, what narrows what was
    * said: from whom, with a link or a file, in threads, which end first.
    * Grown into its height on the same curve as the row above, so the
@@ -798,7 +806,8 @@ export function Palette({
         aria-label={W.from}
         value={from}
         onChange={(e) => setFrom(e.target.value)}
-        className={`${page ? 'h-8 text-base' : 'h-7 text-sm'} max-w-48 shrink-0 bg-transparent px-1 outline-none`}
+        data-pill
+        className={`${pill} max-w-48 shrink-0`}
         style={{ color: from ? 'var(--ink)' : 'var(--ink-2)' }}
       >
         <option value="">{W.fromAnyone}</option>
@@ -816,12 +825,48 @@ export function Palette({
         aria-label={W.sortBy}
         value={oldest ? 'oldest' : 'newest'}
         onChange={(e) => setOldest(e.target.value === 'oldest')}
-        className={`${page ? 'h-8 text-base' : 'h-7 text-sm'} shrink-0 bg-transparent px-1 outline-none text-ink-2`}
+        data-pill
+        className={`${pill} shrink-0 text-ink-2`}
       >
         <option value="newest">{W.newestFirst}</option>
         <option value="oldest">{W.oldestFirst}</option>
       </select>
     </>
+  )
+  /* The two days, once they are asked for: on a line of their own under the box's one. */
+  const days = stretch === 'custom' && (
+    <span className={`flex shrink-0 items-center gap-2 text-ink-3 ${page ? 'h-8' : 'h-7'}`}>
+      <DateButton
+        testId="filter-when-from"
+        said={W.fromDay}
+        empty={W.fromDay}
+        value={when.from || null}
+        onPick={(on) => ask({ ...when, from: on ?? '' })}
+        className={`rounded-full bg-track px-3 tabular-nums ${page ? 'h-8 text-base' : 'h-7 text-sm'}`}
+      />
+      –
+      <DateButton
+        testId="filter-when-to"
+        said={W.toDay}
+        empty={W.toDay}
+        value={when.to || null}
+        onPick={(on) => ask({ ...when, to: on ?? '' })}
+        className={`rounded-full bg-track px-3 tabular-nums ${page ? 'h-8 text-base' : 'h-7 text-sm'}`}
+      />
+    </span>
+  )
+  const daysRow = (
+    <div
+      className="grid shrink-0 transition-[grid-template-rows] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none"
+      style={{
+        gridTemplateRows: days ? '1fr' : '0fr',
+        borderBottom: days && !chatOnly ? '1px solid var(--line)' : undefined,
+      }}
+    >
+      <div className="min-h-0 overflow-hidden">
+        <div className="flex h-10 items-start px-4">{days}</div>
+      </div>
+    </div>
   )
   const chatRow = (outer: string, inner: string, style?: React.CSSProperties) => (
     <div
@@ -894,7 +939,8 @@ export function Palette({
         aria-label={PLACES.project}
         value={scope}
         onChange={(e) => setScope(e.target.value)}
-        className={`${page ? 'h-8 text-base' : 'h-7 text-sm'} shrink-0 bg-transparent px-1 outline-none`}
+        data-pill
+        className={shared}
         style={{ color: scope ? 'var(--ink)' : 'var(--ink-2)' }}
       >
         <option value="">{HEADS.everyProject}</option>
@@ -909,7 +955,8 @@ export function Palette({
         aria-label={W.when}
         value={stretch}
         onChange={(e) => ask(daysOf(e.target.value as Stretch, today()))}
-        className={`${page ? 'h-8 text-base' : 'h-7 text-sm'} shrink-0 bg-transparent px-1 outline-none`}
+        data-pill
+        className={shared}
         style={{ color: stretch === 'any' ? 'var(--ink-2)' : 'var(--ink)' }}
       >
         <option value="any">{W.anyTime}</option>
@@ -918,27 +965,7 @@ export function Palette({
         <option value="year">{W.pastYear}</option>
         <option value="custom">{W.customDates}</option>
       </select>
-      {stretch === 'custom' && (
-        <span className={`flex shrink-0 items-center gap-2 text-ink-3 ${page ? 'h-8' : 'h-7'}`}>
-          <DateButton
-            testId="filter-when-from"
-            said={W.fromDay}
-            empty={W.fromDay}
-            value={when.from || null}
-            onPick={(on) => ask({ ...when, from: on ?? '' })}
-            className={`rounded-full bg-track px-3 tabular-nums ${page ? 'h-8 text-base' : 'h-7 text-sm'}`}
-          />
-          –
-          <DateButton
-            testId="filter-when-to"
-            said={W.toDay}
-            empty={W.toDay}
-            value={when.to || null}
-            onPick={(on) => ask({ ...when, to: on ?? '' })}
-            className={`rounded-full bg-track px-3 tabular-nums ${page ? 'h-8 text-base' : 'h-7 text-sm'}`}
-          />
-        </span>
-      )}
+      {page && days}
     </>
   )
 
@@ -1073,7 +1100,7 @@ export function Palette({
       <div
         data-palette
         role="search"
-        className="relative flex w-[min(640px,92vw)] flex-col overflow-hidden bg-surface"
+        className="relative flex w-[min(760px,92vw)] flex-col overflow-hidden bg-surface"
         style={{
           borderRadius: 16,
           boxShadow: 'var(--dialog-shadow), 0 0 0 1px var(--dialog-edge)',
@@ -1100,9 +1127,10 @@ export function Palette({
         </div>
         {filterRow(
           'shrink-0 px-4 pb-3',
-          'flex flex-wrap items-center gap-2',
-          chatOnly ? undefined : { borderBottom: '1px solid var(--line)' },
+          'flex items-center gap-2 overflow-x-auto [scrollbar-width:none]',
+          chatOnly || days ? undefined : { borderBottom: '1px solid var(--line)' },
         )}
+        {daysRow}
         {chatRow(
           'shrink-0 px-4 pb-3',
           'flex flex-wrap items-center gap-2',

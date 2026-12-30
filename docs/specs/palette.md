@@ -57,6 +57,13 @@ calendar. Either may be cleared, which leaves that end open. A last day
 earlier than the first takes the first with it, so the two are never the
 wrong way round.
 
+The kinds, the project and the menu of when stand on one line, each on the
+same ground. The box is 760 wide for that, which holds every language whole
+but Armenian, whose line scrolls; the two menus share what the
+kinds leave, and a name too long for its menu is cut, so choosing one moves
+nothing. The two days open on a line of their own under it. On a phone it
+is all one line that scrolls.
+
 It narrows what the server finds, every kind of it. Projects, people and
 screens are not things of a date and stay as they are. Made, not changed:
 that is the day a person remembers of a message or a document, and it is the
