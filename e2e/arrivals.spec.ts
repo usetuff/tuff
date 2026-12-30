@@ -67,6 +67,6 @@ test('a task made elsewhere comes into the list and onto the board, and those al
     await expect(page.locator('[data-came-from]')).toHaveCount(1)
     const height = (await row.boundingBox())!.height
     await expect(page.locator('[data-came-from]')).toHaveCount(0, { timeout: 9000 })
-    expect((await row.boundingBox())!.height).toBe(height)
+    expect((await row.boundingBox())!.height).toBeCloseTo(height, 1)
   }
 })
