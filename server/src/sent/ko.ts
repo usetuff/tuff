@@ -150,6 +150,7 @@ export const SENT_KO: Sent = {
   },
   testPush: {
     reach: '이 기기에서 알림을 받을 수 있어요.',
+    arrives: 'Tuff 알림이 여기로 와요.',
   },
   someone: {
     somebody: '알 수 없는 사용자',
@@ -228,6 +229,7 @@ export const SENT_KO: Sent = {
     calendar_link_stopped: '캘린더 링크가 꺼졌어요',
     agent_disconnected: '에이전트 연결이 끊겼어요',
     token_in_text: '토큰이 공개됐어요',
+    notify_service_on: '알림을 새로운 곳으로 보내요',
     aMessage: '메시지',
     something: '제목 없음',
   },
@@ -264,6 +266,9 @@ export const SENT_KO: Sent = {
   tokenInText: {
     agent: (name: string) => `${name}의 토큰이 다른 사람이 읽을 수 있는 곳에 적혔어요. 새로 만들면 이전 토큰은 작동을 멈춰요.`,
     own: (name: string) => `내 토큰 ${name}이(가) 다른 사람이 읽을 수 있는 곳에 적혔어요. 폐기하고 새로 만드세요.`,
+  },
+  notifyService: {
+    on: (name: string) => `이제 알림이 ${name}에도 전송돼요. 본인이 아니라면 설정 › 알림에서 끄세요.`,
   },
   digest: {
     subject: (n: number) => `Tuff에서 항목 ${n}개가 기다리고 있어요`,

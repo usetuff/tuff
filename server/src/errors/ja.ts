@@ -346,6 +346,18 @@ export const ERRORS_JA: ErrorWords = {
     'Slack didn’t confirm it. Try again.': 'Slackで確認できませんでした。もう一度お試しください。',
     'That Slack workspace is connected to another Tuff workspace.': 'このSlackワークスペースは別のTuffワークスペースに接続されています。',
     'Slack didn’t answer. Try again in a moment.': 'Slackから応答がありません。しばらくしてからもう一度お試しください。',
+    'You can only change where your notifications go from Tuff itself, signed in.':
+      '通知の送信先を変更できるのは、Tuffにログインしているときだけです。',
+    'That isn’t an ntfy topic’s address. It looks like ntfy.sh/your-topic.':
+      'ntfyのトピックのアドレスではありません。ntfy.sh/your-topicのような形式です。',
+    'That address has to start with https://.': 'アドレスは https:// で始まる必要があります。',
+    'Tuff can’t send to that address. It has to be public and start with https://.':
+      'Tuffはこのアドレスに送信できません。公開されていて、https://で始まるアドレスが必要です。',
+    'That server is on a private network. Tuff sends there only if NOTIFY_ALLOW_PRIVATE=1 is set on your server.':
+      'このサーバーはプライベートネットワーク上にあります。お使いのサーバーでNOTIFY_ALLOW_PRIVATE=1が設定されている場合にのみ、Tuffは送信します。',
+    'Tuff can send only to ports 443 and 8443.': 'Tuffが送信できるのはポート443と8443だけです。',
+    'Tuff can’t find that server. Check the address.': 'Tuffはこのサーバーを見つけられません。アドレスを確認してください。',
+    'That isn’t an access token.': 'アクセストークンではありません。',
     'That isn’t a Discord webhook’s address.': 'DiscordのWebhookのアドレスではありません。',
     'Discord didn’t answer. Try again in a moment.': 'Discordから応答がありません。しばらくしてからもう一度お試しください。',
     'Discord doesn’t know that webhook. Copy its address again.':

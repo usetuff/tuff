@@ -319,6 +319,16 @@ export const env = {
   get codeHostsAllowPrivate(): boolean {
     return ['1', 'true', 'yes', 'on'].includes((process.env.CODE_HOSTS_ALLOW_PRIVATE ?? '').trim().toLowerCase())
   },
+  /**
+   * Whether an ntfy server somebody sends their own notifications to may be
+   * at a private address — one on the server's own network — and then over
+   * plain http. Off unless `NOTIFY_ALLOW_PRIVATE=1`, and only on your own
+   * server: any member may type the address. Never link-local or a cloud's
+   * metadata address. Read at each ask.
+   */
+  get notifyAllowPrivate(): boolean {
+    return ['1', 'true', 'yes', 'on'].includes((process.env.NOTIFY_ALLOW_PRIVATE ?? '').trim().toLowerCase())
+  },
   /** The setup link's token — `readSetupToken`. Read at each ask, so a
       test can set it. */
   get setupToken(): string {

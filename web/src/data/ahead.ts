@@ -86,7 +86,7 @@ export function sectionReads(section: SettingsSection, can: readonly string[]): 
     case 'profile':
       return host ? [] : ['/me/email', '/github/me']
     case 'notifications':
-      return host ? [] : ['/inbox/settings']
+      return host ? [] : ['/inbox/settings', ...(can.includes('notify.service') ? [NOTIFY_SERVICES] : [])]
     case 'calendar':
       return host || !can.includes('calendar.feed') ? [] : [CALENDAR_FEED]
     case 'security':
@@ -110,6 +110,8 @@ export function sectionReads(section: SettingsSection, can: readonly string[]): 
       return []
   }
 }
+/** Where your notifications go besides your devices. */
+export const NOTIFY_SERVICES = '/push/services'
 /** Your calendar link's state. */
 export const CALENDAR_FEED = '/me/calendar-feed'
 export const projectSettingsReads = (id: string, can: string[]) => [

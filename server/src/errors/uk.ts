@@ -346,6 +346,18 @@ export const ERRORS_UK: ErrorWords = {
     'That Slack workspace is connected to another Tuff workspace.':
       'Цей робочий простір Slack підключено до іншого робочого простору Tuff.',
     'Slack didn’t answer. Try again in a moment.': 'Slack не відповів. Спробуйте ще раз за мить.',
+    'You can only change where your notifications go from Tuff itself, signed in.':
+      'Змінити, куди надходять ваші сповіщення, можна лише в самому Tuff, після входу.',
+    'That isn’t an ntfy topic’s address. It looks like ntfy.sh/your-topic.':
+      'Це не адреса теми ntfy. Вона виглядає так: ntfy.sh/ваша-тема.',
+    'That address has to start with https://.': 'Адреса має починатися з https://.',
+    'Tuff can’t send to that address. It has to be public and start with https://.':
+      'Tuff не може надсилати на цю адресу. Вона має бути публічною й починатися з https://.',
+    'That server is on a private network. Tuff sends there only if NOTIFY_ALLOW_PRIVATE=1 is set on your server.':
+      'Цей сервер у приватній мережі. Tuff надсилає туди, лише якщо на вашому сервері задано NOTIFY_ALLOW_PRIVATE=1.',
+    'Tuff can send only to ports 443 and 8443.': 'Tuff може надсилати лише на порти 443 і 8443.',
+    'Tuff can’t find that server. Check the address.': 'Tuff не знаходить цей сервер. Перевірте адресу.',
+    'That isn’t an access token.': 'Це не токен доступу.',
     'That isn’t a Discord webhook’s address.': 'Це не адреса вебхука Discord.',
     'Discord didn’t answer. Try again in a moment.': 'Discord не відповів. Спробуйте ще раз за мить.',
     'Discord doesn’t know that webhook. Copy its address again.': 'Discord не знає такого вебхука. Скопіюйте його адресу ще раз.',

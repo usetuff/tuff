@@ -495,6 +495,13 @@ export const Action = z.enum([
    * acting as somebody, never unproved, never from a workspace's own domain.
    */
   'calendar.feed',
+  /*
+   * One's own notifications sent to an ntfy topic or a Discord channel.
+   * A person's, in person, and refused
+   * wherever a calendar link is and for the same reason: it goes on telling
+   * somewhere outside what the work is called after the press is forgotten.
+   */
+  'notify.service',
   'token.revoke.any',
   'audit.read',
   /*
@@ -583,6 +590,7 @@ const FIXED: Partial<Record<Action, Grant>> = {
   'time.read': ['owner', 'member'],
   'token.issue.own': ['owner', 'member'],
   'calendar.feed': ['owner', 'member'],
+  'notify.service': ['owner', 'member'],
   'token.revoke.any': ['owner'],
   'audit.read': ['owner'],
 }
@@ -899,6 +907,7 @@ export const NEVER_VIA_MCP: readonly Action[] = [
      make it: "make me a calendar link and post it in the chat" is a
      sentence anybody can write in a task. */
   'calendar.feed',
+  'notify.service',
   // The design names deletion among the side effects a tool may not have, and
   // this action carries both archiving and deleting a project — one row in
   // the matrix, so one stop. Losing a project to a misread instruction in a
@@ -1021,6 +1030,7 @@ const NEVER_AN_AGENT: readonly Action[] = [
   'agent.pause',
   /* A calendar is a person's. */
   'calendar.feed',
+  'notify.service',
   /* Seeing the count is an agent's; adding to it is not. */
   'task.vote',
 ]
@@ -1040,6 +1050,7 @@ const NEVER_A_LIMITED_TOKEN: readonly Action[] = [
   'agent.git_without_asking', 'agent.git_without_asking.off', 'agents.hold',
   'token.issue.own', 'token.revoke.any', 'audit.read', 'operator', 'instance', 'hook.manage',
   'calendar.feed',
+  'notify.service',
 ]
 
 /*
@@ -1121,6 +1132,7 @@ export const NEVER_UNPROVED: readonly Action[] = [
   /* A link that reads the account's work, which the real owner would
      inherit with whoever made it still reading. */
   'calendar.feed',
+  'notify.service',
   /* Something left running as the account, which the real owner would send
      after proving the address. */
   'message.schedule',
@@ -1149,7 +1161,7 @@ export const NEVER_ALONE: readonly Action[] = [
   'workspace.create', 'workspace.transfer', 'workspace.delete', 'workspace.leave',
   'people.invite', 'people.role',
   'channel.create', 'channel.create.workspace',
-  'project.share', 'project.leave', 'file.share', 'feedback.manage', 'hook.manage', 'calendar.feed',
+  'project.share', 'project.leave', 'file.share', 'feedback.manage', 'hook.manage', 'calendar.feed', 'notify.service',
   'instance', 'operator',
 ]
 
@@ -1166,6 +1178,7 @@ export const NEVER_ON_A_HOST: readonly Action[] = [
   'token.issue.own', 'token.revoke.any', 'agent.connect', 'agent.manage',
   /* And a calendar link, which outlives the session as a token does. */
   'calendar.feed',
+  'notify.service',
   /* And an agent disconnected, or a connection made as it ended: as
      lasting as connecting one, and somebody else's work stopped. */
   'agent.remove',
@@ -1288,7 +1301,7 @@ export function can(action: Action, input: PermissionInput): boolean {
   /* Nor a vote: a person's own press. */
   if (action === 'task.vote' && input.viaTool === true) return false
   /* Nor a calendar link: a person's credential. */
-  if (action === 'calendar.feed' && input.viaTool === true) return false
+  if ((action === 'calendar.feed' || action === 'notify.service') && input.viaTool === true) return false
   /* Nor a board put on the web: GitHub, an import or a hook acting as
      somebody is not their press. */
   if (action === 'project.share' && input.viaTool === true) return false

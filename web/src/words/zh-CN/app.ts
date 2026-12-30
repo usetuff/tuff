@@ -122,6 +122,7 @@ export const APP: Words<typeof en.APP> = {
   calendarLinkStopped: '日历链接已关闭',
   agentDisconnected: '智能体已断开连接',
   tokenShared: '令牌已暴露',
+  notifyServiceOn: '通知会发送到新的位置',
   notMe: '不是我',
   wasMe: '是我',
   markRead: '标为已读',

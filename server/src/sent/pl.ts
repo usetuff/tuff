@@ -152,6 +152,7 @@ export const SENT_PL: Sent = {
   },
   testPush: {
     reach: 'Powiadomienia docierają na to urządzenie.',
+    arrives: 'Tutaj docierają Twoje powiadomienia z Tuff.',
   },
   someone: {
     somebody: 'Ktoś',
@@ -235,6 +236,7 @@ export const SENT_PL: Sent = {
     calendar_link_stopped: 'Link do kalendarza wyłączony',
     agent_disconnected: 'Agent odłączony',
     token_in_text: 'Token ujawniony',
+    notify_service_on: 'Powiadomienia wysyłane w nowe miejsce',
     aMessage: 'Wiadomość',
     something: 'Bez tytułu',
   },
@@ -273,6 +275,9 @@ export const SENT_PL: Sent = {
   tokenInText: {
     agent: (name: string) => `Token agenta ${name} zapisano tam, gdzie inni mogą go przeczytać. Utwórz nowy, a stary przestanie działać.`,
     own: (name: string) => `Twój token ${name} zapisano tam, gdzie inni mogą go przeczytać. Unieważnij go i utwórz nowy.`,
+  },
+  notifyService: {
+    on: (name: string) => `Twoje powiadomienia trafiają teraz także do ${name}. To nie ty? Wyłącz to w sekcji Ustawienia › Powiadomienia.`,
   },
   digest: {
     subject: (n: number) =>

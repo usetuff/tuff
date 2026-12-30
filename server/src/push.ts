@@ -257,6 +257,7 @@ export type Due = {
     | 'calendar_link_stopped'
     | 'agent_disconnected'
     | 'token_in_text'
+    | 'notify_service_on'
   object_type: 'post' | 'task' | 'file' | 'message' | 'conversation' | 'actor' | 'project' | 'event'
   object_id: string
   /** What happened, in the product's words — `docs/specs/notifications.md`. */
@@ -344,6 +345,18 @@ export async function about(d: Due, language?: Tongue): Promise<Told | null> {
     if (!row) return null
     const title = WHY[d.reason]
     return { title, body: d.what ?? title, reason: d.reason, url: `/${row.slug}/settings/calendar`, tag: `${d.reason}:${d.workspace_id}` }
+  }
+  /* Notifications sent somewhere new:
+     what the note says, and the section where it is turned off. */
+  if (d.object_type === 'actor' && d.reason === 'notify_service_on') {
+    const [row] = await withActor(
+      d.actor_id,
+      d.workspace_id,
+      (tx) => tx<{ slug: string }[]>`select slug::text from workspace where id = ${d.workspace_id}`,
+    ).catch(() => [])
+    if (!row) return null
+    const title = WHY.notify_service_on
+    return { title, body: d.what ?? title, reason: d.reason, url: `/${row.slug}/settings/notifications`, tag: `${d.reason}:${d.id}` }
   }
   if (d.object_type === 'actor' && d.reason === 'unsent') {
     const [row] = await withActor(
@@ -553,7 +566,6 @@ export async function pushDue(limit = 50, fetchImpl: typeof timed = timed, phone
      old — so a worker that started before the app made them picks them up
      here. Nothing on the service. `pushKey.ts`. */
   await freshPushKey()
-  if (!pushConfigured()) return 0
   /* Connected on the first phone written to, closed when the pass is done. */
   const apple = phones()
   try {
@@ -564,7 +576,10 @@ export async function pushDue(limit = 50, fetchImpl: typeof timed = timed, phone
 }
 
 async function drain(limit: number, fetchImpl: typeof timed, toPhone: Post, toAndroid?: Send): Promise<number> {
-  const due = await asWorker((tx) => tx<Due[]>`select * from due_notifications(${limit}, ${null})`)
+  /* With no key for any device, the notes of whoever sends theirs to a
+     service are still taken, and everybody else's wait for a key as they
+     did. */
+  const due = await asWorker((tx) => tx<Due[]>`select * from due_notes(${limit}, ${pushConfigured()})`)
 
   let sent = 0
   for (const d of due) {
@@ -634,7 +649,12 @@ async function drain(limit: number, fetchImpl: typeof timed, toPhone: Post, toAn
         }
       }
     }
-    await asWorker((tx) => tx`select notification_sent(${d.id})`)
+    /* And what a push says is owed to the person's own services, in the one
+       transaction that marks it done, so it is owed once — `notifyServices.ts`. */
+    await asWorker(async (tx) => {
+      if (told) await tx`select notify_service_owe(${d.id})`
+      await tx`select notification_sent(${d.id})`
+    })
   }
   return sent
 }

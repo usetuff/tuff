@@ -320,6 +320,18 @@ export const ERRORS_HI: ErrorWords = {
     'Slack didn’t confirm it. Try again.': 'Slack ने इसकी पुष्टि नहीं की। फिर से कोशिश करें।',
     'That Slack workspace is connected to another Tuff workspace.': 'यह Slack वर्कस्पेस किसी दूसरे Tuff वर्कस्पेस से कनेक्ट है।',
     'Slack didn’t answer. Try again in a moment.': 'Slack ने जवाब नहीं दिया। थोड़ी देर में फिर से कोशिश करें।',
+    'You can only change where your notifications go from Tuff itself, signed in.':
+      'आपकी सूचनाएं कहां जाएं, यह सिर्फ़ Tuff में साइन इन करके बदला जा सकता है।',
+    'That isn’t an ntfy topic’s address. It looks like ntfy.sh/your-topic.':
+      'यह ntfy टॉपिक का पता नहीं है। यह ntfy.sh/your-topic जैसा दिखता है।',
+    'That address has to start with https://.': 'यह पता https:// से शुरू होना चाहिए।',
+    'Tuff can’t send to that address. It has to be public and start with https://.':
+      'Tuff इस पते पर नहीं भेज सकता। पता सार्वजनिक होना चाहिए और https:// से शुरू होना चाहिए।',
+    'That server is on a private network. Tuff sends there only if NOTIFY_ALLOW_PRIVATE=1 is set on your server.':
+      'वह सर्वर प्राइवेट नेटवर्क पर है। Tuff वहां तभी भेजता है जब आपके सर्वर पर NOTIFY_ALLOW_PRIVATE=1 सेट हो।',
+    'Tuff can send only to ports 443 and 8443.': 'Tuff सिर्फ़ पोर्ट 443 और 8443 पर भेज सकता है।',
+    'Tuff can’t find that server. Check the address.': 'Tuff को वह सर्वर नहीं मिला। पता जांचें।',
+    'That isn’t an access token.': 'यह ऐक्सेस टोकन नहीं है।',
     'That isn’t a Discord webhook’s address.': 'यह Discord के वेबहुक का पता नहीं है।',
     'Discord didn’t answer. Try again in a moment.': 'Discord ने जवाब नहीं दिया। थोड़ी देर में फिर कोशिश करें।',
     'Discord doesn’t know that webhook. Copy its address again.': 'Discord इस वेबहुक को नहीं जानता। इसका पता फिर से कॉपी करें।',

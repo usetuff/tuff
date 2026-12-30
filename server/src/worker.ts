@@ -20,6 +20,7 @@ import { githubOut } from './githubIssues.js'
 import { importWork } from './importWork.js'
 import { exportWork } from './workspaceExport.js'
 import { slackOut, slackUnfurl } from './slackWork.js'
+import { servicesSettled, servicesTurn } from './notifyServices.js'
 import { begin, startWatchdog } from './watchdog.js'
 import { sendScheduledDue } from './http/scheduled.js'
 import { publish } from './realtime.js'
@@ -351,6 +352,21 @@ async function slackLoop(): Promise<void> {
 }
 
 /*
+ * People's own notifications, to the ntfy topic or the Discord channel each
+ * chose. On a loop of its own, which waits
+ * for no answer: a server of somebody's that never gives one holds up no
+ * push, and nobody else's notes.
+ */
+async function servicesLoop(): Promise<void> {
+  try {
+    const sent = await servicesTurn(() => !stopping)
+    if (sent > 0) console.log(`worker: sent ${sent} notifications to people's own services`)
+  } catch (e) {
+    console.error('worker: notifications to people’s own services failed', e)
+  }
+}
+
+/*
  * A team or a project coming across from Linear, Jira or Asana.
  * A few
  * pages a turn, so one large project does not hold the rest of the worker.
@@ -632,6 +648,7 @@ await Promise.all([
   every(5_000, linear),
   every(10_000, exports),
   every(1_500, slackLoop),
+  every(2_000, servicesLoop),
   every(PURGE_EVERY_MS, purge),
   every(5 * 60_000, clock),
   every(20_000, chosen),
@@ -645,4 +662,5 @@ await Promise.all([
   /* And the edition's own loops, if it has any. `edition.ts`. */
   ...edition.jobs({ turned: () => turned, cleared: () => clearedAt }).map((j) => every(j.every, j.run)),
 ])
+await servicesSettled()
 await closeDb()

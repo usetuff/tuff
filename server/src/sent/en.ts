@@ -189,6 +189,8 @@ export const SENT = {
   /* A device's test push — `http/push.ts`. */
   testPush: {
     reach: 'Notifications reach this device.',
+    /* To an ntfy topic or a Discord channel. */
+    arrives: 'Your Tuff notifications arrive here.',
   },
   /* For somebody with no name — `notify.ts`'s `doer`. */
   someone: {
@@ -302,6 +304,7 @@ export const SENT = {
     calendar_link_stopped: 'Calendar link stopped',
     agent_disconnected: 'Agent disconnected',
     token_in_text: 'Token shared',
+    notify_service_on: 'Notifications sent to a new place',
     /* What stands in for a title there is none of. */
     aMessage: 'A message',
     something: 'Something',
@@ -343,6 +346,10 @@ export const SENT = {
   tokenInText: {
     agent: (name: string) => `${name}’s token was written where others can read it. Make a new one, and the old one stops working.`,
     own: (name: string) => `Your token ${name} was written where others can read it. Revoke it and make a new one.`,
+  },
+  /* Notifications sent somewhere new — `http/notifyServices.ts`. */
+  notifyService: {
+    on: (name: string) => `Your notifications now also go to ${name}. Not you? Turn it off in Settings › Notifications.`,
   },
   /* One letter a day with what was not read — `digest.ts`. */
   digest: {

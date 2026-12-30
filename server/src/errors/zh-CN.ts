@@ -310,6 +310,16 @@ export const ERRORS_ZH_CN: ErrorWords = {
     'Slack didn’t confirm it. Try again.': 'Slack 未确认，请重试。',
     'That Slack workspace is connected to another Tuff workspace.': '该 Slack 工作区已连接到另一个 Tuff 工作区。',
     'Slack didn’t answer. Try again in a moment.': 'Slack 没有响应。请稍后重试。',
+    'You can only change where your notifications go from Tuff itself, signed in.': '只能在登录后的 Tuff 中更改通知的发送位置。',
+    'That isn’t an ntfy topic’s address. It looks like ntfy.sh/your-topic.': '这不是 ntfy 主题的地址。它的格式类似 ntfy.sh/your-topic。',
+    'That address has to start with https://.': '该地址必须以 https:// 开头。',
+    'Tuff can’t send to that address. It has to be public and start with https://.':
+      'Tuff 无法发送到该地址。地址必须是公开的，并以 https:// 开头。',
+    'That server is on a private network. Tuff sends there only if NOTIFY_ALLOW_PRIVATE=1 is set on your server.':
+      '该服务器位于专用网络。只有在你的服务器上设置了 NOTIFY_ALLOW_PRIVATE=1，Tuff 才会发送到那里。',
+    'Tuff can send only to ports 443 and 8443.': 'Tuff 只能发送到 443 和 8443 端口。',
+    'Tuff can’t find that server. Check the address.': 'Tuff 找不到该服务器。请检查地址。',
+    'That isn’t an access token.': '这不是访问令牌。',
     'That isn’t a Discord webhook’s address.': '这不是 Discord 的 Webhook 地址。',
     'Discord didn’t answer. Try again in a moment.': 'Discord 没有响应。请稍后重试。',
     'Discord doesn’t know that webhook. Copy its address again.': 'Discord 找不到该 Webhook。请重新复制地址。',

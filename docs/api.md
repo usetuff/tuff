@@ -265,7 +265,7 @@ repeated across a page; one that is not a cursor this server wrote is
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | `/api/sessions` | where this account is signed in — one line a browser (`x-device` and the key its sessions proved; a keyless sign-in told as new is a line of its own, so another browser saying the same id is never folded into this one — `session_line`, migration 476), each `{ id, user_agent, ip, created_at, last_used_at, expires_at, sessions, current, new_sign_in }`: the newest of its sessions, how many it holds, whether it is the browser asking, and whether a sign-in in it was told as new in the last seven days (`docs/specs/new-sign-in.md`; optional, absent from older servers), and `calendar_links` beside the list: how many calendar links the person has, in every workspace — what `DELETE` ends too, so a client asks first |
+| GET | `/api/sessions` | where this account is signed in — one line a browser (`x-device` and the key its sessions proved; a keyless sign-in told as new is a line of its own, so another browser saying the same id is never folded into this one — `session_line`, migration 476), each `{ id, user_agent, ip, created_at, last_used_at, expires_at, sessions, current, new_sign_in }`: the newest of its sessions, how many it holds, whether it is the browser asking, and whether a sign-in in it was told as new in the last seven days (`docs/specs/new-sign-in.md`; optional, absent from older servers), and `calendar_links` beside the list: how many calendar links the person has, in every workspace — what `DELETE` ends too, so a client asks first, and `notify_services`, how many services their notifications are sent to, which it stops as well |
 | DELETE | `/api/sessions/:id` | end that line's sessions, scoped to the caller — never another line that says the same `x-device` — and forget its key: its next sign-in is new again (migration 476) |
 | DELETE | `/api/sessions` | end every other session, the one asking and its own line kept, and forget every key but the one the asking session proved (migration 476) — the refreshes it traded into (`refresh_session.family`, set by the server and carried only by a refresh, migration 242); sessions it entered or made other workspaces with, or took an invitation with, are lines of their own and end too, never a session that only says the same `x-device`. Ends every calendar link of the person's too, in every workspace — signing out is the account's — in the same transaction as the sessions (`auth_calendar_links_end`, which also writes `app_user.calendar_links_after`: a link made at or before it is dead, so one being made by a request already in is dead on arrival), logging `calendar_feed_off` with `meta.signed_out` in each and telling them (`calendar_link_stopped`); a password changed or reset does not ("Your calendar, by link"); `{ ok, ended, calendar_links_ended }` |
 
@@ -3388,6 +3388,26 @@ person could not open.
 | DELETE | `/api/push/:id` | take one device off; never through a token (`403`) — how a person is reached is theirs to say, and every app does this with a session |
 | POST | `/api/push/off` | the same, by endpoint, for a browser switching itself off; never through a token (`403`) |
 | POST | `/api/push/test` | a notification to this person's own devices here, now, and what each service answered: `{ devices: [{ id, kind, said, status, reason }] }` (`PushTried`); not queued, not in the inbox |
+| GET | `/api/push/services` | `notify.service` → `NotifyServices` — `{ services: [{ service, label, with_token, created_at, last_sent_at, failed_at, error, stopped_at, stopped }] }`: where this person's own notifications go besides their devices, in this workspace. `service` is `ntfy` or `discord`, a word and not an enum; `label` a topic's server or the webhook's own name; the address and the token are never answered. The notify services spec |
+| PUT | `/api/push/services/:service` | `notify.service`; `{ address, token? }`, `token` for ntfy alone → `NotifyServices`. Sets it or replaces it, sends nothing there, and tells the person (`notify_service_on`). ntfy: one topic on one server, at a public address over https (`NOTIFY_ALLOW_PRIVATE` on your own server); Discord: a webhook's address, asked of Discord first. `400 invalid` for an address or a token that cannot be used, `502 unavailable` when Discord does not answer, `404` for another service, `429` past ten in fifteen minutes |
+| DELETE | `/api/push/services/:service` | `notify.service` → `NotifyServices`; nothing more is sent, and what waited is dropped |
+| POST | `/api/push/services/:service/test` | `notify.service`: one message now, not queued and not in the inbox → `NotifyServiceTried`, the list with `ok` and `error`. `404` when it is not set or has stopped, `429` past ten in fifteen minutes |
+
+`notify.service` is refused wherever `calendar.feed` is: any token, an
+agent, what GitHub or an import does as somebody, an unproved address, a
+workspace's own domain. Migration 575: `notify_service`, one row a service,
+a person and a workspace, its `address_enc` and `token_enc` sealed and
+granted to no application role, written by `notify_service_set`; and
+`notify_service_out`, the notes owed to each, by id and with no words.
+`due_notes` is what the worker's push pass reads, and `notify_service_owe`
+adds what it would push to the queue in the transaction that marks it
+delivered; `notify_service_claim` and `notify_service_done` are the queue's.
+`error` and `stopped` are words (`unreachable`, `private`, `not_ntfy`,
+`rate_limited`, `message`; `refused`, `gone`, `unreachable`, `signed_out`,
+`unsealable`), and a client draws one it does not know as any other failure.
+The row goes with its membership, and stops, its address cleared, when the
+person's sessions are all ended: `DELETE /api/sessions`, a password reset by
+letter, an account taken back.
 
 One inbox, split by **why** it arrived — mentioned, assigned, subscribed —
 rather than by what it was about. The first two are addressed to you and the
@@ -3528,12 +3548,19 @@ Your own actions are never reported back to you.
   `/:ws/settings/tokens`. The write that held the token is answered as any
   other, so its writer learns nothing. A client that does not know the
   reason says it as *new activity*.
+- `notify_service_on` — the person's own notifications were set to go to
+  ntfy or a Discord channel as well (migration 575). In the workspace it was set in; `object_type` `actor` and
+  `object_id` the person, no `by_id`; `kind` the service; `what` the line
+  in the person's language, which a client shows as it is, never with the
+  address in it. Pushed like any note, opening `/:ws/settings/notifications`,
+  and not sent to the service just set. A client that does not know the
+  reason says it as *new activity*.
 
 Each is listed and counted: `unread` carries `mentioned`, `assigned`,
 `subscribed`, `joined`, `posted`, `replied`, `due`, `added`, `shared`, `reminder`,
 `unblocked`, `asked`, `unsent`, `deploy_failed`, `signed_in`,
-`calendar_link_made`, `calendar_link_stopped`, `agent_disconnected` and
-`token_in_text`. A client adds up what it is given rather than the keys it knows.
+`calendar_link_made`, `calendar_link_stopped`, `agent_disconnected`,
+`token_in_text` and `notify_service_on`. A client adds up what it is given rather than the keys it knows.
 
 **`what`** on a notification says what happened, in the product's words:
 *Bruno moved it to Done*, *Ada set the due date to 31 Oct*, *Dev gave it to
@@ -5421,6 +5448,10 @@ connection ended from its page; `meta.actor_id` is the agent (migration
 Migration 495: `sign_ins` holds `calendar_feed_on` (`meta.replaced`:
 whether a link was there before) and `calendar_feed_off` — a person's
 calendar link made, replaced or turned off; never the link itself.
+
+Migration 575: and `notify_service_on` and `notify_service_off`
+(`meta.service`: `ntfy` or `discord`) — a person's own notifications sent
+there, or no longer; never the address.
 
 Migration 183: `audit_page`, and the indexes `security_by_workspace` and
 `activity_audit` (partial, over the actions above). `github.remove`,

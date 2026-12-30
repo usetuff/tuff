@@ -41,6 +41,7 @@ import { WaysIn } from '../WaysIn.jsx'
 import { HostSecurity } from './hostSignIn.jsx'
 import { ThemeChoice } from '../account/theme.jsx'
 import { CalendarLink, CalendarLinkInSecurity } from '../account/calendarLink.jsx'
+import { NotifyServices } from '../account/notifyServices.jsx'
 import { CALENDAR_FEED } from '../../words/calendarFeed.js'
 import { type AppState } from './useAppState.js'
 
@@ -98,7 +99,7 @@ const finds = (s: SettingsSection): string[] => {
     case 'preferences':
       return [MORE.language, A.interfaceLanguage, S.appearance, S.theme, S.themeLight, S.themeDark]
     case 'notifications':
-      return [A.chat, A.emailDigest, A.sound, A.quietHours, A.timeZone]
+      return [A.chat, A.emailDigest, A.sound, A.quietHours, A.timeZone, 'ntfy', 'Discord']
     case 'calendar':
       return [CALENDAR_FEED.head, 'Google Calendar', 'Apple Calendar', 'Outlook', 'iCal', '.ics']
     case 'security':
@@ -478,7 +479,18 @@ function Body({
         </>
       )
     case 'notifications':
-      return <Notifications />
+      return (
+        <>
+          <Notifications />
+          {/* And to ntfy or Discord. The
+              switches are named by the page's title; these are named here. */}
+          {!host && me.can.includes('notify.service') && (
+            <SectionHeadsShown.Provider value={true}>
+              <NotifyServices />
+            </SectionHeadsShown.Provider>
+          )}
+        </>
+      )
     case 'calendar':
       /* Your calendar by link. */
       return <CalendarLink />

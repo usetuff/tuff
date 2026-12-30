@@ -85,6 +85,11 @@ export function sentence(e: AuditEvent): string {
       return W.calendarLinkOn(who)
     case 'calendar_feed_off':
       return W.calendarLinkOff(who)
+    /* Their own notifications sent to ntfy or Discord, or no longer. */
+    case 'notify_service_on':
+      return W.notifyServiceOn(who, said('service') === 'discord' ? 'Discord' : said('service'))
+    case 'notify_service_off':
+      return W.notifyServiceOff(who, said('service') === 'discord' ? 'Discord' : said('service'))
     case 'invite_created':
       return A.logInvited(who, role)
     case 'invite_accepted':

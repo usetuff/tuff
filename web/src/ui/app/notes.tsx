@@ -32,6 +32,7 @@ export type Note = {
     | 'calendar_link_stopped'
     | 'agent_disconnected'
     | 'token_in_text'
+    | 'notify_service_on'
   object_type: string
   /** What happened, in the product's words — `docs/specs/notifications.md`. */
   what?: string | null
@@ -345,6 +346,7 @@ const REASON: Record<Note['reason'], { icon: IconName; said: string }> = {
   calendar_link_stopped: { icon: 'cal', said: W.calendarLinkStopped },
   agent_disconnected: { icon: 'link', said: W.agentDisconnected },
   token_in_text: { icon: 'lock', said: W.tokenShared },
+  notify_service_on: { icon: 'bell', said: W.notifyServiceOn },
 }
 
 /* What somebody did, after their name, for a note with no line of its own. */
@@ -422,6 +424,8 @@ const BY_REASON: Record<Note['reason'], { icon: IconName; tone: string }> = {
   agent_disconnected: { icon: 'link', tone: 'var(--danger)' },
   /* A live token written into text. */
   token_in_text: { icon: 'lock', tone: 'var(--danger)' },
+  /* Notifications sent somewhere new. */
+  notify_service_on: { icon: 'bell', tone: 'var(--accent)' },
 }
 function glyphOf(n: Note): { icon: IconName; tone: string } {
   /* An event: put on it, moved, cancelled. */
@@ -439,9 +443,15 @@ function glyphOf(n: Note): { icon: IconName; tone: string } {
 const NEW_GROUND = 'color-mix(in srgb, var(--accent) 8%, var(--panel))'
 
 /** A note about the person's calendar link, an agent of theirs the server
-    disconnected, or a token of theirs in text: its title is the reason, its
+    disconnected, a token of theirs in text, or a new place for their notifications: its title is the reason, its
     line the server's. */
-const TITLED = new Set<Note['reason']>(['calendar_link_made', 'calendar_link_stopped', 'agent_disconnected', 'token_in_text'])
+const TITLED = new Set<Note['reason']>([
+  'calendar_link_made',
+  'calendar_link_stopped',
+  'agent_disconnected',
+  'token_in_text',
+  'notify_service_on',
+])
 const titled = (n: Note) => TITLED.has(n.reason)
 
 /** What a note is about, in words: the task's handle and title, the room. */

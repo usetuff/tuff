@@ -115,6 +115,7 @@ import { githubApi, githubHooks, githubReturns } from './github.js'
 import { forgeApi, forgeHooks } from './forge.js'
 import { incomingHooks, roomHooks } from './hooks.js'
 import { discordApi } from './discord.js'
+import { notifyServices, notifyServicesOf } from './notifyServices.js'
 import { slackApi, slackHooks, slackReturns } from './slack.js'
 import { watching } from '../watchdog.js'
 import { onlyLocalhost } from '../tryLocalhost.js'
@@ -1193,6 +1194,8 @@ app.get('/api/sessions', async (c) => {
     /* How many calendar links signing the others out would end, in every
        workspace — so the press can say so first. */
     calendar_links: ctx.viaMcp ? 0 : await calendarLinksOf(ctx.actorId),
+    /* And how many services it would stop sending their notifications to. */
+    notify_services: ctx.viaMcp ? 0 : await notifyServicesOf(ctx.actorId),
   })
 })
 
@@ -1503,6 +1506,8 @@ app.route('/api', roomQuestions)
 /* A pull request merged from its task. */
 app.route('/api', pullMerge)
 app.route('/api', push)
+/* And to an ntfy topic or a Discord channel of one's own. */
+app.route('/api', notifyServices)
 app.route('/api', places)
 app.route('/api', labels)
 app.route('/api', yourData)

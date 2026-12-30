@@ -143,6 +143,7 @@ export const SENT_ZH_TW: Sent = {
   },
   testPush: {
     reach: '通知可以傳送到這部裝置。',
+    arrives: '你的 Tuff 通知會傳送到這裡。',
   },
   someone: {
     somebody: '某人',
@@ -220,6 +221,7 @@ export const SENT_ZH_TW: Sent = {
     calendar_link_stopped: '日曆連結已關閉',
     agent_disconnected: '代理程式已中斷連結',
     token_in_text: '權杖已外洩',
+    notify_service_on: '通知會傳送到新的位置',
     aMessage: '一則訊息',
     something: '無標題',
   },
@@ -254,6 +256,9 @@ export const SENT_ZH_TW: Sent = {
   tokenInText: {
     agent: (name: string) => `${name} 的權杖被寫在其他人看得到的地方。請建立新的，舊權杖就會失效。`,
     own: (name: string) => `你的權杖 ${name} 被寫在其他人看得到的地方。請撤銷它並建立新的。`,
+  },
+  notifyService: {
+    on: (name: string) => `你的通知現在也會傳送到 ${name}。不是你本人？請在「設定 › 通知」中關閉。`,
   },
   digest: {
     subject: (n: number) => `Tuff 上有 ${n} 項內容等你查看`,

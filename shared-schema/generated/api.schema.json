@@ -2996,6 +2996,7 @@
                   "feedback.manage",
                   "token.issue.own",
                   "calendar.feed",
+                  "notify.service",
                   "token.revoke.any",
                   "audit.read",
                   "operator",
@@ -13233,6 +13234,11 @@
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
+        },
+        "notify_services": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
         }
       },
       "required": [
@@ -13701,6 +13707,106 @@
       },
       "required": [
         "devices"
+      ]
+    },
+    "NotifyService": {
+      "title": "NotifyService",
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "with_token": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "last_sent_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "failed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stopped_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stopped": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "service",
+        "label",
+        "with_token",
+        "created_at",
+        "last_sent_at",
+        "failed_at",
+        "error",
+        "stopped_at",
+        "stopped"
+      ]
+    },
+    "NotifyServices": {
+      "title": "NotifyServices",
+      "type": "object",
+      "properties": {
+        "services": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NotifyService"
+          }
+        }
+      },
+      "required": [
+        "services"
+      ]
+    },
+    "NotifyServiceTried": {
+      "title": "NotifyServiceTried",
+      "type": "object",
+      "properties": {
+        "services": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NotifyService"
+          }
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "services",
+        "ok",
+        "error"
       ]
     },
     "PasswordChanged": {
@@ -21566,6 +21672,7 @@
     "feedback.manage",
     "token.issue.own",
     "calendar.feed",
+    "notify.service",
     "token.revoke.any",
     "audit.read",
     "operator",
@@ -21589,6 +21696,7 @@
     "people.role",
     "token.revoke.any",
     "calendar.feed",
+    "notify.service",
     "project.archive",
     "project.budget",
     "project.share",

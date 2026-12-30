@@ -151,6 +151,7 @@ export const SENT_JA: Sent = {
   },
   testPush: {
     reach: 'このデバイスに通知が届きます。',
+    arrives: 'Tuffの通知はここに届きます。',
   },
   someone: {
     somebody: '不明なユーザー',
@@ -228,6 +229,7 @@ export const SENT_JA: Sent = {
     calendar_link_stopped: 'カレンダーのリンクを停止',
     agent_disconnected: 'エージェントの接続が切れました',
     token_in_text: 'トークンが見える状態です',
+    notify_service_on: '通知の送信先が追加されました',
     aMessage: 'メッセージ',
     something: '無題',
   },
@@ -267,6 +269,9 @@ export const SENT_JA: Sent = {
       `${name}のトークンが、ほかの人が読める場所に書き込まれました。新しいトークンを作成すると、古いトークンは使えなくなります。`,
     own: (name: string) =>
       `あなたのトークン「${name}」が、ほかの人が読める場所に書き込まれました。無効にして、新しいトークンを作成してください。`,
+  },
+  notifyService: {
+    on: (name: string) => `あなたの通知が${name}にも送信されるようになりました。心当たりがない場合は、設定 › 通知でオフにしてください。`,
   },
   digest: {
     subject: (n: number) => `Tuffで${n}件の未読があります`,

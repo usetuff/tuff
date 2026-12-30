@@ -33,8 +33,9 @@ import { env } from '../env.js'
     `mail`: the SMTP password or Resend key Server settings keeps (migration 301).
     `vapid`: the private half of the push key your own server makes for itself (migration 305).
     `hook`: the secret a tool signs what it sends a task hook with (migration 454).
-    `forge`: a GitLab or Gitea access token and its webhook's secret (migration 489). */
-export type Sealing = 'totp' | 'github' | 'webhook' | 'mail' | 'vapid' | 'hook' | 'forge'
+    `forge`: a GitLab or Gitea access token and its webhook's secret (migration 489).
+    `notify`: where a person's notifications are sent besides their devices, and its access token (migration 575). */
+export type Sealing = 'totp' | 'github' | 'webhook' | 'mail' | 'vapid' | 'hook' | 'forge' | 'notify'
 
 /** The labels version 0 derived its keys under — unchanged, or nothing old opens. */
 const V0: Record<Sealing, string> = {
@@ -45,6 +46,7 @@ const V0: Record<Sealing, string> = {
   vapid: 'vapid-v1',
   hook: 'hook-v1',
   forge: 'forge-v1',
+  notify: 'notify-v1',
 }
 
 /** What a sealing can be opened or made with: the session secret, and the keys at rest. */

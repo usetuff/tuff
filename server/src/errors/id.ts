@@ -344,6 +344,18 @@ export const ERRORS_ID: ErrorWords = {
     'Slack didn’t confirm it. Try again.': 'Slack tidak mengonfirmasinya. Coba lagi.',
     'That Slack workspace is connected to another Tuff workspace.': 'Ruang kerja Slack itu terhubung ke ruang kerja Tuff lain.',
     'Slack didn’t answer. Try again in a moment.': 'Slack tidak merespons. Coba lagi sebentar lagi.',
+    'You can only change where your notifications go from Tuff itself, signed in.':
+      'Anda hanya bisa mengubah tujuan notifikasi dari Tuff sendiri, setelah masuk.',
+    'That isn’t an ntfy topic’s address. It looks like ntfy.sh/your-topic.':
+      'Itu bukan alamat topik ntfy. Bentuknya seperti ntfy.sh/topik-anda.',
+    'That address has to start with https://.': 'Alamat itu harus diawali dengan https://.',
+    'Tuff can’t send to that address. It has to be public and start with https://.':
+      'Tuff tidak bisa mengirim ke alamat itu. Alamatnya harus publik dan diawali https://.',
+    'That server is on a private network. Tuff sends there only if NOTIFY_ALLOW_PRIVATE=1 is set on your server.':
+      'Server itu ada di jaringan pribadi. Tuff hanya mengirim ke sana jika NOTIFY_ALLOW_PRIVATE=1 diatur di server Anda.',
+    'Tuff can send only to ports 443 and 8443.': 'Tuff hanya bisa mengirim ke port 443 dan 8443.',
+    'Tuff can’t find that server. Check the address.': 'Tuff tidak menemukan server itu. Periksa alamatnya.',
+    'That isn’t an access token.': 'Itu bukan token akses.',
     'That isn’t a Discord webhook’s address.': 'Itu bukan alamat webhook Discord.',
     'Discord didn’t answer. Try again in a moment.': 'Discord tidak merespons. Coba lagi sebentar lagi.',
     'Discord doesn’t know that webhook. Copy its address again.': 'Discord tidak mengenal webhook itu. Salin lagi alamatnya.',

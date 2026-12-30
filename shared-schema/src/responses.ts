@@ -2380,7 +2380,7 @@ export type PullMerged = z.infer<typeof PullMerged>
  */
 export const NotificationInInbox = z.object({
   id: Uuid,
-  /** Why it is here: `mentioned`, `assigned`, `subscribed`, `due`, `replied`, `posted`, `joined`, `added`, `shared`, `reminder`, `unblocked`, `asked`, `unsent`, `deploy_failed`, `signed_in`, `calendar_link_made`, `calendar_link_stopped`, `agent_disconnected`, `token_in_text`. */
+  /** Why it is here: `mentioned`, `assigned`, `subscribed`, `due`, `replied`, `posted`, `joined`, `added`, `shared`, `reminder`, `unblocked`, `asked`, `unsent`, `deploy_failed`, `signed_in`, `calendar_link_made`, `calendar_link_stopped`, `agent_disconnected`, `token_in_text`, `notify_service_on`. */
   reason: z.string(),
   object_type: z.string(),
   object_id: Uuid,
@@ -3820,6 +3820,8 @@ export const AUDIT_TYPES = {
     'login', 'register', 'password_changed', 'password_reset', 'email_changed', 'token_issued', 'token_revoked',
     /* A calendar link made, replaced or turned off. */
     'calendar_feed_on', 'calendar_feed_off',
+    /* A person's notifications sent to ntfy or Discord, or no longer. */
+    'notify_service_on', 'notify_service_off',
   ],
   people: [
     'invite_created', 'invite_accepted', 'workspace_created', 'people.remove', 'people.leave',
@@ -3931,6 +3933,8 @@ export const Sessions = z.object({
   sessions: z.array(SessionRow),
   /** How many calendar links this person has, in every workspace — what signing the others out ends too, asked first when there are any. */
   calendar_links: z.number().int().optional(),
+  /** How many services their notifications are sent to, in every workspace, which that press stops as well. */
+  notify_services: z.number().int().optional(),
 })
 
 /** An agent's token — `GET /api/tokens`. Its value is said once, when it is made. */
@@ -4032,6 +4036,35 @@ export const PushTriedDevice = z.object({
   reason: z.string().nullable(),
 })
 export const PushTried = z.object({ devices: z.array(PushTriedDevice) })
+
+/**
+ * Where a person's own notifications are sent besides their devices — `GET
+ * /api/push/services`. One a service, and
+ * its address never: `label` is a topic's server or a webhook's own name.
+ * `error` and `stopped` are words a client may not know and draws as any
+ * other failure: `refused`, `gone`, `unreachable`, `private`, `not_ntfy`,
+ * `rate_limited`, `message`, `unsealable`, `signed_out`.
+ */
+export const NotifyService = z.object({
+  /** `ntfy` or `discord`, a word and not an enum: another service is another word. */
+  service: z.string(),
+  label: z.string(),
+  with_token: z.boolean(),
+  created_at: z.string(),
+  last_sent_at: z.string().nullable(),
+  /** Since when nothing has got there, and why; null once something has. */
+  failed_at: z.string().nullable(),
+  error: z.string().nullable(),
+  /** Over for good, the address forgotten, and why. */
+  stopped_at: z.string().nullable(),
+  stopped: z.string().nullable(),
+})
+export type NotifyService = z.infer<typeof NotifyService>
+export const NotifyServices = z.object({ services: z.array(NotifyService) })
+export type NotifyServices = z.infer<typeof NotifyServices>
+/** A test pressed: whether it was taken, why not, and the list as it is after. */
+export const NotifyServiceTried = NotifyServices.extend({ ok: z.boolean(), error: z.string().nullable() })
+export type NotifyServiceTried = z.infer<typeof NotifyServiceTried>
 
 /** Six digits sent to the account's address — `POST /api/me/inbox-code`; the address masked. */
 export const InboxCodeSent = z.object({ sent_to: z.string() })

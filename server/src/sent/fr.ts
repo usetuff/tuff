@@ -154,6 +154,7 @@ export const SENT_FR: Sent = {
   },
   testPush: {
     reach: 'Les notifications arrivent sur cet appareil.',
+    arrives: 'Vos notifications Tuff arrivent ici.',
   },
   someone: {
     somebody: 'Quelqu’un',
@@ -233,6 +234,7 @@ export const SENT_FR: Sent = {
     calendar_link_stopped: 'Lien de calendrier désactivé',
     agent_disconnected: 'Agent déconnecté',
     token_in_text: 'Jeton exposé',
+    notify_service_on: 'Notifications envoyées à un nouvel endroit',
     aMessage: 'Un message',
     something: 'Sans titre',
   },
@@ -273,6 +275,10 @@ export const SENT_FR: Sent = {
     agent: (name: string) =>
       `Le jeton de ${name} a été écrit là où d’autres peuvent le lire. Créez-en un nouveau : l’ancien cessera de fonctionner.`,
     own: (name: string) => `Votre jeton ${name} a été écrit là où d’autres peuvent le lire. Révoquez-le et créez-en un nouveau.`,
+  },
+  notifyService: {
+    on: (name: string) =>
+      `Vos notifications sont maintenant aussi envoyées vers ${name}. Ce n’était pas vous ? Désactivez cet envoi dans Paramètres › Notifications.`,
   },
   digest: {
     subject: (n: number) => (one(n, 'fr') ? 'Un élément vous attend sur Tuff' : `${n} éléments vous attendent sur Tuff`),

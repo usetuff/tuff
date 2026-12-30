@@ -348,6 +348,17 @@ export const ERRORS_HY: ErrorWords = {
     'That Slack workspace is connected to another Tuff workspace.':
       'Այդ Slack աշխատանքային տարածքը միացված է այլ Tuff աշխատանքային տարածքի։',
     'Slack didn’t answer. Try again in a moment.': 'Slack-ը չպատասխանեց։ Նորից փորձեք մի պահից։',
+    'You can only change where your notifications go from Tuff itself, signed in.':
+      'Ծանուցումների ուղարկման վայրը կարող եք փոխել միայն հենց Tuff-ում՝ մուտք գործած։',
+    'That isn’t an ntfy topic’s address. It looks like ntfy.sh/your-topic.': 'Սա ntfy թեմայի հասցե չէ։ Այն այսպիսին է՝ ntfy.sh/ձեր-թեման։',
+    'That address has to start with https://.': 'Հասցեն պետք է սկսվի https://-ով։',
+    'Tuff can’t send to that address. It has to be public and start with https://.':
+      'Tuff-ը չի կարող ուղարկել այդ հասցեին։ Այն պետք է լինի հրապարակային և սկսվի https://-ով։',
+    'That server is on a private network. Tuff sends there only if NOTIFY_ALLOW_PRIVATE=1 is set on your server.':
+      'Այդ սերվերը փակ ցանցում է։ Tuff-ն այնտեղ ուղարկում է միայն, եթե ձեր սերվերում սահմանված է NOTIFY_ALLOW_PRIVATE=1։',
+    'Tuff can send only to ports 443 and 8443.': 'Tuff-ը կարող է ուղարկել միայն 443 և 8443 պորտերին։',
+    'Tuff can’t find that server. Check the address.': 'Tuff-ը չի գտնում այդ սերվերը։ Ստուգեք հասցեն։',
+    'That isn’t an access token.': 'Սա մուտքի թոքեն չէ։',
     'That isn’t a Discord webhook’s address.': 'Սա Discord-ի webhook-ի հասցե չէ։',
     'Discord didn’t answer. Try again in a moment.': 'Discord-ը չպատասխանեց։ Նորից փորձեք մի պահից։',
     'Discord doesn’t know that webhook. Copy its address again.': 'Discord-ը չգիտի այդ webhook-ը։ Նորից պատճենեք դրա հասցեն։',

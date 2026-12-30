@@ -528,6 +528,15 @@ data class Contract (
     @SerialName("NotificationInInbox")
     val notificationInInbox: NotificationInInbox? = null,
 
+    @SerialName("NotifyService")
+    val notifyService: NotifyService? = null,
+
+    @SerialName("NotifyServices")
+    val notifyServices: NotifyServices? = null,
+
+    @SerialName("NotifyServiceTried")
+    val notifyServiceTried: NotifyServiceTried? = null,
+
     @SerialName("NowhereMe")
     val nowhereMe: NowhereMe? = null,
 
@@ -5004,6 +5013,43 @@ enum class NotificationReason(val value: String) {
 }
 
 @Serializable
+data class NotifyService (
+    @SerialName("created_at")
+    val createdAt: String,
+
+    val error: String? = null,
+
+    @SerialName("failed_at")
+    val failedAt: String? = null,
+
+    val label: String,
+
+    @SerialName("last_sent_at")
+    val lastSentAt: String? = null,
+
+    val service: String,
+    val stopped: String? = null,
+
+    @SerialName("stopped_at")
+    val stoppedAt: String? = null,
+
+    @SerialName("with_token")
+    val withToken: Boolean
+)
+
+@Serializable
+data class NotifyServiceTried (
+    val error: String? = null,
+    val ok: Boolean,
+    val services: List<NotifyService>
+)
+
+@Serializable
+data class NotifyServices (
+    val services: List<NotifyService>
+)
+
+@Serializable
 data class NowhereMe (
     val actor: ActorClass,
     val can: List<String>,
@@ -7389,6 +7435,9 @@ data class SessionRow (
 data class Sessions (
     @SerialName("calendar_links")
     val calendarLinks: Long? = null,
+
+    @SerialName("notify_services")
+    val notifyServices: Long? = null,
 
     val sessions: List<SessionRow>
 )

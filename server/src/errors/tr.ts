@@ -320,6 +320,18 @@ export const ERRORS_TR: ErrorWords = {
     'Slack didn’t confirm it. Try again.': 'Slack bunu onaylamadı. Tekrar deneyin.',
     'That Slack workspace is connected to another Tuff workspace.': 'Bu Slack çalışma alanı başka bir Tuff çalışma alanına bağlı.',
     'Slack didn’t answer. Try again in a moment.': 'Slack yanıt vermedi. Birazdan tekrar deneyin.',
+    'You can only change where your notifications go from Tuff itself, signed in.':
+      'Bildirimlerinizin nereye gideceğini yalnızca Tuff içinden, oturum açmışken değiştirebilirsiniz.',
+    'That isn’t an ntfy topic’s address. It looks like ntfy.sh/your-topic.':
+      'Bu bir ntfy konusunun adresi değil. Adres ntfy.sh/konunuz gibi görünür.',
+    'That address has to start with https://.': 'Bu adres https:// ile başlamalı.',
+    'Tuff can’t send to that address. It has to be public and start with https://.':
+      'Tuff bu adrese gönderemiyor. Adres herkese açık olmalı ve https:// ile başlamalı.',
+    'That server is on a private network. Tuff sends there only if NOTIFY_ALLOW_PRIVATE=1 is set on your server.':
+      'Bu sunucu özel bir ağda. Sunucunuzda NOTIFY_ALLOW_PRIVATE=1 ayarlı değilse Tuff oraya göndermez.',
+    'Tuff can send only to ports 443 and 8443.': 'Tuff yalnızca 443 ve 8443 numaralı bağlantı noktalarına gönderebilir.',
+    'Tuff can’t find that server. Check the address.': 'Tuff bu sunucuyu bulamıyor. Adresi kontrol edin.',
+    'That isn’t an access token.': 'Bu bir erişim belirteci değil.',
     'That isn’t a Discord webhook’s address.': 'Bu bir Discord webhook adresi değil.',
     'Discord didn’t answer. Try again in a moment.': 'Discord yanıt vermedi. Birazdan tekrar deneyin.',
     'Discord doesn’t know that webhook. Copy its address again.': 'Discord bu webhook’u tanımıyor. Adresini yeniden kopyalayın.',

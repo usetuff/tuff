@@ -124,6 +124,7 @@ export const APP: Words<typeof en.APP> = {
   calendarLinkStopped: 'Օրացույցի հղումն անջատվել է',
   agentDisconnected: 'Գործակալն անջատվել է',
   tokenShared: 'Թոքենը տեսանելի է',
+  notifyServiceOn: 'Ծանուցումներն ուղարկվում են նոր տեղ',
   notMe: 'Ես չէի',
   wasMe: 'Ես էի',
   markRead: 'Նշել որպես կարդացված',

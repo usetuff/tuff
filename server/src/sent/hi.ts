@@ -150,6 +150,7 @@ export const SENT_HI: Sent = {
   },
   testPush: {
     reach: 'इस डिवाइस पर सूचनाएं आ रही हैं।',
+    arrives: 'आपकी Tuff सूचनाएं यहां आती हैं।',
   },
   someone: {
     somebody: 'किसी',
@@ -227,6 +228,7 @@ export const SENT_HI: Sent = {
     calendar_link_stopped: 'कैलेंडर लिंक बंद हो गया',
     agent_disconnected: 'एजेंट डिसकनेक्ट हो गया',
     token_in_text: 'टोकन दूसरों को दिख रहा है',
+    notify_service_on: 'सूचनाएं नई जगह भेजी जा रही हैं',
     aMessage: 'एक मैसेज',
     something: 'कुछ',
   },
@@ -263,6 +265,9 @@ export const SENT_HI: Sent = {
   tokenInText: {
     agent: (name: string) => `${name} का टोकन ऐसी जगह लिखा गया है जहाँ दूसरे लोग उसे पढ़ सकते हैं। नया टोकन बनाएं, पुराना काम करना बंद कर देगा।`,
     own: (name: string) => `आपका टोकन ${name} ऐसी जगह लिखा गया है जहाँ दूसरे लोग उसे पढ़ सकते हैं। उसे रद्द करें और नया बनाएं।`,
+  },
+  notifyService: {
+    on: (name: string) => `आपकी सूचनाएं अब ${name} पर भी भेजी जाती हैं। यह आप नहीं थे? इसे सेटिंग › सूचनाएं में बंद करें।`,
   },
   digest: {
     subject: (n: number) => (one(n) ? `Tuff पर ${n} चीज़ आपका इंतज़ार कर रही है` : `Tuff पर ${n} चीज़ें आपका इंतज़ार कर रही हैं`),

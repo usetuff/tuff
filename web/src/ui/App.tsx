@@ -672,6 +672,9 @@ export function App() {
                      off or made again. */
                   if (n.reason === 'calendar_link_made' || n.reason === 'calendar_link_stopped')
                     return replace({ view: 'settings', section: 'calendar' })
+                  /* Notifications sent somewhere new opens where that is
+                     turned off. */
+                  if (n.reason === 'notify_service_on') return replace({ view: 'settings', section: 'notifications' })
                   /* A token of your own, written into text: where it is
                      revoked and another made; an agent's opens its page,
                      below. */

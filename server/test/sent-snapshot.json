@@ -334,6 +334,7 @@
       ],
       "workspaceDeleted.backOwner": "It isn’t gone for good straight away. To bring it back, ask the owner of this server. If this wasn’t you, tell them now and change your password.",
       "testPush.reach": "Notifications reach this device.",
+      "testPush.arrives": "Your Tuff notifications arrive here.",
       "someone.somebody": "Somebody",
       "lines.commented": [
         "⟨a⟩ commented"
@@ -484,6 +485,7 @@
       "why.calendar_link_stopped": "Calendar link stopped",
       "why.agent_disconnected": "Agent disconnected",
       "why.token_in_text": "Token shared",
+      "why.notify_service_on": "Notifications sent to a new place",
       "why.aMessage": "A message",
       "why.something": "Something",
       "signIn.newSignIn": "New sign-in",
@@ -523,6 +525,9 @@
       ],
       "tokenInText.own": [
         "Your token ⟨a⟩ was written where others can read it. Revoke it and make a new one."
+      ],
+      "notifyService.on": [
+        "Your notifications now also go to ⟨a⟩. Not you? Turn it off in Settings › Notifications."
       ],
       "digest.subject": [
         "One thing is waiting for you on Tuff",
@@ -602,6 +607,7 @@
         "calendar_link_stopped": "Calendar link stopped",
         "agent_disconnected": "Agent disconnected",
         "token_in_text": "Token shared",
+        "notify_service_on": "Notifications sent to a new place",
         "aMessage": "A message",
         "something": "Something"
       },
@@ -948,6 +954,7 @@
       ],
       "workspaceDeleted.backOwner": "Il n’est pas supprimé définitivement tout de suite. Pour le récupérer, demandez au propriétaire de ce serveur. Si ce n’était pas vous, prévenez-le tout de suite et changez votre mot de passe.",
       "testPush.reach": "Les notifications arrivent sur cet appareil.",
+      "testPush.arrives": "Vos notifications Tuff arrivent ici.",
       "someone.somebody": "Quelqu’un",
       "lines.commented": [
         "⟨a⟩ a commenté"
@@ -1098,6 +1105,7 @@
       "why.calendar_link_stopped": "Lien de calendrier désactivé",
       "why.agent_disconnected": "Agent déconnecté",
       "why.token_in_text": "Jeton exposé",
+      "why.notify_service_on": "Notifications envoyées à un nouvel endroit",
       "why.aMessage": "Un message",
       "why.something": "Sans titre",
       "signIn.newSignIn": "Nouvelle connexion",
@@ -1137,6 +1145,9 @@
       ],
       "tokenInText.own": [
         "Votre jeton ⟨a⟩ a été écrit là où d’autres peuvent le lire. Révoquez-le et créez-en un nouveau."
+      ],
+      "notifyService.on": [
+        "Vos notifications sont maintenant aussi envoyées vers ⟨a⟩. Ce n’était pas vous ? Désactivez cet envoi dans Paramètres › Notifications."
       ],
       "digest.subject": [
         "Un élément vous attend sur Tuff",
@@ -1216,6 +1227,7 @@
         "calendar_link_stopped": "Lien de calendrier désactivé",
         "agent_disconnected": "Agent déconnecté",
         "token_in_text": "Jeton exposé",
+        "notify_service_on": "Notifications envoyées à un nouvel endroit",
         "aMessage": "Un message",
         "something": "Sans titre"
       },
@@ -1562,6 +1574,7 @@
       ],
       "workspaceDeleted.backOwner": "Ele não é excluído permanentemente de imediato. Para recuperá-lo, peça ao proprietário deste servidor. Se não foi você, avise-o agora e altere sua senha.",
       "testPush.reach": "As notificações chegam a este dispositivo.",
+      "testPush.arrives": "Suas notificações do Tuff chegam aqui.",
       "someone.somebody": "Alguém",
       "lines.commented": [
         "⟨a⟩ comentou"
@@ -1712,6 +1725,7 @@
       "why.calendar_link_stopped": "Link do calendário desativado",
       "why.agent_disconnected": "Agente desconectado",
       "why.token_in_text": "Token exposto",
+      "why.notify_service_on": "Notificações enviadas para um novo lugar",
       "why.aMessage": "Uma mensagem",
       "why.something": "Sem título",
       "signIn.newSignIn": "Novo login",
@@ -1751,6 +1765,9 @@
       ],
       "tokenInText.own": [
         "Seu token ⟨a⟩ foi escrito onde outras pessoas podem ler. Revogue-o e gere um novo."
+      ],
+      "notifyService.on": [
+        "Suas notificações agora também vão para ⟨a⟩. Não foi você? Desative em Configurações › Notificações."
       ],
       "digest.subject": [
         "Um item está esperando por você no Tuff",
@@ -1830,6 +1847,7 @@
         "calendar_link_stopped": "Link do calendário desativado",
         "agent_disconnected": "Agente desconectado",
         "token_in_text": "Token exposto",
+        "notify_service_on": "Notificações enviadas para um novo lugar",
         "aMessage": "Uma mensagem",
         "something": "Sem título"
       },

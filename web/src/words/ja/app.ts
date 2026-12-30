@@ -124,6 +124,7 @@ export const APP: Words<typeof en.APP> = {
   calendarLinkStopped: 'カレンダーのリンクを停止',
   agentDisconnected: 'エージェントの接続が切れました',
   tokenShared: 'トークンが見える状態です',
+  notifyServiceOn: '通知の送信先が追加されました',
   notMe: '自分ではありません',
   wasMe: '自分です',
   markRead: '既読にする',

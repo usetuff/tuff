@@ -150,6 +150,7 @@ export const SENT_TR: Sent = {
   },
   testPush: {
     reach: 'Bildirimler bu cihaza ulaşıyor.',
+    arrives: 'Tuff bildirimleriniz buraya ulaşıyor.',
   },
   someone: {
     somebody: 'Biri',
@@ -228,6 +229,7 @@ export const SENT_TR: Sent = {
     calendar_link_stopped: 'Takvim bağlantısı kapatıldı',
     agent_disconnected: 'Ajanın bağlantısı kesildi',
     token_in_text: 'Token paylaşıldı',
+    notify_service_on: 'Bildirimler yeni bir yere gönderiliyor',
     aMessage: 'Bir mesaj',
     something: 'Başlıksız',
   },
@@ -266,6 +268,10 @@ export const SENT_TR: Sent = {
     agent: (name: string) =>
       `${name} ajanının token’ı başkalarının okuyabileceği bir yere yazıldı. Yenisini oluşturun; eskisi çalışmayı bırakır.`,
     own: (name: string) => `${name} token’ınız başkalarının okuyabileceği bir yere yazıldı. İptal edip yenisini oluşturun.`,
+  },
+  notifyService: {
+    on: (name: string) =>
+      `Bildirimleriniz artık ${name} üzerine de gönderiliyor. Siz değil miydiniz? Ayarlar › Bildirimler bölümünden kapatın.`,
   },
   digest: {
     subject: (n: number) => `Tuff’ta sizi bekleyen ${n} öğe var`,

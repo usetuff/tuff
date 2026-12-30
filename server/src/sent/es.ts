@@ -153,6 +153,7 @@ export const SENT_ES: Sent = {
   },
   testPush: {
     reach: 'Las notificaciones llegan a este dispositivo.',
+    arrives: 'Tus notificaciones de Tuff llegan aquí.',
   },
   someone: {
     somebody: 'Alguien',
@@ -232,6 +233,7 @@ export const SENT_ES: Sent = {
     calendar_link_stopped: 'Enlace del calendario desactivado',
     agent_disconnected: 'Agente desconectado',
     token_in_text: 'Token expuesto',
+    notify_service_on: 'Notificaciones enviadas a un sitio nuevo',
     aMessage: 'Un mensaje',
     something: 'Sin título',
   },
@@ -271,6 +273,10 @@ export const SENT_ES: Sent = {
     agent: (name: string) =>
       `El token de ${name} se escribió donde otras personas pueden leerlo. Crea uno nuevo y el anterior dejará de funcionar.`,
     own: (name: string) => `Tu token ${name} se escribió donde otras personas pueden leerlo. Revócalo y crea uno nuevo.`,
+  },
+  notifyService: {
+    on: (name: string) =>
+      `Tus notificaciones ahora también se envían a ${name}. ¿No fuiste tú? Desactívalo en Configuración › Notificaciones.`,
   },
   digest: {
     subject: (n: number) => (one(n, 'es') ? 'Una cosa te espera en Tuff' : `${n} cosas te esperan en Tuff`),

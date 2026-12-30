@@ -143,6 +143,7 @@ export const SENT_ZH_CN: Sent = {
   },
   testPush: {
     reach: '通知可以送达此设备。',
+    arrives: '你的 Tuff 通知会发送到这里。',
   },
   someone: {
     somebody: '某人',
@@ -220,6 +221,7 @@ export const SENT_ZH_CN: Sent = {
     calendar_link_stopped: '日历链接已关闭',
     agent_disconnected: '智能体已断开连接',
     token_in_text: '令牌已暴露',
+    notify_service_on: '通知会发送到新的位置',
     aMessage: '一条消息',
     something: '无标题',
   },
@@ -254,6 +256,9 @@ export const SENT_ZH_CN: Sent = {
   tokenInText: {
     agent: (name: string) => `${name} 的令牌被写在了其他人能看到的地方。请新建一个，旧令牌会失效。`,
     own: (name: string) => `你的令牌 ${name} 被写在了其他人能看到的地方。请撤销它并新建一个。`,
+  },
+  notifyService: {
+    on: (name: string) => `你的通知现在也会发送到 ${name}。不是你本人？请在“设置 › 通知”中关闭。`,
   },
   digest: {
     subject: (n: number) => `Tuff 上有 ${n} 条内容等你查看`,

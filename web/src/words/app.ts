@@ -138,6 +138,7 @@ export const APP = say('app', 'APP', {
   /* The server ended an agent's connection. */
   agentDisconnected: 'Agent disconnected',
   tokenShared: 'Token shared',
+  notifyServiceOn: 'Notifications sent to a new place',
   notMe: 'This wasn’t me',
   wasMe: 'It was me',
   /* The inbox's two views. */

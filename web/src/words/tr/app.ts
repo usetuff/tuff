@@ -124,6 +124,7 @@ export const APP: Words<typeof en.APP> = {
   calendarLinkStopped: 'Takvim bağlantısı kapatıldı',
   agentDisconnected: 'Ajanın bağlantısı kesildi',
   tokenShared: 'Token paylaşıldı',
+  notifyServiceOn: 'Bildirimler yeni bir yere gönderiliyor',
   notMe: 'Bu ben değildim',
   wasMe: 'Bendim',
   markRead: 'Okundu olarak işaretle',

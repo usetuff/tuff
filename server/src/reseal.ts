@@ -38,6 +38,8 @@ export const SEALED: readonly { table: string; id: string; column: string; kind:
   { table: 'room_hook', id: 'id', column: 'signing_enc', kind: 'hook' },
   { table: 'forge_link', id: 'id', column: 'token_enc', kind: 'forge' },
   { table: 'forge_link', id: 'id', column: 'secret_enc', kind: 'forge' },
+  { table: 'notify_service', id: 'id', column: 'address_enc', kind: 'notify' },
+  { table: 'notify_service', id: 'id', column: 'token_enc', kind: 'notify' },
 ]
 
 export type Resealed = { moved: number; unreadable: number /** `table.column id=…` of each one that would not open. */; which: string[] }

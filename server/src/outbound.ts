@@ -282,8 +282,8 @@ export function mailServerAddress(host: string, allowPrivate: boolean): Promise<
  * Link-local and the clouds' metadata addresses never are.
  */
 
-/** The answer a code host gave: its status and its body, cut at the limit. */
-export type HostAnswer = { status: number; body: string }
+/** The answer a code host gave: its status and its body, cut at the limit, and `Retry-After` as it was sent. */
+export type HostAnswer = { status: number; body: string; retryAfter?: string }
 
 /** Why a code host was not asked, or did not answer: said to the person in words of the caller's. */
 export class HostUnreachable extends Error {
@@ -297,6 +297,34 @@ export function hostAddressAllowed(ip: string, allowPrivate: boolean, http: bool
   if (neverAsked(ip)) return false
   if (!privateAddress(ip)) return !http
   return allowPrivate
+}
+
+/**
+ * Whether a typed address may be asked, said as it is saved: the same policy
+ * `askHost` holds the socket to, which is what decides. `http` is a public
+ * server asked without https, which is all that is wrong with it.
+ */
+export function hostAddress(
+  raw: string,
+  opts: { allowPrivate: boolean; resolve?: Resolve | undefined },
+): Promise<'ok' | 'unknown' | 'private' | 'http'> {
+  const url = new URL(raw)
+  const http = url.protocol === 'http:'
+  const host = url.hostname.replace(/^\[|\]$/g, '')
+  const said = (ips: string[]) =>
+    ips.every((ip) => hostAddressAllowed(ip, opts.allowPrivate, http) && (opts.allowPrivate || !http))
+      ? 'ok'
+      : ips.every((ip) => hostAddressAllowed(ip, opts.allowPrivate, false))
+        ? 'http'
+        : 'private'
+  if (!opts.allowPrivate && (host === 'localhost' || /\.(internal|local|localhost)$/i.test(host))) return Promise.resolve('private')
+  if (isIP(host)) return Promise.resolve(said([host]))
+  return new Promise((done) => {
+    ;(opts.resolve ?? system)(host, (err, list) => {
+      if (err || list.length === 0) return done('unknown')
+      done(said(list.map((a) => a.address)))
+    })
+  })
 }
 
 export function askHost(
@@ -318,7 +346,20 @@ export function askHost(
   if (local && !opts.allowPrivate) return Promise.reject(new HostUnreachable('private'))
   if (isIP(host) && !hostAddressAllowed(host, opts.allowPrivate, http)) return Promise.reject(new HostUnreachable('private'))
   const max = opts.maxBytes ?? 1024 * 1024
-  return new Promise((done, fail) => {
+  return new Promise((answered, refused) => {
+    /* Settled once, by whatever comes first, and by the clock at the latest:
+       a caller waits for this, and an answer can end in more ways than one. */
+    const done = (a: HostAnswer) => {
+      clearTimeout(clock)
+      answered(a)
+    }
+    const fail = (e: HostUnreachable) => {
+      clearTimeout(clock)
+      refused(e)
+      req.destroy()
+    }
+    const clock = setTimeout(() => fail(new HostUnreachable('unreachable')), opts.timeoutMs ?? 15_000)
+    let answering = false
     const req = (http ? httpRequest : httpsRequest)(
       url,
       {
@@ -326,24 +367,39 @@ export function askHost(
         headers: init.headers ?? {},
         lookup: guardedLookup(opts.resolve, (ip) => !hostAddressAllowed(ip, opts.allowPrivate, http)) as never,
         agent: false,
-        signal: AbortSignal.timeout(opts.timeoutMs ?? 15_000),
       },
       (res) => {
+        answering = true
         const parts: Buffer[] = []
         let size = 0
         res.on('data', (chunk: Buffer) => {
           size += chunk.length
           if (size > max) {
-            res.destroy()
             fail(new HostUnreachable('too_large'))
             return
           }
           parts.push(chunk)
         })
-        res.on('end', () => done({ status: res.statusCode ?? 0, body: Buffer.concat(parts).toString('utf8') }))
+        res.on('end', () =>
+          done({
+            status: res.statusCode ?? 0,
+            body: Buffer.concat(parts).toString('utf8'),
+            ...(res.headers['retry-after'] ? { retryAfter: res.headers['retry-after'] } : {}),
+          }),
+        )
         res.on('error', () => fail(new HostUnreachable('unreachable')))
+        res.on('close', () => fail(new HostUnreachable('unreachable')))
       },
     )
+    /* 101: a socket handed over for another protocol. None was asked for,
+       and with nobody listening it would be neither an answer nor an error. */
+    req.on('upgrade', (_res, socket) => {
+      socket.destroy()
+      fail(new HostUnreachable('unreachable'))
+    })
+    req.on('close', () => {
+      if (!answering) fail(new HostUnreachable('unreachable'))
+    })
     req.on('error', (e: NodeJS.ErrnoException) => fail(new HostUnreachable(e.code === 'EPRIVATE' ? 'private' : 'unreachable')))
     req.end(init.body ?? '')
   })

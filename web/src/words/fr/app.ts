@@ -127,6 +127,7 @@ export const APP: Words<typeof en.APP> = {
   calendarLinkStopped: 'Lien de calendrier désactivé',
   agentDisconnected: 'Agent déconnecté',
   tokenShared: 'Jeton exposé',
+  notifyServiceOn: 'Notifications envoyées à un nouvel endroit',
   notMe: 'Ce n’était pas moi',
   wasMe: 'C’était moi',
   markRead: 'Marquer comme lu',

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createServer, type AddressInfo } from 'node:net'
 import type { LookupAddress } from 'node:dns'
 import {
+  askHost,
   guardedLookup,
   hostAddressAllowed,
   mailAddressAllowed,
@@ -159,4 +160,50 @@ test('the metadata address is never asked, whatever IPv6 form carries it', () =>
   assert.equal(privateAddress('::1'), true)
   assert.equal(neverAsked('64:ff9b::808:808'), false)
   assert.equal(neverAsked('2002:808:808::1'), false)
+})
+
+/*
+ * Every end an answer can come to settles it: a slot of the worker's waits
+ * for this, and 101 was neither an answer nor an error.
+ */
+test('a host that answers badly, or never, is an answer or a failure in time', async () => {
+  const ends: Record<string, [say: string, then: 'stay' | 'cut' | 'drip', comes: string]> = {
+    'a 101 with Upgrade': ['HTTP/1.1 101 Switching Protocols\r\nUpgrade: x\r\nConnection: Upgrade\r\n\r\n', 'stay', 'unreachable'],
+    'a 200 with Upgrade': ['HTTP/1.1 200 OK\r\nUpgrade: x\r\nConnection: Upgrade\r\nContent-Length: 2\r\n\r\nhi', 'stay', '200'],
+    'a body cut short': ['HTTP/1.1 200 OK\r\nContent-Length: 200\r\n\r\nhi', 'cut', 'unreachable'],
+    'closed with nothing said': ['', 'cut', 'unreachable'],
+    'a body that never ends': ['HTTP/1.1 200 OK\r\nContent-Length: 20000\r\n\r\n', 'drip', 'unreachable'],
+    'nothing at all': ['', 'stay', 'unreachable'],
+  }
+  for (const [name, [say, then, comes]] of Object.entries(ends)) {
+    const server = createServer((s) => {
+      s.on('error', () => {})
+      s.once('data', () => {
+        s.write(say)
+        if (then === 'cut') s.destroy()
+        if (then === 'drip') {
+          const more = setInterval(() => s.write('x'), 50)
+          s.on('close', () => clearInterval(more))
+        }
+      })
+    })
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
+    let late: NodeJS.Timeout | undefined
+    const said = await Promise.race([
+      askHost(
+        `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
+        { method: 'POST', body: '{}' },
+        { allowPrivate: true, timeoutMs: 500 },
+      ).then(
+        (a) => String(a.status),
+        (e: { why?: string }) => e.why,
+      ),
+      new Promise<string>((r) => {
+        late = setTimeout(() => r('never'), 5_000)
+      }),
+    ])
+    clearTimeout(late)
+    assert.equal(said, comes, name)
+    await new Promise((r) => server.close(r))
+  }
 })

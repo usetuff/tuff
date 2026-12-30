@@ -49,6 +49,9 @@ export type Reason =
   /* A live token written into text.
      Written by `tokenInText.ts`, never through `notify`. */
   | 'token_in_text'
+  /* Notifications sent somewhere new.
+     Written by `http/notifyServices.ts`, never through `notify`. */
+  | 'notify_service_on'
 
 /* A reason addressed to the person outranks one about something they watch,
    when one thing earns somebody two. */
@@ -70,6 +73,7 @@ const RANK: Record<Reason, number> = {
   calendar_link_stopped: 3,
   agent_disconnected: 3,
   token_in_text: 3,
+  notify_service_on: 3,
   messaged: 2,
   joined: 2,
   subscribed: 1,

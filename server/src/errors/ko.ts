@@ -332,6 +332,17 @@ export const ERRORS_KO: ErrorWords = {
     'Slack didn’t confirm it. Try again.': 'Slack에서 확인해 주지 않았어요. 다시 시도해 주세요.',
     'That Slack workspace is connected to another Tuff workspace.': '이 Slack 워크스페이스는 다른 Tuff 워크스페이스에 연결되어 있어요.',
     'Slack didn’t answer. Try again in a moment.': 'Slack에서 응답이 없어요. 잠시 후 다시 시도해 주세요.',
+    'You can only change where your notifications go from Tuff itself, signed in.':
+      '알림을 받을 곳은 Tuff에 로그인한 상태에서만 바꿀 수 있어요.',
+    'That isn’t an ntfy topic’s address. It looks like ntfy.sh/your-topic.': 'ntfy 토픽 주소가 아니에요. ntfy.sh/내-토픽 같은 형식이에요.',
+    'That address has to start with https://.': '주소는 https://로 시작해야 해요.',
+    'Tuff can’t send to that address. It has to be public and start with https://.':
+      'Tuff에서 이 주소로 보낼 수 없어요. 공개 주소이고 https://로 시작해야 해요.',
+    'That server is on a private network. Tuff sends there only if NOTIFY_ALLOW_PRIVATE=1 is set on your server.':
+      '이 서버는 사설 네트워크에 있어요. 서버에 NOTIFY_ALLOW_PRIVATE=1이 설정되어 있어야 Tuff가 보낼 수 있어요.',
+    'Tuff can send only to ports 443 and 8443.': 'Tuff는 443과 8443 포트로만 보낼 수 있어요.',
+    'Tuff can’t find that server. Check the address.': 'Tuff에서 이 서버를 찾을 수 없어요. 주소를 확인하세요.',
+    'That isn’t an access token.': '액세스 토큰이 아니에요.',
     'That isn’t a Discord webhook’s address.': 'Discord 웹훅 주소가 아니에요.',
     'Discord didn’t answer. Try again in a moment.': 'Discord에서 응답이 없어요. 잠시 후 다시 시도해 주세요.',
     'Discord doesn’t know that webhook. Copy its address again.': 'Discord에 그 웹훅이 없어요. 주소를 다시 복사하세요.',

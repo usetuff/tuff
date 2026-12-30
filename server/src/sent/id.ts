@@ -152,6 +152,7 @@ export const SENT_ID: Sent = {
   },
   testPush: {
     reach: 'Notifikasi sampai ke perangkat ini.',
+    arrives: 'Notifikasi Tuff Anda sampai di sini.',
   },
   someone: {
     somebody: 'Seseorang',
@@ -230,6 +231,7 @@ export const SENT_ID: Sent = {
     calendar_link_stopped: 'Tautan kalender dinonaktifkan',
     agent_disconnected: 'Agen terputus',
     token_in_text: 'Token terlihat',
+    notify_service_on: 'Notifikasi dikirim ke tempat baru',
     aMessage: 'Sebuah pesan',
     something: 'Tanpa judul',
   },
@@ -269,6 +271,9 @@ export const SENT_ID: Sent = {
     agent: (name: string) =>
       `Token ${name} ditulis di tempat yang bisa dibaca orang lain. Buat yang baru, dan yang lama berhenti berfungsi.`,
     own: (name: string) => `Token Anda ${name} ditulis di tempat yang bisa dibaca orang lain. Cabut dan buat yang baru.`,
+  },
+  notifyService: {
+    on: (name: string) => `Notifikasi Anda sekarang juga dikirim ke ${name}. Bukan Anda? Nonaktifkan di Pengaturan › Notifikasi.`,
   },
   digest: {
     subject: (n: number) => `${n} hal menunggu Anda di Tuff`,

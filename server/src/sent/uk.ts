@@ -151,6 +151,7 @@ export const SENT_UK: Sent = {
   },
   testPush: {
     reach: 'Сповіщення надходять на цей пристрій.',
+    arrives: 'Ваші сповіщення з Tuff надходять сюди.',
   },
   someone: {
     somebody: 'Хтось',
@@ -232,6 +233,7 @@ export const SENT_UK: Sent = {
     calendar_link_stopped: 'Посилання на календар вимкнено',
     agent_disconnected: 'Агента відключено',
     token_in_text: 'Токен видно іншим',
+    notify_service_on: 'Сповіщення надсилаються в нове місце',
     aMessage: 'Повідомлення',
     something: 'Без назви',
   },
@@ -272,6 +274,9 @@ export const SENT_UK: Sent = {
     agent: (name: string) =>
       `Токен агента ${name} написали там, де його можуть прочитати інші. Створіть новий — старий перестане працювати.`,
     own: (name: string) => `Ваш токен ${name} написали там, де його можуть прочитати інші. Відкличте його та створіть новий.`,
+  },
+  notifyService: {
+    on: (name: string) => `Ваші сповіщення тепер надходять і в ${name}. Це були не ви? Вимкніть це в розділі Налаштування › Сповіщення.`,
   },
   digest: {
     subject: (n: number) =>

@@ -280,6 +280,7 @@ change them.
 | `RESEND_API_KEY` | none | Send through [Resend](https://resend.com) instead. Used only when `SMTP_URL` is not set. |
 | `SMTP_ALLOW_PRIVATE` | off | `1` lets a mail server saved in Server settings be at a private address — a relay of your own, like a `postfix` container. Never link-local or a cloud's metadata address. |
 | `CODE_HOSTS_ALLOW_PRIVATE` | off | `1` lets a project connect to a GitLab or Gitea of your own at a private address, over https or plain http. Never link-local or a cloud's metadata address, and never plain http to a public one. |
+| `NOTIFY_ALLOW_PRIVATE` | off | `1` lets people send their own notifications to an ntfy server at a private address, over https or plain http. Anyone in a workspace on your server can then make it send to addresses on your network. Never link-local or a cloud's metadata address, and never plain http to a public one. |
 
 A password is never sent in the clear: `smtp://` with a password must
 upgrade with STARTTLS, or the email is not sent. A relay on the same
@@ -484,6 +485,8 @@ Everything else goes out only once you set it up:
 | `github.com`, `api.github.com` | GitHub sign-in or the GitHub App is set up | Signing in, and a linked repository's issues and pull requests. |
 | `slack.com` | The Slack app is set up | What a project posts to Slack. |
 | `discord.com` | An owner sets a project's Discord channel | That project's new and finished tasks, comments and announcements, to the webhook whose address they pasted. |
+| `discord.com` | Somebody sends their own notifications to a Discord channel | The title of each, a line about what happened and its link, to the webhook whose address they pasted. |
+| `ntfy.sh` | Somebody sends their own notifications to a topic there | The title of each, a line about what happened and its link. A topic on another ntfy server goes to that server instead. |
 | `api.push.apple.com`, `api.sandbox.push.apple.com` | `APNS_KEY` is set | Pushes to iPhones. |
 | `fcm.googleapis.com`, `oauth2.googleapis.com` | `FCM_SERVICE_ACCOUNT` is set | Pushes to Android phones. |
 | `challenges.cloudflare.com` | The Turnstile keys are set | A project's public feedback page loads Turnstile there, and the server checks each message with it. |
@@ -498,6 +501,8 @@ And to addresses that people on your server give it:
 - the GitLab or Gitea a project is linked to — gitlab.com or your own —
   with the token pasted there, to read the repository and add or remove
   its webhook (`CODE_HOSTS_ALLOW_PRIVATE=1` lets it be on your network);
+- the ntfy server somebody sends their own notifications to
+  (`NOTIFY_ALLOW_PRIVATE=1` lets it be on your network);
 - a project's webhooks, and a Claude Code routine's URL on
   `api.anthropic.com` when an agent is one;
 - the push service a browser names when somebody turns on notifications;
