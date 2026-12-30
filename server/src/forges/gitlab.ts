@@ -1,4 +1,4 @@
-import { idOf, SHA, text, ZEROS, type Fact } from '../forge.js'
+import { idOf, messageEnd, SHA, text, ZEROS, type Fact } from '../forge.js'
 import { bodyId, hostJson, HostRefused, PATH, repositoryPage, sameSecret, type Provider } from './reach.js'
 
 /**
@@ -33,6 +33,9 @@ const PIPELINE: Record<string, 'pending' | 'success' | 'failure'> = {
   failed: 'failure',
 }
 
+/** A title that marks a merge request a draft, in GitLab's spellings and its older ones. */
+const DRAFT = /^\s*(?:\[(?:draft|wip)\]|\(draft\)|(?:draft|wip):)/i
+
 export const gitlab: Provider = {
   host: 'gitlab',
   checksBeforeBody: true,
@@ -60,7 +63,10 @@ export const gitlab: Provider = {
       if (!number) return []
       const state = a.state === 'merged' ? 'merged' : a.state === 'closed' ? 'closed' : 'open'
       const action = typeof a.action === 'string' ? a.action : ''
-      const changes = p.changes && typeof p.changes === 'object' ? (p.changes as Record<string, unknown>) : {}
+      const changes = p.changes && typeof p.changes === 'object' ? (p.changes as Record<string, { previous?: unknown } | undefined>) : {}
+      /* Marked ready is `Draft:` taken off the title, and an older GitLab says it by that alone. */
+      const unmarked =
+        typeof changes.title?.previous === 'string' && DRAFT.test(changes.title.previous) !== DRAFT.test(String(a.title ?? ''))
       const sha = typeof a.last_commit?.id === 'string' && SHA.test(a.last_commit.id) ? (a.last_commit.id as string) : null
       return [
         {
@@ -80,9 +86,12 @@ export const gitlab: Provider = {
               ? { review: null }
               : {}),
           inside: idOf(a.source_project_id) === repoId && idOf(a.target_project_id) === repoId,
+          /* The one commit the event carries whole. */
+          messages: [messageEnd(a.last_commit?.message)],
+          before: [changes.title?.previous, changes.description?.previous].filter((w) => typeof w === 'string'),
           moves:
             ['open', 'reopen', 'close', 'merge'].includes(action) ||
-            (action === 'update' && ('draft' in changes || 'work_in_progress' in changes)),
+            (action === 'update' && ('draft' in changes || 'work_in_progress' in changes || unmarked)),
         },
       ]
     }

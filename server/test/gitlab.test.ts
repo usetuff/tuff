@@ -646,6 +646,78 @@ test('a merge request that names a task is on it and moves it, as the person who
   assert.ok(lines.every((l) => l.actor_id === s.ctx.actorId && l.origin === 'gitlab'))
 })
 
+/* What a run's agent writes at the end of its commits. */
+test('a merge request whose last commit a run made is on the task it names, and stays on it when a person commits after', async () => {
+  const s = await connected('gitlab')
+  const on = async () => {
+    const b = (await (await api(s.token, `/tasks/${s.task}`)).json()) as { forge?: { changes: { number: number; closes: boolean }[] } }
+    return b.forge?.changes.map((c) => [c.number, c.closes]) ?? []
+  }
+  const send = async (over: Record<string, unknown>, changes: Record<string, unknown> = {}) => {
+    const r = await fromGitlab(s.path, 'Merge Request Hook', mergeRequest(s.repo.id, over, { changes }), s.hook.secret)
+    assert.equal(r.status, 202)
+    await applied()
+  }
+  const sha = (c: string) => c.repeat(40)
+  const signed = { id: sha('a'), message: `Fix it\n\nTuff-Task: ${s.handle} https://usetuff.com/a/b/tasks/1\nRequested-By: Anna` }
+
+  // From a fork it is not believed.
+  await send({ source_project_id: s.repo.id + 1, last_commit: signed })
+  assert.deepEqual(await on(), [])
+  assert.equal(await s.listOf(), s.lists.backlog)
+
+  await send({ last_commit: signed })
+  assert.deepEqual(await on(), [[7, false]])
+  assert.equal(await s.listOf(), s.lists.review)
+
+  // A person's commit on top, which is all the event tells of.
+  await send({ action: 'update', oldrev: sha('a'), last_commit: { id: sha('b'), message: 'By hand' } })
+  assert.deepEqual(await on(), [[7, false]])
+
+  // Merged with no closing word: it links, and finishes nothing.
+  await send({ action: 'merge', state: 'merged', last_commit: { id: sha('b'), message: 'By hand' } })
+  assert.deepEqual(await on(), [[7, false]])
+  assert.equal(await s.listOf(), s.lists.review)
+
+  // Its words edited, none of which named it: still on it.
+  await send({ action: 'update', last_commit: { id: sha('b'), message: 'By hand' } }, { title: { previous: 'a', current: 'MS-Viewport' } })
+  assert.deepEqual(await on(), [[7, false]])
+})
+
+test('marking a merge request ready keeps its task and moves it to review; only a name taken out of its words drops it', async () => {
+  for (const changes of [
+    { title: { previous: 'Draft: MS-Viewport', current: 'MS-Viewport' }, draft: { previous: true, current: false } },
+    // An older GitLab says it by the title alone.
+    { title: { previous: 'Draft: MS-Viewport', current: 'MS-Viewport' } },
+  ]) {
+    const s = await connected('gitlab')
+    const on = async () =>
+      ((await (await api(s.token, `/tasks/${s.task}`)).json()) as { forge?: { changes: { number: number }[] } }).forge?.changes.length ?? 0
+    const send = async (over: Record<string, unknown>, changes: Record<string, unknown> = {}) => {
+      await fromGitlab(s.path, 'Merge Request Hook', mergeRequest(s.repo.id, over, { changes }), s.hook.secret)
+      await applied()
+    }
+    const byHand = { last_commit: { id: 'b'.repeat(40), message: 'By hand' } }
+    const long = `${'word '.repeat(10_000)}\n\nTuff-Task: ${s.handle}`
+    await send({ title: 'Draft: MS-Viewport', draft: true, last_commit: { id: 'a'.repeat(40), message: long } })
+    assert.equal(await s.listOf(), s.lists.doing)
+    await send({ title: 'Draft: MS-Viewport', draft: true, action: 'update', oldrev: 'a'.repeat(40), ...byHand })
+    await send({ action: 'update', ...byHand }, changes)
+    assert.equal(await on(), 1)
+    assert.equal(await s.listOf(), s.lists.review)
+
+    // Named in the description, then moved to the title, then taken out.
+    await send({ action: 'update', description: s.handle, ...byHand }, { description: { previous: '', current: s.handle } })
+    await send(
+      { action: 'update', title: `Viewport ${s.handle}`, ...byHand },
+      { title: { previous: 'MS-Viewport', current: `Viewport ${s.handle}` }, description: { previous: s.handle, current: '' } },
+    )
+    assert.equal(await on(), 1)
+    await send({ action: 'update', ...byHand }, { title: { previous: `Viewport ${s.handle}`, current: 'MS-Viewport' } })
+    assert.equal(await on(), 0)
+  }
+})
+
 test('a fork’s merge request, and a page on another host, are not believed', async () => {
   const s = await connected('gitlab')
   await fromGitlab(

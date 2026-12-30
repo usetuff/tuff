@@ -441,6 +441,8 @@ type Taken = {
   /* The zone its work is given in. */
   zone: string | null
   agent_cli: string
+  /* Its name, for its commits. */
+  agent_name: string | null
   agent_model: string | null
   agent_thinking: string | null
   /* What a person's approval opens for this run. */
@@ -606,6 +608,7 @@ function takeRun(ctx: AuthContext, b: z.infer<typeof Claim>): Promise<Taken | nu
               order by p.finished_at desc nulls last
               limit 1) as session_id,
              (select cli from me) as agent_cli, (select model from me) as agent_model, (select thinking from me) as agent_thinking,
+             (select n.name from actor n where n.id = t.agent_id) as agent_name,
              /* Its own agent's switch, kept on the run as it is taken
                 (migration 521) — never another agent's, and what
                 ask_approval asks afterwards. */
@@ -825,7 +828,7 @@ runner.post('/runner/claim', async (c) => {
             zone: zoneOrNull(r.zone),
             /* How to run it, as its manager set it: values the runner
                maps itself, never a flag. */
-            agent: { cli: r.agent_cli, model: r.agent_model, thinking: r.agent_thinking },
+            agent: { cli: r.agent_cli, model: r.agent_model, thinking: r.agent_thinking, name: r.agent_name ?? '' },
             allowed: r.allowed,
             /* Its switch to push, merge and delete branches without
                asking: the runner starts the run as one allowed all three. */

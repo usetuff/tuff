@@ -9612,11 +9612,14 @@ public enum API {
     // MARK: - RunnerRunAgent
     public struct RunnerRunAgent: Codable, Sendable {
         public let cli: String
-        public let model, thinking: String?
+        public let model: String?
+        public let name: String?
+        public let thinking: String?
 
-        public init(cli: String, model: String?, thinking: String?) {
+        public init(cli: String, model: String?, name: String?, thinking: String?) {
             self.cli = cli
             self.model = model
+            self.name = name
             self.thinking = thinking
         }
     }

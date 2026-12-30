@@ -1933,7 +1933,13 @@ export const RunnerRun = z.object({
    * fails the run with `cli_missing`), `model` a model's id or null for the
    * CLI's own, `thinking` `low` to `max` or null for the CLI's own.
    */
-  agent: z.object({ cli: z.string(), model: z.string().nullable(), thinking: z.string().nullable() }),
+  agent: z.object({
+    cli: z.string(),
+    model: z.string().nullable(),
+    thinking: z.string().nullable(),
+    /** The agent's name in Tuff, which its commits are asked to carry. Absent from a server from before it. */
+    name: z.string().optional(),
+  }),
   /**
    * What this run may do that the runner otherwise refuses — kinds from
    * `RUNNER_HELD_KINDS`, opened by a person's approval on this task (used

@@ -110,6 +110,21 @@ what the upload needs. It closes with the run. Claude Code's hook asks
 another socket, in a folder of its own that the runner watches: should
 anything change there while the run goes, the run is stopped at once.
 
+The agent is asked to end each commit it writes with the task, itself and
+who asked:
+
+```
+Tuff-Task: ACM-41 https://usetuff.com/acme/web/tasks/41
+Co-Authored-By: Scout <noreply@usetuff.com>
+Requested-By: Anna
+```
+
+It is a label: an agent can forget it, and nothing depends on it. A pull
+request with such commits shows on its task when the repository is linked in
+Tuff. In a public repository these lines are public, and the address shows
+the names of your workspace and project. Your repository, its hooks and your
+git config are not changed.
+
 When a task gets a new comment later, the next run continues the same
 session.
 

@@ -6850,6 +6850,7 @@ data class RunnerRun (
 data class RunnerRunAgent (
     val cli: String,
     val model: String? = null,
+    val name: String? = null,
     val thinking: String? = null
 )
 

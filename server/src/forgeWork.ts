@@ -5,7 +5,18 @@ import { issueAccessToken } from './auth/tokens.js'
 import { open } from './auth/seal.js'
 import { app } from './http/routes.js'
 import { fromInside } from './http/limits.js'
-import { forwardTo, handlesIn, type ChangeFact, type ChecksFact, type Fact, type Host, type PushFact } from './forge.js'
+import {
+  forwardTo,
+  handlesIn,
+  NAMED_MOST,
+  takenOut,
+  trailersIn,
+  type ChangeFact,
+  type ChecksFact,
+  type Fact,
+  type Host,
+  type PushFact,
+} from './forge.js'
 import { PROVIDERS } from './forges/index.js'
 import { tellMarks, type Marked } from './pullMarks.js'
 import { changePage } from './forges/reach.js'
@@ -181,12 +192,15 @@ async function change(r: Routed, f: ChangeFact): Promise<void> {
      a stranger's card on each. */
   if (!f.inside) return
   const found = handlesIn(`${f.title}\n${f.body}\n${f.headRef ?? ''}`, r.project_key)
-  const named = found.named.slice(0, 10)
+  /* Its words first, then what a run's agent wrote at the end of its commits. */
+  const signed = trailersIn(f.messages ?? [], r.project_key)
+  const named = [...new Set([...found.named, ...signed])].slice(0, NAMED_MOST)
+  const out = takenOut(f.before ?? [], found.named, r.project_key)
   const closes = found.closes.filter((n) => named.includes(n))
   /* `web_url ??`: a worker on this code before migration 492 has run. */
   const url = changePage(r.host, r.web_url ?? r.base_url, f.number)
   const tasks = await asLinker(r, async (tx) => {
-    const tasks = named.length
+    const tasks: { id: string; number: number }[] = named.length
       ? await tx<{ id: string; number: number }[]>`
           select id, number from task
           where project_id = ${r.project_id} and number = any(${named}::int[]) and deleted_at is null`
@@ -213,6 +227,12 @@ async function change(r: Routed, f: ChangeFact): Promise<void> {
         updated_at = now()
       returning id`
     const changeId = row!.id
+    if (f.before) {
+      const kept = await tx<{ id: string; number: number }[]>`
+        select t.id, t.number from forge_change_task ct join task t on t.id = ct.task_id
+        where ct.workspace_id = ${r.workspace_id} and ct.change_id = ${changeId} and t.project_id = ${r.project_id} and t.deleted_at is null`
+      for (const t of kept) if (tasks.length < NAMED_MOST && !out.includes(t.number) && !tasks.some((x) => x.id === t.id)) tasks.push(t)
+    }
     await tx`delete from forge_change_task where change_id = ${changeId} and not (task_id = any(${tasks.map((t) => t.id)}::uuid[]))`
     for (const t of tasks) {
       await tx`
@@ -221,10 +241,11 @@ async function change(r: Routed, f: ChangeFact): Promise<void> {
         on conflict (workspace_id, change_id, task_id) do update set closes = excluded.closes`
     }
     await tellMarks(tx, was ?? null, { state: f.state, draft: f.draft, url, tasks: tasks.map((t) => t.id) })
-    return tasks.map((t) => ({ ...t, closes: closes.includes(t.number) }))
+    /* On it only now, by a commit: work on the task, whichever event told of it. */
+    return tasks.map((t) => ({ ...t, closes: closes.includes(t.number), arrived: signed.includes(t.number) && !was?.tasks.includes(t.id) }))
   })
-  /* An edit of its words is not news about the work. */
-  if (!f.moves) return
+  /* An edit of its words is not news about the work; a commit naming a task it was not on is. */
+  if (!f.moves && f.state !== 'open') return
   if (f.state === 'merged') {
     await moveForward(
       r,
@@ -235,7 +256,7 @@ async function change(r: Routed, f: ChangeFact): Promise<void> {
   } else if (f.state === 'open') {
     await moveForward(
       r,
-      tasks.map((t) => t.id),
+      tasks.filter((t) => f.moves || t.arrived).map((t) => t.id),
       f.draft ? ['started', 'doing'] : ['review', 'doing'],
       r.host,
     )

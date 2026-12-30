@@ -274,7 +274,7 @@ test('a change to what the mark says is told to the project, and nothing else ab
   const stop = await subscribe(`project:${s.project}`, (e) => {
     if (e.kind === 'task.update') told.push(e.payload as { object_id: string })
   })
-  const says = async (action: string, over: Record<string, unknown> = {}) => {
+  const says = async (action: string, over: Record<string, unknown> = {}, changes: Record<string, unknown> = {}) => {
     told.length = 0
     const body = JSON.stringify({
       action,
@@ -293,6 +293,7 @@ test('a change to what the mark says is told to the project, and nothing else ab
         author_association: 'MEMBER',
         ...over,
       },
+      changes,
     })
     const r = await app.request('/hooks/github', {
       method: 'POST',
@@ -323,7 +324,9 @@ test('a change to what the mark says is told to the project, and nothing else ab
     assert.deepEqual(await says('closed', { ...two, state: 'closed' }), [s.task, s.other].sort())
     assert.equal((await s.markOf())?.state, 'closed')
     /* No longer named: its mark goes. */
-    assert.deepEqual(await says('edited', { draft: false, state: 'closed', title: s.handle(s.task) }), [s.other])
+    assert.deepEqual(await says('edited', { draft: false, state: 'closed', title: s.handle(s.task) }, { title: { from: two.title } }), [
+      s.other,
+    ])
     assert.equal(await s.markOf(s.other), null)
   } finally {
     stop()

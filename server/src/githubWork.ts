@@ -1,6 +1,7 @@
 import { v7 as uuidv7 } from 'uuid'
 import { asWorker, withActor, withoutActor, type Tx } from './db.js'
 import { asInstallation, GithubRefused, handlesIn } from './github.js'
+import { messageEnd, NAMED_MOST, takenOut, trailersIn } from './forge.js'
 import { Later, moveForward } from './forgeWork.js'
 import { fromComment, fromIssue, fromSubIssue, Later as IssuesLater, linkerCan } from './githubIssues.js'
 import { tellMarks, type Marked } from './pullMarks.js'
@@ -71,7 +72,7 @@ async function apply(e: Event): Promise<void> {
   if (e.event === 'issues') await fromIssue(as.project_id, p)
   else if (e.event === 'issue_comment') await fromComment(as.project_id, p)
   else if (e.event === 'sub_issues') await fromSubIssue(as.project_id, p)
-  else if (e.event === 'pull_request' || e.event === 'pull_request_review') await pull(as, p)
+  else if (e.event === 'pull_request' || e.event === 'pull_request_review') await pull(as, installation, p)
   else if (e.event === 'check_suite') await checks(as, p)
   else if (e.event === 'push') await push(as, p)
   else if (e.event === 'deployment' || e.event === 'deployment_status') await deployment(as, installation, e.event, p)
@@ -79,7 +80,7 @@ async function apply(e: Event): Promise<void> {
 
 /* ------------------------------------------------------- pull requests */
 
-async function pull(r: Linked, p: Record<string, any>): Promise<void> {
+async function pull(r: Linked, installation: number, p: Record<string, any>): Promise<void> {
   const pr = p.pull_request
   if (!pr?.number) return
   const state: 'open' | 'closed' | 'merged' = pr.merged || pr.merged_at ? 'merged' : pr.state === 'closed' ? 'closed' : 'open'
@@ -101,11 +102,19 @@ async function pull(r: Linked, p: Record<string, any>): Promise<void> {
   if (!inside) return
   const found = handlesIn(`${pr.title ?? ''}\n${pr.body ?? ''}\n${pr.head?.ref ?? ''}`, r.project_key)
   /* And a handful of tasks, not a list: a pull request is about a few. */
-  const named = found.named.slice(0, 10)
+  /* Its words first, then what a run's agent wrote at the end of its commits,
+     which the event does not carry. Not
+     read, the tasks it was on stay but for one its words named until this
+     edit: GitHub not answering is no news. Nothing is remembered of a read
+     that failed, so the next event asks again. */
+  const said = found.named.length < NAMED_MOST ? await commitsOf(installation, p) : []
+  const signed = trailersIn(said ?? [], r.project_key)
+  const named = [...new Set([...found.named, ...signed])].slice(0, NAMED_MOST)
+  const out = takenOut([p.changes?.title?.from, p.changes?.body?.from], found.named, r.project_key)
   const closes = found.closes.filter((n) => named.includes(n))
 
   const linked = await asLinker(r, async (tx) => {
-    const found = named.length
+    const found: { id: string; number: number }[] = named.length
       ? await tx<{ id: string; number: number }[]>`
           select id, number from task
           where project_id = ${r.project_id} and number = any(${named}::int[]) and deleted_at is null`
@@ -167,6 +176,12 @@ async function pull(r: Linked, p: Record<string, any>): Promise<void> {
         updated_at = now()
       returning id`
     const pullId = row!.id
+    if (said === null) {
+      const kept = await tx<{ id: string; number: number }[]>`
+        select t.id, t.number from github_pull_task pt join task t on t.id = pt.task_id
+        where pt.pull_id = ${pullId} and t.project_id = ${r.project_id} and t.deleted_at is null`
+      for (const t of kept) if (found.length < NAMED_MOST && !out.includes(t.number) && !found.some((x) => x.id === t.id)) found.push(t)
+    }
     await tx`delete from github_pull_task where pull_id = ${pullId} and not (task_id = any(${found.map((t) => t.id)}::uuid[]))`
     for (const t of found) {
       await tx`
@@ -175,14 +190,24 @@ async function pull(r: Linked, p: Record<string, any>): Promise<void> {
         on conflict (pull_id, task_id) do update set closes = excluded.closes`
     }
     await tellMarks(tx, was ?? null, { state, draft: Boolean(pr.draft), url, tasks: found.map((t) => t.id) })
-    return { pullId, mergeSha, tasks: found.map((t) => ({ ...t, closes: closes.includes(t.number) })) }
+    return {
+      pullId,
+      mergeSha,
+      tasks: found.map((t) => ({
+        ...t,
+        closes: closes.includes(t.number),
+        arrived: signed.includes(t.number) && !was?.tasks.includes(t.id),
+      })),
+    }
   })
   const tasks = linked.tasks
 
   /* What moves, and only when the pull request itself changed state — an
      edit to its words is not news about the work. */
   const moving = ['opened', 'reopened', 'ready_for_review', 'converted_to_draft', 'closed']
-  if (e_action(p) && !moving.includes(e_action(p)!)) return
+  const moves = !e_action(p) || moving.includes(e_action(p)!)
+  /* But a commit naming a task it was not on is: pushed since, or not read when it was opened. */
+  if (!moves && state !== 'open') return
   if (state === 'merged') {
     /* Merged on GitHub itself: the agent's approvals folded as a merge
        pressed here folds them, and the tasks whose agent asked to merge
@@ -195,9 +220,47 @@ async function pull(r: Linked, p: Record<string, any>): Promise<void> {
   } else if (state === 'open') {
     await move(
       r,
-      tasks.map((t) => t.id),
+      tasks.filter((t) => moves || t.arrived).map((t) => t.id),
       pr.draft ? ['started', 'doing'] : ['review', 'doing'],
     )
+  }
+}
+
+/* Kept by the pull request's two ends, which between them say which commits
+   it holds: a review, a label or a check asks GitHub nothing new. */
+const commitsKept = new Map<string, string[]>()
+const COMMITS_KEPT_MOST = 500
+
+/**
+ * What the commits of a pull request say, the first hundred, or null when
+ * GitHub did not tell. Asked of the linked repository by the installation's
+ * token, which reads pull requests and no more (`INSTALLATION_PERMISSIONS`).
+ */
+async function commitsOf(installation: number, p: Record<string, any>): Promise<string[] | null> {
+  const pr = p.pull_request
+  const repo = p.repository?.full_name
+  if (typeof repo !== 'string' || !REPO.test(repo) || !Number.isSafeInteger(pr.number)) return null
+  const ends = [pr.head?.sha, pr.base?.sha]
+  const at = ends.every((s) => typeof s === 'string' && SHA.test(s)) ? [installation, p.repository.id, pr.number, ...ends].join(' ') : null
+  const kept = at ? commitsKept.get(at) : undefined
+  if (kept) return kept
+  try {
+    const list = await asInstallation<{ commit?: { message?: unknown } }[]>(
+      installation,
+      `/repos/${repo}/pulls/${pr.number}/commits?per_page=100`,
+    )
+    if (!Array.isArray(list)) return null
+    /* Only the lines that matter are kept: a hundred messages of any length are not this process's to hold. */
+    const said = list.map((c) => (messageEnd(c?.commit?.message).match(/^Tuff-Task:.{0,40}/gim) ?? []).join('\n'))
+    if (at) {
+      if (commitsKept.size >= COMMITS_KEPT_MOST) commitsKept.delete(commitsKept.keys().next().value!)
+      commitsKept.set(at, said)
+    }
+    return said
+  } catch (e) {
+    if (!(e instanceof GithubRefused))
+      console.error('github: a pull request’s commits were not read', repo, e instanceof Error ? e.message : e)
+    return null
   }
 }
 
@@ -272,6 +335,8 @@ async function move(r: Linked, ids: string[], wants: string[]): Promise<void> {
 /* A commit, as GitHub names one; a login, as GitHub allows one (an app's
    with `[bot]` after it). */
 const SHA = /^[0-9a-f]{40}([0-9a-f]{24})?$/
+/* A repository as GitHub names one, with no `.` or `..` for a segment: it goes into an address. */
+const REPO = /^(?!\.{1,2}\/)[A-Za-z0-9._-]{1,100}\/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:\[bot\])?$/
 /* A branch name as it goes into a compare's address unescaped. */
 const BRANCH = /^[A-Za-z0-9._/-]{1,200}$/

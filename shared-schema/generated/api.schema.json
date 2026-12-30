@@ -16285,6 +16285,9 @@
                 "string",
                 "null"
               ]
+            },
+            "name": {
+              "type": "string"
             }
           },
           "required": [

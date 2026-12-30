@@ -34,6 +34,42 @@ export function handlesIn(text: string, key: string): { named: number[]; closes:
   return { named: [...named], closes: [...closes] }
 }
 
+/**
+ * The numbers the commits of a pull or merge request name in this project
+ * by the line a run's agent ends them with, `Tuff-Task: RED-12 <its link>`.
+ * Read as a branch's name is: the project's own
+ * key only, the link beside it never looked at, and it closes nothing. Only
+ * a line that begins with it, so a commit quoting another's message inside
+ * its own does not count. Commits that name more than a pull request is
+ * about are a release being gathered, not work on any of them, and name
+ * nothing.
+ */
+export function trailersIn(messages: string[], key: string): number[] {
+  const line = new RegExp(`^Tuff-Task:[ \\t]{0,10}${escape(key)}-(\\d{1,9})(?![A-Za-z0-9])`, 'gim')
+  const named = new Set<number>()
+  for (const m of messages) for (const t of messageEnd(m).matchAll(line)) named.add(Number(t[1]))
+  return named.size > NAMED_MOST ? [] : [...named]
+}
+
+/** The end of a commit's message, where its trailers are: a long one's last 20,000 characters, from the start of a line. */
+export function messageEnd(message: unknown): string {
+  if (typeof message !== 'string') return ''
+  if (message.length <= 20_000) return message
+  const end = message.slice(-20_000)
+  return end.slice(end.indexOf('\n') + 1)
+}
+
+/**
+ * The tasks an edit really took out of a pull or merge request's words: named
+ * in what it said before, and nowhere in what it says now. The only thing
+ * that takes one off when its commits are not all known.
+ */
+export const takenOut = (before: unknown[], named: number[], key: string): number[] =>
+  before.flatMap((w) => (typeof w === 'string' ? handlesIn(w, key).named : [])).filter((n) => !named.includes(n))
+
+/** The most tasks one pull or merge request is on: it is about a few, not a list. */
+export const NAMED_MOST = 10
+
 /** How far round a list's mark has gone — `lists.md`; the endings last. */
 export const RANK: Record<string, number> = { backlog: 0, open: 1, started: 2, doing: 3, review: 4, done: 5, stopped: 5 }
 
@@ -91,6 +127,10 @@ export type ChangeFact = {
   review?: 'requested' | 'approved' | 'changes' | null
   /** Its branch is in the linked repository itself — a fork's moves nothing. */
   inside: boolean
+  /** What its commits say, as far as the event tells: the last one's message, on GitLab. */
+  messages?: string[]
+  /** The words this event's edit replaced, empty when it edited none — from a host that tells only the last commit: a task the change was on stays unless it was named there and is no more (`takenOut`). */
+  before?: string[]
   /** Whether this event is a change of state (opened, ready, merged, closed) and not an edit of words. */
   moves: boolean
 }

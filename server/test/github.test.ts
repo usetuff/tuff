@@ -18,6 +18,7 @@ const { asAuthActor, withActor } = await import('../src/db.js')
 const { githubWork } = await import('../src/githubWork.js')
 const { githubOut } = await import('../src/githubIssues.js')
 const { branchName, forwardTo, handlesIn } = await import('../src/github.js')
+const { trailersIn } = await import('../src/forge.js')
 const { alone, asTableOwner, closeDb, makeOwner, makeProject } = await import('./helpers.js')
 
 after(async () => {
@@ -200,6 +201,187 @@ test('a pull request that names a task is on it, and moves it, as the person who
   assert.deepEqual(dropped, { done: true, error: null })
 })
 
+/* What a run's agent writes at the end of its commits. */
+test('a trailer is read as a line of its own, in the project’s own key, and a release’s worth of them names nothing', () => {
+  const said = (...m: string[]) => trailersIn(m, 'RED').sort((a, b) => a - b)
+  assert.deepEqual(
+    said('One\n\nTuff-Task: RED-12 https://usetuff.com/a/red/tasks/12\nRequested-By: Anna', 'Two\n\ntuff-task: red-13'),
+    [12, 13],
+  )
+  // Not in the middle of a line, nor quoted from another commit, nor another project's, nor a longer key's.
+  assert.deepEqual(said('See Tuff-Task: RED-1', '    Tuff-Task: RED-2', 'Tuff-Task: OPS-3', 'Tuff-Task: RED-4x', 'Tuff-Task: XRED-5'), [])
+  // Two on a line are the first; an address beside it that names another task is not read.
+  assert.deepEqual(said('Tuff-Task: RED-6 RED-7 https://usetuff.com/b/red-8/tasks/9'), [6])
+  assert.deepEqual(said(`Tuff-Task:${' '.repeat(100_000)}RED-1`), [])
+  // At the end of a long message, where trailers are; not in a line cut in two.
+  assert.deepEqual(said(`${'word '.repeat(10_000)}\n\nTuff-Task: RED-9`), [9])
+  assert.deepEqual(said(`See Tuff-Task: RED-9${'x'.repeat(20_000 - 16)}`), [])
+  const many = (n: number) => Array.from({ length: n }, (_, i) => `x\n\nTuff-Task: RED-${i + 1}`)
+  assert.equal(trailersIn(many(10), 'RED').length, 10)
+  assert.deepEqual(trailersIn(many(11), 'RED'), [])
+  // And closes nothing, whatever the names beside it say.
+  assert.deepEqual(handlesIn('Tuff-Task: RED-12\nRequested-By: fixes RED 13', 'RED').closes, [])
+})
+
+/* A project with a linked repository and a task in its backlog, and pull requests in it whose words name nothing. */
+async function linkedRepo(name: string) {
+  const { ctx, workspaceId, token } = await makeOwner()
+  const project = await makeProject(ctx, workspaceId, name)
+  const installation = Math.floor(Math.random() * 1e9)
+  const repo = Math.floor(Math.random() * 1e9)
+  const full = `acme/r${repo}`
+  const [backlog, review, done] = [uuidv7(), uuidv7(), uuidv7()]
+  const tasks = [uuidv7(), uuidv7()] as const
+  const handles = await withActor(ctx.actorId, workspaceId, async (tx) => {
+    for (const [id, icon, key, finishes] of [
+      [backlog, 'backlog', 'a0', false],
+      [review, 'review', 'a1', false],
+      [done, 'done', 'a2', true],
+    ] as const)
+      await tx`insert into task_list (id, workspace_id, project_id, author_id, name, icon, sort_key, finishes)
+               values (${id}, ${workspaceId}, ${project}, ${ctx.actorId}, ${icon}, ${icon}, ${key}, ${finishes})`
+    for (const [i, id] of tasks.entries())
+      await tx`insert into task (id, workspace_id, project_id, author_id, title, sort_key, list_id)
+               values (${id}, ${workspaceId}, ${project}, ${ctx.actorId}, 'Sign in', ${`a${i}`}, ${backlog})`
+    const install = uuidv7()
+    await tx`insert into github_install (id, workspace_id, installation_id, account_login, account_type, installed_by)
+             values (${install}, ${workspaceId}, ${installation}, 'acme', 'Organization', ${ctx.actorId})`
+    await tx`insert into github_link (id, workspace_id, project_id, install_id, repo_id, repo_name, private, linked_by)
+             values (${uuidv7()}, ${workspaceId}, ${project}, ${install}, ${repo}, ${full}, true, ${ctx.actorId})`
+    const rows = await tx<{ id: string; handle: string }[]>`
+      select t.id, p.key || '-' || t.number as handle from task t join project p on p.id = t.project_id where t.project_id = ${project}`
+    return tasks.map((id) => rows.find((r) => r.id === id)!.handle)
+  })
+  const send = async (event: string, action: string, over: Record<string, unknown> = {}, changes: Record<string, unknown> = {}) => {
+    const r = await hook(event, {
+      action,
+      installation: { id: installation },
+      repository: { id: repo, full_name: full, default_branch: 'main' },
+      pull_request: {
+        number: 7,
+        title: 'Sign-in errors',
+        body: '',
+        html_url: `https://github.com/${full}/pull/7`,
+        state: 'open',
+        draft: false,
+        merged: false,
+        user: { login: 'yuri', avatar_url: null },
+        head: { ref: 'sign-in', sha: 'a'.repeat(40), repo: { id: repo } },
+        base: { ref: 'main', sha: 'b'.repeat(40) },
+        author_association: 'MEMBER',
+        ...over,
+      },
+      changes,
+    })
+    assert.equal(r.status, 202)
+    await applied()
+  }
+  const listOf = async (task: string) =>
+    (await withActor(ctx.actorId, workspaceId, (tx) => tx<{ list_id: string }[]>`select list_id from task where id = ${task}`))[0]!.list_id
+  const pullsOn = async (task: string) => {
+    const read = await app.request(`/api/tasks/${task}`, { headers: { authorization: `Bearer ${token}` } })
+    return (
+      ((await read.json()) as { github?: { pulls: { number: number; closes: boolean }[] } }).github?.pulls.map((p) => [
+        p.number,
+        p.closes,
+      ]) ?? []
+    )
+  }
+  const asked = () => sent.filter((x) => x.path.startsWith(`/repos/${full}/pulls/7/commits`))
+  return { tasks, handles, full, send, listOf, pullsOn, asked, review, backlog, repo }
+}
+const commit = (message: string) => ({ sha: 'c'.repeat(40), commit: { message } })
+
+test('a pull request whose commits a run made is on the task they name, and moves it as a branch’s name would', async () => {
+  const s = await linkedRepo('Trailers')
+  const [task, other] = s.tasks
+  commitsIn.set(`${s.full}#7`, [
+    commit('By hand'),
+    commit(`Fix it\n\nTuff-Task: ${s.handles[0]} https://usetuff.com/x/y/tasks/1\nRequested-By: Anna`),
+  ])
+  await s.send('pull_request', 'opened')
+  assert.deepEqual(await s.pullsOn(task), [[7, false]])
+  assert.equal(await s.listOf(task), s.review)
+  assert.deepEqual(await s.pullsOn(other), [])
+  assert.match(s.asked()[0]!.auth!, /inst-token/)
+
+  // The same commits are not asked for again: a review is no news about them.
+  await s.send('pull_request_review', 'submitted')
+  assert.equal(s.asked().length, 1)
+  assert.deepEqual(await s.pullsOn(task), [[7, false]])
+
+  // New commits GitHub does not tell of: the task keeps it.
+  refuse.set(`GET /repos/${s.full}/pulls/7/commits`, [502])
+  await s.send('pull_request', 'synchronize', { head: { ref: 'sign-in', sha: 'd'.repeat(40), repo: { id: s.repo } } })
+  assert.equal(s.asked().length, 2)
+  assert.deepEqual(await s.pullsOn(task), [[7, false]])
+
+  // And told, what they name is what it is on.
+  commitsIn.set(`${s.full}#7`, [commit(`Again\n\nTuff-Task: ${s.handles[1]}`)])
+  await s.send('pull_request', 'synchronize', { head: { ref: 'sign-in', sha: 'e'.repeat(40), repo: { id: s.repo } } })
+  assert.deepEqual(await s.pullsOn(task), [])
+  assert.deepEqual(await s.pullsOn(other), [[7, false]])
+  assert.equal(await s.listOf(other), s.review, 'on it only now, so it moves now')
+
+  // Merged with no closing word: a trailer links, and finishes nothing.
+  await s.send('pull_request', 'closed', {
+    state: 'closed',
+    merged: true,
+    merged_at: new Date().toISOString(),
+    head: { ref: 'sign-in', sha: 'e'.repeat(40), repo: { id: s.repo } },
+  })
+  assert.equal(await s.listOf(other), s.review)
+})
+
+test('commits not read when a pull request is opened are read on the next event; an edit drops only what it took out', async () => {
+  const s = await linkedRepo('Unread')
+  const [task, other] = s.tasks
+  const unread = () => refuse.set(`GET /repos/${s.full}/pulls/7/commits`, [502])
+  commitsIn.set(`${s.full}#7`, [commit(`Fix it\n\nTuff-Task: ${s.handles[0]}`)])
+  unread()
+  await s.send('pull_request', 'opened')
+  assert.deepEqual(await s.pullsOn(task), [])
+  // Not a change of state, and still where the task hears of it.
+  await s.send('pull_request', 'labeled')
+  assert.deepEqual(await s.pullsOn(task), [[7, false]])
+  assert.equal(await s.listOf(task), s.review)
+
+  // Its words edited while GitHub does not answer: the commits' task stays, and so does one its words still name.
+  const head = (c: string) => ({ head: { ref: 'sign-in', sha: c.repeat(40), repo: { id: s.repo } } })
+  unread()
+  await s.send('pull_request', 'edited', { title: `Errors ${s.handles[1]}`, ...head('d') }, { title: { from: 'Sign-in errors' } })
+  assert.deepEqual([await s.pullsOn(task), await s.pullsOn(other)], [[[7, false]], [[7, false]]])
+  assert.equal(await s.listOf(other), s.backlog, 'an edit of words moves nothing')
+  // The name taken out: that one goes.
+  unread()
+  await s.send('pull_request', 'edited', { title: 'Errors', ...head('e') }, { title: { from: `Errors ${s.handles[1]}` } })
+  assert.deepEqual([await s.pullsOn(task), await s.pullsOn(other)], [[[7, false]], []])
+})
+
+test('a trailer reaches no further than a branch’s name: a fork, another project and another workspace', async () => {
+  const mine = await linkedRepo('Mine')
+  const theirs = await linkedRepo('Theirs')
+  // A stranger's fork naming my task: not even asked about.
+  commitsIn.set(`${mine.full}#7`, [commit(`x\n\nTuff-Task: ${mine.handles[0]}`)])
+  await mine.send('pull_request', 'opened', {
+    head: { ref: 'x', sha: 'a'.repeat(40), repo: { id: mine.repo + 7 } },
+    author_association: 'NONE',
+  })
+  assert.equal(mine.asked().length, 0)
+  assert.deepEqual(await mine.pullsOn(mine.tasks[0]), [])
+  assert.equal(await mine.listOf(mine.tasks[0]), mine.backlog)
+  // A pull request in my repository naming their task, its whole link beside it. The keys are told apart by the link's project alone.
+  const key = theirs.handles[0]!.replace(/-\d+$/, '')
+  commitsIn.set(`${mine.full}#7`, [commit(`x\n\nTuff-Task: ${key}Z-1 https://usetuff.com/theirs/p/tasks/${theirs.handles[0]}`)])
+  await mine.send('pull_request', 'opened')
+  assert.equal(mine.asked().length, 1)
+  for (const t of theirs.tasks) {
+    assert.deepEqual(await theirs.pullsOn(t), [])
+    assert.equal(await theirs.listOf(t), theirs.backlog)
+  }
+  for (const t of mine.tasks) assert.deepEqual(await mine.pullsOn(t), [])
+})
+
 test('a person links their own GitHub only from their own session', async () => {
   const { token } = await makeOwner()
   const me = async () =>
@@ -236,6 +418,8 @@ let given: { id: number; full_name: string; private: boolean }[] = []
 const openOn = new Map<string, Record<string, unknown>[]>()
 /* The comments on an issue, by `owner/name#number`. */
 const commentsOn = new Map<string, Record<string, unknown>[]>()
+/* The commits of a pull request, by `owner/name#number`. */
+const commitsIn = new Map<string, Record<string, unknown>[]>()
 /* Answers GitHub gives instead, once each, by `METHOD path` — a refusal
    in the middle of something. */
 const refuse = new Map<string, number[]>()
@@ -316,6 +500,8 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   if (path.startsWith('/installation/repositories')) return json({ total_count: given.length, repositories: given })
   const refused = refuse.get(`${method} ${path.split('?')[0]}`)?.shift()
   if (refused) return json({ message: 'no' }, refused)
+  const pulled = /^\/repos\/([^/]+\/[^/]+)\/pulls\/(\d+)\/commits\?/.exec(path)
+  if (method === 'GET' && pulled) return json(commitsIn.get(`${pulled[1]}#${pulled[2]}`) ?? [])
   const listed = /^\/repos\/([^/]+\/[^/?]+)\/issues\?/.exec(path)
   if (method === 'GET' && listed) {
     const page = Number(/[?&]page=(\d+)/.exec(path)?.[1] ?? 1)

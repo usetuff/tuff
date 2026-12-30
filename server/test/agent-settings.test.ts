@@ -184,7 +184,13 @@ test('Grok Build and Cursor are CLIs an agent may be set to run, claimed as such
   assert.deepEqual(r.runner!.skills!.grok, [{ name: 'ship', source: 'user' }])
   await task(yuriT, project, 'For Cursor', [agent.id])
   const claimed = await send('POST', '/api/runner/claim', agent.token, { machine: 'iMac', cli: 'cursor', cli_version: '2026.11.20' })
-  assert.deepEqual((claimed.body.run as { agent: unknown }).agent, { cli: 'cursor', model: 'grok-4.6', thinking: 'max' })
+  assert.deepEqual((claimed.body.run as { agent: unknown }).agent, {
+    cli: 'cursor',
+    model: 'grok-4.6',
+    thinking: 'max',
+    /* What its commits are signed with. */
+    name: 'Runner',
+  })
 })
 
 test('OpenCode is a CLI an agent may be set to run, claimed as such, and named in a hello with its skills and servers', async () => {
@@ -216,6 +222,7 @@ test('OpenCode is a CLI an agent may be set to run, claimed as such, and named i
     cli: 'opencode',
     model: 'anthropic/claude-sonnet-5',
     thinking: 'high',
+    name: 'Runner',
   })
 })
 
@@ -253,7 +260,7 @@ test('the claim carries the agent’s settings as values, and the run is its CLI
   await task(yuriT, project, 'First', [agent.id])
   const first = await send('POST', '/api/runner/claim', agent.token, CLAIM)
   assert.equal(first.status, 200, JSON.stringify(first.body))
-  assert.deepEqual((first.body.run as { agent: unknown }).agent, { cli: 'claude', model: null, thinking: null })
+  assert.deepEqual((first.body.run as { agent: unknown }).agent, { cli: 'claude', model: null, thinking: null, name: 'Runner' })
   const one = (first.body.run as { id: string }).id
   assert.equal((await send('POST', `/api/runner/runs/${one}/finish`, agent.token, { outcome: 'done' })).status, 200)
 
@@ -265,7 +272,7 @@ test('the claim carries the agent’s settings as values, and the run is its CLI
   const second = await send('POST', '/api/runner/claim', agent.token, CLAIM)
   assert.equal(second.status, 200, JSON.stringify(second.body))
   const run = second.body.run as { id: string; agent: unknown }
-  assert.deepEqual(run.agent, { cli: 'codex', model: 'gpt-5.1-codex', thinking: 'max' })
+  assert.deepEqual(run.agent, { cli: 'codex', model: 'gpt-5.1-codex', thinking: 'max', name: 'Runner' })
   // The run says the agent's CLI, at the version its hello said for it.
   const [row] = await owner<{ cli: string; cli_version: string | null }[]>`select cli, cli_version from agent_run where id = ${run.id}`
   assert.deepEqual({ ...row }, { cli: 'codex', cli_version: '0.80.0' })

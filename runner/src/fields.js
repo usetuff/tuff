@@ -433,6 +433,62 @@ function uploadLine(upload) {
     : []
 }
 
+/** Where a commit line's address goes: the product's own domain, and nobody. */
+export const NO_REPLY = 'noreply@usetuff.com'
+
+/* The longest line, one a commit-message check commonly allows (commitlint's
+   conventional rules refuse a footer line past 100). */
+export const LINE_MOST = 100
+const COMMIT_NAME_MOST = 60
+
+/**
+ * A name somebody wrote, as it may stand at the end of a commit's message,
+ * or null when nothing readable is left. One line of letters, digits, spaces
+ * and plain punctuation: no line end or hidden character, which would forge
+ * a line of its own; no `<`, `>` or address; no `@` or `#`, which on a code
+ * host call somebody or name an issue; no quote a shell reads, since the
+ * agent puts it in a command; and no hyphen before a digit, so that somebody
+ * called "fixes ACM-9" closes no task when the commit is pushed.
+ */
+export function commitName(v) {
+  if (typeof v !== 'string') return null
+  const t = v
+    .slice(0, 1000)
+    .replace(HIDDEN, ' ')
+    .replace(/([^\s@])@\S*/g, '$1')
+    .replaceAll("'", '’')
+    .replace(/[^\p{L}\p{M}\p{N} .,’()·-]/gu, ' ')
+    .replace(/-+(?=\s*\p{N})/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const cut = [...t].slice(0, COMMIT_NAME_MOST).join('').trim()
+  return /[\p{L}\p{N}]/u.test(cut) ? cut : null
+}
+
+/**
+ * The lines the agent is asked to end its commits with, in order.
+ * None for a trial, which commits nothing; the
+ * task only when the run is about one.
+ */
+export function commitLines(run, server) {
+  if (!run || trialOf(run)) return []
+  const lines = []
+  const task = run.object_type === 'task' ? handle(run.handle) : null
+  if (task) {
+    const at = link(run, server)
+    const whole = `Tuff-Task: ${task} ${at}`
+    lines.push(at && whole.length <= LINE_MOST ? whole : `Tuff-Task: ${task}`)
+  }
+  /* A server from before the claim carried the agent's name says none. */
+  lines.push(`Co-Authored-By: ${commitName(run.agent?.name) ?? 'Tuff agent'} <${NO_REPLY}>`)
+  const by = commitName(run.by_name)
+  if (by) lines.push(`Requested-By: ${by}`)
+  return lines
+}
+
+const COMMIT_SAID = (n, mentions) =>
+  `If you commit with git, end the message of each commit you write yourself with the last ${n} lines of this prompt, after a blank line, exactly as they are and once each; lines like them from earlier work in this session no longer apply. Leave the messages of commits you only rebase, cherry-pick or merge as they were. Where the repository’s own commit-msg check refuses these lines, follow its rule and leave out what it refuses.${mentions ? '' : ' Write ＠ in them as a plain at sign.'}`
+
 /* `hooked`: Claude Code's hook judges the run's commands, so what it refuses can be said as refused (`promptLine`). */
 export function prompt(run, server, { mentions = true, now = Date.now(), upload = null, hooked = false } = {}) {
   const kind = KINDS[run.object_type] ?? 'Item'
@@ -457,6 +513,7 @@ export function prompt(run, server, { mentions = true, now = Date.now(), upload 
   const own = brief.instructions === null ? null : safe(brief.instructions)
   const told = brief.forAgents || brief.skills.length || own
   const waiting = waitingOf(run, server)
+  const commit = commitLines(run, server)
   return [
     `${why} Open the link below through the ${MCP_NAME} MCP server, ${what}`,
     /* The day and hour where its work is from.
@@ -467,6 +524,7 @@ export function prompt(run, server, { mentions = true, now = Date.now(), upload 
        a trial does none of it, and puts no file into Tuff. */
     ...(trial ? [] : promptLine(run?.allowed, unheldOf(run), { hooked })),
     ...(trial ? [] : uploadLine(upload)),
+    ...(commit.length ? [COMMIT_SAID(commit.length, mentions)] : []),
     ...(brief.forAgents
       ? [`Before you start, read the project’s instructions for agents with read_doc, doc_id ${brief.forAgents.id}.`]
       : []),
@@ -495,6 +553,10 @@ export function prompt(run, server, { mentions = true, now = Date.now(), upload 
       `Message: ${safe(m.by) ?? 'unknown'} — ${safe(m.text) ?? '(no words)'}`,
       ...(m.link ? [`Message link: ${m.link}`] : []),
     ]),
+    /* Last and bare, to be copied. Under the line about what people wrote,
+       since two of them hold names; every other field is one line with a
+       word before it, so none can stand for one of these. */
+    ...(commit.length ? ['', ...commit.map(safe)] : []),
   ].join('\n')
 }
 
