@@ -892,8 +892,8 @@ test('a wait Discord asked for that ends in quiet hours is waited out to their e
 })
 
 test('what is cut says so', () => {
-  const n = noteOf('a'.repeat(401), 'я'.repeat(300), null)
-  assert.ok(n.title.endsWith('a…') && n.body.endsWith('я…'))
+  const n = noteOf('a'.repeat(401), '\u044f'.repeat(300), null)
+  assert.ok(n.title.endsWith('a…') && n.body.endsWith('\u044f…'))
   assert.ok(Buffer.byteLength(n.title) <= 400 && Buffer.byteLength(n.body) <= 400)
   assert.equal(noteOf('a'.repeat(400), 'b', null).title, 'a'.repeat(400))
 })
