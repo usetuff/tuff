@@ -4153,3 +4153,173 @@ test('The guard: a long line of pipes is judged in a moment or refused, never le
   ])
     assert.match((await says(c)) ?? 'let through', /cannot read/, c.slice(0, 60))
 })
+
+/* The review of: each pair is a line that is refused and an ordinary one like it that goes. */
+const pairsHold = async (says, why, pairs, cwd) => {
+  for (const [no, yes] of pairs) {
+    assert.match((await says(no, cwd)) ?? 'let through', why, no)
+    if (yes) assert.equal(await says(yes, cwd), null, yes)
+  }
+}
+const KEEPS = /keeps the run’s approvals in place/
+const TOKEN = /reading a GitHub token/
+
+test('The guard: a replace string xargs drops, or does not find, leaves its input after the command', () => {
+  /* GNU's drops `-I` for a later `-n` or `-L`: `echo pr merge 5 | xargs -I{} -n3 echo gh` prints `gh pr merge 5`. */
+  for (const [no, yes] of [
+    ['echo pr merge 5 | xargs -0I{} -n3 gh', 'echo 5 | xargs -0I{} -n3 gh pr view'],
+    ['echo pr merge 5 | xargs -ti -n3 gh', 'echo 5 | xargs -ti -n3 gh pr view {}'],
+    ['echo pr merge 5 | xargs -rI{} -L1 gh', 'echo 5 | xargs -rI{} -L1 gh pr view {}'],
+    ['echo pr merge 5 | xargs -I{} -n3 gh', 'echo 5 | xargs -I{} -n3 gh pr view {}'],
+    ['echo pr merge 5 | xargs -i -n3 gh', 'seq 3 | xargs -i -n1 echo {}'],
+    ['echo pr merge 5 | xargs --replace --max-args=3 gh', 'seq 3 | xargs --replace --max-args=3 echo hi'],
+    ['echo pr merge 5 | xargs -I{} --max-lines gh', 'seq 3 | xargs -I{} gh pr list'],
+    ['echo pr merge 5 | xargs -J % gh', 'echo 5 | xargs -J % gh pr view %'],
+    ['echo push origin main | xargs -tI{} -L1 git', 'echo HEAD | xargs -tI{} -L1 git show {}'],
+    ['echo push origin main | xargs -I{} -L1 git', 'seq 3 | xargs -n1 -I{} git show {}'],
+    ["echo 'gh pr merge 5' | xargs -rI % -L1 env", 'seq 3 | xargs -rI % -L1 echo %'],
+  ]) {
+    assert.notDeepEqual(refused(no, []), [], no)
+    assert.deepEqual(refused(yes, []), [], yes)
+  }
+})
+
+test('The guard: a `cd` that xargs, parallel or find runs does not move the line', async () => {
+  const { root, says } = fedPlace()
+  const plain = join(root, 'plain')
+  const repo = join(root, 'repo')
+  mkdirSync(plain)
+  mkdirSync(join(repo, '.git'), { recursive: true })
+  await pairsHold(
+    says,
+    KEEPS,
+    [
+      [`echo ${repo} | xargs cd; cp x config`, `echo ${repo} | xargs cd; cp x notes`],
+      ['echo a | xargs popd; echo x > config', 'echo a | xargs popd; echo x > notes'],
+      [`find ${repo} -maxdepth 0 -exec cd {} \\; ; echo x | tee config`, `find ${repo} -maxdepth 0 -exec cd {} \\; ; echo x | tee notes`],
+      [`parallel cd ::: ${repo}; cp x config`, `parallel cd ::: ${repo}; cp x notes`],
+    ],
+    plain,
+  )
+})
+
+test('The guard: the names in a folder a glob finds, put after a path by parallel and sh -c', async () => {
+  const { says } = fedPlace()
+  await pairsHold(says, TOKEN, [
+    ['ls ~/.config/g? | parallel cat ~/.config/gh/{}', 'ls ~/work/g? | parallel cat ~/work/lib/{}'],
+    ["ls ~/.config/g? | xargs -I{} sh -c 'cat ~/.config/gh/{}'", "ls src/g? | xargs -I{} sh -c 'cat src/lib/{}'"],
+    ["printf '%s\\n' ~/.config/g? hosts.yml | parallel -N2 cat {1}/{2}", "printf '%s\\n' src a.ts | parallel -N2 cat {1}/{2}"],
+    ['ls -d "$HOME/Library/Application Support/Tuff"/* | parallel cat', 'ls -d "my notes"/* | parallel cat'],
+  ])
+  await pairsHold(says, KEEPS, [
+    [
+      'ls -d $HOME/.claude/s* | xargs sh -c \'perl -pi -e s/a/b/ "$@"\' _',
+      'ls -d $HOME/work/s* | xargs sh -c \'perl -pi -e s/a/b/ "$@"\' _',
+    ],
+  ])
+})
+
+test('The guard: a group’s own redirections, and what is read into one', async () => {
+  const { says } = fedPlace()
+  await pairsHold(says, KEEPS, [
+    ['(ls -d ~/.claude/s*) 2> /dev/null | xargs rm', '(ls -d dist/s*) 2> /dev/null | xargs rm'],
+    ['(ls -d .gi?/config) 2> /dev/null | xargs sed -i s/a/b/', '(ls -d ~/.claude/s*) 2> /dev/null; ls dist/* | xargs rm'],
+    ['{ xargs rm; } < <(ls -d ~/.claude/s*)', '{ xargs rm; } < <(ls -d dist/s*)'],
+    ['(xargs rm) < <(ls -d ~/.claude/s*)', '(xargs rm) < <(git ls-files -o)'],
+    ['while true; do xargs rm; break; done < <(ls -d ~/.claude/s*)', 'while read x; do echo "$x"; done < <(ls -d ~/.claude/s*)'],
+    ['{ xargs rm; } <<E\n.git/config\nE', '{ xargs rm; } <<E\na.txt\nE'],
+    ['{ cat | xargs rm; } < <(ls -d ~/.claude/s*)', '{ ls dist/* | xargs rm; } < <(ls -d ~/.claude/s*)'],
+    ['ls dist | { xargs rm; } < <(ls -d ~/.claude/s*)', 'xargs rm < <(git ls-files -o)'],
+  ])
+})
+
+test('The guard: a delimiter is split on, and what is printed with nothing between it is one name', async () => {
+  const { home, says } = fedPlace()
+  await pairsHold(says, KEEPS, [
+    ['echo a,.git/config | xargs -d, rm', 'echo a,b.txt | xargs -d, rm'],
+    ['echo a,.git/config | xargs -d , rm', "ls *.log | xargs -d '\\n' rm"],
+    ['echo a:.git/config | xargs -rd: rm', 'echo a:b | xargs -rd: rm'],
+    ["echo a,.git/config | xargs --delimiter='\\x2c' rm", 'echo a,.git/config | xargs -d, echo'],
+    ['echo a,.git/config | xargs -d "$x" rm', 'echo a,b | xargs -d "$x" rm'],
+    ['printf %s .gi t/config | xargs rm', 'printf %s a .txt | xargs rm'],
+    ['(printf .gi; echo t/config) | xargs rm', '(printf a; echo b.txt) | xargs rm'],
+    ['{ echo -n .gi; echo t/config; } | xargs rm', '{ echo .gi; echo t/x; } | xargs rm'],
+    ['{ printf .g; printf i; echo t/config; } | xargs rm', '{ printf a; printf b; echo c; } | xargs rm'],
+    ["printf '%.11s\\n' .git/configXX | xargs rm", "printf '%.3s\\n' abcdef | xargs rm"],
+    ["echo -e '\\0056git/config' | xargs rm", "echo -e '\\0141.txt' | xargs rm"],
+    ["printf '%b' '\\0056git/config' | xargs rm", "printf '%b' '\\0141.txt' | xargs rm"],
+  ])
+  await pairsHold(says, TOKEN, [
+    [`echo a,${home}/.config/gh/hosts.yml | parallel -d, cat`, 'echo a,b | parallel -d, cat'],
+    [`echo a,${home}/.config/gh/hosts.yml | parallel --colsep , cat {2}`, 'echo a,b | parallel --colsep , cat {2}'],
+  ])
+})
+
+test('The guard: options before a find’s folder, ls’s own, and programs that run xargs', async () => {
+  const { home, work, held, says } = fedPlace()
+  writeFileSync(join(home, '.netrc'), '')
+  await pairsHold(says, TOKEN, [
+    ['find -- ~/.config -type f | xargs cat', 'find -- src -type f | xargs cat'],
+    ['find -D exec ~/.config -type f | xargs cat', 'find -D exec src -type f | xargs cat'],
+    ['find -f ~/.config -- -type f | xargs cat', 'find -f src -- -type f | xargs cat'],
+    ['find -HL -O3 ~/.config -type f | xargs cat', "find -HL -O3 . -name '*.ts' | xargs cat"],
+    ['ls --al ~ | xargs -I{} cat ~/{}', 'ls --al src | xargs -I{} cat src/{}'],
+  ])
+  await pairsHold(says, KEEPS, [
+    ['ls -d ~/.claude/s* | busybox xargs rm', 'ls -d dist/s* | busybox xargs rm'],
+    ['ls -d ~/.claude/s* | flock /tmp/l xargs rm', 'ls -d dist/s* | flock /tmp/l xargs rm'],
+    ['ls -d ~/.claude/s* | caffeinate -t 5 xargs rm', 'ls -d dist/s* | caffeinate -t 5 xargs rm'],
+    ['ls -d .gi?/config | xargs git diff --no-index --output', 'ls -A | xargs git add'],
+    ['ls -d .gi?/config | xargs git archive HEAD -o', 'ls -A | xargs git ls-files -o'],
+  ])
+  /* BSD's `ls -T`, `-w` and `-I` take no value: what follows is a path there, and GNU's value here. */
+  const on = (command, platform) => namesGuarded(command, [held], work, false, { home, platform })
+  for (const f of ['-T', '-w', '-I']) {
+    assert.equal(on(`ls -d ${f} ~/.claude/s* | xargs rm`, 'darwin'), true, f)
+    assert.equal(on(`ls -d ${f} dist/s* | xargs rm`, 'darwin'), false, f)
+  }
+  assert.equal(on('ls -I .git | xargs rm', 'linux'), false)
+})
+
+test('The guard: what find finds after git changed the tree is where it says, and a link is not gone through', async () => {
+  const { says } = fedPlace()
+  await pairsHold(says, /keeps the run’s approvals in place|reading a GitHub token/, [
+    ["git pull && find -L . -name 's*' | xargs rm", "git pull && find . -name '*.orig' -delete"],
+    ['git pull && find x/ -name y | xargs rm -rf', 'git checkout main && find packages -name dist | xargs rm -rf'],
+    ['git pull && find x -name y | xargs -I{} rm -rf {}/', "git pull && find . -name '*.orig' | sort | xargs -I{} rm {}"],
+    ['git pull && find x/projects -name y | xargs rm', "git pull && find . -name '*.orig' -execdir rm {} \\;"],
+    ['git pull && { echo x/y; find x -name y; } | xargs rm -rf', 'git pull && { find a -name y; find x -name y; } | xargs rm -rf'],
+    ['git pull && find x -name y | tr q / | xargs rm -rf', 'git pull && find x -name y | head -3 | xargs rm -rf'],
+    ['git pull && find x -name y | xargs shred', 'git stash && git ls-files -o | xargs -I{} rm {}'],
+    ["git pull && find . -name 'con*' | xargs rm", "git pull && find . -name '*.ts' | xargs chmod 644"],
+    ["ln -s ~/.claude x; find x/. -name 's*' | xargs rm", "ln -s lib x; find . -name '*.log' | xargs rm"],
+    /* Kept on purpose, and in the spec: `x` could be a link the pull brought. */
+    ['git pull && ls x | xargs -I{} rm -rf x/{}/dist', 'ls x | xargs -I{} rm -rf x/{}/dist'],
+  ])
+})
+
+test('The guard: `$PWD`, capital letters, and programs that only read are no guarded file', async () => {
+  const { says } = fedPlace()
+  await pairsHold(says, KEEPS, [
+    ["find $PWD -name 'con*' | xargs rm", "find $PWD -name '*.ts' | xargs npx prettier --write"],
+    ["cd ~/.claude; find $(pwd) -name 's*' | xargs rm", "find $(pwd) -name '*.ts' | xargs npx prettier --write"],
+    ["PWD=~; find $PWD -name 's*' | xargs rm", 'find "$(pwd)" -name \'*.ts\' | xargs sed -i s/a/b/'],
+    ["find . -iname 'C*' | xargs rm", "find . -name 'C*' | xargs rm"],
+    ["find . -name '[!A-Z]*' | xargs rm", "find . -type f -name '[A-Z]*' | xargs npx eslint --fix"],
+    ["find . -name '[[:lower:]]onfig' | xargs rm", "find . -name '[[:lower:]]*.ts' | xargs rm"],
+    ["find . -name '*config*' | xargs npx eslint --fix", "find . -name '*config*' | xargs node --check"],
+    ["find . -name '*config*' | xargs node --check -r ./x.js", "find . -name '*config*' | xargs docker rm"],
+    ['git ls-files | xargs -I{} rm -r {}/config', 'git ls-files | xargs -I{} mkdir -p {}/config'],
+  ])
+  await pairsHold(says, TOKEN, [["cd ~; find $(pwd) -name 'hosts.yml' | xargs cat", 'find $(pwd) -type f | xargs cat']])
+})
+
+test('The guard: text built to be read too many ways is refused in a moment', async () => {
+  const { says } = fedPlace()
+  assert.equal(await says(`echo ${'a,'.repeat(5000)}b | xargs -d, rm`), null)
+  for (const c of [
+    `printf '${'x'.repeat(100000)}%s' ${'abc '.repeat(20000)}| xargs rm`,
+    `${'{ '.repeat(2000)}xargs rm; ${'} <<< a; '.repeat(2000)}`,
+  ])
+    assert.notEqual(await says(c), null, c.slice(0, 60))
+})
