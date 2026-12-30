@@ -18,6 +18,7 @@ import { firstWeeks } from './calendarBar.jsx'
 import { eventsAhead } from '../../data/events.js'
 import { weekIn } from '../../data/week.js'
 import { keepHere } from '../../data/device.js'
+import { arrivedSince, comeIn, seenNow, type Seen } from './arrivals.js'
 
 /* ------------------------------------------------ a project's calendar weeks */
 
@@ -759,6 +760,14 @@ export function useTaskData({
    * before the move and then rearranged it under the reader. Every change
    * the screen makes is kept as it is made, so it opens on what it showed.
    */
+  /* What was made elsewhere since the last look comes in — `arrivals.ts`.
+     The calendar reads by weeks, where a week scrolled to is not news. */
+  const known = useRef<Seen | null>(null)
+  useLayoutEffect(() => {
+    if (!tasks) return
+    if (view !== 'calendar') comeIn(arrivedSince(known.current, projectId, tasks))
+    known.current = seenNow(known.current, projectId, tasks)
+  }, [tasks, projectId, view])
   useEffect(() => {
     /* Not the calendar's, which are its weeks' and kept by week below: the
        list opened after it would open on a month's tasks. */
