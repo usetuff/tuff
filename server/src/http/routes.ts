@@ -72,6 +72,7 @@ import { keysInText } from './secrets.js'
 import { blocks } from './blocks.js'
 import { files, rasterOf } from './files.js'
 import { versions } from './versions.js'
+import { suggestions } from './suggestions.js'
 import { search } from './search.js'
 import { authLimit, clientOf, fromOurEdge, guess, metaOf, onThisMachine, rateLimit, reask, spendOn } from './limits.js'
 import { workspaces } from './workspaces.js'
@@ -322,6 +323,7 @@ app.use('/api/*', async (c, next) => {
  */
 const BODIES: readonly { method: string; path: RegExp; max: number; said: boolean }[] = [
   { method: 'POST', path: /^\/api\/(tasks|posts|files)\/[^/]+\/comments$/, max: BODY_MOST.said, said: true },
+  { method: 'POST', path: /^\/api\/files\/[^/]+\/suggestions$/, max: BODY_MOST.said, said: true },
   { method: 'PATCH', path: /^\/api\/comments\/[^/]+$/, max: BODY_MOST.said, said: true },
   { method: 'POST', path: /^\/api\/conversations\/[^/]+\/messages$/, max: BODY_MOST.said, said: true },
   { method: 'PATCH', path: /^\/api\/messages\/[^/]+$/, max: BODY_MOST.said, said: true },
@@ -1494,6 +1496,7 @@ app.route('/api', scheduled)
 app.route('/api', blocks)
 app.route('/api', files)
 app.route('/api', versions)
+app.route('/api', suggestions)
 app.route('/api', search)
 app.route('/api', threads)
 app.route('/api', forward)

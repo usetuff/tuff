@@ -9,20 +9,25 @@ import { record } from './http/activity.js'
 import { publish, subscribe, type Event } from './realtime.js'
 import { edition } from './edition.js'
 import { keepVersion } from './versions.js'
-import { applyEdits, type Edit, EditRefused } from './mcp/edits.js'
+import { applyEdits, type Edit, EditRefused, type Node, type Place, placesOf, token, WordsMoved } from './mcp/edits.js'
 import { doneBefore } from './editIds.js'
 import {
   anchorState,
   bodyOf,
+  carryMarks,
   carryRich,
+  elementAt,
   isEmpty,
   key,
+  replaceMarked,
   markThread,
   mergeInto,
+  nodeOf,
   replaceLines,
   stateFrom,
   stretchAt,
   stretchOf,
+  type Stretch,
   wordsOf,
 } from './yjson.js'
 
@@ -525,6 +530,8 @@ export class NotEdited extends Error {
     message: string,
     readonly stale: boolean,
     readonly now: { rev: number; body: unknown },
+    /** The words a suggestion is on have changed. */
+    readonly moved = false,
   ) {
     super(message)
   }
@@ -580,7 +587,7 @@ export async function editBody(
     try {
       applied = applyEdits(live, edits, EDITED_MOST)
     } catch (e) {
-      if (e instanceof EditRefused) throw new NotEdited(e.message, baseRev !== undefined && baseRev !== f.rev, now)
+      if (e instanceof EditRefused) throw new NotEdited(e.message, baseRev !== undefined && baseRev !== f.rev, now, e instanceof WordsMoved)
       throw e
     }
     if (!doc) return { body: applied.body, replaced: applied.replaced, conflicts: 0 }
@@ -589,7 +596,12 @@ export async function editBody(
        typing in any other line is not touched, and the update is the size
        of what changed. Merged whole only when the state cannot be read one
        block for one. */
-    const changed = applied.touched.length === 0 ? false : replaceLines(doc, applied.body, applied.touched)
+    const only = edits.length === 1 ? edits[0]! : null
+    const changed =
+      applied.touched.length === 0
+        ? false
+        : /* A suggestion's words alone where they can be, so that nobody typing in the line loses it. */
+          (only?.thread !== undefined && replaceMarked(doc, only.thread, only.new)) || replaceLines(doc, applied.body, applied.touched)
     const merged = changed || applied.touched.length === 0 ? { changed, conflicts: 0 } : mergeInto(doc, live, applied.body)
     if (merged.changed) {
       if (Y.encodeStateAsUpdate(doc).length > STATE_MOST) throw new Refused('too_large')
@@ -667,56 +679,167 @@ export async function anchorReady(ctx: AuthContext, fileId: string, anchor: Anch
   return false
 }
 
+/** The document's state as its rows, made from the stored body when nobody
+    has opened it since co-editing; null when there is no such document. */
+async function stateOf(tx: Tx, fileId: string): Promise<{ id: string; bytes: Uint8Array }[] | null> {
+  const rows = await rowsOf(tx, fileId)
+  if (rows.length) return rows
+  const [f] = await tx<{ body: unknown; workspace_id: string }[]>`
+    select body, workspace_id from file
+    where id = ${fileId} and deleted_at is null and body is not null and storage_key is null and url is null`
+  if (!f) return null
+  await tx`insert into file_yjs (id, workspace_id, file_id, bytes, actor_id)
+           values (${uuidv7()}, ${f.workspace_id}, ${fileId}, ${Buffer.from(stateFrom(f.body))}, null)`
+  return rowsOf(tx, fileId)
+}
+
+/** Threads' marks put on their words, in the state and in the stored body, and said to the rooms. */
+async function marked(tx: Tx, ctx: AuthContext, fileId: string, doc: Y.Doc, threads: { at: Stretch; id: string }[]): Promise<void> {
+  const before = Y.encodeStateVector(doc)
+  const was = bodyOf(doc)
+  for (const t of threads) markThread(doc, t.at, t.id)
+  /* Under the same cap as every other write to the state. */
+  if (Y.encodeStateAsUpdate(doc).length > STATE_MOST) throw new Refused('too_large')
+  const u = Y.encodeStateAsUpdate(doc, before)
+  await tx`insert into file_yjs (id, workspace_id, file_id, bytes, actor_id)
+           values (${uuidv7()}, ${ctx.workspaceId}, ${fileId}, ${Buffer.from(u)}, ${ctx.actorId})`
+  await publish(topicOf(fileId), 'yjs', word(u, 'api'), tx)
+  /*
+   * Not an edit of the words, and not authorised as one: the comment's
+   * right (`content.create`, asked by `addComment`, and the file's own
+   * read and update policies) is what lets a commenter who may not edit
+   * mark the words they comment on. So it does not say `mayEdit` was
+   * asked (`app.may_edit_file`): it keeps no revision, folds nothing, and
+   * moves neither the version, the revision nor the clock Docs and the
+   * public page read (migration 234).
+   */
+  /* Only the mark goes into the stored body — onto its words there, not
+     the live words with it. The stored body stays the one its revision
+     says, so a caller merging against that revision merges against what
+     it read; the live words reach it when the room next writes it. */
+  const [f] = await tx<{ body: unknown }[]>`select body from file where id = ${fileId} and deleted_at is null`
+  const live = bodyOf(doc)
+  /* Where it says what the live one does, it is the live one: the mark is
+     on the same place in both, and not on the first words that read alike. */
+  const stored = !f
+    ? null
+    : key(was) === key(f.body)
+      ? live
+      : carryMarks(
+          live,
+          f.body,
+          threads.map((t) => t.id),
+        )
+  if (stored && JSON.stringify(stored) !== JSON.stringify(f!.body)) {
+    await tx`select set_config('tracker.keep_clock', 'on', true)`
+    await tx`update file set body = ${tx.json(stored as never)} where id = ${fileId} and deleted_at is null`
+    await tx`select set_config('tracker.keep_clock', 'off', true)`
+  }
+}
+
+/** What a call suggests on: each place, the live line's marks there, and what marks it. */
+export type Suggested = Place & { ids: string[] }
+
+/**
+ * Where these edits would change the document, and their marks put there.
+ * Inside the caller's transaction, after it
+ * has asked `can()` for the comments. The places are found in the live
+ * state, under the document's lock; `name` is given each and answers the
+ * thread its words are to carry, or null for one that is there already.
+ * Throws `NotEdited` and `Refused` as `editBody` does, and like a comment's
+ * mark it moves neither the version, the revision nor the clock.
+ */
+export async function suggestOn(
+  tx: Tx,
+  ctx: AuthContext,
+  fileId: string,
+  edits: Edit[],
+  baseRev: number | undefined,
+  clean: (s: string, from: number, to: number) => string,
+  name: (places: Suggested[], rev: number) => Promise<(string | null)[]>,
+): Promise<void> {
+  await lock(tx, fileId)
+  const [f] = await tx<{ body: unknown; rev: number }[]>`select body, rev from file where id = ${fileId} and deleted_at is null`
+  if (!f) throw new Refused('stale')
+  const now = { rev: f.rev, body: f.body }
+  if (baseRev !== undefined && baseRev > f.rev) throw new Refused('stale', now)
+  const rows = await stateOf(tx, fileId)
+  if (!rows) throw new Refused('stale', now)
+  const doc = docOf(rows)
+  try {
+    const live = bodyOf(doc) as Node
+    let places: Place[]
+    try {
+      places = placesOf(live, edits, clean)
+    } catch (e) {
+      if (e instanceof EditRefused) throw new NotEdited(e.message, baseRev !== undefined && baseRev !== f.rev, now)
+      throw e
+    }
+    const spots = places.map((p) => {
+      const at = stretchIn(doc, p)
+      /* A line the state holds and the body reads another way. */
+      if (!at) throw new Refused('stale', now)
+      return at
+    })
+    const ids = await name(
+      places.map((p) => ({ ...p, ids: threadsAt(live, p) })),
+      f.rev,
+    )
+    const threads = ids.flatMap((id, i) => (id ? [{ at: spots[i]!, id }] : []))
+    if (threads.length) await marked(tx, ctx, fileId, doc, threads)
+  } finally {
+    doc.destroy()
+  }
+}
+
+/** A place in a line of the body, as the stretch of the state it is. */
+function stretchIn(doc: Y.Doc, p: Place): Stretch | null {
+  const where = elementAt(doc, p.path)
+  const line = where?.parent.get(where.at)
+  if (!(line instanceof Y.XmlElement)) return null
+  let pos = 0
+  let from: Stretch['from'] | null = null
+  for (const kid of line.toArray()) {
+    const len = kid instanceof Y.XmlText ? kid.length : nodeOf(kid).reduce((n, x) => n + token(x as Node).length, 0)
+    if (kid instanceof Y.XmlText) {
+      if (!from && p.from >= pos && p.from < pos + len) from = { text: kid, index: p.from - pos }
+      if (from && p.to > pos && p.to <= pos + len) return { from, to: { text: kid, index: p.to - pos } }
+    }
+    pos += len
+  }
+  return null
+}
+
+/** The threads whose marks are on every word of a place. */
+function threadsAt(body: Node, p: Place): string[] {
+  let line: Node | undefined = body
+  for (const i of p.path) line = line?.content?.[i]
+  let pos = 0
+  let on: string[] | null = null
+  for (const kid of line?.content ?? []) {
+    const end = pos + token(kid).length
+    if (kid.type === 'text' && pos < p.to && end > p.from) {
+      const ids = (kid.marks ?? []).flatMap((m) => (m.type === 'comment' ? String(m.attrs?.ids ?? '').split(/\s+/) : []))
+      on = on ? on.filter((x) => ids.includes(x)) : ids
+    }
+    pos = end
+  }
+  return (on ?? []).filter(Boolean)
+}
+
 export async function anchorThread(tx: Tx, ctx: AuthContext, fileId: string, threadId: string, anchor: Anchor): Promise<string | null> {
   const rels = 'text' in anchor ? null : decoded(anchor)
   if (!('text' in anchor) && !rels) return null
   await lock(tx, fileId)
-  let rows = await rowsOf(tx, fileId)
-  if (!rows.length) {
-    /* A document nobody has opened since co-editing: its state is made
-       here, as opening it would make it. */
-    const [f] = await tx<{ body: unknown; workspace_id: string }[]>`
-      select body, workspace_id from file
-      where id = ${fileId} and deleted_at is null and body is not null and storage_key is null and url is null`
-    if (!f) return null
-    await tx`insert into file_yjs (id, workspace_id, file_id, bytes, actor_id)
-             values (${uuidv7()}, ${f.workspace_id}, ${fileId}, ${Buffer.from(stateFrom(f.body))}, null)`
-    rows = await rowsOf(tx, fileId)
-  }
+  const rows = await stateOf(tx, fileId)
+  if (!rows) return null
   const doc = docOf(rows)
   try {
     const s = 'text' in anchor ? stretchOf(doc, anchor.text) : stretchAt(doc, anchor.from, anchor.to)
     if (!s) return null
     const words = wordsOf(doc, s)
     if (!words) return ''
-    const before = Y.encodeStateVector(doc)
-    markThread(doc, s, threadId)
-    /* Under the same cap as every other write to the state. */
-    if (Y.encodeStateAsUpdate(doc).length > STATE_MOST) throw new Refused('too_large')
-    const u = Y.encodeStateAsUpdate(doc, before)
-    await tx`insert into file_yjs (id, workspace_id, file_id, bytes, actor_id)
-             values (${uuidv7()}, ${ctx.workspaceId}, ${fileId}, ${Buffer.from(u)}, ${ctx.actorId})`
-    await publish(topicOf(fileId), 'yjs', word(u, 'api'), tx)
-    /*
-     * Not an edit of the words, and not authorised as one: the comment's
-     * right (`content.create`, asked by `addComment`, and the file's own
-     * read and update policies) is what lets a commenter who may not edit
-     * mark the words they comment on. So it does not say `mayEdit` was
-     * asked (`app.may_edit_file`): it keeps no revision, folds nothing, and
-     * moves neither the version, the revision nor the clock Docs and the
-     * public page read (migration 234).
-     */
-    /* Only the mark goes into the stored body — onto its words there, not
-       the live words with it. The stored body stays the one its revision
-       says, so a caller merging against that revision merges against what
-       it read; the live words reach it when the room next writes it. */
-    const [f] = await tx<{ body: unknown }[]>`select body from file where id = ${fileId} and deleted_at is null`
-    const stored = f ? carryRich(bodyOf(doc), f.body, threadId) : null
-    if (stored && JSON.stringify(stored) !== JSON.stringify(f!.body)) {
-      await tx`select set_config('tracker.keep_clock', 'on', true)`
-      await tx`update file set body = ${tx.json(stored as never)} where id = ${fileId} and deleted_at is null`
-      await tx`select set_config('tracker.keep_clock', 'off', true)`
-    }
+    await marked(tx, ctx, fileId, doc, [{ at: s, id: threadId }])
     return words
   } finally {
     doc.destroy()

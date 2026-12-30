@@ -23,10 +23,19 @@ import { captionRoundTrip } from './markdown.js'
 
 type Mark = { type: string; attrs?: Record<string, unknown> }
 export type Node = { type: string; text?: string; attrs?: Record<string, unknown>; marks?: Mark[]; content?: Node[] }
-export type Edit = { old: string; new: string; all?: boolean | undefined }
+export type Edit = {
+  old: string
+  new: string
+  all?: boolean | undefined
+  /** A comment's id: `old` is the words its mark is on, there and nowhere
+      else, whole — an accepted suggestion. */
+  thread?: string | undefined
+}
 
 /** Said to the agent as the tool's refusal; nothing has been written. */
 export class EditRefused extends Error {}
+/** The words a thread is on are not the ones it was made on any more. */
+export class WordsMoved extends EditRefused {}
 
 /** How long an `old` or a `new` may be. */
 export const WORDS_MOST = 20_000
@@ -43,7 +52,7 @@ const TEXTBLOCKS = new Set(['paragraph', 'heading', 'codeBlock', 'detailsSummary
 const WORDS_ONLY = new Set(['detailsSummary'])
 
 /** What a node inside a line reads as — what the Markdown the tools write says of it. */
-function token(n: Node): string {
+export function token(n: Node): string {
   if (n.type === 'text') return n.text ?? ''
   if (n.type === 'hardBreak') return '\n'
   const a = n.attrs ?? {}
@@ -167,7 +176,8 @@ const sameMarks = (a: Node, b: Node) => JSON.stringify(a.marks ?? []) === JSON.s
    more than they were. */
 const bytes = (s: string) => Buffer.byteLength(s, 'utf8')
 
-type Range = { from: number; to: number; words: string }
+/** `marks`: what the new words wear, where that is not the first of the old. */
+type Range = { from: number; to: number; words: string; marks?: Mark[] }
 type Meter = { size: number; most: number }
 
 /** The first child whose span ends after `pos`. */
@@ -218,11 +228,12 @@ function replaceIn(line: Node, given: Range[], meter: Meter): void {
     const last = ranges[ranges.length - 1]
     if (last && from < last.to)
       throw new EditRefused('Two of the places cut into the same mention or task. Give the words around each so they are found apart.')
-    ranges.push({ from, to, words })
+    ranges.push({ from, to, words, ...(g.marks ? { marks: g.marks } : {}) })
   }
   /* Each range's style, and what the line will grow by, before building it. */
   const textAt = (i: number) => (kids[i]?.type === 'text' ? kids[i] : undefined)
-  const styles = ranges.map(({ from, to }) => {
+  const styles = ranges.map(({ from, to, marks }) => {
+    if (marks) return marks
     const j = childAt(spans, from)
     if (from < to) {
       for (let i = j; i < kids.length && spans[i]![0] < to; i++) if (kids[i]!.type === 'text') return kids[i]!.marks
@@ -316,8 +327,18 @@ function replaceIn(line: Node, given: Range[], meter: Meter): void {
 }
 
 const WORD = /[\p{L}\p{N}_]/u
+/* An emoji is two characters here, and half of one is no text at all. */
+const inPair = (s: string, at: number) => /[\uD800-\uDBFF]/.test(s[at - 1]!) && /[\uDC00-\uDFFF]/.test(s[at]!)
+/* What belongs to the character before it — an accent, a skin tone, a flag's
+   tags — and what ties two together: a stretch never begins or ends inside. */
+const TIED = /[\p{M}\p{Default_Ignorable_Code_Point}\p{Emoji_Modifier}]/uy
+const inOne = (s: string, at: number) => {
+  TIED.lastIndex = at
+  return /[\u00ad\u200c\u200d\u2060]/.test(s[at - 1]!) || TIED.test(s)
+}
 /** Whether `at` is between two words of `s`, or at one of its ends — not inside a word. */
-const edge = (s: string, at: number) => at <= 0 || at >= s.length || !WORD.test(s[at - 1]!) || !WORD.test(s[at]!)
+const edge = (s: string, at: number) =>
+  at <= 0 || at >= s.length || (!inPair(s, at) && !inOne(s, at) && (!WORD.test(s[at - 1]!) || !WORD.test(s[at]!)))
 
 /**
  * The stretch where two texts differ, in whole words: what is the same at
@@ -336,6 +357,127 @@ function trimmed(old: string, next: string): [number, number, string] {
 }
 
 const quote = (s: string) => JSON.stringify(s.length > 120 ? `${s.slice(0, 117)}…` : s)
+
+type Found = { old: string; next: string; hits: [number, number[]][]; found: number }
+
+/** Where an edit's `old` stands in the lines' words, as the body has them, with its `new` beside it. */
+function findWords(texts: string[], e: Edit, which: string): Found {
+  /* Each line's places for these words, and how many in all. */
+  const find = (w: string) => {
+    const hits: [number, number[]][] = []
+    let n = 0
+    texts.forEach((t, k) => {
+      if (!t.includes(w)) return
+      const at = places(t, w)
+      hits.push([k, at])
+      n += at.length
+    })
+    return { hits, n }
+  }
+  let old = e.old
+  let next = e.new
+  let hit = find(old)
+  /* Copied from a read: tried as the body has the words, then without
+     the Markdown around them. */
+  if (hit.n === 0) {
+    const read = asRead(old)
+    const asIs = read !== old ? find(read) : hit
+    if (asIs.n > 0) {
+      old = read
+      next = asRead(next)
+      hit = asIs
+    } else {
+      const bare = unmarked(read)
+      const without = bare && bare !== old ? find(bare) : hit
+      if (without.n > 0) {
+        old = bare
+        next = sameMarksOff(read, asRead(next))
+        hit = without
+      }
+    }
+  }
+  const found = hit.n
+  if (found === 0) {
+    const joined = texts.join('\n')
+    const across = unmarked(asRead(e.old)).replace(/\n+/g, '\n')
+    if (across.includes('\n') && joined.includes(across))
+      throw new EditRefused(
+        `${which}${quote(e.old)} runs across more than one paragraph, heading, list item or cell. Change one block at a time: an edit for each, or the whole body.`,
+      )
+    throw new EditRefused(
+      `${which}${quote(e.old)} is not in the body. old is matched against the words as they read, exactly — spaces and capitals included, without Markdown (no **, backticks, # or link addresses). Read it again and copy the words.`,
+    )
+  }
+  if (found > 1 && !e.all)
+    throw new EditRefused(
+      `${which}${quote(e.old)} is in the body ${found} times. Give more of the words around it so it is found once, or pass all: true to replace every one.`,
+    )
+  return { old, next, hits: hit.hits, found }
+}
+
+/** The children of a line with where each stands in its words. */
+function spansOf(line: Node): { kid: Node; from: number; to: number }[] {
+  let pos = 0
+  return (line.content ?? []).map((kid) => {
+    const from = pos
+    pos += token(kid).length
+    return { kid, from, to: pos }
+  })
+}
+
+const EACH_SIDE =
+  'A mention, a task, a line break, a link or other formatting is among the words this changes, and accepting it would lose that. Send an edit for the words on each side of it.'
+
+const threadIds = (n: Node) =>
+  (n.marks ?? []).flatMap((m) =>
+    m.type === 'comment'
+      ? String(m.attrs?.ids ?? '')
+          .split(/\s+/)
+          .filter(Boolean)
+      : [],
+  )
+const worn = (n: Node) =>
+  JSON.stringify(
+    (n.marks ?? [])
+      .filter((m) => m.type !== 'comment')
+      .map((m) => JSON.stringify([m.type, m.attrs ?? {}]))
+      .sort(),
+  )
+
+/**
+ * What words put in place of a stretch of a line wear, when nothing is lost
+ * by it: the stretch is words alone, in one formatting. The threads on any
+ * of them stay on what they become. Null when something would be lost.
+ */
+function wornBy(line: Node, from: number, to: number): Mark[] | null {
+  const on = spansOf(line).filter((s) => s.from < to && s.to > from)
+  const first = on[0]?.kid
+  if (!first || on.some((s) => s.kid.type !== 'text' || worn(s.kid) !== worn(first))) return null
+  const ids = [...new Set(on.flatMap((s) => threadIds(s.kid)))]
+  return [
+    ...(first.marks ?? []).filter((m) => m.type !== 'comment'),
+    ...(ids.length ? [{ type: 'comment', attrs: { ids: ids.join(' ') } }] : []),
+  ]
+}
+
+/**
+ * The one stretch a thread's mark is on, when it still says `old` and no
+ * more: from its first marked words to its last, in one line, words alone in
+ * one formatting. Anything else — changed, gone, made bold in the middle,
+ * split in two lines, copied — is `WordsMoved`.
+ */
+function wordsOfThread(lines: Node[], texts: string[], thread: string, e: Edit): Found {
+  const marked = (n: Node) => n.type === 'text' && threadIds(n).includes(thread)
+  const on: [number, number, number][] = []
+  lines.forEach((line, k) => {
+    const its = spansOf(line).filter((x) => marked(x.kid))
+    if (its.length) on.push([k, its[0]!.from, its[its.length - 1]!.to])
+  })
+  const one = on[0]
+  if (on.length !== 1 || !one || texts[one[0]]!.slice(one[1], one[2]) !== e.old || !wornBy(lines[one[0]]!, one[1], one[2]))
+    throw new WordsMoved('These words have changed since the edit was suggested.')
+  return { old: e.old, next: e.new, hits: [[one[0], [one[1]]]], found: 1 }
+}
 
 /**
  * The edits applied in order to a copy of the body, each to what the one
@@ -366,65 +508,20 @@ export function applyEdits(
     if (!e.old) throw new EditRefused(`${which}old is empty: give the words to replace.`)
     if (e.old.length > WORDS_MOST || e.new.length > WORDS_MOST)
       throw new EditRefused(`${which}old and new are at most ${WORDS_MOST} characters each. For more, write the whole body.`)
-    /* Each line's places for these words, and how many in all. */
-    const find = (w: string) => {
-      const hits: [number, number[]][] = []
-      let n = 0
-      texts.forEach((t, k) => {
-        if (!t.includes(w)) return
-        const at = places(t, w)
-        hits.push([k, at])
-        n += at.length
-      })
-      return { hits, n }
-    }
-    let old = e.old
-    let next = e.new
-    let hit = find(old)
-    /* Copied from a read: tried as the body has the words, then without
-       the Markdown around them. */
-    if (hit.n === 0) {
-      const read = asRead(old)
-      const asIs = read !== old ? find(read) : hit
-      if (asIs.n > 0) {
-        old = read
-        next = asRead(next)
-        hit = asIs
-      } else {
-        const bare = unmarked(read)
-        const without = bare && bare !== old ? find(bare) : hit
-        if (without.n > 0) {
-          old = bare
-          next = sameMarksOff(read, asRead(next))
-          hit = without
-        }
-      }
-    }
-    const found = hit.n
-    if (found === 0) {
-      const joined = texts.join('\n')
-      const across = unmarked(asRead(e.old)).replace(/\n+/g, '\n')
-      if (across.includes('\n') && joined.includes(across))
-        throw new EditRefused(
-          `${which}${quote(e.old)} runs across more than one paragraph, heading, list item or cell. Change one block at a time: an edit for each, or the whole body.`,
-        )
-      throw new EditRefused(
-        `${which}${quote(e.old)} is not in the body. old is matched against the words as they read, exactly — spaces and capitals included, without Markdown (no **, backticks, # or link addresses). Read it again and copy the words.`,
-      )
-    }
-    if (found > 1 && !e.all)
-      throw new EditRefused(
-        `${which}${quote(e.old)} is in the body ${found} times. Give more of the words around it so it is found once, or pass all: true to replace every one.`,
-      )
+    const { old, next, hits, found } = e.thread === undefined ? findWords(texts, e, which) : wordsOfThread(lines, texts, e.thread, e)
     if (replaced + found > PLACES_MOST)
       throw new EditRefused(`${which}This would replace ${replaced + found} places; one call replaces at most ${PLACES_MOST}.`)
-    const [head, tail, words] = trimmed(old, next)
-    for (const [k, at] of hit.hits) {
+    /* A suggestion was narrowed when it was made, and all of what it marks is what it replaces. */
+    const [head, tail, words] = e.thread === undefined ? trimmed(old, next) : ([0, old.length, next] as const)
+    for (const [k, at] of hits) {
       replaced += at.length
       if (head === tail && !words) continue
       replaceIn(
         lines[k]!,
-        at.map((p) => ({ from: p + head, to: p + tail, words })),
+        at.map((p) => {
+          const marks = e.thread === undefined ? null : wornBy(lines[k]!, p, p + old.length)
+          return { from: p + head, to: p + tail, words, ...(marks ? { marks } : {}) }
+        }),
         meter,
       )
       texts[k] = textOf(lines[k]!)
@@ -445,6 +542,109 @@ export function applyEdits(
       throw new EditRefused('This would make the body too large to save. Change fewer places, or with fewer words.')
   }
   return { body: doc, replaced, touched: [...touched].sort((a, b) => a - b).map((k) => all[k]!.path) }
+}
+
+/** One place an edit would change, and only what differs there. */
+export type Place = { path: number[]; from: number; to: number; old: string; new: string }
+
+/** How many places one call may suggest at, and how long each side may be. */
+export const SUGGESTED_PLACES = 50
+export const SUGGESTED_OLD = 500
+export const SUGGESTED_NEW = 2_000
+
+/**
+ * Where the edits would change the body, without changing it.
+ * Found as `applyEdits` finds them, each on
+ * the body as it is and not on what the one before would leave, since each
+ * is accepted on its own; narrowed to the words that differ; and stretched
+ * to the word beside where a mark would have no words to stand on. Refused
+ * where accepting would drop a mention, a line break, a link or formatting
+ * that the person deciding is not shown. `clean` says what of the new words
+ * is written, read in the line they go into: only of those that differ, since
+ * what the document has around them is not the suggestion's to change.
+ */
+export function placesOf(
+  body: unknown,
+  edits: Edit[],
+  clean: (s: string, from: number, to: number) => string = (s, from, to) => s.slice(from, to),
+): Place[] {
+  if (edits.length > EDITS_MOST) throw new EditRefused(`At most ${EDITS_MOST} edits at once.`)
+  const all = linesOf((body && typeof body === 'object' ? body : { type: 'doc', content: [] }) as Node)
+  const texts = all.map((l) => textOf(l.line))
+  const out: (Place & { line: number })[] = []
+  edits.forEach((e, i) => {
+    const which = edits.length > 1 ? `Edit ${i + 1}: ` : ''
+    if (!e.old) throw new EditRefused(`${which}old is empty: give the words to replace.`)
+    if (e.old.length > WORDS_MOST || e.new.length > WORDS_MOST)
+      throw new EditRefused(`${which}old and new are at most ${WORDS_MOST} characters each. For more, write the whole body.`)
+    const { old, next, hits, found } = findWords(texts, e, which)
+    if (out.length + found > SUGGESTED_PLACES)
+      throw new EditRefused(`${which}One call suggests at most ${SUGGESTED_PLACES} changes. Send the rest in another.`)
+    const [head, tail, words] = trimmed(old, next)
+    const same = `${which}old and new are the same: there is nothing to suggest.`
+    if (head === tail && !words) throw new EditRefused(same)
+    for (const [k, at] of hits)
+      for (const p of at) {
+        const said = texts[k]!
+        /* As it will be written: a toggle's line holds no line break. */
+        const put = WORDS_ONLY.has(all[k]!.line.type) ? words.replace(/\n/g, ' ') : words
+        const next = said.slice(0, p + head) + put + said.slice(p + tail)
+        const fresh = clean(next, p + head, p + head + put.length)
+        if (fresh === said.slice(p + head, p + tail)) throw new EditRefused(same)
+        const [from, to] = onWords(all[k]!.line, said, p + head, p + tail, which)
+        const place = {
+          line: k,
+          path: all[k]!.path,
+          from,
+          to,
+          old: said.slice(from, to),
+          new: said.slice(from, p + head) + fresh + said.slice(p + tail, to),
+        }
+        if (place.old.length > SUGGESTED_OLD || place.new.length > SUGGESTED_NEW)
+          throw new EditRefused(
+            `${which}One suggestion changes at most ${SUGGESTED_OLD} characters into at most ${SUGGESTED_NEW}. Suggest it in smaller parts.`,
+          )
+        if (out.some((o) => o.line === k && o.from < to && from < o.to))
+          throw new EditRefused(`${which}This is on the same words as another of the edits. Suggest them as one.`)
+        out.push(place)
+      }
+  })
+  return out.map(({ line: _, ...p }) => p)
+}
+
+/**
+ * The stretch a mark stands on: words alone, in one formatting. One that is
+ * empty or blank grows over the word before it, or after it where there is
+ * none before.
+ */
+function onWords(line: Node, said: string, from: number, to: number, which: string): [number, number] {
+  const spans = spansOf(line)
+  const textAt = (pos: number) => spans.find((s) => s.from <= pos && pos < s.to && s.kid.type === 'text')
+  /* The word before `pos` in the run it is in, and the one after. A word
+     longer than a suggestion may be is refused by its length. */
+  const far = SUGGESTED_OLD + 1
+  const before = (pos: number) => {
+    const run = textAt(pos - 1)
+    return run ? pos - (/\S*\s*$/.exec(said.slice(Math.max(run.from, pos - far), pos))?.[0].length || 1) : pos
+  }
+  const after = (pos: number) => {
+    const run = textAt(pos)
+    return run ? pos + (/^\s*\S*/.exec(said.slice(pos, Math.min(run.to, pos + far)))?.[0].length || 1) : pos
+  }
+  const near: [number, number][] = said.slice(from, to).trim()
+    ? [[from, to]]
+    : [
+        [before(from), to],
+        [from, after(to)],
+      ]
+  const worded = near.filter(([a, b]) => a < b && said.slice(a, b).trim())
+  const good = worded.find(([a, b]) => wornBy(line, a, b))
+  if (good) return good
+  throw new EditRefused(
+    worded.length
+      ? `${which}${EACH_SIDE}`
+      : `${which}There are no words here to mark: a mention, a task or a line break stands alone. Suggest a change to words.`,
+  )
 }
 
 /* ------------------------------------------------------------ whole bodies */

@@ -450,6 +450,17 @@ export const ERRORS_HY: ErrorWords = {
     'Couldn’t put the task there. Try again.': 'Չհաջողվեց տեղադրել առաջադրանքն այնտեղ։ Նորից փորձեք։',
     'The end date can’t be before the start date.': 'Ավարտի ամսաթիվը չի կարող լինել սկզբի ամսաթվից առաջ։',
     'A copied comment keeps the words it was copied with.': 'Պատճենված մեկնաբանությունը պահպանում է այն բառերը, որոնցով պատճենվել է։',
+    /* An edit suggested to a document. */
+    'A suggestion can’t be edited. Withdraw it and suggest again.': 'Առաջարկը հնարավոր չէ խմբագրել։ Հետ վերցրեք այն և նորից առաջարկեք։',
+    'Accept, decline or withdraw this suggestion.': 'Ընդունեք, մերժեք կամ հետ վերցրեք այս առաջարկը։',
+    'You have too many open suggestions on this document. Wait until some are decided, or withdraw some.':
+      'Դուք այս փաստաթղթում չափից շատ բաց առաջարկներ ունեք։ Սպասեք, մինչև մի քանիսը որոշվեն, կամ հետ վերցրեք մի քանիսը։',
+    'This document has too many open suggestions. Accept, decline or withdraw some first.':
+      'Այս փաստաթղթում չափազանց շատ բաց առաջարկներ կան։ Նախ ընդունեք, մերժեք կամ հետ վերցրեք մի քանիսը։',
+    'This comment isn’t a suggested edit.': 'Այս մեկնաբանությունը առաջարկված փոփոխություն չէ։',
+    'This suggestion was already decided.': 'Այս առաջարկի վերաբերյալ արդեն որոշում կա։',
+    'These words changed after the edit was suggested, so nothing was changed.':
+      'Այս բառերը փոխվել են առաջարկից հետո, ուստի ոչինչ չի փոխվել։',
     'A task with more than 1,000 comments can’t be copied with them.':
       '1000-ից ավելի մեկնաբանություն ունեցող առաջադրանքը չի կարող պատճենվել դրանց հետ։',
     'That list was deleted. Choose another.': 'Այդ ցուցակը ջնջվել է։ Ընտրեք ուրիշը։',
@@ -763,6 +774,32 @@ export const ERRORS_HY: ErrorWords = {
     [
       /^Two of the places cut into the same mention or task\. Give the words around each so they are found apart\.$/,
       () => 'Տեղերից երկուսը հատում են նույն նշումը կամ առաջադրանքը։ Նշեք յուրաքանչյուրի շրջակա բառերը, որպեսզի դրանք գտնվեն առանձին։',
+    ],
+    /* An edit suggested to a document. */
+    [
+      /^(?:Edit (\d+): )?old and new are the same: there is nothing to suggest\.$/,
+      (m) => `${edit(m)}old-ը և new-ն նույնն են, առաջարկելու բան չկա։`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One call suggests at most (\d+) changes\. Send the rest in another\.$/,
+      (m) => `${edit(m)}Մեկ կանչն առաջարկում է առավելագույնը ${m[2]} փոփոխություն։ Մնացածն ուղարկեք մեկ այլ կանչով։`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One suggestion changes at most (\d+) characters into at most (\d+)\. Suggest it in smaller parts\.$/,
+      (m) => `${edit(m)}Մեկ առաջարկը փոխում է առավելագույնը ${m[2]} նիշ առավելագույնը ${m[3]} նիշով։ Առաջարկեք ավելի փոքր մասերով։`,
+    ],
+    [
+      /^(?:Edit (\d+): )?This is on the same words as another of the edits\. Suggest them as one\.$/,
+      (m) => `${edit(m)}Մյուս փոփոխություններից մեկը նույն բառերի վրա է։ Առաջարկեք դրանք որպես մեկը։`,
+    ],
+    [
+      /^(?:Edit (\d+): )?A mention, a task, a line break, a link or other formatting is among the words this changes, and accepting it would lose that\. Send an edit for the words on each side of it\.$/,
+      (m) =>
+        `${edit(m)}Փոխվող բառերի մեջ կա հիշատակում, առաջադրանք, տողադարձ, հղում կամ այլ ձևաչափում, որը կկորչի։ Յուրաքանչյուր կողմի բառերի համար ուղարկեք առանձին փոփոխություն։`,
+    ],
+    [
+      /^(?:Edit (\d+): )?There are no words here to mark: a mention, a task or a line break stands alone\. Suggest a change to words\.$/,
+      (m) => `${edit(m)}Այստեղ նշելու բառեր չկան, միայն հիշատակում, առաջադրանք կամ տողադարձ։ Առաջարկեք բառերի փոփոխություն։`,
     ],
     [/^At most (\d+) edits at once\.$/, (m) => `Միաժամանակ առավելագույնը ${m[1]} խմբագրում։`],
     /* `files.ts`: an edit refused once the document moved past the revision read. */

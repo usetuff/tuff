@@ -421,6 +421,16 @@ export const ERRORS_HI: ErrorWords = {
     'Couldn’t put the task there. Try again.': 'टास्क को वहां नहीं रखा जा सका। फिर से कोशिश करें।',
     'The end date can’t be before the start date.': 'खत्म होने की तारीख शुरू होने की तारीख से पहले नहीं हो सकती।',
     'A copied comment keeps the words it was copied with.': 'कॉपी की गई टिप्पणी में वही शब्द रहते हैं जिनके साथ वह कॉपी हुई थी।',
+    /* An edit suggested to a document. */
+    'A suggestion can’t be edited. Withdraw it and suggest again.': 'सुझाव में बदलाव नहीं किया जा सकता। इसे वापस लें और फिर से सुझाव दें।',
+    'Accept, decline or withdraw this suggestion.': 'इस सुझाव को स्वीकार करें, अस्वीकार करें या वापस लें।',
+    'You have too many open suggestions on this document. Wait until some are decided, or withdraw some.':
+      'इस दस्तावेज़ में आपके बहुत सारे सुझाव खुले हैं। कुछ पर फ़ैसला होने का इंतज़ार करें, या कुछ वापस लें।',
+    'This document has too many open suggestions. Accept, decline or withdraw some first.':
+      'इस दस्तावेज़ में बहुत ज़्यादा खुले सुझाव हैं। पहले कुछ को स्वीकार करें, अस्वीकार करें या वापस लें।',
+    'This comment isn’t a suggested edit.': 'यह टिप्पणी सुझाया गया बदलाव नहीं है।',
+    'This suggestion was already decided.': 'इस सुझाव पर पहले ही फ़ैसला हो चुका है।',
+    'These words changed after the edit was suggested, so nothing was changed.': 'सुझाव देने के बाद ये शब्द बदल गए, इसलिए कुछ नहीं बदला गया।',
     'A task with more than 1,000 comments can’t be copied with them.':
       '1,000 से ज़्यादा टिप्पणियों वाले टास्क को टिप्पणियों के साथ कॉपी नहीं किया जा सकता।',
     'That list was deleted. Choose another.': 'वह सूची हटा दी गई है। कोई दूसरी चुनें।',
@@ -718,6 +728,32 @@ export const ERRORS_HI: ErrorWords = {
     [
       /^Two of the places cut into the same mention or task\. Give the words around each so they are found apart\.$/,
       () => 'दो जगहें एक ही मेंशन या टास्क को काटती हैं। हर एक के आसपास के शब्द दें ताकि वे अलग-अलग मिलें।',
+    ],
+    /* An edit suggested to a document. */
+    [
+      /^(?:Edit (\d+): )?old and new are the same: there is nothing to suggest\.$/,
+      (m) => `${edit(m)}old और new एक जैसे हैं, सुझाने के लिए कुछ नहीं है।`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One call suggests at most (\d+) changes\. Send the rest in another\.$/,
+      (m) => `${edit(m)}एक कॉल ज़्यादा से ज़्यादा ${m[2]} बदलाव सुझाती है। बाकी दूसरी कॉल में भेजें।`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One suggestion changes at most (\d+) characters into at most (\d+)\. Suggest it in smaller parts\.$/,
+      (m) => `${edit(m)}एक सुझाव ज़्यादा से ज़्यादा ${m[2]} अक्षरों को ज़्यादा से ज़्यादा ${m[3]} अक्षरों में बदलता है। इसे छोटे हिस्सों में सुझाएँ।`,
+    ],
+    [
+      /^(?:Edit (\d+): )?This is on the same words as another of the edits\. Suggest them as one\.$/,
+      (m) => `${edit(m)}एक और बदलाव इन्हीं शब्दों पर है। दोनों को एक ही सुझाव में दें।`,
+    ],
+    [
+      /^(?:Edit (\d+): )?A mention, a task, a line break, a link or other formatting is among the words this changes, and accepting it would lose that\. Send an edit for the words on each side of it\.$/,
+      (m) =>
+        `${edit(m)}बदले जा रहे शब्दों के बीच उल्लेख, कार्य, नई पंक्ति, लिंक या कोई और फ़ॉर्मैटिंग है, जो खो जाएगी। उसके दोनों ओर के शब्दों के लिए अलग-अलग बदलाव भेजें।`,
+    ],
+    [
+      /^(?:Edit (\d+): )?There are no words here to mark: a mention, a task or a line break stands alone\. Suggest a change to words\.$/,
+      (m) => `${edit(m)}यहाँ चिह्नित करने के लिए शब्द नहीं हैं, सिर्फ़ उल्लेख, कार्य या नई पंक्ति है। शब्दों में बदलाव सुझाएँ।`,
     ],
     [/^At most (\d+) edits at once\.$/, (m) => `एक बार में ज़्यादा से ज़्यादा ${m[1]} बदलाव।`],
     /* `files.ts`: an edit refused once the document moved past the revision read. */

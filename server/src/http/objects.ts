@@ -176,7 +176,7 @@ export const apart = (tx: Tx) => tx`file_apart(f.id)`
  * is not either — the line carried the file's id and project to every
  * webhook. The review of; the undo spec.
  */
-async function toldToProject(tx: Tx, objectType: string, objectId: string): Promise<boolean> {
+export async function toldToProject(tx: Tx, objectType: string, objectId: string): Promise<boolean> {
   if (objectType !== 'file') return true
   const [r] = await tx<{ chosen: boolean }[]>`select ${apart(tx)} as chosen from file f where f.id = ${objectId}`
   return !r?.chosen
@@ -338,6 +338,8 @@ export async function commentsIn(tx: Tx, objectType: ObjectKind, objectId: strin
               /* On words in a document, and whether it is settled. */
               c.pinned_at,
               c.quote, c.resolved_at, c.resolved_by, rb.name as resolved_by_name,
+              /* What the words would become, and what was decided. */
+              ${suggestionColumn(tx)},
               /* A note, which woke no agent. */
               c.note,
               /* The run it was written in, while the reader may see that run
@@ -528,6 +530,19 @@ export async function addComment(
   })
 }
 
+/**
+ * What a comment read as `c` suggests, null on any other.
+ * The moment as the rest of the answer
+ * writes one.
+ */
+export const suggestionColumn = (tx: Tx) => tx`
+  case when c.suggested is not null then jsonb_build_object(
+    'text', c.suggested, 'state', c.suggestion_state,
+    'decided_by', c.suggestion_by,
+    'decided_by_name', (select sa.name from actor sa where sa.id = c.suggestion_by),
+    'decided_at', to_char(c.suggestion_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+  ) end as suggestion`
+
 /* ---------------------------------------------------------- one comment */
 
 type Vars = { ctx: AuthContext }
@@ -551,7 +566,7 @@ type Vars = { ctx: AuthContext }
  */
 export const comments = new Hono<{ Variables: Vars }>()
 
-async function held(ctx: AuthContext, id: string) {
+export async function held(ctx: AuthContext, id: string) {
   return withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     const [row] = await tx<
       { author_id: string; project_id: string | null; object_type: ObjectKind; object_id: string }[]
@@ -654,8 +669,8 @@ comments.patch('/comments/:id', async (c) => {
     /* What it said before, held until the write, so two edits at once each
        compare against the words they replace and a name is not told twice
        — or not at all. */
-    const [was] = await tx<{ body: unknown; approval_kind: string | null; note: boolean; copied: boolean }[]>`
-      select body, approval_kind, note, copied_from is not null as copied
+    const [was] = await tx<{ body: unknown; approval_kind: string | null; note: boolean; copied: boolean; suggests: boolean }[]>`
+      select body, approval_kind, note, copied_from is not null as copied, suggested is not null as suggests
       from comment where id = ${id} and deleted_at is null for update`
     if (!was) return false
     /* Copied with its task, its words are the ones said on the original,
@@ -665,6 +680,8 @@ comments.patch('/comments/:id', async (c) => {
     /* An approval keeps the words it was answered on;
        the database holds it too. */
     if (was.approval_kind) return 'approval' as const
+    /* A suggestion says what Accept will do. */
+    if (was.suggests) return 'suggestion' as const
     await tx`
       update comment set body = ${tx.json((await veilDocrefs(tx, body.data.body)) as never)}, updated_at = now()
       where id = ${id}`
@@ -700,6 +717,8 @@ comments.patch('/comments/:id', async (c) => {
   })
   if (done === 'approval')
     return c.json({ error: { code: 'approval_fixed', message: 'An approval keeps the words it was asked with.' } }, 409)
+  if (done === 'suggestion')
+    return c.json({ error: { code: 'suggestion_fixed', message: 'A suggestion can’t be edited. Withdraw it and suggest again.' } }, 409)
   if (done === 'copied')
     return c.json({ error: { code: 'copied_fixed', message: 'A copied comment keeps the words it was copied with.' } }, 409)
   if (!done) return c.json(missing, 404)
@@ -803,12 +822,13 @@ comments.put('/comments/:id/resolved', async (c) => {
 
   const done = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     /* Read again under every policy, in the transaction that changes it. */
-    const [t] = await tx<{ quote: string | null; parent_id: string | null; resolved_at: string | null }[]>`
-      select quote, parent_id, resolved_at from comment where id = ${id} and deleted_at is null`
+    const [t] = await tx<{ quote: string | null; parent_id: string | null; resolved_at: string | null; suggestion_state: string | null }[]>`
+      select quote, parent_id, resolved_at, suggestion_state from comment where id = ${id} and deleted_at is null`
     if (!t) return 'missing' as const
     if (!t.quote || t.parent_id) return 'not_anchored' as const
     if (row.project_id && !(await isInProject(tx, row.project_id))) return 'missing' as const
     if (Boolean(t.resolved_at) === body.data.resolved) return 'same' as const
+    if (t.suggestion_state === 'open') return 'suggestion' as const
     const [r] = await tx<{ ok: boolean }[]>`select resolve_thread(${id}, ${body.data.resolved}) as ok`
     if (!r?.ok) return 'missing' as const
     await record(tx, ctx, `${row.object_type}.comment.${body.data.resolved ? 'resolve' : 'reopen'}`, {
@@ -819,6 +839,8 @@ comments.put('/comments/:id/resolved', async (c) => {
     return 'done' as const
   })
   if (done === 'missing') return c.json(missing, 404)
+  if (done === 'suggestion')
+    return c.json({ error: { code: 'suggestion_open', message: 'Accept, decline or withdraw this suggestion.' } }, 409)
   if (done === 'not_anchored')
     return c.json({ error: { code: 'not_anchored', message: 'Only a comment on words in a document is resolved.' } }, 409)
   return c.json({ ok: true, resolved: body.data.resolved })

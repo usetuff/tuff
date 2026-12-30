@@ -2286,6 +2286,8 @@ data class CommentOnObject (
     @SerialName("run_id")
     val runID: String? = null,
 
+    val suggestion: Suggestion? = null,
+
     @SerialName("updated_at")
     val updatedAt: String? = null,
 
@@ -2329,6 +2331,21 @@ data class CommentOnObjectReaction (
     val actors: List<String>,
     val emoji: String,
     val names: List<String>? = null
+)
+
+@Serializable
+data class Suggestion (
+    @SerialName("decided_at")
+    val decidedAt: String? = null,
+
+    @SerialName("decided_by")
+    val decidedBy: String? = null,
+
+    @SerialName("decided_by_name")
+    val decidedByName: String? = null,
+
+    val state: String,
+    val text: String
 )
 
 @Serializable

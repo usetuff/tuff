@@ -434,6 +434,16 @@ export const ERRORS_KO: ErrorWords = {
     'Couldn’t put the task there. Try again.': '작업을 그곳에 놓지 못했어요. 다시 시도해 주세요.',
     'The end date can’t be before the start date.': '종료일은 시작일보다 앞설 수 없어요.',
     'A copied comment keeps the words it was copied with.': '복사된 댓글은 복사될 때의 내용을 그대로 유지합니다.',
+    /* An edit suggested to a document. */
+    'A suggestion can’t be edited. Withdraw it and suggest again.': '제안은 수정할 수 없습니다. 철회한 뒤 다시 제안하세요.',
+    'Accept, decline or withdraw this suggestion.': '이 제안을 수락, 거절 또는 철회하세요.',
+    'You have too many open suggestions on this document. Wait until some are decided, or withdraw some.':
+      '이 문서에 열려 있는 제안이 너무 많습니다. 일부가 결정될 때까지 기다리거나 일부를 철회하세요.',
+    'This document has too many open suggestions. Accept, decline or withdraw some first.':
+      '이 문서에 열린 제안이 너무 많습니다. 먼저 일부를 수락, 거절 또는 철회하세요.',
+    'This comment isn’t a suggested edit.': '이 댓글은 수정 제안이 아닙니다.',
+    'This suggestion was already decided.': '이미 결정된 제안입니다.',
+    'These words changed after the edit was suggested, so nothing was changed.': '제안 후에 이 문구가 바뀌어 아무것도 변경하지 않았습니다.',
     'A task with more than 1,000 comments can’t be copied with them.': '댓글이 1,000개를 넘는 작업은 댓글과 함께 복사할 수 없습니다.',
     'That list was deleted. Choose another.': '삭제된 목록입니다. 다른 목록을 선택하세요.',
     'Choose another list to move the tasks to.': '작업을 옮길 다른 목록을 선택하세요.',
@@ -735,6 +745,32 @@ export const ERRORS_KO: ErrorWords = {
     [
       /^Two of the places cut into the same mention or task\. Give the words around each so they are found apart\.$/,
       () => '두 곳이 같은 멘션이나 작업에 걸쳐 있어요. 각각 따로 찾을 수 있도록 주변 텍스트를 넣으세요.',
+    ],
+    /* An edit suggested to a document. */
+    [
+      /^(?:Edit (\d+): )?old and new are the same: there is nothing to suggest\.$/,
+      (m) => `${edit(m)}old와 new가 같아 제안할 내용이 없습니다.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One call suggests at most (\d+) changes\. Send the rest in another\.$/,
+      (m) => `${edit(m)}한 번에 최대 ${m[2]}개까지 제안할 수 있습니다. 나머지는 따로 보내세요.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One suggestion changes at most (\d+) characters into at most (\d+)\. Suggest it in smaller parts\.$/,
+      (m) => `${edit(m)}제안 하나는 최대 ${m[2]}자를 최대 ${m[3]}자로 바꿀 수 있습니다. 더 작게 나누어 제안하세요.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?This is on the same words as another of the edits\. Suggest them as one\.$/,
+      (m) => `${edit(m)}다른 수정과 같은 문구입니다. 하나로 제안하세요.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?A mention, a task, a line break, a link or other formatting is among the words this changes, and accepting it would lose that\. Send an edit for the words on each side of it\.$/,
+      (m) =>
+        `${edit(m)}바꾸려는 문구 사이에 멘션, 작업, 줄바꿈, 링크 또는 다른 서식이 있어 사라지게 됩니다. 양쪽 문구를 각각 따로 수정해 보내세요.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?There are no words here to mark: a mention, a task or a line break stands alone\. Suggest a change to words\.$/,
+      (m) => `${edit(m)}여기에는 표시할 문구가 없고 멘션, 작업 또는 줄바꿈만 있습니다. 문구에 대한 수정을 제안하세요.`,
     ],
     [/^At most (\d+) edits at once\.$/, (m) => `한 번에 최대 ${m[1]}개까지 편집할 수 있어요.`],
     /* `files.ts`: an edit refused once the document moved past the revision read. */

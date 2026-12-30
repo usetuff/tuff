@@ -451,6 +451,18 @@ export const ERRORS_UK: ErrorWords = {
     'Couldn’t put the task there. Try again.': 'Не вдалося розмістити завдання там. Спробуйте ще раз.',
     'The end date can’t be before the start date.': 'Дата завершення не може бути раніше за дату початку.',
     'A copied comment keeps the words it was copied with.': 'Скопійований коментар зберігає слова, з якими його скопіювали.',
+    /* An edit suggested to a document. */
+    'A suggestion can’t be edited. Withdraw it and suggest again.':
+      'Запропоновану правку не можна змінити. Відкличте її та запропонуйте знову.',
+    'Accept, decline or withdraw this suggestion.': 'Прийміть, відхиліть або відкличте цю правку.',
+    'You have too many open suggestions on this document. Wait until some are decided, or withdraw some.':
+      'У вас забагато відкритих пропозицій у цьому документі. Дочекайтеся рішення щодо деяких або відкличте частину.',
+    'This document has too many open suggestions. Accept, decline or withdraw some first.':
+      'У цьому документі забагато відкритих правок. Спочатку прийміть, відхиліть або відкличте частину з них.',
+    'This comment isn’t a suggested edit.': 'Цей коментар не є запропонованою правкою.',
+    'This suggestion was already decided.': 'Щодо цієї правки вже є рішення.',
+    'These words changed after the edit was suggested, so nothing was changed.':
+      'Ці слова змінилися після того, як правку запропонували, тому нічого не змінено.',
     'A task with more than 1,000 comments can’t be copied with them.':
       'Завдання з понад 1000 коментарів не можна скопіювати разом із ними.',
     'That list was deleted. Choose another.': 'Цей список видалено. Виберіть інший.',
@@ -759,6 +771,32 @@ export const ERRORS_UK: ErrorWords = {
     [
       /^Two of the places cut into the same mention or task\. Give the words around each so they are found apart\.$/,
       () => 'Два з місць зачіпають ту саму згадку чи завдання. Додайте слова довкола кожного, щоб вони знаходилися окремо.',
+    ],
+    /* An edit suggested to a document. */
+    [
+      /^(?:Edit (\d+): )?old and new are the same: there is nothing to suggest\.$/,
+      (m) => `${edit(m)}old і new однакові, пропонувати нічого.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One call suggests at most (\d+) changes\. Send the rest in another\.$/,
+      (m) => `${edit(m)}Один виклик пропонує не більше ${m[2]} правок. Надішліть решту іншим викликом.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One suggestion changes at most (\d+) characters into at most (\d+)\. Suggest it in smaller parts\.$/,
+      (m) => `${edit(m)}Одна правка змінює не більше ${m[2]} символів не більше ніж на ${m[3]}. Запропонуйте її меншими частинами.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?This is on the same words as another of the edits\. Suggest them as one\.$/,
+      (m) => `${edit(m)}Інша з правок стосується тих самих слів. Запропонуйте їх як одну.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?A mention, a task, a line break, a link or other formatting is among the words this changes, and accepting it would lose that\. Send an edit for the words on each side of it\.$/,
+      (m) =>
+        `${edit(m)}Серед змінюваних слів є згадка, завдання, перенесення рядка, посилання чи інше форматування, і воно втратиться. Надішліть по правці для слів з кожного боку.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?There are no words here to mark: a mention, a task or a line break stands alone\. Suggest a change to words\.$/,
+      (m) => `${edit(m)}Тут немає слів, які можна позначити, лише згадка, завдання або перенесення рядка. Запропонуйте правку до слів.`,
     ],
     [/^At most (\d+) edits at once\.$/, (m) => `Максимальна кількість правок за раз — ${m[1]}.`],
     /* `files.ts`: an edit refused once the document moved past the revision read. */

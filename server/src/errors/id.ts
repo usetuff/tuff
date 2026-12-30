@@ -449,6 +449,17 @@ export const ERRORS_ID: ErrorWords = {
     'Couldn’t put the task there. Try again.': 'Tidak dapat menempatkan tugas di sana. Coba lagi.',
     'The end date can’t be before the start date.': 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.',
     'A copied comment keeps the words it was copied with.': 'Komentar yang disalin mempertahankan kata-kata saat disalin.',
+    /* An edit suggested to a document. */
+    'A suggestion can’t be edited. Withdraw it and suggest again.': 'Saran tidak dapat diedit. Tarik lalu sarankan lagi.',
+    'Accept, decline or withdraw this suggestion.': 'Terima, tolak, atau tarik saran ini.',
+    'You have too many open suggestions on this document. Wait until some are decided, or withdraw some.':
+      'Anda memiliki terlalu banyak saran terbuka di dokumen ini. Tunggu sampai sebagian diputuskan, atau tarik sebagian.',
+    'This document has too many open suggestions. Accept, decline or withdraw some first.':
+      'Dokumen ini punya terlalu banyak saran terbuka. Terima, tolak, atau tarik beberapa dulu.',
+    'This comment isn’t a suggested edit.': 'Komentar ini bukan saran perubahan.',
+    'This suggestion was already decided.': 'Saran ini sudah diputuskan.',
+    'These words changed after the edit was suggested, so nothing was changed.':
+      'Kata-kata ini berubah setelah disarankan, jadi tidak ada yang diubah.',
     'A task with more than 1,000 comments can’t be copied with them.':
       'Tugas dengan lebih dari 1.000 komentar tidak dapat disalin bersama komentarnya.',
     'That list was deleted. Choose another.': 'Daftar itu sudah dihapus. Pilih daftar lain.',
@@ -765,6 +776,33 @@ export const ERRORS_ID: ErrorWords = {
     [
       /^Two of the places cut into the same mention or task\. Give the words around each so they are found apart\.$/,
       () => 'Dua tempat memotong sebutan atau tugas yang sama. Sertakan kata-kata di sekitar masing-masing agar ditemukan terpisah.',
+    ],
+    /* An edit suggested to a document. */
+    [
+      /^(?:Edit (\d+): )?old and new are the same: there is nothing to suggest\.$/,
+      (m) => `${edit(m)}old dan new sama, tidak ada yang disarankan.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One call suggests at most (\d+) changes\. Send the rest in another\.$/,
+      (m) => `${edit(m)}Satu panggilan menyarankan paling banyak ${m[2]} perubahan. Kirim sisanya di panggilan lain.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One suggestion changes at most (\d+) characters into at most (\d+)\. Suggest it in smaller parts\.$/,
+      (m) =>
+        `${edit(m)}Satu saran mengubah paling banyak ${m[2]} karakter menjadi paling banyak ${m[3]}. Sarankan dalam bagian yang lebih kecil.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?This is on the same words as another of the edits\. Suggest them as one\.$/,
+      (m) => `${edit(m)}Perubahan lain ada di kata-kata yang sama. Sarankan sebagai satu.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?A mention, a task, a line break, a link or other formatting is among the words this changes, and accepting it would lose that\. Send an edit for the words on each side of it\.$/,
+      (m) =>
+        `${edit(m)}Di antara kata yang diubah ada sebutan, tugas, jeda baris, tautan, atau format lain yang akan hilang. Kirim satu suntingan untuk kata-kata di setiap sisinya.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?There are no words here to mark: a mention, a task or a line break stands alone\. Suggest a change to words\.$/,
+      (m) => `${edit(m)}Tidak ada kata untuk ditandai di sini, hanya sebutan, tugas, atau jeda baris. Sarankan perubahan pada kata-kata.`,
     ],
     [/^At most (\d+) edits at once\.$/, (m) => `Paling banyak ${m[1]} edit sekaligus.`],
     /* `files.ts`: an edit refused once the document moved past the revision read. */

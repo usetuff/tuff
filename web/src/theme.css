@@ -4688,6 +4688,27 @@ aside[data-moving] > [data-fluid] {
   background: var(--comment-tint);
   box-shadow: inset 0 -2px 0 var(--comment-line);
 }
+/*
+ * An edit suggested on words: the old struck through, the new after them.
+ * A suggestion is somebody's text, so its
+ * direction is its own and never the line's around it.
+ */
+[data-suggested-old] {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  unicode-bidi: isolate;
+}
+[data-suggested-new] {
+  margin-left: 4px;
+  border-radius: 4px;
+  background: var(--code-added-ground);
+  color: var(--code-added);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  unicode-bidi: isolate;
+  white-space: pre-wrap;
+}
 @keyframes words-card-in {
   from {
     opacity: 0;

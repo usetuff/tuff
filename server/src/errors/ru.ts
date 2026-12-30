@@ -460,6 +460,17 @@ export const ERRORS_RU: ErrorWords = {
     'Couldn’t put the task there. Try again.': 'Не удалось поместить туда задачу. Попробуйте ещё раз.',
     'The end date can’t be before the start date.': 'Дата окончания не может быть раньше даты начала.',
     'A copied comment keeps the words it was copied with.': 'Скопированный комментарий сохраняет слова, с которыми его скопировали.',
+    /* An edit suggested to a document. */
+    'A suggestion can’t be edited. Withdraw it and suggest again.': 'Предложенную правку нельзя изменить. Отзовите её и предложите заново.',
+    'Accept, decline or withdraw this suggestion.': 'Примите, отклоните или отзовите эту правку.',
+    'You have too many open suggestions on this document. Wait until some are decided, or withdraw some.':
+      'У вас слишком много открытых предложений в этом документе. Дождитесь решения по некоторым или отзовите часть.',
+    'This document has too many open suggestions. Accept, decline or withdraw some first.':
+      'В этом документе слишком много открытых правок. Сначала примите, отклоните или отзовите часть из них.',
+    'This comment isn’t a suggested edit.': 'Этот комментарий не является предложенной правкой.',
+    'This suggestion was already decided.': 'По этой правке уже есть решение.',
+    'These words changed after the edit was suggested, so nothing was changed.':
+      'Эти слова изменились после того, как правку предложили, поэтому ничего не изменено.',
     'A task with more than 1,000 comments can’t be copied with them.':
       'Задачу с более чем 1000 комментариев нельзя скопировать вместе с ними.',
     'That list was deleted. Choose another.': 'Этот список удалён. Выберите другой.',
@@ -782,6 +793,32 @@ export const ERRORS_RU: ErrorWords = {
     [
       /^Two of the places cut into the same mention or task\. Give the words around each so they are found apart\.$/,
       () => 'Два места задевают одно и то же упоминание или задачу. Добавьте окружающие слова к каждому, чтобы найти их по отдельности.',
+    ],
+    /* An edit suggested to a document. */
+    [
+      /^(?:Edit (\d+): )?old and new are the same: there is nothing to suggest\.$/,
+      (m) => `${edit(m)}old и new совпадают, предлагать нечего.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One call suggests at most (\d+) changes\. Send the rest in another\.$/,
+      (m) => `${edit(m)}Один вызов предлагает не больше ${m[2]} правок. Отправьте остальные другим вызовом.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One suggestion changes at most (\d+) characters into at most (\d+)\. Suggest it in smaller parts\.$/,
+      (m) => `${edit(m)}Одна правка меняет не больше ${m[2]} символов не больше чем на ${m[3]}. Предложите её частями поменьше.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?This is on the same words as another of the edits\. Suggest them as one\.$/,
+      (m) => `${edit(m)}Другая из правок касается тех же слов. Предложите их как одну.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?A mention, a task, a line break, a link or other formatting is among the words this changes, and accepting it would lose that\. Send an edit for the words on each side of it\.$/,
+      (m) =>
+        `${edit(m)}Среди изменяемых слов есть упоминание, задача, перенос строки, ссылка или другое форматирование, и оно потеряется. Отправьте по правке для слов с каждой стороны.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?There are no words here to mark: a mention, a task or a line break stands alone\. Suggest a change to words\.$/,
+      (m) => `${edit(m)}Здесь нет слов, которые можно отметить, только упоминание, задача или перенос строки. Предложите правку к словам.`,
     ],
     [/^At most (\d+) edits at once\.$/, (m) => `Не больше ${m[1]} ${of(m[1]!, 'правки', 'правок')} за раз.`],
     /* `files.ts`: an edit refused once the document moved past the revision read. */

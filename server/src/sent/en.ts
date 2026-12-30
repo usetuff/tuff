@@ -239,6 +239,9 @@ export const SENT = {
     asked: (who: string) => `${who} asked a question`,
     askedYou: (who: string) => `${who} asked you a question`,
     answered: (who: string) => `${who} answered your question`,
+    suggestionAccepted: (who: string) => `${who} accepted your suggestion`,
+    suggestionDeclined: (who: string) => `${who} declined your suggestion`,
+    suggestionStale: () => 'Your suggestion is out of date, because the words have changed',
     /* Never what it asks to do, for the same reason. */
     askedApproval: (who: string, what: string) => `${who} asked for approval: ${what}`,
     asksYouToApprove: (who: string, what: string) => `${who} asks for your approval: ${what}`,

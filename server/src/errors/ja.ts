@@ -454,6 +454,16 @@ export const ERRORS_JA: ErrorWords = {
     'Couldn’t put the task there. Try again.': 'タスクをそこに置けませんでした。もう一度お試しください。',
     'The end date can’t be before the start date.': '終了日を開始日より前にはできません。',
     'A copied comment keeps the words it was copied with.': 'コピーしたコメントは、コピーしたときの文言のままです。',
+    /* An edit suggested to a document. */
+    'A suggestion can’t be edited. Withdraw it and suggest again.': '提案は編集できません。取り下げて、もう一度提案してください。',
+    'Accept, decline or withdraw this suggestion.': 'この提案を承認、却下、または取り下げてください。',
+    'You have too many open suggestions on this document. Wait until some are decided, or withdraw some.':
+      'このドキュメントには、あなたの未決定の提案が多すぎます。いくつかが決定されるまで待つか、いくつか取り下げてください。',
+    'This document has too many open suggestions. Accept, decline or withdraw some first.':
+      'このドキュメントには未対応の提案が多すぎます。先にいくつかを承認、却下、または取り下げてください。',
+    'This comment isn’t a suggested edit.': 'このコメントは編集の提案ではありません。',
+    'This suggestion was already decided.': 'この提案はすでに対応済みです。',
+    'These words changed after the edit was suggested, so nothing was changed.': '提案の後にこの文言が変わったため、何も変更していません。',
     'A task with more than 1,000 comments can’t be copied with them.': 'コメントが1,000件を超えるタスクは、コメントごとコピーできません。',
     'That list was deleted. Choose another.': 'そのリストは削除されました。別のリストを選んでください。',
     'Choose another list to move the tasks to.': 'タスクの移動先として別のリストを選んでください。',
@@ -765,6 +775,32 @@ export const ERRORS_JA: ErrorWords = {
     [
       /^Two of the places cut into the same mention or task\. Give the words around each so they are found apart\.$/,
       () => '2つの箇所が同じメンションやタスクにかかっています。別々に見つかるよう、それぞれの前後の文言を指定してください。',
+    ],
+    /* An edit suggested to a document. */
+    [
+      /^(?:Edit (\d+): )?old and new are the same: there is nothing to suggest\.$/,
+      (m) => `${edit(m)}old と new が同じため、提案する内容がありません。`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One call suggests at most (\d+) changes\. Send the rest in another\.$/,
+      (m) => `${edit(m)}1 回の呼び出しで提案できる変更は ${m[2]} 件までです。残りは別の呼び出しで送ってください。`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One suggestion changes at most (\d+) characters into at most (\d+)\. Suggest it in smaller parts\.$/,
+      (m) => `${edit(m)}1 件の提案で変更できるのは ${m[2]} 文字まで、変更後は ${m[3]} 文字までです。小さく分けて提案してください。`,
+    ],
+    [
+      /^(?:Edit (\d+): )?This is on the same words as another of the edits\. Suggest them as one\.$/,
+      (m) => `${edit(m)}別の編集と同じ文言です。1 件にまとめて提案してください。`,
+    ],
+    [
+      /^(?:Edit (\d+): )?A mention, a task, a line break, a link or other formatting is among the words this changes, and accepting it would lose that\. Send an edit for the words on each side of it\.$/,
+      (m) =>
+        `${edit(m)}変更する文言の間にメンション、タスク、改行、リンク、またはその他の書式があり、失われてしまいます。その両側の文言をそれぞれ別の編集として送ってください。`,
+    ],
+    [
+      /^(?:Edit (\d+): )?There are no words here to mark: a mention, a task or a line break stands alone\. Suggest a change to words\.$/,
+      (m) => `${edit(m)}ここには印を付けられる文言がなく、メンション、タスク、または改行だけです。文言への変更を提案してください。`,
     ],
     [/^At most (\d+) edits at once\.$/, (m) => `一度にできる編集は${m[1]}個までです。`],
     /* `files.ts`: an edit refused once the document moved past the revision read. */

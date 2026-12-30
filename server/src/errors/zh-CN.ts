@@ -408,6 +408,16 @@ export const ERRORS_ZH_CN: ErrorWords = {
     'Couldn’t put the task there. Try again.': '无法将任务放到那里，请重试。',
     'The end date can’t be before the start date.': '结束日期不能早于开始日期。',
     'A copied comment keeps the words it was copied with.': '复制的评论保留复制时的内容。',
+    /* An edit suggested to a document. */
+    'A suggestion can’t be edited. Withdraw it and suggest again.': '建议不能编辑。请撤回后重新提出。',
+    'Accept, decline or withdraw this suggestion.': '请接受、拒绝或撤回这条建议。',
+    'You have too many open suggestions on this document. Wait until some are decided, or withdraw some.':
+      '你在此文档中有太多待处理的建议。请等待部分建议得到处理，或撤回一些。',
+    'This document has too many open suggestions. Accept, decline or withdraw some first.':
+      '此文档中未处理的建议太多。请先接受、拒绝或撤回一些。',
+    'This comment isn’t a suggested edit.': '这条评论不是修改建议。',
+    'This suggestion was already decided.': '这条建议已经处理过了。',
+    'These words changed after the edit was suggested, so nothing was changed.': '提出建议后这些文字已被修改，因此没有作任何更改。',
     'A task with more than 1,000 comments can’t be copied with them.': '评论超过 1,000 条的任务无法连同评论一起复制。',
     'That list was deleted. Choose another.': '该列表已删除。请选择其他列表。',
     'Choose another list to move the tasks to.': '请选择另一个列表来移入这些任务。',
@@ -693,6 +703,28 @@ export const ERRORS_ZH_CN: ErrorWords = {
     [
       /^Two of the places cut into the same mention or task\. Give the words around each so they are found apart\.$/,
       () => '其中两处切到了同一个提及或任务。请为每处提供周围的文字，使它们分别匹配。',
+    ],
+    /* An edit suggested to a document. */
+    [/^(?:Edit (\d+): )?old and new are the same: there is nothing to suggest\.$/, (m) => `${edit(m)}old 和 new 相同，没有可建议的内容。`],
+    [
+      /^(?:Edit (\d+): )?One call suggests at most (\d+) changes\. Send the rest in another\.$/,
+      (m) => `${edit(m)}一次调用最多建议 ${m[2]} 处修改。其余的请另行发送。`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One suggestion changes at most (\d+) characters into at most (\d+)\. Suggest it in smaller parts\.$/,
+      (m) => `${edit(m)}一条建议最多把 ${m[2]} 个字符改为 ${m[3]} 个字符。请分成更小的部分提出。`,
+    ],
+    [
+      /^(?:Edit (\d+): )?This is on the same words as another of the edits\. Suggest them as one\.$/,
+      (m) => `${edit(m)}另一处修改涉及相同的文字。请合并为一条建议。`,
+    ],
+    [
+      /^(?:Edit (\d+): )?A mention, a task, a line break, a link or other formatting is among the words this changes, and accepting it would lose that\. Send an edit for the words on each side of it\.$/,
+      (m) => `${edit(m)}要更改的文字中间有提及、任务、换行、链接或其他格式，接受后会丢失。请为其两侧的文字分别发送修改。`,
+    ],
+    [
+      /^(?:Edit (\d+): )?There are no words here to mark: a mention, a task or a line break stands alone\. Suggest a change to words\.$/,
+      (m) => `${edit(m)}这里没有可标记的文字，只有提及、任务或换行。请针对文字提出修改。`,
     ],
     [/^At most (\d+) edits at once\.$/, (m) => `一次最多 ${m[1]} 处编辑。`],
     /* `files.ts`: an edit refused once the document moved past the revision read. */

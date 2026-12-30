@@ -28,6 +28,7 @@ export function WordsCard({
   meId,
   canWrite,
   canEditAny,
+  canDecide,
   projectId,
   post,
   words,
@@ -42,6 +43,8 @@ export function WordsCard({
   meId: string
   canWrite: boolean
   canEditAny: boolean
+  /** Whoever may edit the document accepts and declines what is suggested in it. */
+  canDecide: boolean
   projectId: string
   post: string
   words: OnWordsThreads
@@ -67,7 +70,8 @@ export function WordsCard({
       const t = e.target as HTMLElement | null
       if (!t || box.current?.contains(t)) return
       /* Another tinted stretch opens its own thread; that press is its. */
-      if (t.closest('[data-testid="file-body"] [data-comment], [data-text-bar], [data-popover], [role="menu"]')) return
+      if (t.closest('[data-testid="file-body"] [data-comment], [data-suggested-new], [data-text-bar], [data-popover], [role="menu"]'))
+        return
       onClose()
     }
     const key = (e: KeyboardEvent) => {
@@ -97,6 +101,7 @@ export function WordsCard({
           meId={meId}
           canWrite={canWrite}
           canEditAny={canEditAny}
+          canDecide={canDecide}
           projectId={projectId}
           post={post}
           onChanged={onChanged}

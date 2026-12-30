@@ -35,7 +35,7 @@ import { Toggle, ToggleKeys } from './editor/toggle.js'
 import { Wraps } from './editor/wraps.js'
 import type { Collab } from './editor/collab.js'
 import { docOf, unended } from './editor/rebase.js'
-import { CommentMark } from './editor/comment.js'
+import { CommentMark, suggest, type SuggestedWords } from './editor/comment.js'
 import { Anchors } from './editor/anchors.js'
 import type { EditorView } from '@tiptap/pm/view'
 
@@ -86,6 +86,7 @@ export function Editor({
   people,
   collab,
   onWords,
+  suggestions,
   room = false,
   anchors = false,
 }: {
@@ -137,6 +138,8 @@ export function Editor({
   collab?: Collab
   /** What the bar over chosen words offers beside the marks. */
   onWords?: OnWords
+  /** Suggested edits still open, drawn on their words. */
+  suggestions?: readonly SuggestedWords[]
   /**
    * Room under the last block that a press writes in — a document's, as
    * Notion's page has: a line to write on after whatever ends it, a toggle,
@@ -1103,6 +1106,12 @@ export function Editor({
     // Handled: the default would drop the file's name in as text.
     return true
   }
+
+  /* Before the frame is painted, so a document opens with them on it. */
+  const drawnSuggestions = JSON.stringify(suggestions ?? [])
+  useLayoutEffect(() => {
+    if (editor && !editor.isDestroyed) suggest(editor, JSON.parse(drawnSuggestions) as SuggestedWords[])
+  }, [editor, drawnSuggestions])
 
   /* The body arrives after the first render — the screen draws, then the
      request lands. Written in only when it is different, or every keystroke

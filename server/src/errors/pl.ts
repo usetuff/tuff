@@ -459,6 +459,17 @@ export const ERRORS_PL: ErrorWords = {
     'Couldn’t put the task there. Try again.': 'Nie udało się umieścić tam zadania. Spróbuj ponownie.',
     'The end date can’t be before the start date.': 'Data zakończenia nie może być wcześniejsza niż data rozpoczęcia.',
     'A copied comment keeps the words it was copied with.': 'Skopiowany komentarz zachowuje treść, z którą go skopiowano.',
+    /* An edit suggested to a document. */
+    'A suggestion can’t be edited. Withdraw it and suggest again.': 'Sugestii nie można edytować. Wycofaj ją i zaproponuj ponownie.',
+    'Accept, decline or withdraw this suggestion.': 'Zaakceptuj, odrzuć lub wycofaj tę sugestię.',
+    'You have too many open suggestions on this document. Wait until some are decided, or withdraw some.':
+      'Masz zbyt wiele otwartych sugestii w tym dokumencie. Poczekaj na decyzję w sprawie niektórych lub wycofaj część.',
+    'This document has too many open suggestions. Accept, decline or withdraw some first.':
+      'Ten dokument ma za dużo otwartych sugestii. Najpierw zaakceptuj, odrzuć lub wycofaj część z nich.',
+    'This comment isn’t a suggested edit.': 'Ten komentarz nie jest sugestią zmiany.',
+    'This suggestion was already decided.': 'O tej sugestii już zdecydowano.',
+    'These words changed after the edit was suggested, so nothing was changed.':
+      'Te słowa zmieniły się po zasugerowaniu zmiany, więc nic nie zmieniono.',
     'A task with more than 1,000 comments can’t be copied with them.':
       'Zadania, które ma ponad 1000 komentarzy, nie można skopiować razem z nimi.',
     'That list was deleted. Choose another.': 'Ta lista została usunięta. Wybierz inną.',
@@ -784,6 +795,32 @@ export const ERRORS_PL: ErrorWords = {
     [
       /^Two of the places cut into the same mention or task\. Give the words around each so they are found apart\.$/,
       () => 'Dwa miejsca nachodzą na tę samą wzmiankę lub to samo zadanie. Dodaj otaczające słowa do każdego, aby znaleźć je osobno.',
+    ],
+    /* An edit suggested to a document. */
+    [
+      /^(?:Edit (\d+): )?old and new are the same: there is nothing to suggest\.$/,
+      (m) => `${edit(m)}old i new są takie same, nie ma czego sugerować.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One call suggests at most (\d+) changes\. Send the rest in another\.$/,
+      (m) => `${edit(m)}Jedno wywołanie sugeruje najwyżej ${m[2]} zmian. Wyślij resztę w kolejnym.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One suggestion changes at most (\d+) characters into at most (\d+)\. Suggest it in smaller parts\.$/,
+      (m) => `${edit(m)}Jedna sugestia zmienia najwyżej ${m[2]} znaków na najwyżej ${m[3]}. Zasugeruj ją w mniejszych częściach.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?This is on the same words as another of the edits\. Suggest them as one\.$/,
+      (m) => `${edit(m)}Inna ze zmian dotyczy tych samych słów. Zasugeruj je jako jedną.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?A mention, a task, a line break, a link or other formatting is among the words this changes, and accepting it would lose that\. Send an edit for the words on each side of it\.$/,
+      (m) =>
+        `${edit(m)}Wśród zmienianych słów jest wzmianka, zadanie, podział wiersza, link lub inne formatowanie, które przepadnie. Wyślij osobną zmianę dla słów po każdej stronie.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?There are no words here to mark: a mention, a task or a line break stands alone\. Suggest a change to words\.$/,
+      (m) => `${edit(m)}Nie ma tu słów do zaznaczenia, jest tylko wzmianka, zadanie lub podział wiersza. Zasugeruj zmianę słów.`,
     ],
     [
       /^At most (\d+) edits at once\.$/,

@@ -32,6 +32,16 @@ export const COMMENTS = say('comments', 'COMMENTS', {
   close: 'Close',
   wordsGone: 'Those words are no longer in the document.',
   couldNotComment: 'Couldn’t add the comment. Try again.',
+  /* An edit suggested on words in a document.
+     A suggestion is feminine. Google Docs' words. */
+  accept: 'Accept',
+  decline: 'Decline',
+  withdraw: 'Withdraw',
+  acceptedBy: (name: string) => `Accepted by ${name}`,
+  declinedBy: (name: string) => `Declined by ${name}`,
+  withdrawn: 'Withdrawn',
+  outOfDate: 'Out of date: the words have changed',
+  couldNotDecide: 'Couldn’t send your decision. Try again.',
   /* An agent's question with choices. */
   recommended: 'Recommended',
   answered: (choice: string) => `Answered: ${choice}`,

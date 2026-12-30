@@ -132,7 +132,7 @@ export function stateFrom(body: unknown): Uint8Array {
 
 /* -------------------------------------------------------------- Y → JSON */
 
-function nodeOf(item: unknown): PmNode[] {
+export function nodeOf(item: unknown): PmNode[] {
   if (item instanceof Y.XmlText) {
     const out: PmNode[] = []
     for (const d of item.toDelta() as { insert?: unknown; attributes?: Record<string, unknown> }[]) {
@@ -632,7 +632,7 @@ export function anchorState(doc: Y.Doc, look = false): boolean {
  * over as `bodyOf` passes them; null when the way is not one `bodyOf` reads
  * one for one, and the caller merges the whole body instead.
  */
-function elementAt(doc: Y.Doc, path: readonly number[]): { parent: Y.XmlFragment | Y.XmlElement; at: number } | null {
+export function elementAt(doc: Y.Doc, path: readonly number[]): { parent: Y.XmlFragment | Y.XmlElement; at: number } | null {
   let parent: Y.XmlFragment | Y.XmlElement = doc.getXmlFragment(FRAGMENT)
   for (let d = 0; d < path.length; d++) {
     const kids = parent.toArray()
@@ -810,15 +810,24 @@ function wordsOfLine(n: PmNode): string {
 }
 
 /** What a base line held that Markdown cannot say: a thread's words, a task's chip. */
-type Thread = { kind: 'thread'; text: string; ids: string[] }
+type Thread = {
+  kind: 'thread'
+  text: string
+  ids: string[]
+  /** Where in its line's words it stands, and those words — not said of words inside a chip. */
+  on?: { said: string; at: number }
+}
 /** A chip: the words it is written out as, and the threads on the words of the line it holds. */
 type Rich = Thread | { kind: 'chip'; node: PmNode; says: string[]; threads: Thread[] }
 
 /** The threads on a run of nodes: each stretch of words under the same threads, as one. */
-function threadsOf(kids: readonly PmNode[]): Thread[] {
+function threadsOf(kids: readonly PmNode[], line?: { said: string; at: number }): Thread[] {
   const out: Thread[] = []
   let joined = false
+  let pos = line?.at ?? 0
   for (const k of kids) {
+    const at = pos
+    pos += k.type === 'text' ? String(k.text ?? '').length : 1
     if (k.type !== 'text' || typeof k.text !== 'string') {
       joined = false
       continue
@@ -826,7 +835,7 @@ function threadsOf(kids: readonly PmNode[]): Thread[] {
     const ids = (Array.isArray(k.marks) ? k.marks : []).flatMap((m) => (isObject(m) && m.type === COMMENT ? idsOf(m.attrs) : []))
     const last = out[out.length - 1]
     if (ids.length && joined && last && last.ids.join(' ') === ids.join(' ')) last.text += k.text
-    else if (ids.length) out.push({ kind: 'thread', text: k.text, ids })
+    else if (ids.length) out.push({ kind: 'thread', text: k.text, ids, ...(line ? { on: { said: line.said, at } } : {}) })
     joined = ids.length > 0
   }
   return out
@@ -835,9 +844,13 @@ function threadsOf(kids: readonly PmNode[]): Thread[] {
 function richOf(line: PmNode): Rich[] {
   const out: Rich[] = []
   const run: PmNode[] = []
+  const said = wordsOfLine(line)
+  let from = 0
+  let pos = 0
   const flush = () => {
-    out.push(...threadsOf(run))
+    out.push(...threadsOf(run, { said, at: from }))
     run.length = 0
+    from = pos
   }
   for (const k of line.content ?? []) {
     if (k.type === 'taskref' && isObject(k.attrs)) {
@@ -857,26 +870,75 @@ function richOf(line: PmNode): Rich[] {
         .concat([words, title])
         .filter((x): x is string => Boolean(x && x.trim()))
       out.push({ kind: 'chip', node: k, says: [...new Set(says)], threads: threadsOf(line_ ?? []) })
-    } else run.push(k)
+      pos += 1
+      from = pos
+    } else {
+      run.push(k)
+      pos += k.type === 'text' ? String(k.text ?? '').length : 1
+    }
   }
   flush()
   return out
 }
 
+/** Whether a stretch of `said` begins and ends between words. */
+function whole(said: string, from: number, to: number): boolean {
+  const word = /[\p{L}\p{N}]/u
+  const between = (at: number) => at <= 0 || at >= said.length || !word.test(said[at - 1]!) || !word.test(said[at]!)
+  return between(from) && between(to)
+}
+
+/** Where `words` stand in `said` as whole words, and no further than the second. */
+function wholes(said: string, words: string): number[] {
+  const out: number[] = []
+  for (let at = said.indexOf(words); at >= 0 && out.length < 2; at = said.indexOf(words, at + 1))
+    if (whole(said, at, at + words.length)) out.push(at)
+  return out
+}
+
+/**
+ * Where a stretch of one line's words stands in the words that line has now;
+ * -1 when that cannot be told. By its place, counted from whichever end the
+ * two lines are the same: "Friday or Friday" has the words twice, and the
+ * first of them is not the one that was marked. Failing that, by the words
+ * themselves, when each line says them once.
+ */
+function placeIn(was: string, now: string, from: number, to: number): number {
+  if (was === now) return from
+  const least = Math.min(was.length, now.length)
+  let head = 0
+  while (head < least && was[head] === now[head]) head++
+  if (to <= head && whole(now, from, to)) return from
+  let tail = 0
+  while (tail < least - head && was[was.length - 1 - tail] === now[now.length - 1 - tail]) tail++
+  const moved = now.length - was.length
+  if (was.length - from <= tail && whole(now, from + moved, to + moved)) return from + moved
+  const words = was.slice(from, to)
+  const here = wholes(now, words)
+  return here.length === 1 && wholes(was, words).length === 1 ? here[0]! : -1
+}
+
 /** A thread's mark put back on its words in the line's content, as whole words; whether it was. */
 function markThread_(kids: PmNode[], r: Thread): boolean {
   if (!r.text.trim()) return false
-  const at = wholeAt(wordsOfLine({ content: kids }), r.text)
+  const said = wordsOfLine({ content: kids })
+  const inIt = r.on ? null : wholes(said, r.text)
+  const at = r.on ? placeIn(r.on.said, said, r.on.at, r.on.at + r.text.length) : inIt!.length === 1 ? inIt![0]! : -1
   if (at < 0) return false
-  const [a, b] = span(kids, at, at + r.text.length)
+  markSpan(kids, at, at + r.text.length, r.ids)
+  return true
+}
+
+/** Threads' marks put on a stretch of a line's content, beside the ones there. */
+function markSpan(kids: PmNode[], from: number, to: number, ids: readonly string[]): void {
+  const [a, b] = span(kids, from, to)
   for (let i = a; i <= b; i++) {
     const k = kids[i]!
     if (k.type !== 'text') continue
     const marks = (Array.isArray(k.marks) ? k.marks : []).filter((m) => !(isObject(m) && m.type === COMMENT))
     const had = (Array.isArray(k.marks) ? k.marks : []).flatMap((m) => (isObject(m) && m.type === COMMENT ? idsOf(m.attrs) : []))
-    kids[i] = { ...k, marks: [...marks, { type: COMMENT, attrs: { ids: [...new Set([...had, ...r.ids])].join(' ') } }] }
+    kids[i] = { ...k, marks: [...marks, { type: COMMENT, attrs: { ids: [...new Set([...had, ...ids])].join(' ') } }] }
   }
-  return true
 }
 
 /** The line's content cut so that a boundary falls at `at` words in. */
@@ -935,7 +997,8 @@ function wholeAt(said: string, words: string): number {
 function carryOnto(line: PmNode, rich: Rich[]): void {
   const kids = (line.content ?? []).map((k) => ({ ...k }))
   let carried = 0
-  for (const r of rich) {
+  /* The chips first, so that a line said the same has its words in the same places. */
+  for (const r of [...rich.filter((x) => x.kind === 'chip'), ...rich.filter((x) => x.kind === 'thread')]) {
     const said = wordsOfLine({ content: kids })
     if (r.kind === 'thread') {
       if (markThread_(kids, r)) carried++
@@ -999,21 +1062,16 @@ function alignLines(a: string[], b: string[]): Map<number, number> {
  * as on deleted text, and the chip stays words. Nothing of the incoming
  * body is taken away or changed — not a word, an attribute or an address.
  */
-export function carryRich(base: unknown, theirs: unknown, onlyThread?: string): unknown {
-  /* One thread's mark and nothing else — what an anchor writes into the stored body. */
-  const richOf_ = (l: PmNode): Rich[] =>
-    onlyThread === undefined
-      ? richOf(l)
-      : richOf(l).flatMap((r) => (r.kind === 'thread' && r.ids.includes(onlyThread) ? [{ ...r, ids: [onlyThread] }] : []))
+export function carryRich(base: unknown, theirs: unknown): unknown {
   const baseLines = linesOf(base)
-  if (!baseLines.some((l) => richOf_(l).length) || !isObject(theirs)) return theirs
+  if (!baseLines.some((l) => richOf(l).length) || !isObject(theirs)) return theirs
   const out = structuredClone(theirs)
   const into = linesOf(out)
   const said = (l: PmNode) => wordList(wordsOfLine(l)).join(' ')
   const pair = alignLines(baseLines.map(said), into.map(said))
   const taken = new Set(pair.values())
   for (let i = 0; i < baseLines.length; i++) {
-    const rich = richOf_(baseLines[i]!)
+    const rich = richOf(baseLines[i]!)
     if (!rich.length) continue
     let target = pair.get(i)
     if (target === undefined) {
@@ -1086,6 +1144,146 @@ export function carryRich(base: unknown, theirs: unknown, onlyThread?: string): 
     carryOnto(into[target]!, rich)
   }
   return out
+}
+
+/**
+ * The stored body with these threads' marks on the words the live body has
+ * them on, all in one reading of the two.
+ * The two may differ by what people have typed since the body was last stored, so each stretch goes to its own
+ * line and its own place in it; where that cannot be told it goes nowhere,
+ * and the room writes it with the rest when it next stores the body.
+ */
+export function carryMarks(live: unknown, stored: unknown, threads: readonly string[]): unknown {
+  if (!isObject(stored)) return stored
+  const wanted = new Set(threads)
+  const out = structuredClone(stored)
+  const here = wordLines(live)
+  const there = wordLines(out)
+  const a = here.map(wordsOfLine)
+  const b = there.map(wordsOfLine)
+  const once = (all: string[]) => {
+    const at = new Map<string, number>()
+    all.forEach((t, i) => at.set(t, at.has(t) ? -1 : i))
+    return (t: string) => at.get(t) ?? -1
+  }
+  const [onceHere, onceThere] = [once(a), once(b)]
+  const least = Math.min(a.length, b.length)
+  let head = 0
+  while (head < least && a[head] === b[head]) head++
+  let tail = 0
+  while (tail < least - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++
+  const lineFor = (i: number): number => {
+    if (onceHere(a[i]!) === i && onceThere(a[i]!) >= 0) return onceThere(a[i]!)
+    if (i < head) return i
+    if (i >= a.length - tail) return i + b.length - a.length
+    /* The one line that differs. With more of them, which became which is a guess. */
+    return head + tail === least - 1 && a.length === b.length && alike(a[i]!, b[i]!) ? i : -1
+  }
+  here.forEach((line, i) => {
+    let pos = 0
+    const stretches: { id: string; from: number; to: number }[] = []
+    const last = new Map<string, { id: string; from: number; to: number }>()
+    for (const k of line.content ?? []) {
+      const end = pos + (k.type === 'text' ? String(k.text ?? '').length : 1)
+      const ids =
+        k.type === 'text' && Array.isArray(k.marks) ? k.marks.flatMap((m) => (isObject(m) && m.type === COMMENT ? idsOf(m.attrs) : [])) : []
+      for (const id of new Set(ids)) {
+        if (!wanted.has(id)) continue
+        const on = last.get(id)
+        if (on?.to === pos) on.to = end
+        else {
+          const s = { id, from: pos, to: end }
+          last.set(id, s)
+          stretches.push(s)
+        }
+      }
+      pos = end
+    }
+    for (const s of stretches) {
+      let j = lineFor(i)
+      let at = j < 0 ? -1 : placeIn(a[i]!, b[j]!, s.from, s.to)
+      if (at < 0) {
+        /* Its line is not where it was: the words, when each body says them once. */
+        const words = a[i]!.slice(s.from, s.to)
+        const [said, mine] = [onlyIn(b, words), onlyIn(a, words)]
+        if (said && mine && alike(a[i]!, b[said[0]]!)) [j, at] = said
+      }
+      if (at < 0) continue
+      const kids = [...(there[j]!.content ?? [])]
+      markSpan(kids, at, at + s.to - s.from, [s.id])
+      there[j]!.content = kids
+    }
+  })
+  return out
+}
+
+/** The line and the place these words are at, where they are there once. */
+function onlyIn(lines: string[], words: string): [number, number] | null {
+  let found: [number, number] | null = null
+  for (const [n, t] of lines.entries()) {
+    if (!t.includes(words)) continue
+    for (const x of wholes(t, words)) {
+      if (found) return null
+      found = [n, x]
+    }
+  }
+  return found
+}
+
+/** Whether two lines share at least half their words: one is the other, edited. */
+function alike(x: string, y: string): boolean {
+  const [a, b] = [new Set(wordList(x)), new Set(wordList(y))]
+  const shared = [...a].filter((w) => b.has(w)).length
+  return shared > 0 && shared / Math.max(a.size, b.size) >= 0.5
+}
+
+/** Every block with words of its own, a code block's too. */
+function wordLines(body: unknown): PmNode[] {
+  const out: PmNode[] = []
+  const walk = (n: unknown) => {
+    if (!isObject(n) || !Array.isArray(n.content)) return
+    if (n.content.some((k) => isObject(k) && k.type === 'text')) out.push(n as PmNode)
+    else n.content.forEach(walk)
+  }
+  walk(body)
+  return out
+}
+
+/**
+ * The words a thread's mark is on replaced in the text they stand in, and
+ * nothing else of the line — an accepted suggestion.
+ * A line put in whole is a new line to
+ * everybody who has it open, and what they were typing in the old one goes
+ * with it. The new words wear what the old wore, and every thread that was
+ * on any of them. False, with nothing changed, when the mark is not one
+ * stretch of one text, or the new words break the line in two.
+ */
+export function replaceMarked(doc: Y.Doc, thread: string, words: string): boolean {
+  const on: { text: Y.XmlText; from: number; to: number; attributes: Record<string, unknown>; ids: string[] }[] = []
+  for (const text of texts(doc)) {
+    let pos = 0
+    for (const d of text.toDelta() as { insert?: unknown; attributes?: Record<string, unknown> }[]) {
+      const end = pos + (typeof d.insert === 'string' ? d.insert.length : 1)
+      const ids = idsOf(d.attributes?.[COMMENT])
+      if (ids.includes(thread)) {
+        const last = on[on.length - 1]
+        if (last?.text === text && last.to === pos) {
+          last.to = end
+          last.ids.push(...ids)
+        } else on.push({ text, from: pos, to: end, attributes: d.attributes ?? {}, ids: [...ids] })
+      }
+      pos = end
+    }
+  }
+  const one = on[0]
+  if (!one || on.length !== 1) return false
+  const line = one.text.parent
+  if (words.includes('\n') && !(line instanceof Y.XmlElement && line.nodeName === 'codeBlock')) return false
+  doc.transact(() => {
+    if (words) one.text.insert(one.from, words, { ...one.attributes, [COMMENT]: { ids: [...new Set(one.ids)].join(' ') } })
+    one.text.delete(one.from + words.length, one.to - one.from)
+  })
+  return true
 }
 
 /* ------------------------------------------------------------- anchoring */

@@ -433,6 +433,20 @@ export const QuestionApproval = z.object({
   mine: z.boolean(),
 })
 
+/** An edit suggested on a document's words.
+    The words it would replace are the comment's `quote`. */
+export const Suggestion = z.object({
+  /** What it would put there, plain text; empty takes the words out. */
+  text: z.string(),
+  /** `open`, `accepted`, `declined`, `withdrawn` by its author, or `stale`:
+      the words had changed when somebody pressed Accept. A string, so a
+      state added later does not break an app from before it. */
+  state: z.string(),
+  decided_by: Uuid.nullable().optional(),
+  decided_by_name: z.string().nullable().optional(),
+  decided_at: z.string().nullable().optional(),
+})
+
 /** A comment on anything, with the same. */
 export const CommentOnObject = Comment.partial({
   updated_at: true,
@@ -468,6 +482,9 @@ export const CommentOnObject = Comment.partial({
   resolved_at: z.string().nullable().optional(),
   resolved_by: z.string().nullable().optional(),
   resolved_by_name: z.string().nullable().optional(),
+  /** An edit suggested to those words, and what became of it. Null on every
+      other comment; absent before migration 556. */
+  suggestion: Suggestion.nullable().optional(),
   /** Kept at the head of its task. */
   pinned_at: z.string().nullable().optional(),
   /** Read with its document: no mark in the body names it any more. */

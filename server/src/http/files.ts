@@ -964,7 +964,7 @@ files.get('/files/:id/comments', async (c) => {
  * said as such: another number was taken for it, and reading again would
  * not have said which.
  */
-function staleWords(now: { rev: number } | undefined, sent: number | undefined): string {
+export function staleWords(now: { rev: number } | undefined, sent: number | undefined): string {
   if (now && sent !== undefined && sent > now.rev) {
     return `The base_rev ${sent} is ahead of this document’s rev, ${now.rev}. Send the rev it was read at.`
   }

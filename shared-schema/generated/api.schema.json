@@ -2966,6 +2966,7 @@
                   "task.schedule",
                   "question.ask",
                   "question.answer",
+                  "suggestion.decide",
                   "approval.answer",
                   "approval.take_back",
                   "agent.git_without_asking",
@@ -3986,6 +3987,52 @@
           "type": [
             "string",
             "null"
+          ]
+        },
+        "suggestion": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "decided_by": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "decided_by_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "decided_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "text",
+                "state"
+              ]
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "pinned_at": {
@@ -21121,6 +21168,7 @@
     "task.schedule",
     "question.ask",
     "question.answer",
+    "suggestion.decide",
     "approval.answer",
     "approval.take_back",
     "agent.git_without_asking",
@@ -21196,6 +21244,7 @@
     "feedback.manage",
     "hook.manage",
     "question.answer",
+    "suggestion.decide",
     "approval.answer",
     "approval.take_back",
     "agent.git_without_asking",

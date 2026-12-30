@@ -4,7 +4,7 @@ import { ACTS, SAYS } from '../data/words.js'
 import { COMMENTS as W } from '../words/comments.js'
 import { SAID } from '../words/said.js'
 import type { CommentOnObject } from '@tracker/shared-schema'
-import { api } from '../data/api.js'
+import { api, Refused } from '../data/api.js'
 import { dropUndo, offerUndo } from '../data/undo.js'
 import { asDoc, namedIn, plain, retext, withCard, type Named } from '../data/doc.js'
 import { noteOf } from '../data/note.js'
@@ -21,6 +21,7 @@ import { Origin } from './Origin.jsx'
 import { Avatar, Composer, GroupLabel, Hairline, Panel, Popover, useNaming, notALogin } from './kit.jsx'
 import { Icon } from './glyphs.jsx'
 import { Choices } from './Choices.jsx'
+import { saidOf, SuggestionRow, type Decision, type Suggestion } from './Suggestion.jsx'
 import type { Callable } from './Editor.jsx'
 import type { RunRow } from '@tracker/shared-schema'
 import { type Thing, pick, readAgentMessagesSoon, settle, unpick, useAgentMessages } from '../data/agentMessages.js'
@@ -42,6 +43,8 @@ type Acts = {
   remove: (id: string) => Promise<void>
   /** Settle a thread on words, or open it again. */
   resolve: (id: string, on: boolean) => Promise<void>
+  /** A suggested edit taken, refused or taken back. False when it was not. */
+  decide: (id: string, decision: Decision) => Promise<boolean>
   /** An emoji on it, or taken back. */
   react: (c: Comment, emoji: string, on: boolean) => void
   /** An agent's question answered — read the comments again. */
@@ -140,6 +143,7 @@ export function Comments({
   canWrite,
   canEditAny,
   canApprove = false,
+  canDecide = false,
   projectId,
   post,
   onChanged,
@@ -160,6 +164,8 @@ export function Comments({
   meId: string
   /** `approval.answer` on the project. */
   canApprove?: boolean
+  /** Whether what is suggested in the document is this person's to accept: they may edit it. */
+  canDecide?: boolean
   /** `content.create` here: whether there is anything to write with. */
   canWrite: boolean
   /** `content.edit.said`: whether somebody else's words are yours to change. */
@@ -194,6 +200,8 @@ export function Comments({
    * two trips in a row — before anything moved. The overlay goes when the
    * read that follows the write comes back.
    */
+  /* Suggested edits decided here, before the server has said so. */
+  const [decided, setDecided] = useState<Map<string, Suggestion>>(new Map())
   const [added, setAdded] = useState<Comment[]>([])
   const [rewritten, setRewritten] = useState<Map<string, unknown>>(new Map())
   const [hidden, setHidden] = useState<Set<string>>(new Set())
@@ -324,6 +332,36 @@ export function Comments({
         }
       }
     },
+    async decide(id, decision) {
+      const had = comments.find((c) => c.id === id)?.suggestion
+      if (!had || had.state !== 'open') return true
+      const state = decision === 'accept' ? 'accepted' : decision === 'decline' ? 'declined' : 'withdrawn'
+      const by = me?.author_name ?? W.you
+      setDecided((was) =>
+        new Map(was).set(id, { ...had, state, decided_by: meId, decided_by_name: by, decided_at: new Date().toISOString() }),
+      )
+      let took = true
+      try {
+        await api(`/comments/${id}/suggestion`, { method: 'PUT', body: JSON.stringify({ decision }) })
+      } catch (e) {
+        /* Somebody was first, or the words have changed: what stands is said in its place. */
+        const stands = e instanceof Refused ? (e.said as { suggestion?: Suggestion | null } | undefined)?.suggestion : null
+        if (stands) setDecided((was) => new Map(was).set(id, stands))
+        else took = false
+      }
+      try {
+        await onChanged()
+      } catch {
+        // Read again by the next change; what was pressed is known already.
+      } finally {
+        setDecided((was) => {
+          const next = new Map(was)
+          next.delete(id)
+          return next
+        })
+      }
+      return took
+    },
     async remove(id) {
       setHidden((had) => new Set(had).add(id))
       const shown = () =>
@@ -363,6 +401,7 @@ export function Comments({
           ? { ...c, body: rewritten.get(c.id) as Comment['body'], edited_at: c.edited_at ?? new Date().toISOString() }
           : c,
       )
+      .map((c) => (decided.has(c.id) ? { ...c, suggestion: decided.get(c.id) } : c))
       .map((c) => (reacted.has(c.id) ? { ...c, reactions: reacted.get(c.id) } : c))
       .map((c) =>
         settling.has(c.id)
@@ -443,6 +482,7 @@ export function Comments({
               canWrite={canWrite}
               canEditAny={canEditAny}
               canApprove={canApprove}
+              canDecide={canDecide}
               projectId={projectId}
               acts={acts}
               {...(people ? { people } : {})}
@@ -463,6 +503,7 @@ function Thread({
   canWrite,
   canEditAny,
   canApprove = false,
+  canDecide = false,
   projectId,
   acts,
   people,
@@ -476,6 +517,7 @@ function Thread({
   /** How a reply reaches an agent at work on the task. */
   pill?: React.ReactNode
   canApprove?: boolean
+  canDecide?: boolean
   top: Comment
   /** Threads on words: where they are. */
   words?: OnWordsThreads
@@ -506,6 +548,8 @@ function Thread({
   const cameFor = (id: string) => (arrived?.id === id ? arrived.n : 0)
   const quote = top.quote ?? null
   const resolved = Boolean(quote && top.resolved_at)
+  const suggestion = top.suggestion ?? null
+  const undecided = suggestion?.state === 'open'
   const gone = Boolean(quote && (words ? words.gone.has(top.id) : top.on_deleted_text))
   /*
    * Settled: one line — the words it was on, Resolved, and by whom — that
@@ -522,7 +566,9 @@ function Thread({
         style={{ borderRadius: 'var(--r-card)', boxShadow: 'inset 0 0 0 1px var(--line)' }}
       >
         <Icon name="check" size={14} />
-        <span className="shrink-0">{top.resolved_by_name ? W.resolvedBy(top.resolved_by_name) : W.resolved}</span>
+        <span className="shrink-0">
+          {suggestion ? saidOf(suggestion) : top.resolved_by_name ? W.resolvedBy(top.resolved_by_name) : W.resolved}
+        </span>
         <span className="min-w-px truncate">“{quote}”</span>
       </button>
     )
@@ -531,7 +577,7 @@ function Thread({
     <Panel>
       <div data-thread={top.id} className="contents">
         {quote && (
-          <div data-thread-words className="flex items-center gap-2 px-4 pt-3">
+          <div data-thread-words className="flex min-h-10 items-center gap-2 px-4 pt-3">
             <button
               type="button"
               disabled={gone || !words}
@@ -543,7 +589,8 @@ function Thread({
               {gone && <span className="mr-2 text-ink-3">{W.onDeletedText}</span>}
               <span style={gone ? { textDecoration: 'line-through' } : undefined}>{quote}</span>
             </button>
-            {!top.id.startsWith('pending:') && canWrite && (
+            {/* An open suggestion is accepted or declined, not resolved. */}
+            {!top.id.startsWith('pending:') && canWrite && !undecided && (
               <button
                 type="button"
                 data-testid={resolved ? 'reopen-thread' : 'resolve-thread'}
@@ -573,6 +620,14 @@ function Thread({
           address={address}
           came={cameFor(top.id)}
         />
+        {suggestion && (
+          <SuggestionRow
+            suggestion={suggestion}
+            mine={top.author_id === meId}
+            canDecide={canDecide}
+            onDecide={(d) => acts.decide(top.id, d)}
+          />
+        )}
         {answers.map((a) => (
           <div key={a.id} className="contents">
             <Hairline inset={14} />
@@ -863,7 +918,7 @@ function Said({
                         </button>
                       )}
                       {/* A copied comment keeps the words said on the original, for everybody. */}
-                      {may && !comment.copied && (
+                      {may && !comment.copied && !comment.suggestion && (
                         <button
                           data-row
                           data-testid="edit-comment"

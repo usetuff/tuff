@@ -824,6 +824,16 @@ test('only an agent asks with choices, and only a person answers', () => {
   assert.equal(can('question.answer', base('member', { inProject: false })), false)
 })
 
+/* An agent suggests, a person decides. */
+test('a suggested edit is decided by a person in person, on the project', () => {
+  for (const role of ['owner', 'member'] as const) {
+    assert.equal(can('suggestion.decide', base(role)), true, `${role} in person`)
+    assert.equal(can('suggestion.decide', base(role, { viaMcp: true, plan: 'team' })), false, `${role} through a token`)
+    assert.equal(can('suggestion.decide', base(role, { agent: true })), false, `${role} as an agent`)
+  }
+  assert.equal(can('suggestion.decide', base('member', { inProject: false })), false)
+})
+
 /* Only an agent reached by runner, through its own token, works as one. */
 test('only an agent reached by runner works as a runner', () => {
   for (const role of Role.options) {

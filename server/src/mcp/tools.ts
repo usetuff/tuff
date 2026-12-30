@@ -2081,7 +2081,7 @@ export function tuffServer(
    */
   made.edit_doc = server.tool(
     'edit_doc',
-    "Change some words of a document in place, without rewriting it. Each edit's old is found in the document's text — as it reads, without Markdown — and replaced by new: plain text, in the marks (bold, link…) of the words it replaces. old must be found exactly once (give more of the words around it), or pass all: true to replace every place. One edit stays within one paragraph, heading, list item, cell or code block; one that runs across blocks is refused. Edits apply in order, all or none. Everything else — pictures, mentions, task chips, comments' marks — stays exactly as it is. Pass base_rev, the rev read_doc gave. Answers how many places were replaced and the new rev. For a rewrite, use update_doc.",
+    "Change some words of a document in place, without rewriting it. Each edit's old is found in the document's text — as it reads, without Markdown — and replaced by new: plain text, in the marks (bold, link…) of the words it replaces. old must be found exactly once (give more of the words around it), or pass all: true to replace every place. One edit stays within one paragraph, heading, list item, cell or code block; one that runs across blocks is refused. Edits apply in order, all or none. Everything else — pictures, mentions, task chips, comments' marks — stays exactly as it is. Pass base_rev, the rev read_doc gave. Answers how many places were replaced and the new rev. For a rewrite, use update_doc. With suggest: true nothing is changed: each edit is shown in the document as a suggestion, the old words struck through and the new beside them, and a person accepts or declines it. Use it when you were asked to review, proofread or propose changes, or when the change is somebody else's to decide; edit directly when you were asked to make the change.",
     {
       doc_id: z.uuid(),
       base_rev: z.number().int().nonnegative().optional(),
@@ -2094,8 +2094,29 @@ export function tuffServer(
         .describe(
           'Your own name for this change, any words. If the answer is lost and you send the same call again with the same edit_id within ten minutes, it is answered as the first time and not made twice; the same edit_id with different edits is refused.',
         ),
+      suggest: z
+        .boolean()
+        .optional()
+        .describe(
+          'Suggest these edits and change nothing. At most 50 places a call, each at most 500 characters into 2 000, none on the same words as another. An edit whose changed words have a mention, a task, a line break, a link or other formatting among them is refused: send one for the words on each side. Characters nobody sees are taken out of new. Answers the id of each suggestion, which is a comment on the document: my_mentions tells you when it is decided, read_doc gives its state, and resolve_comment takes back your own. Sent again, the same suggestions are answered and not made twice.',
+        ),
+      why: z
+        .string()
+        .min(1)
+        .max(2000)
+        .optional()
+        .describe('With suggest: why, in a sentence or two of plain text. Shown under each suggestion.'),
     },
-    async ({ doc_id, base_rev, edits, edit_id }) => {
+    async ({ doc_id, base_rev, edits, edit_id, suggest, why }) => {
+      if (why !== undefined && !suggest) throw new Error('why goes with suggest: true. To explain an edit you made, use comment.')
+      /* Laid down for a person to accept or decline. */
+      if (suggest) {
+        const { suggestions } = (await call(`/api/files/${doc_id}/suggestions`, {
+          method: 'POST',
+          body: JSON.stringify({ edits, ...(base_rev !== undefined ? { base_rev } : {}), ...(why !== undefined ? { why } : {}) }),
+        })) as { suggestions: { id: string; old: string; new: string }[] }
+        return brief({ ok: true, id: doc_id, changed: false, suggestions })
+      }
       const saved = (await call(`/api/files/${doc_id}`, {
         method: 'PATCH',
         body: JSON.stringify({ edits, ...(base_rev !== undefined ? { base_rev } : {}), ...(edit_id ? { edit_id } : {}) }),
@@ -2402,6 +2423,8 @@ export function tuffServer(
           object_id: string
           created_at: string
           title: string | null
+          what?: string | null
+          kind?: string | null
           project_id: string | null
           project_key: string | null
           task_number: number | null
@@ -2475,6 +2498,8 @@ export function tuffServer(
                   [`${n.object_type}_id`]: n.object_id,
                   ...(n.project_key && n.task_number ? { handle: `${n.project_key}-${n.task_number}` } : {}),
                   title: n.title,
+                  /* What was decided about an edit it suggested, or that its question was answered. */
+                  ...(n.kind === 'answered' && n.what ? { what: n.what } : {}),
                   at: n.created_at,
                 },
           ),
@@ -2829,10 +2854,21 @@ export function tuffServer(
   /* A thread on a document's words settled, or opened again. */
   made.resolve_comment = server.tool(
     'resolve_comment',
-    'Resolve a comment on words in a document, or open it again with resolved false. Comment ids come with read_doc; only a comment that has a quote can be resolved.',
+    'Resolve a comment on words in a document, or open it again with resolved false. Comment ids come with read_doc; only a comment that has a quote can be resolved. An edit you suggested and nobody has decided is taken back; somebody else’s is a person’s to accept or decline.',
     { comment_id: z.uuid(), resolved: z.boolean().default(true) },
     async ({ comment_id, resolved }) => {
-      await call(`/api/comments/${comment_id}/resolved`, { method: 'PUT', body: JSON.stringify({ resolved }) })
+      try {
+        await call(`/api/comments/${comment_id}/resolved`, { method: 'PUT', body: JSON.stringify({ resolved }) })
+      } catch (e) {
+        /* Its own suggestion, still open: taken back. */
+        if (!resolved || !(e as Error).message.startsWith('suggestion_open')) throw e
+        await call(`/api/comments/${comment_id}/suggestion`, { method: 'PUT', body: JSON.stringify({ decision: 'withdraw' }) }).catch(
+          (no) => {
+            throw (no as Error).message.startsWith('forbidden') ? e : no
+          },
+        )
+        return brief({ ok: true, id: comment_id, resolved, withdrawn: true })
+      }
       return brief({ ok: true, id: comment_id, resolved })
     },
   )

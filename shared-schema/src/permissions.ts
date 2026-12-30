@@ -308,6 +308,12 @@ export const Action = z.enum([
   'question.ask',
   'question.answer',
   /*
+   * Accepting or declining an edit suggested to a document.
+   * A person's press, never an agent's and
+   * never a token's; the endpoint asks `mayEdit` of the document beside it.
+   */
+  'suggestion.decide',
+  /*
    * Answering an agent's approval — a question whose choices are the
    * server's, Approve, Approve always and Deny.
    * Whoever connected the agent that asks, or runs the project (the owner,
@@ -569,6 +575,7 @@ const FIXED: Partial<Record<Action, Grant>> = {
   'task.schedule': ['owner', 'member'],
   'question.ask': ['owner', 'member'],
   'question.answer': ['owner', 'member'],
+  'suggestion.decide': ['owner', 'member'],
   'agent.status': ['owner', 'member'],
   'channel.leave': ['owner', 'member'],
   'group.change': ['owner', 'member'],
@@ -954,6 +961,8 @@ export const NEVER_VIA_MCP: readonly Action[] = [
   /* Answering an agent's question is a person's press — "answer the
      question with the first choice" is a sentence anybody can write. */
   'question.answer',
+  /* And taking an edit it suggested. */
+  'suggestion.decide',
   /* And an approval, which opens what the runner holds shut;
      and taking one back, the same press. */
   'approval.answer',
@@ -1004,7 +1013,7 @@ const NEVER_AN_AGENT: readonly Action[] = [
   'project.create', 'project.member.add', 'project.member.rights', 'project.member.remove', 'project.leave', 'project.archive', 'project.tools', 'project.budget', 'project.share',
   'people.invite', 'people.role', 'members.read', 'reports.read', 'agent.connect', 'agent.manage', 'agent.remove', 'agent.work.read', 'token.issue.own',
   'channel.create', 'channel.create.workspace', 'channel.delete', 'task.delete', 'file.delete', 'event.delete', 'file.share', 'file.editors', 'post.publish', 'time.any', 'feedback.manage',
-  'instance', 'task.remind', 'message.remind', 'post.remind', 'post.seen', 'file.seen', 'message.schedule', 'task.schedule', 'hook.manage', 'question.answer', 'workspace.leave', 'channel.leave', 'group.change', 'list.agent',
+  'instance', 'task.remind', 'message.remind', 'post.remind', 'post.seen', 'file.seen', 'message.schedule', 'task.schedule', 'hook.manage', 'question.answer', 'suggestion.decide', 'workspace.leave', 'channel.leave', 'group.change', 'list.agent',
   'file.for_agents', 'approval.answer', 'approval.take_back', 'pull.merge', 'agent.stop', 'agent.restart',
   'agent.git_without_asking', 'agent.git_without_asking.off', 'agents.hold',
   'message.unschedule',
@@ -1649,6 +1658,7 @@ export function can(action: Action, input: PermissionInput): boolean {
       'time.own',
       'question.ask',
       'question.answer',
+      'suggestion.decide',
     ]
     if (projectScoped.includes(action)) return false
   }

@@ -2809,6 +2809,7 @@ public enum API {
         public let reactions: [CommentOnObjectReaction]?
         public let resolvedAt, resolvedBy, resolvedByName: String?
         public let runID: String?
+        public let suggestion: Suggestion?
         public let updatedAt: String?
         public let workspaceID: String?
 
@@ -2848,11 +2849,12 @@ public enum API {
             case resolvedBy = "resolved_by"
             case resolvedByName = "resolved_by_name"
             case runID = "run_id"
+            case suggestion
             case updatedAt = "updated_at"
             case workspaceID = "workspace_id"
         }
 
-        public init(answer: Int?, answerText: String?, answeredAt: String?, answeredBy: String?, answeredByName: String?, approval: QuestionApproval?, asked: [String]?, authorAvatarURL: String?, authorID: String, authorName: String, body: [String: JSONAny], canAnswerText: Bool?, choices: [QuestionChoice]?, closedAt: String?, closedByName: String?, closedMerged: Bool?, closedWhy: ClosedWhy?, copied: Bool?, copiedFrom: String?, createdAt: String, deletedAt: String?, editedAt: String?, id: String, mergedPull: Int?, note: Bool?, objectID: String?, objectType: ObjectTypeEnum?, onDeletedText: Bool?, origin: Origin, parentID: String?, pinnedAt: String?, quote: String?, reactions: [CommentOnObjectReaction]?, resolvedAt: String?, resolvedBy: String?, resolvedByName: String?, runID: String?, updatedAt: String?, workspaceID: String?) {
+        public init(answer: Int?, answerText: String?, answeredAt: String?, answeredBy: String?, answeredByName: String?, approval: QuestionApproval?, asked: [String]?, authorAvatarURL: String?, authorID: String, authorName: String, body: [String: JSONAny], canAnswerText: Bool?, choices: [QuestionChoice]?, closedAt: String?, closedByName: String?, closedMerged: Bool?, closedWhy: ClosedWhy?, copied: Bool?, copiedFrom: String?, createdAt: String, deletedAt: String?, editedAt: String?, id: String, mergedPull: Int?, note: Bool?, objectID: String?, objectType: ObjectTypeEnum?, onDeletedText: Bool?, origin: Origin, parentID: String?, pinnedAt: String?, quote: String?, reactions: [CommentOnObjectReaction]?, resolvedAt: String?, resolvedBy: String?, resolvedByName: String?, runID: String?, suggestion: Suggestion?, updatedAt: String?, workspaceID: String?) {
             self.answer = answer
             self.answerText = answerText
             self.answeredAt = answeredAt
@@ -2890,6 +2892,7 @@ public enum API {
             self.resolvedBy = resolvedBy
             self.resolvedByName = resolvedByName
             self.runID = runID
+            self.suggestion = suggestion
             self.updatedAt = updatedAt
             self.workspaceID = workspaceID
         }
@@ -2950,6 +2953,29 @@ public enum API {
             self.actors = actors
             self.emoji = emoji
             self.names = names
+        }
+    }
+
+    // MARK: - Suggestion
+    public struct Suggestion: Codable, Sendable {
+        public let decidedAt: String?
+        public let decidedBy: String?
+        public let decidedByName: String?
+        public let state, text: String
+
+        public enum CodingKeys: String, CodingKey {
+            case decidedAt = "decided_at"
+            case decidedBy = "decided_by"
+            case decidedByName = "decided_by_name"
+            case state, text
+        }
+
+        public init(decidedAt: String?, decidedBy: String?, decidedByName: String?, state: String, text: String) {
+            self.decidedAt = decidedAt
+            self.decidedBy = decidedBy
+            self.decidedByName = decidedByName
+            self.state = state
+            self.text = text
         }
     }
 

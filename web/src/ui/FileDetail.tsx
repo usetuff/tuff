@@ -720,6 +720,10 @@ export function FileDetail({
   }
   const threads = comments.filter((c) => c.quote && !c.parent_id)
   const openIds = threads.filter((c) => !c.resolved_at).map((c) => c.id)
+  /* Suggested edits nobody has decided: struck through, the new words after them. */
+  const suggestions = threads.flatMap((c) =>
+    c.quote && c.suggestion?.state === 'open' ? [{ id: c.id, quote: c.quote, text: c.suggestion.text }] : [],
+  )
   const resolvedAt = (id: string) => threads.find((c) => c.id === id)?.resolved_at ?? null
   /* A resolved thread's words are tinted only while a card opened on it as
      it was, from a link or from the list, shows where they are. Resolved in
@@ -758,9 +762,9 @@ export function FileDetail({
   })
   /* A tinted stretch pressed: the newest open thread on it. */
   const pressedWords = (target: EventTarget | null): boolean => {
-    const el = (target as HTMLElement | null)?.closest?.('[data-comment]') as HTMLElement | null
+    const el = (target as HTMLElement | null)?.closest?.('[data-comment], [data-suggested-new]') as HTMLElement | null
     if (!el) return false
-    const on = new Set((el.getAttribute('data-comment') ?? '').split(/\s+/))
+    const on = new Set((el.getAttribute('data-comment') ?? el.getAttribute('data-suggested-new') ?? '').split(/\s+/))
     const newest = threads.filter((c) => on.has(c.id) && !c.resolved_at).sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0]
     if (newest) showThread(newest.id)
     return Boolean(newest)
@@ -1406,6 +1410,7 @@ export function FileDetail({
                   meId={meId}
                   canWrite={canWrite}
                   canEditAny={canEditAny}
+                  canDecide={mayChange}
                   projectId={projectId}
                   post={`/files/${file.id}/comments`}
                   words={{ show: showThread, gone: lost }}
@@ -1597,6 +1602,7 @@ export function FileDetail({
                         }}
                         // Every edit is already on its way; leaving says write it now.
                         onSettle={() => session?.settle()}
+                        suggestions={suggestions}
                         room
                         anchors
                         {...(onWords ? { onWords } : {})}
@@ -1634,6 +1640,7 @@ export function FileDetail({
                         onSettle={() => {
                           if (touched.current && !take()) saveNow.current()
                         }}
+                        suggestions={suggestions}
                         room
                         anchors
                       />
@@ -1652,6 +1659,7 @@ export function FileDetail({
                   meId={meId}
                   canWrite={canWrite}
                   canEditAny={canEditAny}
+                  canDecide={mayChange}
                   projectId={projectId}
                   post={`/files/${file.id}/comments`}
                   onChanged={load}

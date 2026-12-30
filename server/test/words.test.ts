@@ -8,7 +8,7 @@ import { app } from '../src/http/routes.js'
 import { outbox } from '../src/mail.js'
 import { issueApiToken, registerUser } from '../src/auth/flows.js'
 import { ERRORS_FR, ERRORS_FR_LIKE, ERRORS_PT, ERRORS_PT_LIKE, errorIn, frenchError, portugueseError } from '../src/words.js'
-import { applyEdits, type Edit, EDITS_MOST, EditRefused, WORDS_MOST } from '../src/mcp/edits.js'
+import { applyEdits, placesOf, type Edit, EDITS_MOST, EditRefused, WORDS_MOST } from '../src/mcp/edits.js'
 import { EditIdReused } from '../src/editIds.js'
 import { edition } from '../src/edition.js'
 import { LABELS_FR, LABELS_PT, LISTS_FR, LISTS_PT, SAMPLE, SAMPLE_FR, SAMPLE_PT, TEMPLATES_FR, TEMPLATES_PT } from '../src/templates.js'
@@ -130,9 +130,9 @@ function messages(): { where: string; message: string }[] {
         out.push({ where, message })
         continue
       }
-      // A refusal worked out by a function of the file's own: `denied`, `no`.
+      // A refusal worked out by a function of the file's own — `denied`, `no` — or another's.
       const called = /^[a-z]\w*$/.test(expr) ? new RegExp(`const ${expr} = (\\w+)\\(`).exec(text)?.[1] : /^(\w+)\(\w*\)$/.exec(expr)?.[1]
-      const body = called ? bodyOf(text, called) : null
+      const body = called ? (bodyOf(text, called) ?? all.map((x) => bodyOf(x.text, called)).find(Boolean)) : null
       assert.ok(body, `${where}: not a message this test knows how to read`)
       for (const r of body.matchAll(/return\s+([A-Z][A-Z0-9_]+)\b/g)) out.push({ where, message: constant(r[1]!)! })
       for (const message of literals(body.replace(/\.\w+\([^()]*\)/g, ''))) {
@@ -196,6 +196,15 @@ function pointEditRefusals(): string[] {
     }
     assert.fail('should be refused')
   }
+  const suggested = (edits: Edit[], of: unknown = body) => {
+    try {
+      placesOf(of, edits)
+    } catch (e) {
+      assert.ok(e instanceof EditRefused, String(e))
+      return e.message
+    }
+    assert.fail('should be refused')
+  }
   return [
     said([{ old: 'nowhere', new: 'x' }]),
     said([{ old: 'Ship', new: 'Send' }]),
@@ -215,6 +224,33 @@ function pointEditRefusals(): string[] {
     said([{ old: 'x', new: 'y', all: true }], undefined, {
       type: 'doc',
       content: [{ type: 'paragraph', content: [{ type: 'mention', attrs: { id: 'm', label: 'xx' } }] }],
+    }),
+    /* What only a suggestion is refused for. */
+    suggested([{ old: 'build', new: 'build' }]),
+    suggested([{ old: 'a', new: 'b', all: true }], {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a '.repeat(51) }] }],
+    }),
+    suggested([{ old: 'build', new: 'b'.repeat(2_001) }]),
+    suggested([
+      { old: 'build', new: 'app' },
+      { old: 'build', new: 'site' },
+    ]),
+    suggested([{ old: '@Sam', new: '@Ann' }], {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'mention', attrs: { id: 'm', label: 'Sam' } }] }],
+    }),
+    suggested([{ old: 'go now', new: 'stay here' }], {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'go ' },
+            { type: 'text', text: 'now', marks: [{ type: 'bold' }] },
+          ],
+        },
+      ],
     }),
     new EditIdReused().message,
     `${said([{ old: 'nowhere', new: 'x' }])} The document changed since it was read: read it again.`,

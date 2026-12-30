@@ -421,6 +421,17 @@ export const ERRORS_TR: ErrorWords = {
     'Couldn’t put the task there. Try again.': 'Görev oraya konulamadı. Tekrar deneyin.',
     'The end date can’t be before the start date.': 'Bitiş tarihi başlangıç tarihinden önce olamaz.',
     'A copied comment keeps the words it was copied with.': 'Kopyalanan bir yorum, kopyalandığı sözcükleri korur.',
+    /* An edit suggested to a document. */
+    'A suggestion can’t be edited. Withdraw it and suggest again.': 'Bir öneri düzenlenemez. Geri çekip yeniden önerin.',
+    'Accept, decline or withdraw this suggestion.': 'Bu öneriyi kabul edin, reddedin veya geri çekin.',
+    'You have too many open suggestions on this document. Wait until some are decided, or withdraw some.':
+      'Bu belgede çok fazla açık öneriniz var. Bazıları için karar verilmesini bekleyin veya bazılarını geri çekin.',
+    'This document has too many open suggestions. Accept, decline or withdraw some first.':
+      'Bu belgede çok fazla açık öneri var. Önce bazılarını kabul edin, reddedin veya geri çekin.',
+    'This comment isn’t a suggested edit.': 'Bu yorum önerilen bir düzenleme değil.',
+    'This suggestion was already decided.': 'Bu öneri için zaten karar verildi.',
+    'These words changed after the edit was suggested, so nothing was changed.':
+      'Bu sözcükler öneriden sonra değişti, bu yüzden hiçbir şey değiştirilmedi.',
     'A task with more than 1,000 comments can’t be copied with them.':
       '1.000’den fazla yorumu olan bir görev yorumlarıyla birlikte kopyalanamaz.',
     'That list was deleted. Choose another.': 'Bu liste silindi. Başka bir liste seçin.',
@@ -701,6 +712,33 @@ export const ERRORS_TR: ErrorWords = {
     [
       /^Two of the places cut into the same mention or task\. Give the words around each so they are found apart\.$/,
       () => 'Yerlerden ikisi aynı bahsetmeyi veya görevi bölüyor. Ayrı ayrı bulunmaları için her birinin çevresindeki sözcükleri verin.',
+    ],
+    /* An edit suggested to a document. */
+    [
+      /^(?:Edit (\d+): )?old and new are the same: there is nothing to suggest\.$/,
+      (m) => `${edit(m)}old ve new aynı, önerilecek bir şey yok.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One call suggests at most (\d+) changes\. Send the rest in another\.$/,
+      (m) => `${edit(m)}Bir çağrı en fazla ${m[2]} değişiklik önerir. Kalanını başka bir çağrıyla gönderin.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?One suggestion changes at most (\d+) characters into at most (\d+)\. Suggest it in smaller parts\.$/,
+      (m) => `${edit(m)}Bir öneri en fazla ${m[2]} karakteri en fazla ${m[3]} karakterle değiştirir. Daha küçük parçalar halinde önerin.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?This is on the same words as another of the edits\. Suggest them as one\.$/,
+      (m) => `${edit(m)}Düzenlemelerden bir başkası da aynı sözcüklerde. İkisini tek öneri yapın.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?A mention, a task, a line break, a link or other formatting is among the words this changes, and accepting it would lose that\. Send an edit for the words on each side of it\.$/,
+      (m) =>
+        `${edit(m)}Değiştirilen sözcüklerin arasında bir bahsetme, görev, satır sonu, bağlantı veya başka bir biçimlendirme var ve bu kaybolur. Her iki yandaki sözcükler için ayrı bir düzenleme gönderin.`,
+    ],
+    [
+      /^(?:Edit (\d+): )?There are no words here to mark: a mention, a task or a line break stands alone\. Suggest a change to words\.$/,
+      (m) =>
+        `${edit(m)}Burada işaretlenecek sözcük yok, yalnızca bir bahsetme, görev veya satır sonu var. Sözcükler için bir değişiklik önerin.`,
     ],
     [/^At most (\d+) edits at once\.$/, (m) => `Aynı anda en fazla ${m[1]} düzenleme.`],
     /* `files.ts`: an edit refused once the document moved past the revision read. */

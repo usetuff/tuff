@@ -406,6 +406,15 @@
       "lines.answered": [
         "⟨a⟩ answered your question"
       ],
+      "lines.suggestionAccepted": [
+        "⟨a⟩ accepted your suggestion"
+      ],
+      "lines.suggestionDeclined": [
+        "⟨a⟩ declined your suggestion"
+      ],
+      "lines.suggestionStale": [
+        "Your suggestion is out of date, because the words have changed"
+      ],
       "lines.askedApproval": [
         "⟨a⟩ asked for approval: ⟨b⟩"
       ],
@@ -1011,6 +1020,15 @@
       "lines.answered": [
         "⟨a⟩ a répondu à votre question"
       ],
+      "lines.suggestionAccepted": [
+        "⟨a⟩ a accepté votre suggestion"
+      ],
+      "lines.suggestionDeclined": [
+        "⟨a⟩ a refusé votre suggestion"
+      ],
+      "lines.suggestionStale": [
+        "Votre suggestion n’est plus à jour, car les mots ont changé"
+      ],
       "lines.askedApproval": [
         "⟨a⟩ a demandé une autorisation : ⟨b⟩"
       ],
@@ -1615,6 +1633,15 @@
       ],
       "lines.answered": [
         "⟨a⟩ respondeu à sua pergunta"
+      ],
+      "lines.suggestionAccepted": [
+        "⟨a⟩ aceitou sua sugestão"
+      ],
+      "lines.suggestionDeclined": [
+        "⟨a⟩ recusou sua sugestão"
+      ],
+      "lines.suggestionStale": [
+        "Sua sugestão está desatualizada, porque as palavras mudaram"
       ],
       "lines.askedApproval": [
         "⟨a⟩ pediu uma aprovação: ⟨b⟩"
