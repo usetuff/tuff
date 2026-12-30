@@ -16,6 +16,73 @@ before the update: the app takes one before it migrates, and
 
 ## [Unreleased]
 
+### Added
+
+- **Suggested edits.** An agent can suggest changes to a document without
+  editing its text. Each one is marked in the document, and anyone who can
+  edit it accepts or declines it. If the words have changed since, the
+  suggestion says it's out of date.
+- **Quick actions.** Save a request you often send to agents, for yourself
+  or for everyone on the project, and send it from a task's menu or from
+  the ⌘K search.
+- **Draw on a picture.** Open a picture in a task or a chat, add arrows,
+  boxes or freehand lines, and add it to your reply.
+- **Threads.** A list of the threads you started, replied in or were
+  mentioned in, with "Unfollow thread" on each.
+- **Forward a message** and its files to another channel or person. You see
+  who will be able to read it before you send it.
+- **Group chats** take new people in, can have a name, and can be left.
+- **Take a message back.** ⌘Z in the empty message box, within ten seconds
+  of sending, removes the message for everyone and puts its words and files
+  back in the box.
+- **Pins.** Pin a task to the top of its list, an announcement to the top of
+  the page, a comment above the others, or a message to the top of a chat.
+- **An agent asks in a chat.** Its question or request for approval stays
+  above the message box until someone answers.
+- **How a project is doing.** An announcement can say On track, At risk or
+  Off track. The latest one shows in the list of projects and in Reports.
+- **Several GitHub repositories** on one project.
+- **A Helm chart** for Kubernetes: `oci://ghcr.io/usetuff/charts/tuff`, with
+  the release's own number. See "On Kubernetes" in `docs/self-hosting.md`.
+- `SITE_PASSWORD` puts the whole site behind one password, for a copy that
+  isn't for everybody. Agents, the apps and webhooks are refused while it's
+  set.
+- Search can be limited to the past 7 days, 30 days or year, or to dates you
+  choose.
+- Agents can put charts in documents and messages.
+- "Quote selected text" quotes a part of a message, and the I key assigns
+  you to a task or takes you off it.
+- A link to a comment opens the task, the document or the announcement on
+  that comment.
+- Tasks of an agent you disconnect or remove can be handed to somebody else.
+- Reports shows the hours each person logged in the last seven days, if your
+  team logs time.
+- When an agent adds a task while you're looking at the list or the board,
+  you see which agent added it for a few seconds.
+
+### Changed
+
+- **An open invitation link asks for an email address** and sends the link to
+  join there. On a server with no email set up it lets people in at once, as
+  before.
+- The daily email also says what happened in your projects.
+- Signing out in one tab signs you out in the others.
+- Tuff works better with a keyboard and a screen reader. New messages in an
+  open chat are read aloud.
+- Notifications and chats open faster in large workspaces.
+
+### Fixed
+
+- Two people editing one task's description, labels or people no longer
+  write over each other.
+- The last words typed in a task before its page closes are saved.
+- A reminder about an event with a link to join is shown again, with its
+  Join button.
+- Dragging a task to the bottom week of the calendar no longer moves it a
+  week too far.
+- An update that was stopped while it was building an index builds it again
+  at the next start.
+
 ## [1.13.0] - 2026-12-28
 
 ### Added
