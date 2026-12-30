@@ -347,6 +347,9 @@ export const ERRORS_HY: ErrorWords = {
     'That Slack workspace is connected to another Tuff workspace.':
       'Այդ Slack աշխատանքային տարածքը միացված է այլ Tuff աշխատանքային տարածքի։',
     'Slack didn’t answer. Try again in a moment.': 'Slack-ը չպատասխանեց։ Նորից փորձեք մի պահից։',
+    'That isn’t a Discord webhook’s address.': 'Սա Discord-ի webhook-ի հասցե չէ։',
+    'Discord didn’t answer. Try again in a moment.': 'Discord-ը չպատասխանեց։ Նորից փորձեք մի պահից։',
+    'Discord doesn’t know that webhook. Copy its address again.': 'Discord-ը չգիտի այդ webhook-ը։ Նորից պատճենեք դրա հասցեն։',
     'Connect Slack in the workspace’s settings first.': 'Նախ միացրեք Slack-ը աշխատանքային տարածքի կարգավորումներում։',
     'Slack stopped accepting Tuff. The owner connects it again in Settings.':
       'Slack-ը դադարեց ընդունել Tuff-ը։ Սեփականատերը նորից միացնում է այն Կարգավորումներում։',

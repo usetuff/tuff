@@ -112,6 +112,7 @@ import { feedback, feedbackPublic } from './feedback.js'
 import { githubApi, githubHooks, githubReturns } from './github.js'
 import { forgeApi, forgeHooks } from './forge.js'
 import { incomingHooks, roomHooks } from './hooks.js'
+import { discordApi } from './discord.js'
 import { slackApi, slackHooks, slackReturns } from './slack.js'
 import { watching } from '../watchdog.js'
 import { onlyLocalhost } from '../tryLocalhost.js'
@@ -846,7 +847,7 @@ const ACCOUNT_ONLY =
 /* And, from a project, a link that sends its work out of the workspace — a
    Slack channel, a GitHub repository, one on GitLab or Gitea —
    made or taken away. */
-const SENT_OUT = /^\/api\/projects\/[^/]+\/(slack|github|forge)$/
+const SENT_OUT = /^\/api\/projects\/[^/]+\/(slack|discord|github|forge)$/
 /* And a pull request merged, which is done with the person's own GitHub. */
 const PULL_MERGE = /^\/api\/tasks\/[^/]+\/pulls\/[^/]+\/merge$/
 /* And a project or a file deleted for good, which nothing brings back —
@@ -1545,6 +1546,7 @@ app.route('/api', oauthApi)
 app.route('/api', githubApi)
 app.route('/api', forgeApi)
 app.route('/api', slackApi)
+app.route('/api', discordApi)
 app.route('/api', feedback)
 /* Your own server's owner screen — 404 on the service. */
 app.route('/api', instanceApi)

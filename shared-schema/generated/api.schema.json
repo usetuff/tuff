@@ -13938,6 +13938,59 @@
         "link"
       ]
     },
+    "DiscordLink": {
+      "title": "DiscordLink",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "linked_by_name": {
+          "type": "string"
+        },
+        "stopped_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stopped": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "linked_by_name",
+        "stopped_at",
+        "stopped"
+      ]
+    },
+    "ProjectDiscord": {
+      "title": "ProjectDiscord",
+      "type": "object",
+      "properties": {
+        "link": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DiscordLink"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "can_link": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "link",
+        "can_link"
+      ]
+    },
     "TasksImported": {
       "title": "TasksImported",
       "type": "object",

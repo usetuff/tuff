@@ -87,6 +87,7 @@ import * as sidebar from './sidebar.js'
 import * as signUp from './signUp.js'
 import * as slack from './slack.js'
 import * as slackImport from './slackImport.js'
+import * as discordPosts from './discordPosts.js'
 import * as slackPosts from './slackPosts.js'
 import * as star from './star.js'
 import * as stats from './stats.js'
@@ -192,6 +193,7 @@ const words: Dictionary = {
   signUp,
   slack,
   slackImport,
+  discordPosts,
   slackPosts,
   star,
   stats,

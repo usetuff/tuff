@@ -38,6 +38,8 @@ export const DONE: Words<typeof en.DONE> = {
   'project.forge.remove': '断开了项目的 GitLab 或 Gitea 仓库',
   'project.ai_budget': '更改了项目的 AI 预算',
   'github.install': '连接了 GitHub',
+  'project.discord': '选择了项目的 Discord 频道',
+  'project.discord.stop': '停止将项目发布到 Discord',
   'project.slack': '选择了项目的 Slack 频道',
   'project.feedback.on': '开启了项目的反馈页面',
   'project.feedback.off': '关闭了项目的反馈页面',

@@ -39,6 +39,8 @@ export const DONE: Words<typeof en.DONE> = {
   'project.forge.remove': '프로젝트의 GitLab 또는 Gitea 저장소 연결을 해제했어요',
   'project.ai_budget': '프로젝트 AI 예산을 변경했어요',
   'github.install': 'GitHub를 연결했어요',
+  'project.discord': '프로젝트의 Discord 채널을 선택했어요',
+  'project.discord.stop': '프로젝트의 Discord 게시를 중지했어요',
   'project.slack': '프로젝트의 Slack 채널을 선택했어요',
   'project.feedback.on': '프로젝트 피드백 페이지를 켰어요',
   'project.feedback.off': '프로젝트 피드백 페이지를 껐어요',

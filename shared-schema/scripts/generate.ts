@@ -279,6 +279,8 @@ const RESPONSES: Record<string, z.ZodType> = {
   SlackChannels: S.SlackChannels,
   SlackLink: S.SlackLink,
   ProjectSlack: S.ProjectSlack,
+  DiscordLink: S.DiscordLink,
+  ProjectDiscord: S.ProjectDiscord,
   TasksImported: S.TasksImported,
   ImportTeam: S.ImportTeam,
   ImportTeams: S.ImportTeams,

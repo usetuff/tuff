@@ -31,6 +31,8 @@ export const DONE: Words<typeof en.DONE> = {
   'project.forge.remove': 'memutuskan repositori GitLab atau Gitea dari proyek',
   'project.ai_budget': 'mengubah anggaran AI proyek',
   'github.install': 'menghubungkan GitHub',
+  'project.discord': 'memilih saluran Discord proyek',
+  'project.discord.stop': 'berhenti memposting proyek ke Discord',
   'project.slack': 'memilih saluran Slack proyek',
   'project.feedback.on': 'mengaktifkan halaman masukan proyek',
   'project.feedback.off': 'menonaktifkan halaman masukan proyek',

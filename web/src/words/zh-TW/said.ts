@@ -38,6 +38,8 @@ export const DONE: Words<typeof en.DONE> = {
   'project.forge.remove': '中斷了專案的 GitLab 或 Gitea 存放庫連結',
   'project.ai_budget': '變更了專案的 AI 預算',
   'github.install': '連結了 GitHub',
+  'project.discord': '選擇了專案的 Discord 頻道',
+  'project.discord.stop': '停止將專案發布到 Discord',
   'project.slack': '選擇了專案的 Slack 頻道',
   'project.feedback.on': '開啟了專案的意見回饋頁面',
   'project.feedback.off': '關閉了專案的意見回饋頁面',

@@ -3380,6 +3380,18 @@ export const SlackLink = z.object({
   stopped: z.string().nullable(),
 })
 export const ProjectSlack = z.object({ link: SlackLink.nullable() })
+/**
+ * The Discord channel a project posts to — `GET /api/projects/:id/discord`,
+ * `name` is what the channel's webhook is called;
+ * its address is never answered. `can_link` is the owner's.
+ */
+export const DiscordLink = z.object({
+  name: z.string(),
+  linked_by_name: z.string(),
+  stopped_at: z.string().nullable(),
+  stopped: z.string().nullable(),
+})
+export const ProjectDiscord = z.object({ link: DiscordLink.nullable(), can_link: z.boolean() })
 
 /** A page of a spreadsheet's tasks written — `POST /api/projects/:id/import/tasks`. */
 export const TasksImported = z.object({ written: z.number().int() })
@@ -3723,7 +3735,7 @@ export const AUDIT_TYPES = {
   settings: ['workspace.settings', 'project.public.on', 'project.public.off', 'project.public.password'],
   deletions: ['project.delete', 'project.restore', 'project.purged', 'workspace.delete', 'workspace.restore'],
   integrations: [
-    'slack.connect', 'slack.disconnect', 'github.install', 'github.remove',
+    'slack.connect', 'slack.disconnect', 'project.discord', 'project.discord.stop', 'github.install', 'github.remove',
     'agent.connect', 'agent.disconnect', 'webhook.create', 'webhook.remove', 'webhook.update', 'agent.reach',
     /* An agent's switch to push, merge and delete branches without asking. */
     'agent.git_without_asking',

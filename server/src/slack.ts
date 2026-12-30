@@ -168,7 +168,9 @@ export function excerpt(text: string, n = 300): string {
   if (flat.length <= n) return flat
   const cut = flat.slice(0, n)
   const space = cut.lastIndexOf(' ')
-  return `${(space > n * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`
+  /* Not between the halves of one character: an emoji cut in two is not text. */
+  const whole = cut.replace(/[\ud800-\udbff]$/, '')
+  return `${(space > n * 0.6 ? cut.slice(0, space) : whole).trimEnd()}…`
 }
 
 export type Owed = {

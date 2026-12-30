@@ -410,6 +410,7 @@ Everything else goes out only once you set it up:
 | `appleid.apple.com` | Apple sign-in is set up | Signing in, and fetching Apple's keys to check it. |
 | `github.com`, `api.github.com` | GitHub sign-in or the GitHub App is set up | Signing in, and a linked repository's issues and pull requests. |
 | `slack.com` | The Slack app is set up | What a project posts to Slack. |
+| `discord.com` | An owner sets a project's Discord channel | That project's new and finished tasks, comments and announcements, to the webhook whose address they pasted. |
 | `api.push.apple.com`, `api.sandbox.push.apple.com` | `APNS_KEY` is set | Pushes to iPhones. |
 | `fcm.googleapis.com`, `oauth2.googleapis.com` | `FCM_SERVICE_ACCOUNT` is set | Pushes to Android phones. |
 | `challenges.cloudflare.com` | The Turnstile keys are set | A project's public feedback page loads Turnstile there, and the server checks each message with it. |

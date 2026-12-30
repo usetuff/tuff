@@ -125,6 +125,7 @@ export const projectSettingsReads = (id: string, can: string[]) => [
   `/projects/${id}/forge`,
   '/slack',
   `/projects/${id}/slack`,
+  `/projects/${id}/discord`,
   `/projects/${id}/feedback`,
   ...(can.includes('people.read') ? ['/people'] : []),
 ]

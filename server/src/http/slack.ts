@@ -273,7 +273,7 @@ slackApi.get('/projects/:id/slack', async (c) => {
       tx<LinkRow[]>`
       select l.channel_id, l.channel_name, l.private, a.name as linked_by_name, l.stopped_at, l.stopped
       from slack_link l join actor a on a.id = l.linked_by
-      where l.project_id = ${c.req.param('id')} and l.deleted_at is null`,
+      where l.project_id = ${c.req.param('id')} and l.service = 'slack' and l.deleted_at is null`,
   )
   /* A private channel's name, as in the list, is the owner's. */
   if (link?.private && !owns(ctx)) link.channel_name = ''
@@ -306,7 +306,7 @@ slackApi.put('/projects/:id/slack', async (c) => {
   const done = await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
     const [p] = await tx`select 1 from project where id = ${projectId} and deleted_at is null`
     if (!p) return false
-    await tx`update slack_link set deleted_at = now() where project_id = ${projectId} and deleted_at is null`
+    await tx`update slack_link set deleted_at = now() where project_id = ${projectId} and service = 'slack' and deleted_at is null`
     await tx`
       insert into slack_link (id, workspace_id, project_id, connection_id, channel_id, channel_name, private, linked_by)
       values (${uuidv7()}, ${ctx.workspaceId}, ${projectId}, ${row.id}, ${channel.id}, ${channel.name}, ${channel.private}, ${ctx.actorId})`
@@ -329,7 +329,8 @@ slackApi.delete('/projects/:id/slack', async (c) => {
   if (!UUID.test(projectId)) return c.json(missing, 404)
   if (!byHand(ctx) || !allowIn(ctx, 'project.tools', projectId)) return c.json(forbidden, 403)
   await withActor(ctx.actorId, ctx.workspaceId, async (tx) => {
-    const gone = await tx`update slack_link set deleted_at = now() where project_id = ${projectId} and deleted_at is null returning 1`
+    const gone =
+      await tx`update slack_link set deleted_at = now() where project_id = ${projectId} and service = 'slack' and deleted_at is null returning 1`
     if (gone.length) await record(tx, ctx, 'project.slack.stop', { projectId, objectType: 'project', objectId: projectId })
   })
   return c.body(null, 204)

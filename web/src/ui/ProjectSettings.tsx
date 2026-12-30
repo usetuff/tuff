@@ -2,6 +2,7 @@ import { ProjectGithub } from './Github.jsx'
 import { ProjectForge } from './Forge.jsx'
 import { WeekSettings } from './projectSettings/week.jsx'
 import { ProjectSlack } from './Slack.jsx'
+import { ProjectDiscord } from './Discord.jsx'
 import { FeedbackSettings } from './FeedbackSettings.jsx'
 import { BoardSharing } from './BoardSharing.jsx'
 import { Fragment, useCallback, useEffect, useState } from 'react'
@@ -671,6 +672,8 @@ export function ProjectSettings({
 
         {/* The Slack channel it posts its news to. */}
         <ProjectSlack projectId={project.id} may={mayLinkOut} />
+        {/* And its Discord channel, by that channel's own webhook. */}
+        <ProjectDiscord projectId={project.id} may={mayLinkOut} />
 
         {/* Its channels nobody is in any more, to end. */}
         {tools.includes('messages') && <EmptyChannels projectId={project.id} projectName={project.name} />}

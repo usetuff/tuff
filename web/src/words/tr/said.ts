@@ -33,6 +33,8 @@ export const DONE: Words<typeof en.DONE> = {
   'project.forge.remove': 'projenin GitLab veya Gitea deposuyla bağlantısını kesti',
   'project.ai_budget': 'projenin yapay zekâ bütçesini değiştirdi',
   'github.install': 'GitHub’ı bağladı',
+  'project.discord': 'projenin Discord kanalını seçti',
+  'project.discord.stop': 'projeyi Discord’a göndermeyi durdurdu',
   'project.slack': 'projenin Slack kanalını seçti',
   'project.feedback.on': 'projenin geri bildirim sayfasını açtı',
   'project.feedback.off': 'projenin geri bildirim sayfasını kapattı',

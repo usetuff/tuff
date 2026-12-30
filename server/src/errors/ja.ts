@@ -345,6 +345,10 @@ export const ERRORS_JA: ErrorWords = {
     'Slack didn’t confirm it. Try again.': 'Slackで確認できませんでした。もう一度お試しください。',
     'That Slack workspace is connected to another Tuff workspace.': 'このSlackワークスペースは別のTuffワークスペースに接続されています。',
     'Slack didn’t answer. Try again in a moment.': 'Slackから応答がありません。しばらくしてからもう一度お試しください。',
+    'That isn’t a Discord webhook’s address.': 'DiscordのWebhookのアドレスではありません。',
+    'Discord didn’t answer. Try again in a moment.': 'Discordから応答がありません。しばらくしてからもう一度お試しください。',
+    'Discord doesn’t know that webhook. Copy its address again.':
+      'Discordにそのwebhookが見つかりません。アドレスをもう一度コピーしてください。',
     'Connect Slack in the workspace’s settings first.': '先にワークスペースの設定でSlackを接続してください。',
     'Slack stopped accepting Tuff. The owner connects it again in Settings.':
       'SlackがTuffを受け付けなくなりました。オーナーが設定でもう一度接続してください。',

@@ -216,6 +216,9 @@ data class Contract (
     @SerialName("DirectMade")
     val directMade: DirectMade? = null,
 
+    @SerialName("DiscordLink")
+    val discordLink: DiscordLink? = null,
+
     @SerialName("DocVersion")
     val docVersion: DocVersion? = null,
 
@@ -602,6 +605,9 @@ data class Contract (
 
     @SerialName("ProjectBin")
     val projectBin: ProjectBin? = null,
+
+    @SerialName("ProjectDiscord")
+    val projectDiscord: ProjectDiscord? = null,
 
     @SerialName("ProjectForge")
     val projectForge: ProjectForge? = null,
@@ -2583,6 +2589,18 @@ data class DesktopPush (
 @Serializable
 data class DirectMade (
     val id: String
+)
+
+@Serializable
+data class DiscordLink (
+    @SerialName("linked_by_name")
+    val linkedByName: String,
+
+    val name: String,
+    val stopped: String? = null,
+
+    @SerialName("stopped_at")
+    val stoppedAt: String? = null
 )
 
 @Serializable
@@ -5559,6 +5577,14 @@ data class ProjectInBin (
     val description: String? = null,
     val id: String,
     val name: String
+)
+
+@Serializable
+data class ProjectDiscord (
+    @SerialName("can_link")
+    val canLink: Boolean,
+
+    val link: DiscordLink? = null
 )
 
 @Serializable

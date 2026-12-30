@@ -319,6 +319,9 @@ export const ERRORS_HI: ErrorWords = {
     'Slack didn’t confirm it. Try again.': 'Slack ने इसकी पुष्टि नहीं की। फिर से कोशिश करें।',
     'That Slack workspace is connected to another Tuff workspace.': 'यह Slack वर्कस्पेस किसी दूसरे Tuff वर्कस्पेस से कनेक्ट है।',
     'Slack didn’t answer. Try again in a moment.': 'Slack ने जवाब नहीं दिया। थोड़ी देर में फिर से कोशिश करें।',
+    'That isn’t a Discord webhook’s address.': 'यह Discord के वेबहुक का पता नहीं है।',
+    'Discord didn’t answer. Try again in a moment.': 'Discord ने जवाब नहीं दिया। थोड़ी देर में फिर कोशिश करें।',
+    'Discord doesn’t know that webhook. Copy its address again.': 'Discord इस वेबहुक को नहीं जानता। इसका पता फिर से कॉपी करें।',
     'Connect Slack in the workspace’s settings first.': 'पहले वर्कस्पेस की सेटिंग में Slack कनेक्ट करें।',
     'Slack stopped accepting Tuff. The owner connects it again in Settings.':
       'Slack ने Tuff को स्वीकार करना बंद कर दिया है। मालिक इसे सेटिंग में फिर से कनेक्ट करते हैं।',

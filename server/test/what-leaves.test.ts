@@ -28,6 +28,7 @@ const SENT: Record<string, string> = {
   'www.googleapis.com': "Google's keys, to check a Google sign-in",
   'appleid.apple.com': 'Apple sign-in, and its keys',
   'slack.com': 'the Slack app',
+  'discord.com': 'a project’s Discord channel, by the webhook its owner pasted',
   'api.push.apple.com': 'iPhone pushes, with APNS_KEY',
   'api.sandbox.push.apple.com': 'iPhone pushes from a development build',
   'fcm.googleapis.com': 'Android pushes, with FCM_SERVICE_ACCOUNT',

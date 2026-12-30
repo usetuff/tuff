@@ -760,6 +760,7 @@ async function write(job: Job, zip: ZipWriter): Promise<{ counts: Record<string,
   await counted(
     'integrations',
     (tx) => tx`select ((select count(*) from slack_connection where workspace_id = ${ws} and deleted_at is null)
+                     + (select count(*) from slack_link where workspace_id = ${ws} and service = 'discord' and deleted_at is null)
                      + (select count(*) from github_install where workspace_id = ${ws} and deleted_at is null)
                      + (select count(*) from forge_link where workspace_id = ${ws} and deleted_at is null))::int as n`,
   )

@@ -46,6 +46,8 @@ export const DONE = say<Record<string, string>>('said', 'DONE', {
   'project.forge.remove': 'disconnected the project’s GitLab or Gitea repository',
   'project.ai_budget': 'changed the project’s AI budget',
   'github.install': 'connected GitHub',
+  'project.discord': 'chose the project’s Discord channel',
+  'project.discord.stop': 'stopped posting the project to Discord',
   'project.slack': 'chose the project’s Slack channel',
   'project.feedback.on': 'turned on the project’s feedback page',
   'project.feedback.off': 'turned off the project’s feedback page',

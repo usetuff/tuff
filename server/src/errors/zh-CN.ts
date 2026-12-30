@@ -309,6 +309,9 @@ export const ERRORS_ZH_CN: ErrorWords = {
     'Slack didn’t confirm it. Try again.': 'Slack 未确认，请重试。',
     'That Slack workspace is connected to another Tuff workspace.': '该 Slack 工作区已连接到另一个 Tuff 工作区。',
     'Slack didn’t answer. Try again in a moment.': 'Slack 没有响应。请稍后重试。',
+    'That isn’t a Discord webhook’s address.': '这不是 Discord 的 Webhook 地址。',
+    'Discord didn’t answer. Try again in a moment.': 'Discord 没有响应。请稍后重试。',
+    'Discord doesn’t know that webhook. Copy its address again.': 'Discord 找不到该 Webhook。请重新复制地址。',
     'Connect Slack in the workspace’s settings first.': '请先在工作区设置中连接 Slack。',
     'Slack stopped accepting Tuff. The owner connects it again in Settings.': 'Slack 已不再接受 Tuff。所有者需要在设置中重新连接。',
     'Tuff can’t post in that channel. In a private channel, add the app first.':

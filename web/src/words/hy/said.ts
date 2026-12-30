@@ -31,6 +31,8 @@ export const DONE: Words<typeof en.DONE> = {
   'project.forge.remove': 'անջատեց նախագծի GitLab-ի կամ Gitea-ի պահոցը',
   'project.ai_budget': 'փոխեց նախագծի ԱԲ բյուջեն',
   'github.install': 'միացրեց GitHub-ը',
+  'project.discord': 'ընտրեց նախագծի Discord ալիքը',
+  'project.discord.stop': 'դադարեցրեց նախագծի հրապարակումը Discord-ում',
   'project.slack': 'ընտրեց նախագծի Slack ալիքը',
   'project.feedback.on': 'միացրեց նախագծի հետադարձ կապի էջը',
   'project.feedback.off': 'անջատեց նախագծի հետադարձ կապի էջը',

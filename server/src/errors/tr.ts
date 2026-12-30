@@ -319,6 +319,9 @@ export const ERRORS_TR: ErrorWords = {
     'Slack didn’t confirm it. Try again.': 'Slack bunu onaylamadı. Tekrar deneyin.',
     'That Slack workspace is connected to another Tuff workspace.': 'Bu Slack çalışma alanı başka bir Tuff çalışma alanına bağlı.',
     'Slack didn’t answer. Try again in a moment.': 'Slack yanıt vermedi. Birazdan tekrar deneyin.',
+    'That isn’t a Discord webhook’s address.': 'Bu bir Discord webhook adresi değil.',
+    'Discord didn’t answer. Try again in a moment.': 'Discord yanıt vermedi. Birazdan tekrar deneyin.',
+    'Discord doesn’t know that webhook. Copy its address again.': 'Discord bu webhook’u tanımıyor. Adresini yeniden kopyalayın.',
     'Connect Slack in the workspace’s settings first.': 'Önce çalışma alanının ayarlarından Slack’i bağlayın.',
     'Slack stopped accepting Tuff. The owner connects it again in Settings.':
       'Slack, Tuff’ı kabul etmeyi bıraktı. Sahip, Ayarlar bölümünden yeniden bağlar.',

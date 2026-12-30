@@ -342,6 +342,9 @@ export const ERRORS_ID: ErrorWords = {
     'Slack didn’t confirm it. Try again.': 'Slack tidak mengonfirmasinya. Coba lagi.',
     'That Slack workspace is connected to another Tuff workspace.': 'Ruang kerja Slack itu terhubung ke ruang kerja Tuff lain.',
     'Slack didn’t answer. Try again in a moment.': 'Slack tidak merespons. Coba lagi sebentar lagi.',
+    'That isn’t a Discord webhook’s address.': 'Itu bukan alamat webhook Discord.',
+    'Discord didn’t answer. Try again in a moment.': 'Discord tidak merespons. Coba lagi sebentar lagi.',
+    'Discord doesn’t know that webhook. Copy its address again.': 'Discord tidak mengenal webhook itu. Salin lagi alamatnya.',
     'Connect Slack in the workspace’s settings first.': 'Hubungkan Slack di pengaturan ruang kerja terlebih dahulu.',
     'Slack stopped accepting Tuff. The owner connects it again in Settings.':
       'Slack berhenti menerima Tuff. Pemilik perlu menghubungkannya lagi di Pengaturan.',

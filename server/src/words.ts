@@ -527,6 +527,9 @@ export const ERRORS_FR: Record<string, string> = {
   'That Slack workspace is connected to another Tuff workspace.':
     'Cet espace de travail Slack est connecté à un autre espace de travail Tuff.',
   'Slack didn’t answer. Try again in a moment.': 'Slack n’a pas répondu. Réessayez dans un instant.',
+  'That isn’t a Discord webhook’s address.': 'Ce n’est pas l’adresse d’un webhook Discord.',
+  'Discord didn’t answer. Try again in a moment.': 'Discord n’a pas répondu. Réessayez dans un instant.',
+  'Discord doesn’t know that webhook. Copy its address again.': 'Discord ne connaît pas ce webhook. Copiez à nouveau son adresse.',
   'Connect Slack in the workspace’s settings first.': 'Connectez d’abord Slack dans les paramètres de l’espace de travail.',
   'Slack stopped accepting Tuff. The owner connects it again in Settings.':
     'Slack n’accepte plus Tuff. Le propriétaire le reconnecte dans les paramètres.',
@@ -1197,6 +1200,9 @@ export const ERRORS_PT: Record<string, string> = {
   'That Slack workspace is connected to another Tuff workspace.':
     'Esse espaço de trabalho do Slack está conectado a outro espaço de trabalho do Tuff.',
   'Slack didn’t answer. Try again in a moment.': 'O Slack não respondeu. Tente novamente em instantes.',
+  'That isn’t a Discord webhook’s address.': 'Esse não é o endereço de um webhook do Discord.',
+  'Discord didn’t answer. Try again in a moment.': 'O Discord não respondeu. Tente novamente em instantes.',
+  'Discord doesn’t know that webhook. Copy its address again.': 'O Discord não conhece esse webhook. Copie o endereço de novo.',
   'Connect Slack in the workspace’s settings first.': 'Conecte o Slack nas configurações do espaço de trabalho primeiro.',
   'Slack stopped accepting Tuff. The owner connects it again in Settings.':
     'O Slack deixou de aceitar o Tuff. O proprietário pode conectá-lo de novo em Configurações.',

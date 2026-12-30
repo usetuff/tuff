@@ -151,6 +151,11 @@ export function sentence(e: AuditEvent): string {
       return W.connected(who, named('Slack', said('team')))
     case 'slack.disconnect':
       return W.disconnected(who, 'Slack')
+    /* Where one project's news goes, the owner's to say. */
+    case 'project.discord':
+      return W.connected(who, named('Discord', project))
+    case 'project.discord.stop':
+      return W.disconnected(who, named('Discord', project))
     case 'github.install':
       return W.connected(who, named('GitHub', said('account')))
     case 'github.remove':

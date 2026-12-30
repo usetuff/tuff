@@ -13,6 +13,7 @@ process.env.APP_URL ??= 'https://tuff.example.org'
 
 const { app } = await import('../src/http/routes.js')
 const { slackOut, slackUnfurl } = await import('../src/slackWork.js')
+const { escape: escapeForDiscord, messageOf: discordMessage, webhookOf } = await import('../src/discord.js')
 const { env } = await import('../src/env.js')
 const { createHmac } = await import('node:crypto')
 const { escape, excerpt, messageOf } = await import('../src/slack.js')
@@ -625,4 +626,301 @@ test('the application role cannot read a preview, and a connection before previe
   await db`update slack_connection set scopes = 'chat:write,chat:write.public,channels:read,groups:read' where workspace_id = ${owner.workspaceId} and deleted_at is null`
   const hello = (await (await call('/api/slack', owner.token)).json()) as { connection: { previews: boolean } }
   assert.equal(hello.connection.previews, false)
+})
+
+/* =============================================================== Discord
+ *
+ * Here and not in a file of its own: the two share
+ * one queue, and two files at once would each post what the other is owed.
+ */
+
+/* A fake Discord: each webhook by its id, and what has been posted to it. */
+type Hook = {
+  token: string
+  type: number
+  channel: string
+  answers: { status: number; body?: unknown }[]
+  posted: Record<string, unknown>[]
+}
+const hooks = new Map<string, Hook>()
+const asked: string[] = []
+const beforeDiscord = globalThis.fetch
+globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+  if (!/discord/.test(url)) return beforeDiscord(input, init)
+  asked.push(url)
+  const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
+  const m = /^https:\/\/discord\.com\/api\/v10\/webhooks\/(\d+)\/([\w-]+)(\?wait=true)?$/.exec(url)
+  const h = m ? hooks.get(m[1]!) : undefined
+  if (!m || !h || h.token !== m[2]) return json({ code: 10015, message: 'Unknown Webhook' }, 404)
+  assert.equal(init?.redirect, 'manual')
+  if (init?.method !== 'POST')
+    return json({ id: m[1], type: h.type, channel_id: h.channel, guild_id: '1', name: 'Tuff news', token: h.token })
+  const next = h.answers.shift()
+  if (next && next.status !== 200) return json(next.body ?? {}, next.status)
+  h.posted.push(JSON.parse(String(init.body)) as Record<string, unknown>)
+  return json({ id: '1' })
+}) as typeof fetch
+
+let n = 0
+function webhook(type = 1) {
+  const id = String(BigInt(Date.now()) * 1000n + BigInt(++n))
+  const token = `s3cret-${uuidv7()}_x`
+  const hook: Hook = { token, type, channel: `9${id}`, answers: [], posted: [] }
+  hooks.set(id, hook)
+  return { id, token, hook, url: `https://discord.com/api/webhooks/${id}/${token}` }
+}
+
+const passes = async (k: number) => {
+  for (let i = 0; i < k; i++) await slackOut(20)
+}
+const waiting = async (project: string) =>
+  (await db<{ n: number }[]>`select count(*)::int as n from slack_out where project_id = ${project} and done_at is null`)[0]!.n
+
+const addresses = async (project: string) =>
+  (await db<{ n: number }[]>`select count(*)::int as n from slack_link where project_id = ${project} and webhook_enc is not null`)[0]!.n
+
+test('only a webhook of Discord’s own is an address', () => {
+  const t = 'a'.repeat(68)
+  for (const good of [
+    `https://discord.com/api/webhooks/123456789/${t}`,
+    ` https://discordapp.com/api/webhooks/123456789/${t}/ `,
+    `https://ptb.discord.com/api/v10/webhooks/123456789/${t}?wait=true`,
+  ])
+    assert.deepEqual(webhookOf(good), { id: '123456789', token: t }, good)
+  for (const bad of [
+    `http://discord.com/api/webhooks/123456789/${t}`,
+    `https://discord.com.evil.example/api/webhooks/123456789/${t}`,
+    `https://evil.example/https://discord.com/api/webhooks/123456789/${t}`,
+    `https://discord.com@evil.example/api/webhooks/123456789/${t}`,
+    `https://me:pw@discord.com/api/webhooks/123456789/${t}`,
+    `https://discord.com:8443/api/webhooks/123456789/${t}`,
+    `https://discord.com/api/webhooks/123456789/${t}/slack`,
+    `https://discord.com/api/webhooks/123456789/../../users/${t}`,
+    `https://discord.com/api/webhooks/123456789/${t}%2f..`,
+    'https://discord.com/api/webhooks/1',
+    'not an address',
+  ])
+    assert.equal(webhookOf(bad), null, bad)
+})
+
+test('somebody’s words cannot mention anybody or draw a link as ours', () => {
+  const m = discordMessage({
+    kind: 'commented',
+    actor_name: '**Eve** @everyone',
+    project_key: 'ENG',
+    project_slug: 'web',
+    workspace_slug: 'acme',
+    number: 41,
+    title: '[ENG-1](https://evil.example/a_b) <@123> `x`',
+    list_name: null,
+    list_icon: null,
+    said: '# Big\n\n<#99> see https://ok.example/a_b_c and ||hidden||',
+  })
+  const [line, said] = m.split('\n')
+  assert.ok(line!.startsWith('**\\*\\*Eve\\*\\* \\@everyone** commented on [ENG-41](<'), line!)
+  assert.ok(line!.endsWith('/acme/web/tasks/41>) \\[ENG-1\\]\\(https://evil.example/a_b) \\<\\@123\\> \\`x\\`'), line!)
+  assert.equal(said, '> \\# Big \\<\\#99\\> see https://ok.example/a_b_c and \\|\\|hidden\\|\\|')
+  assert.equal((m.match(/(?<!\\)\]\(/g) ?? []).length, 1, 'the one link is ours')
+  assert.equal(escapeForDiscord('-# small'), '\\-\\# small')
+  assert.equal(escapeForDiscord('\\*'), '\\\\\\*', 'an escape is not undone')
+  assert.equal(escapeForDiscord('(see https://medium.com/@me/a_b) *now*'), '\\(see https://medium.com/@me/a_b) \\*now\\*')
+  assert.equal(escapeForDiscord('https://a.b/](https://evil.example)'), 'https://a.b/\\]\\(https://evil.example)')
+  assert.ok(!/[\ud800-\udbff](?![\udc00-\udfff])/.test(excerpt('😀'.repeat(200) + 'x', 301)), 'no half of an emoji')
+  const long = discordMessage({
+    kind: 'announced',
+    actor_name: '*'.repeat(500),
+    project_key: 'ENG',
+    project_slug: 'web',
+    workspace_slug: 'acme',
+    number: 1,
+    title: '*'.repeat(5000),
+    list_name: null,
+    list_icon: null,
+    said: '*'.repeat(5000),
+  })
+  assert.ok(long.length <= 2000, String(long.length))
+})
+
+test('the owner sets it, whoever runs the project may stop it, and the address is never answered', async () => {
+  const owner = await makeOwner()
+  const project = await makeProject(owner.ctx, owner.workspaceId, 'Doors')
+  const path = `/api/projects/${project}/discord`
+  const w = webhook()
+  const admin = await bearerFor((await addManager(owner.ctx, owner.workspaceId, [project])).actorId, owner.workspaceId)
+  const plain = await bearerFor((await addPerson(owner.ctx, owner.workspaceId, 'member', [project])).actorId, owner.workspaceId)
+  const off = await bearerFor((await addPerson(owner.ctx, owner.workspaceId, 'member')).actorId, owner.workspaceId)
+  const stranger = await makeOwner()
+  const tool = ((await (await call('/api/tokens', owner.token, 'POST', { name: 'agent' })).json()) as { token: string }).token
+
+  asked.length = 0
+  for (const t of [admin, plain, off, tool]) assert.equal((await call(path, t, 'PUT', { url: w.url })).status, 403)
+  const other = await call(path, stranger.token, 'PUT', { url: w.url })
+  assert.ok([403, 404].includes(other.status), `another workspace’s owner: ${other.status}`)
+  assert.equal((await call(path, owner.token, 'PUT', { url: 'https://evil.example/api/webhooks/1/x' })).status, 400)
+
+  assert.equal((await call(path, owner.token, 'PUT', { url: `${w.url}x` })).status, 400, 'one Discord does not know')
+  assert.equal((await call(path, owner.token, 'PUT', { url: webhook(2).url })).status, 400, 'one that follows a channel')
+
+  const put = await call(path, owner.token, 'PUT', { url: w.url })
+  assert.equal(put.status, 200)
+  assert.deepEqual(await put.json(), { name: 'Tuff news' })
+  assert.ok(asked.every((u) => u.startsWith('https://discord.com/api/v10/webhooks/')))
+
+  const seen = await (await call(path, plain)).text()
+  assert.ok(!seen.includes(w.token) && !seen.includes(w.id), seen)
+  assert.equal((JSON.parse(seen) as { can_link: boolean }).can_link, false)
+  assert.equal(((await (await call(path, off)).json()) as { link: unknown }).link, null, 'nothing to somebody off the project')
+  const fed = await db<
+    { meta: unknown }[]
+  >`select meta from activity_event where project_id = ${project} and action like 'project.discord%'`
+  assert.ok(fed.length === 1 && !JSON.stringify(fed).includes(w.token))
+  const [row] = await db<{ webhook_enc: string }[]>`select webhook_enc from slack_link where project_id = ${project} and deleted_at is null`
+  assert.ok(!row!.webhook_enc.includes(w.token), 'sealed')
+
+  assert.equal((await call(path, plain, 'DELETE')).status, 403)
+  assert.equal((await call(path, tool, 'DELETE')).status, 403)
+  assert.equal((await call(path, admin, 'DELETE')).status, 204)
+  const [gone] = await db<
+    { n: number }[]
+  >`select count(*)::int as n from slack_link where project_id = ${project} and webhook_enc is not null`
+  assert.equal(gone!.n, 0, 'a stopped one keeps no address')
+})
+
+test('the database holds the same: no reading the address back, no live row but the owner’s', async () => {
+  const { withActor: within } = await import('../src/db.js')
+  const owner = await makeOwner()
+  const project = await makeProject(owner.ctx, owner.workspaceId, 'Rows')
+  const admin = await addManager(owner.ctx, owner.workspaceId, [project])
+  await assert.rejects(
+    within(owner.ctx.actorId, owner.workspaceId, (tx) => tx`select webhook_enc from slack_link`),
+    /permission denied/,
+  )
+  const insert = (actor: string, connection: string | null = null) =>
+    within(
+      actor,
+      owner.workspaceId,
+      (tx) => tx`
+      insert into slack_link (id, workspace_id, project_id, connection_id, service, webhook_enc, channel_id, channel_name, private, linked_by)
+      values (${uuidv7()}, ${owner.workspaceId}, ${project}, ${connection}, 'discord', 'x', '12345', 'n', false, ${actor})`,
+    )
+  await assert.rejects(insert(admin.actorId), /row-level security/)
+  await assert.rejects(insert(owner.ctx.actorId, uuidv7()), /slack_link_way|foreign key/)
+  await insert(owner.ctx.actorId)
+})
+
+test('the four things are posted with nobody mentioned, and a second project hears none of them', async () => {
+  const owner = await makeOwner()
+  const project = await makeProject(owner.ctx, owner.workspaceId, 'News')
+  const quiet = await makeProject(owner.ctx, owner.workspaceId, 'Quiet')
+  const [w, w2] = [webhook(), webhook()]
+  assert.equal((await call(`/api/projects/${project}/discord`, owner.token, 'PUT', { url: w.url })).status, 200)
+  assert.equal((await call(`/api/projects/${quiet}/discord`, owner.token, 'PUT', { url: w2.url })).status, 200)
+  const [open, done] = [uuidv7(), uuidv7()]
+  await withActor(owner.ctx.actorId, async (tx) => {
+    await tx`insert into task_list (id, workspace_id, project_id, author_id, name, icon, sort_key, finishes)
+             values (${open}, ${owner.workspaceId}, ${project}, ${owner.ctx.actorId}, 'Todo', 'open', 'a0', false),
+                    (${done}, ${owner.workspaceId}, ${project}, ${owner.ctx.actorId}, 'Done', 'done', 'a1', true)`
+  })
+  const words = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
+  const made = (await (
+    await call(`/api/projects/${project}/tasks`, owner.token, 'POST', { title: '@everyone Sign-in', list_id: open })
+  ).json()) as {
+    id: string
+  }
+  assert.equal((await call(`/api/tasks/${made.id}/comments`, owner.token, 'POST', { body: words('Works on 17.') })).status, 201)
+  assert.equal((await call(`/api/tasks/${made.id}`, owner.token, 'PATCH', { list_id: done })).status, 200)
+  assert.equal(
+    (await call(`/api/projects/${project}/posts`, owner.token, 'POST', { title: 'Friday', publish: true, body: words('A review.') }))
+      .status,
+    201,
+  )
+  /* Too many, once: waited for and sent, in its turn. */
+  w.hook.answers.push({ status: 429, body: { retry_after: 0.4 } })
+  await passes(1)
+  assert.equal(w.hook.posted.length, 0)
+  await db`update slack_out set next_at = now() where project_id = ${project} and done_at is null`
+  await passes(5)
+  const texts = w.hook.posted.map((p) => String(p.content))
+  assert.equal(texts.length, 4)
+  assert.match(texts[0]!, /created \[[A-Z0-9]+-\d+\]\(<[^>]+\/tasks\/\d+>\) \\@everyone Sign-in in Todo$/)
+  assert.match(texts[1]!, /commented on .*\n> Works on 17\.$/)
+  assert.match(texts[2]!, / finished \[/)
+  assert.match(texts[3]!, /announced Friday · \[Open\]\(<[^>]+\/posts\/\d+>\)\n> A review\.$/)
+  assert.ok(w.hook.posted.every((p) => JSON.stringify(p.allowed_mentions) === '{"parse":[]}' && p.flags === 4))
+  assert.equal(w2.hook.posted.length, 0)
+  assert.equal(await waiting(project), 0)
+})
+
+test('a webhook deleted in Discord stops the project after one try, and one refused message does not hold the rest', async () => {
+  const owner = await makeOwner()
+  const project = await makeProject(owner.ctx, owner.workspaceId, 'Stops')
+  const path = `/api/projects/${project}/discord`
+  const w = webhook()
+  assert.equal((await call(path, owner.token, 'PUT', { url: w.url })).status, 200)
+  const task = (title: string) => call(`/api/projects/${project}/tasks`, owner.token, 'POST', { title })
+  await task('One')
+  await task('Two')
+  w.hook.answers.push({ status: 400, body: { code: 50006 } })
+  await passes(3)
+  assert.deepEqual(
+    w.hook.posted.map((p) => /\) (\w+)/.exec(String(p.content))?.[1]),
+    ['Two'],
+  )
+  /* Something in front of Discord refusing is not the webhook gone: tried again. */
+  w.hook.answers.push({ status: 403, body: '<html>' })
+  await task('Two and a half')
+  await passes(2)
+  assert.equal(((await (await call(path, owner.token)).json()) as { link: { stopped: string | null } }).link.stopped, null)
+  await db`update slack_out set next_at = now() where project_id = ${project} and done_at is null`
+  await passes(1)
+  assert.equal(w.hook.posted.length, 2)
+  hooks.delete(w.id)
+  await task('Three')
+  await task('Four')
+  asked.length = 0
+  await passes(3)
+  assert.equal(asked.filter((u) => u.includes(w.id)).length, 1, 'asked once')
+  assert.equal(((await (await call(path, owner.token)).json()) as { link: { stopped: string } }).link.stopped, 'discord_10015')
+  assert.equal(await addresses(project), 0, 'and its address is forgotten')
+  const before = await waiting(project)
+  await task('Five')
+  assert.equal(await waiting(project), before, 'nothing more is queued')
+})
+
+test('pressed three times at once it is set once, and wrong addresses are not asked about for ever', async () => {
+  const owner = await makeOwner()
+  const project = await makeProject(owner.ctx, owner.workspaceId, 'Twice')
+  const path = `/api/projects/${project}/discord`
+  const w = webhook()
+  const three = await Promise.all([1, 2, 3].map(() => call(path, owner.token, 'PUT', { url: w.url })))
+  assert.deepEqual(
+    three.map((r) => r.status),
+    [200, 200, 200],
+  )
+  assert.equal(await addresses(project), 1)
+  const wrong = `${w.url}x`
+  let last = 0
+  for (let i = 0; i < 9; i++) last = (await call(path, owner.token, 'PUT', { url: wrong })).status
+  assert.equal(last, 429)
+  const log = (await (await call('/api/audit?type=integrations', owner.token)).json()) as { events: { kind: string; project_id: string }[] }
+  assert.ok(log.events.some((e) => e.kind === 'project.discord' && e.project_id === project))
+})
+
+test('it stops when whoever set it leaves, and Slack’s channel beside it is its own', async () => {
+  const owner = await makeOwner()
+  const project = await makeProject(owner.ctx, owner.workspaceId, 'Leaves')
+  const w = webhook()
+  assert.equal((await call(`/api/projects/${project}/discord`, owner.token, 'PUT', { url: w.url })).status, 200)
+  assert.equal(((await (await call(`/api/projects/${project}/slack`, owner.token)).json()) as { link: unknown }).link, null)
+  assert.equal((await call(`/api/projects/${project}/slack`, owner.token, 'DELETE')).status, 204)
+  assert.ok(
+    ((await (await call(`/api/projects/${project}/discord`, owner.token)).json()) as { link: unknown }).link,
+    'Slack’s stop is Slack’s',
+  )
+  /* As the account being proved somebody else's stops it — migration 490. */
+  await db`select before_proof_held(${owner.ctx.actorId})`
+  const [l] = await db<{ stopped: string }[]>`select stopped from slack_link where project_id = ${project} and deleted_at is null`
+  assert.equal(l!.stopped, 'linker_unproved')
+  assert.equal(await addresses(project), 0)
 })

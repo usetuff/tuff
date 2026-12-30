@@ -36,6 +36,8 @@ export const DONE: Words<typeof en.DONE> = {
   'project.forge.remove': 'プロジェクトのGitLabまたはGiteaリポジトリの接続を解除',
   'project.ai_budget': 'プロジェクトのAI予算を変更',
   'github.install': 'GitHubを接続',
+  'project.discord': 'プロジェクトのDiscordチャンネルを選択',
+  'project.discord.stop': 'プロジェクトのDiscordへの投稿を停止',
   'project.slack': 'プロジェクトのSlackチャンネルを選択',
   'project.feedback.on': 'プロジェクトのフィードバックページをオン',
   'project.feedback.off': 'プロジェクトのフィードバックページをオフ',

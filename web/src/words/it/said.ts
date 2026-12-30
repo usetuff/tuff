@@ -39,6 +39,8 @@ export const DONE: Words<typeof en.DONE> = {
   'project.forge.remove': 'ha scollegato il repository GitLab o Gitea dal progetto',
   'project.ai_budget': 'ha cambiato il budget AI del progetto',
   'github.install': 'ha collegato GitHub',
+  'project.discord': 'ha scelto il canale Discord del progetto',
+  'project.discord.stop': 'ha smesso di pubblicare il progetto su Discord',
   'project.slack': 'ha scelto il canale Slack del progetto',
   'project.feedback.on': 'ha attivato la pagina di feedback del progetto',
   'project.feedback.off': 'ha disattivato la pagina di feedback del progetto',

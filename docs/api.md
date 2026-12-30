@@ -5331,6 +5331,26 @@ no grants: `slack_unfurl_put` writes it, the worker's `slack_unfurl_claim`,
 `slack_preview` and `slack_unfurl_done` read it; it goes with its
 connection. Migrations 164 and 165.
 
+## Discord
+
+The channel a project posts the same news to, by
+that channel's own webhook. Never through a token (`403`).
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/api/projects/:id/discord` | `ProjectDiscord` — `{ link: { name, linked_by_name, stopped_at, stopped } \| null, can_link }`; `name` is the webhook's own in Discord, its address is never answered; `can_link` is the owner's |
+| PUT | `/api/projects/:id/discord` | the owner (`audit.read`, and `project.tools` there); `{ url }`, a webhook's address on Discord. Asked of Discord before it is kept: `400` for one that is not an address of Discord's or that it does not know, `502` when it does not answer, `429` past ten in fifteen minutes. Replaces the project's channel; `{ name }` |
+| DELETE | `/api/projects/:id/discord` | `project.tools` there; stops it and clears the address (`project.discord.stop` in the feed) |
+
+A row of `slack_link` with `service = 'discord'`, no `connection_id` and the
+address sealed in `webhook_enc`, which the application role may write and
+not read; one live a project and a service. Queued by `slack_queue` and
+taken by `slack_out_claim` with Slack's, posted with
+`allowed_mentions: { parse: [] }` and no previews, every word escaped. A
+webhook Discord says is gone (its codes `10015`, `50027`, `220001`) stops
+the link; a message refused (`400`) is dropped. The address is cleared from
+the row by a trigger when it is stopped, however it is. Migration 564.
+
 ## The audit log
 
 | Method | Path | Action |
@@ -5343,7 +5363,7 @@ whole workspace, for the owner: `security_event` and the workspace's own
 actions in `activity_event` (`people.remove`, `people.leave`, `people.rights`,
 `project.member.add|remove|rights`, `project.leave`, `workspace.settings`,
 `project.delete|restore`, `project.public.on|off|password` — under
-`settings`, with `workspace.settings` (migration 508), `slack.connect|disconnect`,
+`settings`, with `workspace.settings` (migration 508), `slack.connect|disconnect`, `project.discord`, `project.discord.stop`,
 `github.install|remove`, `agent.connect|disconnect|reach`,
 `webhook.create|remove|update`, `agents.hold|release` — under
 `integrations` (migration 536), `import.start|stop|end`), read as one list by `audit_page`, a definer that

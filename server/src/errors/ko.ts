@@ -331,6 +331,9 @@ export const ERRORS_KO: ErrorWords = {
     'Slack didn’t confirm it. Try again.': 'Slack에서 확인해 주지 않았어요. 다시 시도해 주세요.',
     'That Slack workspace is connected to another Tuff workspace.': '이 Slack 워크스페이스는 다른 Tuff 워크스페이스에 연결되어 있어요.',
     'Slack didn’t answer. Try again in a moment.': 'Slack에서 응답이 없어요. 잠시 후 다시 시도해 주세요.',
+    'That isn’t a Discord webhook’s address.': 'Discord 웹훅 주소가 아니에요.',
+    'Discord didn’t answer. Try again in a moment.': 'Discord에서 응답이 없어요. 잠시 후 다시 시도해 주세요.',
+    'Discord doesn’t know that webhook. Copy its address again.': 'Discord에 그 웹훅이 없어요. 주소를 다시 복사하세요.',
     'Connect Slack in the workspace’s settings first.': '먼저 워크스페이스 설정에서 Slack을 연결하세요.',
     'Slack stopped accepting Tuff. The owner connects it again in Settings.':
       'Slack에서 더 이상 Tuff를 받아들이지 않아요. 소유자가 설정에서 다시 연결해야 해요.',

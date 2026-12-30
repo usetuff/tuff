@@ -40,6 +40,8 @@ export const DONE: Words<typeof en.DONE> = {
   'project.forge.remove': 'ने प्रोजेक्ट की GitLab या Gitea रिपॉज़िटरी डिस्कनेक्ट की',
   'project.ai_budget': 'ने प्रोजेक्ट का AI बजट बदला',
   'github.install': 'ने GitHub कनेक्ट किया',
+  'project.discord': 'ने प्रोजेक्ट का Discord चैनल चुना',
+  'project.discord.stop': 'ने प्रोजेक्ट को Discord पर पोस्ट करना बंद किया',
   'project.slack': 'ने प्रोजेक्ट का Slack चैनल चुना',
   'project.feedback.on': 'ने प्रोजेक्ट का सुझाव पेज चालू किया',
   'project.feedback.off': 'ने प्रोजेक्ट का सुझाव पेज बंद किया',

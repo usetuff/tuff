@@ -29,6 +29,7 @@ export const SEALED: readonly { table: string; id: string; column: string; kind:
   { table: 'github_person', id: 'actor_id', column: 'token_enc', kind: 'github' },
   { table: 'github_person', id: 'actor_id', column: 'refresh_enc', kind: 'github' },
   { table: 'slack_connection', id: 'id', column: 'token_enc', kind: 'github' },
+  { table: 'slack_link', id: 'id', column: 'webhook_enc', kind: 'github' },
   { table: 'linear_import', id: 'id', column: 'key_enc', kind: 'github' },
   { table: 'webhook', id: 'id', column: 'authorization_enc', kind: 'webhook' },
   { table: 'instance_mail', id: 'id', column: 'smtp_password_enc', kind: 'mail' },

@@ -346,6 +346,9 @@ export const ERRORS_IT: ErrorWords = {
     'That Slack workspace is connected to another Tuff workspace.':
       'Questa area di lavoro Slack è collegata a un’altra area di lavoro Tuff.',
     'Slack didn’t answer. Try again in a moment.': 'Slack non ha risposto. Riprova tra un momento.',
+    'That isn’t a Discord webhook’s address.': 'Non è l’indirizzo di un webhook di Discord.',
+    'Discord didn’t answer. Try again in a moment.': 'Discord non ha risposto. Riprova tra un momento.',
+    'Discord doesn’t know that webhook. Copy its address again.': 'Discord non conosce quel webhook. Copia di nuovo il suo indirizzo.',
     'Connect Slack in the workspace’s settings first.': 'Prima collega Slack nelle impostazioni dell’area di lavoro.',
     'Slack stopped accepting Tuff. The owner connects it again in Settings.':
       'Slack ha smesso di accettare Tuff. Il proprietario deve collegarlo di nuovo nelle Impostazioni.',
