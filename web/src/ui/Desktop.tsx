@@ -178,7 +178,8 @@ export function BackToApp({ handoff, always: asked }: { handoff: string; always?
         </form>
       </AuthShell>
     )
-  const to = `tuff://signin?handoff=${encodeURIComponent(handoff)}`
+  /* With whose it is: the app gives a ticket, and its secret, only to the server that made it. */
+  const to = `tuff://signin?handoff=${encodeURIComponent(handoff)}&from=${encodeURIComponent(location.origin)}`
   return (
     <AuthShell title={W.backTitle}>
       <div data-testid="back-to-app" className="flex flex-col items-center gap-4 text-center">
