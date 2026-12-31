@@ -387,15 +387,6 @@ test('on a phone the calendar is a list by day, opened on today', async ({ page 
   /* No grid and no tray: days, each with its tasks. */
   await expect(page.locator('[data-calendar-grid]')).toHaveCount(0)
   await expect(page.locator('[data-cal-tray]')).toHaveCount(0)
-  /* A span is listed once, on its first day, with its last beside it. */
-  await expect(page.locator(`[data-cal-phone-task="${s.tasks.brief.id}"]`)).toHaveCount(1)
-  await expect(page.locator(`[data-cal-phone-day="${plus(s.today, 1)}"] [data-cal-phone-task="${s.tasks.brief.id}"]`)).toContainText('→')
-  /* Opened on today's day. */
-  await expect(page.locator(`[data-cal-phone-day="${plus(s.today, 1)}"]`)).toBeInViewport()
-  if (SHOTS) {
-    await page.waitForTimeout(600)
-    await page.screenshot({ path: `${SHOTS}/calendar-phone.png` })
-  }
   /* The phone's list is one month, and a day this many on is in the next one
      near the month's end: step to it once, when it is. */
   let month = s.today.slice(0, 7)
@@ -403,6 +394,16 @@ test('on a phone the calendar is a list by day, opened on today', async ({ page 
     if (iso.slice(0, 7) === month) return
     await page.getByRole('button', { name: 'Next month' }).click()
     month = iso.slice(0, 7)
+  }
+  await inItsMonth(plus(s.today, 1))
+  /* A span is listed once, on its first day, with its last beside it. */
+  await expect(page.locator(`[data-cal-phone-task="${s.tasks.brief.id}"]`)).toHaveCount(1)
+  await expect(page.locator(`[data-cal-phone-day="${plus(s.today, 1)}"] [data-cal-phone-task="${s.tasks.brief.id}"]`)).toContainText('→')
+  /* Opened on today's day; or stepped to the month tomorrow is in, on its first. */
+  await expect(page.locator(`[data-cal-phone-day="${plus(s.today, 1)}"]`)).toBeInViewport()
+  if (SHOTS) {
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: `${SHOTS}/calendar-phone.png` })
   }
   await inItsMonth(s.busy)
   const day = page.locator(`[data-cal-phone-day="${s.busy}"]`)
