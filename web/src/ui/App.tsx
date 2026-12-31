@@ -129,7 +129,7 @@ export function App() {
     setInvites,
     loadInvites,
   } = useAppState()
-  const { load, shelve, stranded, setStranded, kept, fromShelf } = useAppLoad({
+  const { load, shelve, stranded, setStranded, kept, fresh, fromShelf } = useAppLoad({
     setMe,
     setProjects,
     setArchivedProjects,
@@ -972,6 +972,7 @@ export function App() {
                       rooms={listed}
                       left={left}
                       loaded={loaded}
+                      settled={fresh.current}
                       onOpen={pressRoom}
                       onNear={roomNear}
                       onNew={() => setChannelDraft(true)}

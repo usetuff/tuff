@@ -29,9 +29,9 @@ import { chmodSync, watch as fsWatch, lstatSync, mkdtempSync, readdirSync, realp
 import { createServer, request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 import { basename, dirname, isAbsolute, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { HERE, judge, MOST, UNREADABLE } from './guard.js'
 import { direct, Refused, upload } from './upload.js'
+import { guardKey, NONCE } from './windows.js'
 
 /* What goes up: the MCP transport's own headers. Nothing else of the caller's — its own Authorization least of all. */
 const UP = ['content-type', 'accept', 'mcp-session-id', 'mcp-protocol-version', 'last-event-id']
@@ -271,8 +271,7 @@ function served(handle) {
  *   (`guard()`); until they are set, every call is refused. Its path is in
  *   Claude Code's hook and in no variable the agent is handed.
  * - The upload's, `tuff-runner-…/upload.sock` beside `tuff-upload`, the
- *   program a run's commands upload with (`uploadScript`; on Windows a
- *   `.cmd` that runs `client.js` with the runner's Node), named by its
+ *   program a run's commands upload with (`uploadScript`), named by its
  *   path in Claude Code's prompt and by `TUFF_UPLOAD` in every run's
  *   environment: `POST /upload`, the command's words (`arg`, in
  *   order) and the folder it ran in (`cwd`), as a form. The runner reads
@@ -297,7 +296,9 @@ function served(handle) {
  * judge lets the program run by its path, written out, and by nothing
  * else (`agent-approvals.md`): a program replaced there would run as the
  * upload. Nothing of the runner's own writes in either after the sockets.
- * On Windows a pipe is no file and nothing is watched.
+ * On Windows there is one pipe, the guard's, and no upload program. A pipe
+ * is no file and nothing is watched: its answers are signed instead with a
+ * key of the run's own (`guardKey` in `windows.js`), `pub` its public half.
  *
  * Answers `{ dir, guardDir, socket, uploadSocket, program, ready, guard,
  * onTamper, close }`; `program` goes into the run's environment
@@ -311,8 +312,6 @@ export function runRoom({
   root,
   work,
   prefix = 'tuff-runner-',
-  node = process.execPath,
-  client = fileURLToPath(new URL('./client.js', import.meta.url)),
   platform = process.platform,
   home,
   fetchImpl = globalThis.fetch,
@@ -340,27 +339,23 @@ export function runRoom({
     const guardDir = windows ? null : folder()
     const pipe = () => `\\\\.\\pipe\\tuff-run-${randomBytes(24).toString('hex')}`
     const socket = windows ? pipe() : join(guardDir, 'run.sock')
-    const uploadSocket = windows ? pipe() : join(dir, 'upload.sock')
+    const uploadSocket = windows ? null : join(dir, 'upload.sock')
     /* Past the limit still (a root that would not do, and no `/tmp`): no room for this run rather than a socket somewhere shared. */
     if (!windows && [socket, uploadSocket].some((s) => Buffer.byteLength(s) > SOCKET_MOST))
       throw new Error('the run’s folder has too long a path for a socket')
-    let program
-    if (windows) {
-      program = join(dir, 'tuff-upload.cmd')
-      writeFileSync(program, ['@echo off', `"${node}" "${client}" upload "${uploadSocket}" %*`, ''].join('\r\n'), {
-        mode: 0o500,
-        flag: 'wx',
-      })
-    } else {
-      program = join(dir, 'tuff-upload')
-      writeFileSync(program, uploadScript(uploadSocket), { mode: 0o500, flag: 'wx' })
-    }
+    /* No upload program on Windows: an agent there attaches a file with Tuff's own `upload_file`. */
+    const program = windows ? null : join(dir, 'tuff-upload')
+    if (program) writeFileSync(program, uploadScript(uploadSocket), { mode: 0o500, flag: 'wx' })
+    /* Windows' answers are signed: another program can answer on a pipe of the same name (`guardKey`). */
+    const key = windows ? guardKey() : null
     /* The guard's rules for this run, once the runner knows them; none, and every call is refused. */
     let rules = null
     let judging = 0
     let sending = 0
     let closed = false
     let tampered = false
+    /* The calls let by, by Claude Code's id for each (`judged`), on Windows. */
+    const passed = new Set()
     const told = []
     const send = direct(server, token, fetchImpl)
     const answer = (res, text, status = 200) => {
@@ -382,7 +377,13 @@ export function runRoom({
         const text = await bodyOf(req, MOST)
         const said = text === null ? { deny: UNREADABLE } : await judge(text, rules)
         /* Judged while the folder changed: refused, whatever the judge said. */
-        return answer(res, said.allow === true && !tampered ? 'allow' : `deny ${said.deny || NO_RULES}`)
+        const words = said.allow === true && !tampered ? 'allow' : `deny ${said.deny || NO_RULES}`
+        if (windows && words === 'allow') {
+          const id = JSON.parse(text).tool_use_id
+          if (typeof id === 'string') passed.add(id)
+        }
+        const nonce = req.headers['x-tuff-nonce']
+        return answer(res, key && text !== null && NONCE.test(nonce ?? '') ? `${key.sign(nonce, text, words)}\n${words}` : words)
       } catch {
         return answer(res, `deny ${UNREADABLE}`)
       } finally {
@@ -495,7 +496,7 @@ export function runRoom({
       ticker = setInterval(look, lookEvery)
       ticker.unref?.()
     }
-    const ready = Promise.all([guardSrv.listen(socket), uploadSrv.listen(uploadSocket)]).then(([a, b]) => {
+    const ready = Promise.all([guardSrv.listen(socket), windows ? true : uploadSrv.listen(uploadSocket)]).then(([a, b]) => {
       if (a && b) watch()
       return a && b
     })
@@ -505,6 +506,10 @@ export function runRoom({
       socket,
       uploadSocket,
       program,
+      /** The public half of the key the guard's answers are signed with, on Windows; else null. */
+      pub: key?.pub ?? null,
+      /** Whether the guard let this call by. One that ran without it had its hook ended before it answered, which Claude Code takes as nothing to say. */
+      judged: (id) => passed.has(id),
       /* Whether both listen: never a rejection nobody waits for. */
       ready,
       /**

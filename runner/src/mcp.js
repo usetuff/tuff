@@ -563,6 +563,14 @@ export const appFolders = (home) => {
     join(home, 'Library', 'Application Support', 'Tuff'),
     local,
     join(home, '.config', 'Tuff'),
+    /* On Windows: its data, the app itself, which is the person's own to write there, and the update it fetched and will run. */
+    ...(process.platform === 'win32'
+      ? [
+          join(home, 'AppData', 'Roaming', 'Tuff'),
+          join(home, 'AppData', 'Local', 'Programs', 'tuff-desktop'),
+          join(home, 'AppData', 'Local', 'tuff-desktop-updater'),
+        ]
+      : []),
     ...new Set(
       [join(home, 'Library', 'Mobile Documents', 'com~apple~CloudDocs'), ...places].flatMap((p) => [
         join(p, 'Tuff Solo'),

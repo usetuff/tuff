@@ -233,6 +233,6 @@ export function useAppLoad({
     },
     [setLoaded, setNotes, setRooms, setUnread, setProjects, setMe, setPeople],
   )
-  return { load, shelve, stranded, setStranded, kept, fromShelf } as const
+  return { load, shelve, stranded, setStranded, kept, fresh, fromShelf } as const
 }
 export type AppLoad = ReturnType<typeof useAppLoad>

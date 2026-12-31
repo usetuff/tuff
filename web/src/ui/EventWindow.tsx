@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  carriedRule,
   ALL_DAY_REMINDERS,
   EVENT_REMINDERS,
   type Repeat,
@@ -88,9 +89,12 @@ function draftOf(asked: Asked, title: string, me: string | null): EventDraft {
       reminder: reminderOf(e.all_day, e.reminder_minutes),
     }
   }
-  const first = asked.starts ?? today()
-  const last = asked.due ?? first
   const start = nextHour()
+  const day = asked.starts ?? today()
+  /* After eleven at night the next hour is tomorrow's: midnight on today
+     was an event almost a day gone. */
+  const first = day === today() && (asked.due ?? day) === day && start === '00:00' ? dayAfter(day) : day
+  const last = asked.due && asked.due > first ? asked.due : first
   const end = plusHour(start)
   /* An hour from eleven at night ends after midnight, on the next day:
      23:00 to 00:00 on one day ended before it began, and the window would
@@ -310,11 +314,12 @@ export function useEventMaking({ what, title, onTitle, tabs, onClose, onMade }: 
     )
   }
 
-  /* A start moved takes its end with it, so the event keeps its length. */
+  /* A start moved takes its end with it, so the event keeps its length, and
+     its rule: a weekly one moved from Monday to Wednesday is on Wednesdays. */
   const setStartDay = (to: string | null) => {
     if (!to) return
     const by = between(d.startDay, to)
-    set({ startDay: to, endDay: daysAfter(d.endDay, by) })
+    set({ startDay: to, endDay: daysAfter(d.endDay, by), repeat: d.repeat && carriedRule(d.repeat, d.startDay, to) })
   }
   const setStartTime = (to: string) => {
     if (!to) return

@@ -316,3 +316,21 @@ export function shortestGap(rule: Repeat, first: string): number {
   }
   return Math.min(gap, daysBetween(first, following(whole, first)))
 }
+
+/**
+ * A whole rule carried with its first day: the weekdays it names moved by
+ * the days it moved, and a day of the month or of the year that was its
+ * first day's now the new one's. Anything else it said stays.
+ */
+export function carriedRule(rule: Repeat, from: string, to: string): Repeat {
+  const by = daysBetween(from, to)
+  if (by === 0) return rule
+  if (rule.every === 'week' && rule.weekdays) {
+    return { ...rule, weekdays: [...new Set(rule.weekdays.map((w) => ((((w - 1 + by) % 7) + 7) % 7) + 1))].sort((a, b) => a - b) }
+  }
+  const [, fm, fd] = from.split('-').map(Number)
+  const [, tm, td] = to.split('-').map(Number)
+  if (rule.every === 'month' && rule.day === fd) return { ...rule, day: td! }
+  if (rule.every === 'year' && rule.day === fd && rule.month === fm) return { ...rule, day: td!, month: tm! }
+  return rule
+}

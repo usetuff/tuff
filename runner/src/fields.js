@@ -9,6 +9,7 @@ import { isAbsolute } from 'node:path'
 import { allowedKinds, claudeRules, codexLockSet, hookSettings, promptLine, unheldOf } from './approvals.js'
 import { flat, isLocalHost, isUuid, sessionId } from './basics.js'
 import { PROGRAM_ENV, uploadWord } from './upload.js'
+import { PIPE } from './windows.js'
 
 /**
  * A whole path on this machine, as its system writes one: `/…`, and on
@@ -681,6 +682,8 @@ export function argv(
     allowed = [],
     /* The run's socket, where the runner judges every call the hook hands it (`runRoom`). */
     guard = null,
+    /* The key its answers are signed with, on Windows (`guardKey`). */
+    guardPub = null,
     /* Git's lock (`lockArgVars`), said again where the CLI's own settings could unset it. */
     lockEnv = {},
     /* A trial run: the CLI's own no-change mode, whatever the preset. */
@@ -711,7 +714,10 @@ export function argv(
       preset === 'trusted' && !trial
         ? []
         : denyPaths
-            .filter((p) => typeof p === 'string' && /^\/(?:[^,()\s]| )*$/.test(p))
+            .filter((p) => typeof p === 'string')
+            /* `C:\\Users\\Ann` is `/c/Users/Ann` in these rules. */
+            .map((p) => (/^[A-Za-z]:\\/.test(p) ? `/${p[0].toLowerCase()}${p.slice(2).replaceAll('\\', '/')}` : p))
+            .filter((p) => /^\/(?:[^,()\s]| )*$/.test(p))
             .map((p) => p.replaceAll(' ', '?'))
             .flatMap((p) => [`Read(/${p}/**)`, `Edit(/${p}/**)`])
     /* What a person has not approved for this run — `approvals.js`: Claude
@@ -736,8 +742,8 @@ export function argv(
        socket is the runner's own, never anything a claim said: a path, or
        on Windows the pipe it named. */
     const hook =
-      typeof guard === 'string' && (guard.startsWith('/') || /^\\\\\.\\pipe\\tuff-run-[0-9a-f]{48}$/.test(guard))
-        ? [`--settings=${hookSettings(guard, { env: lockEnv })}`]
+      typeof guard === 'string' && (guard.startsWith('/') || PIPE.test(guard))
+        ? [`--settings=${hookSettings(guard, { env: lockEnv, pub: guardPub })}`]
         : []
     /* Streaming input (2.1.332's `--help`: `--input-format stream-json`,
        `--replay-user-messages`): the prompt is the first message on its

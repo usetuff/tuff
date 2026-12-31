@@ -149,6 +149,26 @@ test('days drawn on the calendar become an event by its tab; one day drawn, with
   await expect(page.locator(`[data-cal-event="${call.id}"]`).first()).toContainText('19:30')
 })
 
+test('made after eleven at night, an event is in the hour ahead and not the day behind', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await login(page)
+  const s = await stage(page)
+  await scale(page, s.project, 'month')
+  await page.clock.setFixedTime(new Date(`${s.today}T23:10:00`))
+  await page.goto(`/${s.ws}/${s.slug}/calendar`)
+  await page.locator(`[data-cal-day="${s.today}"]`).hover()
+  await page.locator(`[data-cal-add="${s.today}"]`).click()
+  await page.getByTestId('make-as-event').click()
+  await page.getByTestId('new-title').fill('Night deploy')
+  await page.getByTestId('make').click()
+  await expect(page.getByTestId('new-event')).toHaveCount(0)
+  const next = plus(s.today, 1)
+  const all = await ask(page, `/projects/${s.project}/events?from=${s.today}&to=${plus(s.today, 2)}`)
+  const made = (all.events as J[]).find((e) => e.title === 'Night deploy')!
+  expect(new Date(made.starts_at as string).getTime()).toBe(new Date(`${next}T00:00:00`).getTime())
+  expect(new Date(made.ends_at as string).getTime()).toBe(new Date(`${next}T01:00:00`).getTime())
+})
+
 test('an event is in Month, Week and Agenda, and on My Tasks for its participant', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await login(page)

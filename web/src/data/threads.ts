@@ -123,6 +123,17 @@ export function threadsNear(): void {
 }
 
 let asked = 0
+/* Threads taken out here that the server has not let go of yet: a page read meanwhile still has them, and would put them back. */
+const leaving = new Set<string>()
+const without = (page: ThreadPage): ThreadPage =>
+  leaving.size && page.threads.some((t) => leaving.has(t.id)) ? { ...page, threads: page.threads.filter((t) => !leaving.has(t.id)) } : page
+/* Following and unfollowing, told to the server in the order they were pressed. */
+let last: Promise<unknown> = Promise.resolve()
+const inTurn = (ask: () => Promise<unknown>): Promise<unknown> => {
+  const mine = last.then(ask)
+  last = mine.catch(() => {})
+  return mine
+}
 /**
  * The newest page, read. `hold` says whether the hand is on the list: then
  * a page that would move it waits, and the head says there is something new.
@@ -131,7 +142,7 @@ let asked = 0
  */
 export async function readThreads(hold: () => boolean = () => false, open: () => string | null = () => null): Promise<void> {
   const mine = ++asked
-  const page = await api<ThreadPage>('/threads')
+  const page = without(await api<ThreadPage>('/threads'))
   if (mine !== asked) return
   const had = held.threads
   const moved = (t: Thread, x: Thread | undefined) =>
@@ -167,7 +178,7 @@ export async function moreThreads(): Promise<void> {
   if (paging || !held.next) return
   paging = true
   try {
-    const page = await api<ThreadPage>(`/threads?cursor=${encodeURIComponent(held.next)}`)
+    const page = without(await api<ThreadPage>(`/threads?cursor=${encodeURIComponent(held.next)}`))
     const had = new Set((held.threads ?? []).map((t) => t.id))
     put({ threads: [...(held.threads ?? []), ...page.threads.filter((t) => !had.has(t.id))], next: page.next_cursor })
   } finally {
@@ -210,12 +221,23 @@ export function markThreadsRead(seen: readonly ReadTo[] | 'all'): void {
 export function unfollowThread(t: Thread, said: string): void {
   const at = held.threads?.findIndex((x) => x.id === t.id) ?? -1
   put({ threads: held.threads?.filter((x) => x.id !== t.id) ?? null, unread: Math.max(0, held.unread - (t.unread > 0 ? 1 : 0)) })
-  const going = api(`/messages/${t.id}/subscription`, { method: 'DELETE' }).catch(() => readThreads().catch(() => {}))
+  leaving.add(t.id)
+  const going = inTurn(() => api(`/messages/${t.id}/subscription`, { method: 'DELETE' })).then(
+    () => {
+      /* A page asked for before this has the thread in it: not taken. */
+      if (leaving.delete(t.id)) asked++
+    },
+    () => {
+      leaving.delete(t.id)
+      return readThreads().catch(() => {})
+    },
+  )
   offerUndo(said, going, async () => {
+    leaving.delete(t.id)
     if (at !== -1 && held.threads && !held.threads.some((x) => x.id === t.id)) {
       put({ threads: [...held.threads.slice(0, at), t, ...held.threads.slice(at)] })
     }
-    await api(`/messages/${t.id}/subscription`, { method: 'POST' })
+    await inTurn(() => api(`/messages/${t.id}/subscription`, { method: 'POST' }))
     await readThreads()
   })
 }

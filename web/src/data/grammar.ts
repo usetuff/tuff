@@ -496,13 +496,14 @@ export function grammarOf(tongue: Tongue, table?: Spelled) {
 export type Grammar = ReturnType<typeof grammarOf>
 
 /**
- * Whether the page is Tuff's desktop app on Linux, as its bridge says:
- * there the app's words say this computer where the Mac's say this Mac.
- * Read once, as the words are; the
+ * Whether the page is Tuff's desktop app on Linux or Windows, as its bridge says:
+ * there the app's words say this computer where the Mac's say this Mac
+ * (the windows spec). Read once, as the words are; the
  * bridge is in the window before the page's first script runs.
  */
 export const onLinuxApp = (): boolean =>
-  typeof window !== 'undefined' && (window as Window & { tuffDesktop?: { platform?: unknown } }).tuffDesktop?.platform === 'linux'
+  typeof window !== 'undefined' &&
+  ['linux', 'win32'].includes(String((window as Window & { tuffDesktop?: { platform?: unknown } }).tuffDesktop?.platform))
 
 const HAN = /\p{Script=Han}/u
 const LETTER = /[\p{L}\p{N}#]/u

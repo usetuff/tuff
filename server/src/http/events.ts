@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono'
 import { z } from 'zod'
 import { v7 as uuidv7 } from 'uuid'
 import {
+  carriedRule,
   EVENT_DAYS_MOST,
   Repeat,
   addDays,
@@ -252,24 +253,6 @@ function ruleFor(rule: Repeat | null | undefined, t: Times): Repeat | null | Ref
    December 2026, as Google Calendar refuses it. */
 const NO_OVERLAP = 'A repeating event has to end before it starts again.'
 const overlaps = (t: Times, rule: Repeat | null): boolean => rule !== null && !repeatFits(t, rule)
-
-/**
- * A whole rule carried with its first day: the weekdays it names moved by
- * the days it moved, and a day of the month or of the year that was its
- * first day's now the new one's. Anything else it said stays.
- */
-function carried(rule: Repeat, from: string, to: string): Repeat {
-  const by = daysBetween(from, to)
-  if (by === 0) return rule
-  if (rule.every === 'week' && rule.weekdays) {
-    return { ...rule, weekdays: [...new Set(rule.weekdays.map((w) => ((((w - 1 + by) % 7) + 7) % 7) + 1))].sort((a, b) => a - b) }
-  }
-  const [, fm, fd] = from.split('-').map(Number)
-  const [, tm, td] = to.split('-').map(Number)
-  if (rule.every === 'month' && rule.day === fd) return { ...rule, day: td! }
-  if (rule.every === 'year' && rule.day === fd && rule.month === fm) return { ...rule, day: td!, month: tm! }
-  return rule
-}
 
 /** Two rules the same, whatever order their keys were kept in — `jsonb` keeps its own. */
 function sameRule(a: Repeat | null, b: Repeat | null): boolean {
@@ -583,7 +566,7 @@ events.patch('/events/:id', async (c) => {
       const repeat =
         sent.data.repeat === undefined
           ? was.repeat
-            ? carried(was.repeat, firstDayOf(before)!, firstDayOf(t)!)
+            ? carriedRule(was.repeat, firstDayOf(before)!, firstDayOf(t)!)
             : null
           : ruleFor(sent.data.repeat, t)
       if (isRefusal(repeat)) return repeat

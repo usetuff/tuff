@@ -64,11 +64,13 @@ test('a stretch narrows what is found, a range of days too, and the calendar ope
 test('a search with its days can be sent, and finds nothing outside them', async ({ page }) => {
   await login(page)
   const title = await aTask(page)
+  /* Listened for before it is asked: an answer already in is never heard. */
+  const answered = page.waitForResponse((r) => r.url().includes('/api/search') && r.url().includes('until='))
   await page.goto(`/search?q=${encodeURIComponent(title)}&from=2020-01-01&to=2020-02-01`)
   await expect(page.getByTestId('palette-input')).toHaveValue(title, { timeout: 15_000 })
   await expect(page.getByTestId('filter-when')).toHaveValue('custom')
   await expect(page.getByTestId('filter-when-to')).toHaveAttribute('data-date', '2020-02-01')
-  await page.waitForResponse((r) => r.url().includes('/api/search') && r.url().includes('until=')).catch(() => {})
+  await answered
   await expect(page.locator('[data-hit]')).toHaveCount(0)
   await page.getByTestId('filter-when').selectOption('any')
   await expect(page.locator('[data-hit]').filter({ hasText: title })).toBeVisible({ timeout: 15_000 })

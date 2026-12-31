@@ -3,6 +3,8 @@ import { login } from './helpers.js'
 
 /* A task made elsewhere comes in. */
 test('a task made elsewhere comes into the list and onto the board, and those already there do not', async ({ page }) => {
+  /* Eight screens' worth of waiting, one after another. */
+  test.setTimeout(60_000)
   await login(page)
   await page.goto('/')
   await expect.poll(() => new URL(page.url()).pathname.length).toBeGreaterThan(1)

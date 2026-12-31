@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  carriedRule,
   DEFAULT_SETTINGS,
   EVENT_EARLIEST,
   EVENT_LATEST,
@@ -324,4 +325,11 @@ test('a repeat is shorter than the fewest days between two of its times', () => 
   assert.equal(repeatFits(days('2027-01-06', '2027-01-31'), { every: 'month', day: 6 }), true)
   assert.equal(shortestGap({ every: 'day', interval: 3 }, '2027-01-05'), 3)
   assert.equal(shortestGap({ every: 'year' }, '2027-01-05'), 365)
+})
+
+test('a rule carried with its first day names the new one', () => {
+  assert.deepEqual(carriedRule({ every: 'week', weekdays: [1] }, '2027-01-04', '2027-01-06').weekdays, [3])
+  assert.deepEqual(carriedRule({ every: 'week', weekdays: [1, 2] }, '2027-01-05', '2027-01-04').weekdays, [1, 7])
+  assert.equal(carriedRule({ every: 'month', day: 4 }, '2027-01-04', '2027-02-09').day, 9)
+  assert.equal(carriedRule({ every: 'month', day: -1 }, '2027-01-04', '2027-02-09').day, -1)
 })

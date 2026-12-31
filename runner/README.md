@@ -200,9 +200,8 @@ by only on the runner's word, and a runner it cannot reach is a refusal; every C
 exist), so `git push` fails whichever way it is spelled. It is a guard
 against an agent talked into a step, not a sandbox: a remote with its own
 `pushurl`, the GitHub API through `curl`, or `gh` under a CLI other than
-Claude Code get past it. On Windows none of this has been tried, and
-without Git Bash the hook is not expected to work: do not count on
-approvals there.
+Claude Code get past it. On Windows the runner runs Claude Code alone,
+2.1.341 or newer, and checks that the hook answers before each run.
 
 **Whoever can write to the repository can run code as you.** Claude Code
 runs the hooks in a project's `.claude/settings.json`, a server in its
@@ -674,6 +673,15 @@ agent is not set to be reached by a runner on its page.
 
 ## Changes
 
+- **0.11.0** — A security fix for the guard under Claude Code, on every
+  system. Some lines were read otherwise than the shell reads them, and a
+  command that needs a yes could go without one: a redirection with no
+  space before it (`echo x>~/.claude.json`), a shift (`((1<<2))`) or a
+  quoted `>` or `<` with a command after it, a script that begins with a
+  redirection (`sh -c ">f; …"`), a line continued in the middle of a sign,
+  and unusual here-document delimiters. They are read as bash reads them
+  now. On Windows the runner runs Claude Code 2.1.341 or later, under a
+  guard of its own; other agent programs are not run there.
 - **0.10.0** — The agent is asked to end each commit it writes with its
   task, its own name and who asked (`Tuff-Task`, `Co-Authored-By`,
   `Requested-By`; see *What happens on a run*). In a public repository

@@ -267,7 +267,7 @@ function patchText(r) {
  */
 export function reader(
   cli,
-  { sendOutput = false, secrets = [], dirs = [], now, onUser = () => {}, onResult = () => {}, onTurn = () => {} } = {},
+  { sendOutput = false, secrets = [], dirs = [], now, onUser = () => {}, onResult = () => {}, onTurn = () => {}, onTool = () => {} } = {},
 ) {
   const steps = new Steps({ now, secrets, dirs })
   /* `words`: the last text the model wrote, whole — a trial's answer. */
@@ -303,6 +303,8 @@ export function reader(
     steps.resolve(id, full() ? (secret ? NOT_SENT : out) : undefined)
   }
   const codexStarted = new Set()
+  /* Claude Code's calls, by their id: the tool each is of. */
+  const called = new Map()
 
   /* Claude Code's refusal of a version too old for the models is looked
      for only where Claude Code itself reports an error — its `result`, an
@@ -358,6 +360,7 @@ export function reader(
         else if (b?.type === 'tool_use') {
           settle(false)
           const name = flat(b.name, 100) ?? 'Tool'
+          if (typeof b.id === 'string') called.set(b.id, name)
           const what = flat(b.input?.description, TITLE_MAX)
           steps.add('tool', what ? `${name} — ${what}` : name, undefined, toolId(b.id), {
             tool: name,
@@ -393,6 +396,13 @@ export function reader(
         return
       }
       const diff = results.length === 1 ? patchText(o.tool_use_result) : undefined
+      /* A tool that ran, by its call: whether the guard was asked about it is the run's to say (`run.js`). */
+      /* A command that ended with a code of its own is an error too, and it ran. Only calls seen in this stream: a session taken up again may tell of its old ones. */
+      for (const b of results) {
+        const name = called.get(b.tool_use_id)
+        if (name && (b.is_error !== true || /^(Exit code \d|Command timed out)/.test(resultText(b.content) ?? '')))
+          onTool(b.tool_use_id, name)
+      }
       for (const b of results) output(b.tool_use_id, diff ?? resultText(b.content))
       return
     }

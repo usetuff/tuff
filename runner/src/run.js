@@ -20,8 +20,10 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { basename, dirname, isAbsolute, join } from 'node:path'
+import { basename, dirname, isAbsolute, join, sep } from 'node:path'
 import {
+  SHELL_TOOLS,
+  WRITES,
   aliasesOf,
   allowedKinds,
   configFilesOf,
@@ -77,6 +79,7 @@ import { runRoom, tuffProxy } from './proxy.js'
 import { PROGRAM_ENV, SOCKET_ENV } from './upload.js'
 import { checkDirs } from './settings.js'
 import { reader, TOO_OLD } from './stream.js'
+import { endTree, hookWorks } from './windows.js'
 
 export const PRODUCT = {
   claude: 'Claude Code',
@@ -151,6 +154,8 @@ export const PREFIX = 'tuff-runner-'
 /** The step a run ends with when its guard's folder changed under it (`guardTampered`). */
 export const GUARD_TAMPERED =
   'Stopped: the guard of this run was tampered with. The folders of its guard and its upload changed while the run went, so the run was ended at once.'
+/* Windows: Claude Code ran a tool whose hook never answered, as when something ends the hook's process (`onTool`). */
+const GUARD_PASSED = 'Stopped: a tool ran without the guard of this run being asked, so the run was ended at once.'
 
 /* The step a run ends on when the Mac app's settings for the agent changed
    and the runner could not wait for it to finish (`shutdown(step)`). */
@@ -819,6 +824,10 @@ export function startRun({
       answering = true
       turnStarts()
     },
+    onTool: (id, tool) => {
+      if (![...SHELL_TOOLS, ...WRITES].includes(tool)) return
+      if (process.platform === 'win32' && settings.cli === 'claude' && upload && !upload.judged(id)) guardTampered(GUARD_PASSED)
+    },
   })
   const started = Date.now()
   let stopped = false
@@ -848,15 +857,15 @@ export function startRun({
   let upload = null
   let roomless = null
   /* How its prompt names the upload: Claude Code's by the program's path, which its guard reads; another CLI's by `"$TUFF_UPLOAD"` (`prompt`). */
-  const uploadTold = () => (upload && !trial ? (settings.cli === 'claude' ? upload.program : true) : null)
+  const uploadTold = () => (upload?.program && !trial ? (settings.cli === 'claude' ? upload.program : true) : null)
   let tamperSeen = false
   if (cli && !missing && !spawnError) {
     try {
       upload = runRoom({ server: settings.server, token: runToken, root: runRoot(), work: settings.dir, prefix: PREFIX })
-      if (process.platform === 'win32') secrets.push(upload.socket, upload.uploadSocket)
+      if (process.platform === 'win32') secrets.push(upload.socket)
       upload.onTamper(() => guardTampered())
       upload.ready.then((ok) => {
-        if (!ok) log(`  ${name}: no tuff-upload for this run — its socket would not open`)
+        if (!ok) log(`  ${name}: ${upload.program ? 'no tuff-upload' : 'no guard'} for this run — its socket would not open`)
       })
     } catch (e) {
       roomless = e
@@ -880,7 +889,7 @@ export function startRun({
     } catch {}
     if (held.length) {
       const rel = (p) => {
-        const f = folders.find((x) => p.startsWith(`${x}/`))
+        const f = folders.find((x) => p.startsWith(`${x}${sep}`))
         return f ? p.slice(f.length + 1) : basename(p)
       }
       if (held[0].broken) {
@@ -1000,6 +1009,7 @@ export function startRun({
       /* Claude Code's hook and rules for what a person has not approved. */
       allowed,
       guard: settings.cli === 'claude' ? guardOf(upload) : null,
+      guardPub: upload?.pub ?? null,
       lockEnv: lockArgVars(env, allowed),
       trial,
     })
@@ -1230,6 +1240,7 @@ export function startRun({
           }),
           stdio: [acp || input ? 'pipe' : 'ignore', 'pipe', 'pipe'],
           detached: process.platform !== 'win32',
+          windowsHide: true,
           shell: false,
         })
     } catch (e) {
@@ -1243,7 +1254,15 @@ export function startRun({
     }
   }
   /* Antigravity's command line waits for its forwarder to listen; every other is here now. */
-  const launched = args && typeof args.then === 'function' ? args.then(launch) : launch(args)
+  /* And on Windows Claude Code's waits until its hook has been seen to answer (`hookWorks`): one that could not would leave every call unjudged. */
+  const proved = args && upload?.pub && settings.cli === 'claude' ? proveHook(args) : args
+  const launched = proved && typeof proved.then === 'function' ? proved.then(launch).then(first) : launch(args)
+  function proveHook(a) {
+    return hookWorks(upload, { env, cwd: settings.dir }).then((why) => {
+      if (why) spawnError = new Error(`no guard for this run: ${why}`)
+      return a
+    })
+  }
 
   /* The prompt, the first message on its input; from here it takes more. */
   function write(text, id = null) {
@@ -1251,15 +1270,18 @@ export function startRun({
     awaiting.push({ uuid, text, id })
     child.stdin.write(userLine(text, uuid))
   }
-  if (input && child && !spawnError) {
-    child.stdin.on('error', () => {})
-    try {
-      write(prompt(run, settings.server, { upload: uploadTold(), hooked: settings.cli === 'claude' }))
-      listening = true
-    } catch (e) {
-      spawnError = e
+  function first() {
+    if (input && child && !spawnError) {
+      child.stdin.on('error', () => {})
+      try {
+        write(prompt(run, settings.server, { upload: uploadTold(), hooked: settings.cli === 'claude' }))
+        listening = true
+      } catch (e) {
+        spawnError = e
+      }
     }
   }
+  if (!launched) first()
 
   /**
    * A message somebody wrote to the agent in the room, handed to this run
@@ -1311,7 +1333,9 @@ export function startRun({
     if (sig === 'SIGKILL' && process.platform !== 'win32' && child.pid) return killTree(child.pid)
     try {
       /* The process group: a Bash tool's own children go with it. */
-      if (process.platform !== 'win32' && child.pid) process.kill(-child.pid, sig)
+      if (process.platform === 'win32' && child.pid) {
+        if (!endTree(child.pid)) child.kill(sig)
+      } else if (child.pid) process.kill(-child.pid, sig)
       else child.kill(sig)
     } catch {
       try {
@@ -1329,13 +1353,13 @@ export function startRun({
    * a step that says why; the guard has stopped answering already, so no
    * call after it was allowed.
    */
-  function guardTampered() {
+  function guardTampered(why = GUARD_TAMPERED) {
     if (exited || closed || tamperSeen) return
     tamperSeen = true
     listening = false
     stopped = true
-    read.steps.add('error', GUARD_TAMPERED)
-    log(`  ${name}: ${GUARD_TAMPERED}`)
+    read.steps.add('error', why)
+    log(`  ${name}: ${why}`)
     try {
       signal('SIGKILL')
     } catch {}

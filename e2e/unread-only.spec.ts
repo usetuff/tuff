@@ -45,8 +45,8 @@ test('Unread shows only rooms with something new, keeps a room read until the li
     method: 'POST',
     body: { name: `Speaker ${stamp}`, project_ids: [project], reach: 'mcp' },
   })
-  for (const n of ['news', 'more']) {
-    const status = await page.evaluate(
+  const say = (n: string) =>
+    page.evaluate(
       async ([r, t]) =>
         (
           await fetch(`/api/conversations/${r}/messages`, {
@@ -59,8 +59,7 @@ test('Unread shows only rooms with something new, keeps a room read until the li
         ).status,
       [made[n]!, token] as const,
     )
-    expect(status).toBe(201)
-  }
+  for (const n of ['news', 'more']) expect(await say(n)).toBe(201)
 
   await page.goto(`/${ws}/chat`)
   const row = (n: string) => page.locator(`[data-chat-row$="${n}-${stamp}"]`)
@@ -88,6 +87,15 @@ test('Unread shows only rooms with something new, keeps a room read until the li
   await expect(row('news')).toBeVisible({ timeout: 15_000 })
   await expect(row('more')).toHaveCount(0)
 
+  /* Read elsewhere and reloaded before this window heard of it: the device still holds it unread, and the server's answer takes it out. */
+  expect(await say('more')).toBe(201)
+  await expect(row('more').locator('[data-room-count]')).toBeVisible({ timeout: 15_000 })
+  await page.waitForTimeout(1500)
+  await asMe(page, `/conversations/${made.more}/read`, { method: 'POST' })
+  await page.reload()
+  await expect(row('news')).toBeVisible({ timeout: 30_000 })
+  await expect(row('more')).toHaveCount(0)
+
   /* Mark all as read: the counts go at once, the rows stay. */
   await page.getByTestId('chats-read-all').click()
   await expect(row('news').locator('[data-room-count]')).toHaveCount(0)
@@ -98,6 +106,29 @@ test('Unread shows only rooms with something new, keeps a room read until the li
       return conversations.filter((c) => (c.id === made.news || c.id === made.more) && Number(c.unread) > 0).length
     })
     .toBe(0)
+
+  /* Pressed on what the device kept, before the server's first answer: the row stays when that comes. */
+  expect(await say('news')).toBe(201)
+  await expect(row('news').locator('[data-room-count]')).toBeVisible({ timeout: 15_000 })
+  /* Loaded with it, so that the device keeps it unread. */
+  await page.reload()
+  await expect(row('news').locator('[data-room-count]')).toBeVisible({ timeout: 15_000 })
+  await page.waitForTimeout(2000)
+  let answered = false
+  await page.route('**/api/conversations', async (route) => {
+    await new Promise((r) => setTimeout(r, 3000))
+    await route.continue()
+    answered = true
+  })
+  await page.reload()
+  await page.getByTestId('chats-read-all').click()
+  expect(answered).toBe(false)
+  await expect.poll(() => answered, { timeout: 15_000 }).toBe(true)
+  await page.waitForTimeout(1000)
+  await expect(row('news')).toBeVisible()
+  await expect(row('news').locator('[data-room-count]')).toHaveCount(0)
+  await page.unroute('**/api/conversations')
+
   await page.reload()
   await expect(page.getByText('No unread messages')).toBeVisible({ timeout: 30_000 })
 

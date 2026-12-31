@@ -837,7 +837,8 @@ function Attachment({
              a press on a grey box that is still loading opens an empty
              dialog. */
             ref={pic}
-            onClick={() => url && !gaveUp(lost, local ?? show) && setOpen(true)}
+            /* Pressed before its address came, it opens when that does. */
+            onClick={() => !gaveUp(lost, local ?? show) && setOpen(true)}
             onError={() => setLost(local ?? show)}
             onLoad={() => {
               /* Arrived at once — from the cache, or the sender's own copy —

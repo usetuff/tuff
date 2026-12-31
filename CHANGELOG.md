@@ -16,6 +16,31 @@ before the update: the app takes one before it migrates, and
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-31
+
+### Added
+
+- **Five colour themes** beside System, Light and Dark: Sand, Sage, Mint,
+  Violet and Ember. Choose one in Settings › Preferences.
+- **The server is ready for the Tuff desktop app.** The app's next version
+  can be connected to a server of your own: your tabs, notifications and
+  agents that run on your computer. Your server needs 1.15.0 for that. The
+  app is sold separately, and Tuff in the browser works as before.
+
+### Changed
+
+- Runner 0.11.0: the commits an agent makes in a run name the task they
+  were made for.
+
+### Security
+
+- `ws` 8.23.4 and `hono` 4.13.28. A malformed message on a live connection
+  could stop the server or fill its memory.
+- Runner 0.11.0: a path the runner guards, handed to a command through a
+  pipe, is judged as the command it makes. Commands after a redirection
+  with no space before it, a shift or a quoted `>` or `<` are no longer
+  missed.
+
 ## [1.14.0] - 2026-12-30
 
 ### Added
@@ -986,7 +1011,8 @@ The first public release of Tuff for your own server.
 - A release with a `### Security` section in this changelog is a security
   release.
 
-[Unreleased]: https://github.com/usetuff/tuff/compare/v1.14.0...HEAD
+[Unreleased]: https://github.com/usetuff/tuff/compare/v1.15.0...HEAD
+[1.15.0]: https://github.com/usetuff/tuff/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/usetuff/tuff/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/usetuff/tuff/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/usetuff/tuff/compare/v1.11.0...v1.12.0

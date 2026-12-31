@@ -12,6 +12,7 @@ import { access, open, readdir, realpath, stat } from 'node:fs/promises'
 import { endianness, homedir } from 'node:os'
 import { basename, delimiter, dirname, isAbsolute, join } from 'node:path'
 import { TRIAL_CLIS } from './fields.js'
+import { npmClaude, ownPlace } from './windows.js'
 
 /**
  * The oldest Claude Code that works with the current models. Older ones
@@ -20,8 +21,10 @@ import { TRIAL_CLIS } from './fields.js'
  * another runner took the oldest. Keep this current: raise it when
  * Anthropic retires a version, and the agent's page says to update rather
  * than a task failing. Set in November 2026, when 2.1.332 was the newest.
+ * On Windows newer: before 2.1.309 a hook could fail open there, and before
+ * 2.1.341 a command's backslashes could reach it doubled.
  */
-export const CLAUDE_MIN = '2.1.300'
+export const CLAUDE_MIN = process.platform === 'win32' ? '2.1.341' : '2.1.300'
 
 /**
  * The oldest Antigravity a run is given to: the one its way of keeping
@@ -53,7 +56,7 @@ export const NAMES = ['claude', 'codex', 'agy', 'grok', 'cursor', 'opencode']
  * without a restart. Cursor is opted into in the settings file, and is not
  * waited for.
  */
-export const LOOKED_FOR = ['claude', 'codex', 'grok', 'agy', 'opencode']
+export const LOOKED_FOR = process.platform === 'win32' ? ['claude'] : ['claude', 'codex', 'grok', 'agy', 'opencode']
 
 /**
  * The file names each CLI goes by, when not its own name. Cursor's CLI is
@@ -92,6 +95,10 @@ const WELL_KNOWN = (home, env = {}) => [
   join(home, '.npm-global', 'bin'),
   join(home, '.bun', 'bin'),
   join(home, '.volta', 'bin'),
+  /* npm's global folder on Windows, and winget's links. */
+  ...(process.platform === 'win32'
+    ? [join(home, 'AppData', 'Roaming', 'npm'), join(home, 'AppData', 'Local', 'Microsoft', 'WinGet', 'Links')]
+    : []),
   /* The machine's own, which a test of a made-up HOME and PATH says to
      leave out — or whatever the machine running the tests has installed
      there is found. */
@@ -122,8 +129,9 @@ export const isOutdated = (name, version) =>
   Boolean(MINIMUM[name] && (version ? compareVersions(version, MINIMUM[name]) < 0 : NEEDS_VERSION.includes(name)))
 
 /* Writable by anybody: a file anyone could have replaced, in a folder
-   anyone could have put it in. */
+   anyone could have put it in. On Windows by where it is (`ownPlace`). */
 const openToAll = async (p) => {
+  if (process.platform === 'win32') return !ownPlace(p)
   try {
     return ((await stat(p)).mode & 0o002) !== 0
   } catch {
@@ -175,10 +183,11 @@ async function executable(p) {
  */
 export async function whichAll(name, dirs) {
   const out = []
+  const windows = process.platform === 'win32'
   for (const dir of dirs) {
     if (!dir || !isAbsolute(dir)) continue
-    const p = join(dir, name)
-    if (!out.includes(p) && (await executable(p))) out.push(p)
+    for (const p of windows ? [join(dir, `${name}.exe`), ...(name === 'claude' ? [npmClaude(dir)] : [])] : [join(dir, name)])
+      if (!out.includes(p) && (await executable(p))) out.push(p)
   }
   return out
 }
@@ -459,7 +468,8 @@ export async function findCli(name, { env = process.env, explicit = null, shell,
 /** Every CLI the runner knows, as found here. */
 export async function probe({ env = process.env, settings = {}, shell, version, text } = {}) {
   const out = {}
-  for (const name of NAMES) {
+  /* On Windows Claude Code alone: the others' own sandboxes were not tried there. */
+  for (const name of process.platform === 'win32' ? ['claude'] : NAMES) {
     out[name] = await findCli(name, { env, explicit: settings[`${name}_path`] ?? null, shell, version, text })
   }
   return out

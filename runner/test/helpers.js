@@ -308,6 +308,7 @@ export const aRun = (over = {}) => ({
 /** A runner against `tuff`, with a stub CLI at `cliPath`. */
 export function runnerFor(tuff, { cli = 'claude', cliPath, dir = tmp(), settings = {}, env = {}, timings = {}, deps = {} } = {}) {
   const log = []
+  const home = tmp()
   const s = {
     file: join(dir, 'runner.json'),
     server: tuff.url,
@@ -335,7 +336,8 @@ export function runnerFor(tuff, { cli = 'claude', cliPath, dir = tmp(), settings
        configs are never what a test reads. */
     env: {
       ...process.env,
-      HOME: tmp(),
+      HOME: home,
+      USERPROFILE: home,
       PATH,
       CLAUDE_CONFIG_DIR: '',
       CODEX_HOME: '',
@@ -344,6 +346,8 @@ export function runnerFor(tuff, { cli = 'claude', cliPath, dir = tmp(), settings
       TUFF_RUNNER_NO_SYSTEM_DIRS: '1',
       SHELL: '',
       ...env,
+      /* Windows' name for it. */
+      ...(process.platform === 'win32' && env.HOME ? { USERPROFILE: env.HOME } : {}),
     },
     timings: { ...FAST, ...timings },
     shell: async () => null,

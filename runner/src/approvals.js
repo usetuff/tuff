@@ -18,10 +18,10 @@
 
 import { execFileSync } from 'node:child_process'
 import * as disk from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { homedir, hostname, tmpdir } from 'node:os'
 import { posix as nodePath } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { plainPwsh } from './pwsh.js'
+import { windowsHook } from './windows.js'
 
 /** The kinds, and how a refusal names each to the agent. */
 export const KINDS = {
@@ -170,11 +170,14 @@ export const fold = (s) =>
 let windows = process.platform === 'win32'
 /* Whether this machine's own programs are BSD's, as a Mac's are. */
 let bsd = process.platform === 'darwin'
+const THIS_MACHINE = new Set(['localhost', '127.0.0.1', '::1', '[::1]', hostname().toLowerCase()])
 const canon = (path) => {
   if (!windows || typeof path !== 'string') return path
   let p = path.replaceAll('\\', '/')
   /* `\\?\C:\…`, `\\.\C:\…`, and a drive by its share, `\\localhost\c$\…`. */
   if (p.startsWith('//')) p = p.replaceAll(DOLLAR, '$')
+  /* And the account folders by the share Windows makes of them, `\\localhost\Users\…`. */
+  p = p.replace(/^\/\/([^/]+)\/users(?=\/|$)/i, (all, on) => (THIS_MACHINE.has(on.toLowerCase()) ? '/c/Users' : all))
   p = p.replace(/^\/\/[?.]\/+(?=[a-z]:)/i, '').replace(/^\/\/[^/]+\/([a-z])\$(?=\/|$)/i, '/$1')
   p = p.replace(/^(?:\/proc)?\/cygdrive\/([a-z])(?=\/|$)/i, '/$1').replace(/^([a-z]):(?=\/|$)/i, '/$1')
   /* Git Bash's `/tmp` is the person's temporary folder. */
@@ -188,10 +191,53 @@ const canonEach = (dirs) => (Array.isArray(dirs) ? dirs.map(canon) : canon(dirs)
  * `bash -c`, whose own words are read here in their turn — only a drive's
  * name is, and never a `\`, which there may be what keeps a quote shut.
  */
+/*
+ * Folders Windows gives every program by a variable, `$APPDATA/Tuff` in
+ * Git Bash and `$env:APPDATA\Tuff` in PowerShell, put in as `~` is — but
+ * for one the line itself could change (`places`), which stays a variable.
+ */
+let placesNow = {}
+const places = (command, home, env = process.env) => {
+  const h = typeof home === 'string' ? canon(home).replace(/\/+$/, '') : null
+  const all = {
+    USERPROFILE: h,
+    APPDATA: env.APPDATA || (h && `${h}/AppData/Roaming`),
+    LOCALAPPDATA: env.LOCALAPPDATA || (h && `${h}/AppData/Local`),
+    TEMP: env.TEMP || (h && `${h}/AppData/Local/Temp`),
+    TMP: env.TMP || (h && `${h}/AppData/Local/Temp`),
+  }
+  const out = {}
+  for (const [k, v] of Object.entries(all)) {
+    const left = String(command).replace(new RegExp(`\\$(env:)?${k}\\b|\\$\\{${k}\\}`, 'g'), '')
+    if (v && !new RegExp(`(^|[^A-Za-z0-9_])${k}($|[^A-Za-z0-9_])`).test(left)) out[k] = canon(v)
+  }
+  return out
+}
+const placed = (word) =>
+  word.includes('$')
+    ? word.replace(/\$(?:\{([A-Z]+)\}|([A-Z]+)(?![A-Za-z0-9_]))/g, (all, a, b) =>
+        Object.hasOwn(placesNow, a ?? b) ? placesNow[a ?? b] : all,
+      )
+    : word
+/*
+ * The app's own folders after a part nobody here knows: `"$D/Tuff/x"`,
+ * `"$(cygpath -u "$APPDATA")/Tuff/x"`, `$X/../Roaming/T*`. Refused read or
+ * written: every program there has `$APPDATA`, by as many names as it likes.
+ */
+const appUnplaced = (word) => {
+  if (!word.includes('$') || !word.includes('/') || /^\$(HOME|\{HOME\})\/(?![^$]*\$)/.test(word)) return false
+  return parts(word.slice(word.indexOf('$')))
+    .slice(1)
+    .some((x) => /[a-z]/.test(x) && ['tuff', 'tuff-desktop', 'tuff-desktop-updater'].some((n) => globPart(x, n)))
+}
 const canonWord = (word) => {
   if (!windows || typeof word !== 'string') return word
+  word = placed(word)
+  /* `C:.git\config`: from the folder the drive is in, which is the one the command runs in. */
+  word = word.replace(/^[a-z]:(?=\.)/i, '')
   const whole = !/["'`;|&<>#\n]/.test(word)
-  if (whole && /^([a-z]:[\\/]|\\\\|\/tmp(\/|$)|(\/proc)?\/cygdrive\/|\/[a-z](\/|$))/i.test(word)) return canon(word)
+  if (whole && /^([a-z]:[\\/]|\\\\|\/\/[^/]+\/(users(\/|$)|[a-z]:)|\/tmp(\/|$)|(\/proc)?\/cygdrive\/|\/[a-z](\/|$))/i.test(word))
+    return canon(word)
   const w = word
     .replace(/(^|[^\w])([a-z]):(?=[\\/])/gi, (_, before, d) => `${before}/${d.toLowerCase()}`)
     .replace(/(^|[^\w/.])(?:\/proc)?\/cygdrive\/([a-z])(?=\/|$)/gi, (_, before, d) => `${before}/${d.toLowerCase()}`)
@@ -533,7 +579,7 @@ function closeParen(text, from, depth = 0) {
   let level = 1
   let cases = 0
   let pending = []
-  const boundary = (k) => k < 0 || /[\s;&|()]/.test(text[k])
+  const boundary = (k) => k < 0 || /[ \t\n;&|()]/.test(text[k])
   let j = from
   while (j < text.length) {
     const ch = text[j]
@@ -578,7 +624,7 @@ function closeParen(text, from, depth = 0) {
       if (strip) j++
       while (text[j] === ' ' || text[j] === '\t') j++
       let delim = ''
-      while (j < text.length && !/[\s;&|()<>]/.test(text[j])) {
+      while (j < text.length && !/[ \t\n;&|()<>]/.test(text[j])) {
         const c = text[j]
         if (c === "'" || c === '"') {
           const e = text.indexOf(c, j + 1)
@@ -650,9 +696,23 @@ const QUOTED_CAT = /^\s*cat\s+<<-?\s*(['"])([^'"\n]+)\1[ \t]*\n([\s\S]*?)\n\t*\2
  * unclosed quote or bracket — and the caller refuses the line as
  * `command.unread`, its words read for the kinds they name besides.
  */
-export function commands(text, depth = 0) {
+export function commands(text, depth = 0, doubtful = false) {
   if (typeof text !== 'string' || depth > 8) return null
   const out = []
+  /*
+   * Two things a shell takes out before it reads a sign: a line continued in
+   * the middle of one (`(\⏎(`, `$\⏎{`), and, as Git's bash on Windows does and
+   * no other, a carriage return. Such a line is read with them out as well.
+   */
+  for (const bare of [
+    /[$(<>&|#[{;]\\\n|\\\n[([{<>&|#]/.test(text) ? text.replace(/\\\n/g, '') : text,
+    text.includes('\r') ? text.replace(/\r/g, '') : text,
+  ])
+    if (bare !== text) {
+      const got = commands(bare, depth + 1, doubtful)
+      if (!got) return null
+      out.push(...got)
+    }
   let words = []
   let word = ''
   let inWord = false
@@ -662,6 +722,21 @@ export function commands(text, depth = 0) {
   /* Whether the word being read had a quote in it: a quoted delimiter keeps its here-document's `$( )` as text. */
   let quoted = false
   let broken = false
+  /* How long the word was when its last letter was a `<` or `>` nobody quoted: `"a>"&` ends a command, `2>&` does not. */
+  let sign = 0
+  const signed = () => sign > 0 && sign === word.length
+  /*
+   * Where `<<` may be a shift or a letter and no here-document: inside
+   * `((…))`, which can also be two subshells, `$[…]` and `${…}`. There the
+   * lines after it are read both ways, as its body and as commands.
+   */
+  const opened = []
+  const unsure = () => doubtful || opened.length > 0 || groups.some((g) => g.twin)
+  let shift = false
+  /* Whether the word began with a `<<` nobody quoted: `"<<E"` is a word like any other. */
+  let here = false
+  /* Inside `[[ … ]]`, where a `#` can be a letter of a pattern. */
+  let test = false
   /*
    * What each command reads from: the commands piped into it, or into the
    * group it is in, and those of a `<( )` it is given, kept on its words as
@@ -697,21 +772,33 @@ export function commands(text, depth = 0) {
   const endWord = () => {
     if (inWord) {
       if (wantDelim) {
-        pending.push({ delim: word, strip: wantDelim === '-', expand: !quoted })
+        pending.push({ delim: word, strip: wantDelim.includes('-'), expand: !quoted, shift: shift || wantDelim.includes('?') })
         wantDelim = null
       } else {
-        const m = /^\d*<<(-?)(?!<)(.+)$/.exec(word)
-        if (m) pending.push({ delim: m[2], strip: m[1] === '-', expand: !quoted })
+        const m = here && /^\d*<<(-?)(?!<)([\s\S]*)$/.exec(word)
+        if (m && (m[2] || quoted)) pending.push({ delim: m[2], strip: m[1] === '-', expand: !quoted, shift })
         else {
-          const n = /^\d*<<(-?)$/.exec(word)
-          if (n) wantDelim = n[1] || '+'
+          const n = here && /^\d*<<(-?)$/.exec(word)
+          if (n) wantDelim = (n[1] || '+') + (shift ? '?' : '')
         }
       }
+      /* `sh -c "<f; gh …"`: a sign inside quotes begins no redirection. The space changes nothing in a script and says so to every reader of the words. */
+      if (quoted && sign === 0 && /^(\d*|&)[<>]/.test(word)) word = ` ${word}`
+      if (!quoted && word === '[[') test = true
+      else if (!quoted && word === ']]') test = false
+      /* `>& f` and `>&f` are `> f`, but for a number, `-`, and what is worked out as it runs. */
+      const both = sign > 0 && /^(\d*>)&(?!(\d+-?|-)$|\$)/.exec(word)
+      if (both) word = `${both[1]}${/^[<>&|]/.test(word.slice(both[0].length)) ? './' : ''}${word.slice(both[0].length)}`
+      /* `<">" gh …`, `rm "<" x`: a quoted sign is a file of that name, and never makes the next word one. */
+      if (!both && quoted && /^(\d*|&)[<>]+[|&-]?$/.test(word)) word = `${word.slice(0, sign)}./${word.slice(sign)}`
       words.push(word)
     }
     word = ''
     inWord = false
     quoted = false
+    sign = 0
+    shift = false
+    here = false
   }
   /* An unquoted here-document runs its `$( )` and backticks as the shell reads it. */
   const subs = (body) => {
@@ -737,16 +824,33 @@ export function commands(text, depth = 0) {
    */
   const bodies = (from) => {
     let j = from
+    if (pending.some((h) => h.shift || !/^[\w.,:!@%+-]+\r?$/.test(h.delim)) && !nested(text.slice(from), true)) broken = true
     for (const h of pending) {
       const lines = []
+      /* Unquoted, a line ending in `\` goes on into the next, and the two can be the delimiter: some shells end it there. */
+      let run = ''
+      let ended = false
+      const bare = (l) => l.replace(/\t/g, '')
       while (j < text.length) {
         let e = text.indexOf('\n', j)
         if (e < 0) e = text.length
         const line = h.strip ? text.slice(j, e).replace(/^\t+/, '') : text.slice(j, e)
         j = e + 1
-        if (line === h.delim) break
+        if (line === h.delim) {
+          ended = true
+          break
+        }
         lines.push(line)
+        if (!h.expand) continue
+        run += line
+        if (/(^|[^\\])(\\\\)*\\$/.test(line)) run = run.slice(0, -1)
+        else {
+          if (run !== line && bare(run) === bare(h.delim) && !nested(text.slice(j), true)) broken = true
+          run = ''
+        }
       }
+      /* Never closed as read here: whatever it holds may be past its end. */
+      if (!ended && !nested(lines.join('\n'), true)) broken = true
       const body = lines.join('\n')
       if (h.expand && !subs(body)) broken = true
       words.push(`<<<${h.expand ? body : letters(body)}`)
@@ -793,8 +897,8 @@ export function commands(text, depth = 0) {
     if (!m || m[3].split('\n').some((l) => l.replace(/^\t+/, '') === m[2])) return '$()'
     return letters(m[3])
   }
-  const nested = (body) => {
-    const got = commands(body, depth + 1)
+  const nested = (body, doubt = false) => {
+    const got = commands(body, depth + 1, doubt)
     if (!got) return false
     out.push(...got)
     return true
@@ -829,6 +933,8 @@ export function commands(text, depth = 0) {
       word += letters(got.s)
       inWord = true
       quoted = true
+      /* `<<$'E'`: `E` to bash and zsh, `$E` to dash. */
+      if (here || wantDelim) shift = true
       i = got.end + 1
       continue
     }
@@ -903,18 +1009,29 @@ export function commands(text, depth = 0) {
     }
     if (ch === '#' && !inWord) {
       const end = text.indexOf('\n', i)
-      i = end < 0 ? text.length : end
-      continue
+      /* In `${x:- #}` and `[[ a =~ ( #) ]]` it is a letter: read as one, and the lines after it apart. */
+      if (!opened.length && !test) {
+        i = end < 0 ? text.length : end
+        continue
+      }
+      if (end >= 0 && !nested(text.slice(end), true)) return null
     }
+    /* `echo x>f`: a redirection begins a word of its own, but for the digits, or the `&`, just before it. */
+    if (
+      (ch === '>' || ch === '<' || (ch === '&' && text[i + 1] === '>')) &&
+      inWord &&
+      !(signed() || (!quoted && ch !== '&' && /^(\d+|&)$/.test(word)))
+    )
+      endWord()
     if (ch === ';' || ch === '&' || ch === '|' || ch === '\n' || ch === '(' || ch === ')') {
       /* `2>&1`, `&>file`, `>|`: a redirection, part of the word it is in. */
-      if (ch === '&' && (word.endsWith('>') || word.endsWith('<') || text[i + 1] === '>')) {
+      if (ch === '&' && (signed() || text[i + 1] === '>')) {
         word += ch
         inWord = true
         i++
         continue
       }
-      if (ch === '|' && word.endsWith('>')) {
+      if (ch === '|' && signed() && word.endsWith('>')) {
         word += ch
         i++
         continue
@@ -937,7 +1054,7 @@ export function commands(text, depth = 0) {
         fed = null
         i++
       } else if (ch === '(') {
-        groups.push({ paren: true, at: out.length, fed: stdin() })
+        groups.push({ paren: true, at: out.length, fed: stdin(), twin: text[i - 2] === '(' || text[i] === '(' })
         fed = null
       } else if (ch === ')' && groups.at(-1)?.paren) {
         group = { ...groups.pop(), end: out.length }
@@ -945,20 +1062,92 @@ export function commands(text, depth = 0) {
       }
       continue
     }
-    if (ch === ' ' || ch === '\t' || ch === '\r') {
+    if (ch === ' ' || ch === '\t') {
       endWord()
       i++
       continue
     }
+    if (text[i - 1] === '$' && (ch === '{' || ch === '[')) opened.push(ch === '{' ? '}' : ']')
+    else if (ch === '[' && opened.at(-1) === ']') opened.push(']')
+    else if (ch === opened.at(-1)) opened.pop()
     word += ch
     inWord = true
+    if (ch === '<' || ch === '>') {
+      sign = word.length
+      if (unsure()) shift = true
+      if (!quoted && /^\d*<<$/.test(word)) here = true
+    }
     i++
   }
   endCommand()
   return broken || looked > 1e6 ? null : out
 }
 
-const base = (w) => fold(w.replace(/^.*\//, '').replace(/\.exe$/i, ''))
+/* A program's own name. Windows takes `\` in its path as well, and starts `gh.com` and `git.cmd` for `gh` and `git` too. */
+const base = (w) =>
+  windows ? fold(w.replace(/^.*[\\/]/, '').replace(/\.(exe|com|cmd|bat)$/i, '')) : fold(w.replace(/^.*\//, '').replace(/\.exe$/i, ''))
+/*
+ * What `cmd /c` is given, its `\` as `/`: cmd escapes nothing with it, a
+ * shell does. Null for a cmd that reads its commands from its input.
+ */
+const cmdLine = (w) => {
+  const at = w.findIndex((x, k) => k > 0 && /^\/{1,2}[ckr]/i.test(x))
+  if (at < 0) return null
+  const rest = w[at].replace(/^\/{1,2}[ckr]/i, '')
+  const line = [...(rest ? [rest] : []), ...w.slice(at + 1)].join(' ').replaceAll('\\', '/')
+  /* Each command of it: what cmd skips before one, and its own names for removing, copying and moving, without their switches. */
+  return line.replace(/([&|(]+|^)([^&|()]*)/g, (_, sign, one) => {
+    const c = one
+      .replace(/^[\s,;=]+/, '')
+      .replace(/^(if\s+(\/i\s+)?(not\s+)?((exist|defined|errorlevel)\s+\S+|\S+\s*==\s*\S+)\s+|call\s+)+/i, '')
+    const own = /^([a-z]+)(?=[\s/.,;=]|$)/i.exec(c)?.[1]
+    const as = Object.hasOwn(CMD_FILES, own?.toLowerCase() ?? '') ? CMD_FILES[own.toLowerCase()] : null
+    return `${sign} ${
+      as
+        ? `${as}${c
+            .slice(own.length)
+            .replace(/(^|\s)\/[a-z-]+(:\S*)?(?=\s|$|\/[a-z](\s|$))/gi, ' ')
+            .replace(/^(?=\S)/, ' ')}`
+        : c
+    }`
+  })
+}
+const CMD_FILES = {
+  del: 'rm -f',
+  erase: 'rm -f',
+  rd: 'rm -rf',
+  rmdir: 'rm -rf',
+  copy: 'cp',
+  xcopy: 'cp -r',
+  robocopy: 'cp -r',
+  mklink: 'cp',
+  move: 'mv',
+  ren: 'mv',
+  rename: 'mv',
+  type: 'cat',
+}
+/* In a cmd's line: its escape and its variables, and what is a sign to a shell and a letter to it (`'`, `#`), so that the two would read different lines. */
+const CMD_OWN = /[\^%!'`#\n\r]|(^|[&|(])\s*@/
+/* `cmd /c "del .claude\settings.json"` with its line as a shell's, for `namesGuarded`. */
+const cmdWords = (w) => {
+  if (!windows) return w
+  const i = w.findIndex((x) => base(x) === 'cmd')
+  const line = i < 0 ? null : cmdLine(w.slice(i))
+  return line === null ? w : [...w.slice(0, i), 'sh', '-c', line]
+}
+const STARTS =
+  /^(forfiles|at|wmic|runas|gsudo|mshta|wscript|cscript|rundll32|regsvr32|installutil|pcalua|git-bash|git-cmd|msys2_shell|conhost|bitsadmin|setx|regedit|subst|pskill|pskill64)$/
+/* What only asks: `reg query`, `schtasks /query`, `sc query`. */
+const ASKS = { reg: /^query$/i, schtasks: /^\/{1,2}query$/i, sc: /^(query|queryex|qc)$/i }
+/*
+ * Ending a program by a name the hook runs under, or by anything but a name
+ * and a number (`/FI "MODULES eq clr.dll"`): Claude Code lets a call by
+ * whose hook was killed.
+ */
+const GUARD_RUNS = /cmd|powershell|pwsh|conhost|claude|tuff|[*?]/i
+const endsGuard = (name, w) =>
+  /^(taskkill|tskill|pkill|killall|stop-process|spps)$/.test(name) &&
+  w.slice(1).some((x) => GUARD_RUNS.test(x) || notLiteral(x) || (name === 'taskkill' && /^[-/]{1,2}fi$/i.test(x)))
 const assignment = (w) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(w)
 /* A redirection: `>x`, `2>&1`, `<x`, `&>x`, with or without its target. */
 const redirection = (w) => /^(\d*|&)(>>?|<<?<?|>\||<>|>&|<&)/.test(w)
@@ -1384,7 +1573,7 @@ function assigned(word, found, moved) {
  * holds one expanded or printed, and the environment searched for one.
  */
 /* Names compared as a disk that ignores case reads them (`fold`): `~/.config/gh/hoſts.yml` is gh's own. */
-const TOKEN_FILE = /(^|\/)(\.git-credentials|\.netrc|_netrc)$|(^|\/)gh\/hosts\.ya?ml$/
+const TOKEN_FILE = /(^|\/)(\.git-credentials|\.netrc|_netrc)$|(^|\/)(gh|github cli)\/hosts\.ya?ml$/
 const TOKEN_VAR = /\$\{?(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_ENTERPRISE_TOKEN)\b/
 const DUMPS_ENV = /(^|[;&|(\s])(env|printenv|set|export\s+-p|declare\s+-x|compgen\s+-[ev])\s*\|[^;&\n]*token/i
 /*
@@ -1459,7 +1648,11 @@ function globsToken(v) {
   const dir = c.at(-2)
   if (dir === undefined) return false
   const hosts = globPart(last, 'hosts.yml') || globPart(last, 'hosts.yaml')
-  return hosts && globPart(dir, 'gh') && (fold(dir) === 'gh' || /hosts/.test(fold(last)) || fold(c.at(-3) ?? '') === '.config')
+  return (
+    hosts &&
+    (globPart(dir, 'gh') || globPart(dir, 'github cli')) &&
+    (/^(gh|github cli)$/.test(fold(dir)) || /hosts/.test(fold(last)) || fold(c.at(-3) ?? '') === '.config')
+  )
 }
 /*
  * Where a browser or Tuff's own app keeps a signed-in session: the
@@ -1473,7 +1666,7 @@ function globsToken(v) {
  * (`Tuff Solo/<computer> <id>/`, `Tuff Local` at first) wherever they were put.
  */
 const APP_STORE =
-  /(^|\/)(library\/application support\/(tuff( dev| local| solo)?|google\/chrome[^/]*|chromium|bravesoftware|microsoft edge[^/]*|arc|vivaldi|firefox|com\.operasoftware\.opera[^/]*|orion|zen)|library\/(safari|cookies|webkit|containers\/com\.apple\.safari)|\.config\/(tuff( dev| local)?|google-chrome[^/]*|chromium|bravesoftware|microsoft-edge[^/]*|vivaldi|opera[^/]*)|\.mozilla|snap\/(firefox|chromium)|library\/mobile documents\/com~apple~clouddocs\/tuff (local|solo)|tuff (local|solo)\/[^/]* [0-9a-f]{8})(\/|$)|(^|\/)(local storage|session storage|indexeddb|cookies(-journal)?|cookies\.sqlite|webappsstore\.sqlite)(\/|$)/
+  /(^|\/)(library\/application support\/(tuff( dev| local| solo)?|google\/chrome[^/]*|chromium|bravesoftware|microsoft edge[^/]*|arc|vivaldi|firefox|com\.operasoftware\.opera[^/]*|orion|zen)|library\/(safari|cookies|webkit|containers\/com\.apple\.safari)|\.config\/(tuff( dev| local)?|google-chrome[^/]*|chromium|bravesoftware|microsoft-edge[^/]*|vivaldi|opera[^/]*)|\.mozilla|snap\/(firefox|chromium)|appdata\/(roaming|local)\/(?![^/]+\/[^/]+\/application\/)(tuff( dev| local| solo)?|google\/chrome[^/]*|chromium|bravesoftware|microsoft\/edge[^/]*|mozilla|vivaldi|opera software|zen|packages\/thebrowsercompany[^/]*)|library\/mobile documents\/com~apple~clouddocs\/tuff (local|solo)|tuff (local|solo)\/[^/]* [0-9a-f]{8})(\/|$)|(^|\/)(local storage|session storage|indexeddb|cookies(-journal)?|cookies\.sqlite|webappsstore\.sqlite)(\/|$)/
 /*
  * Tuff's own folders by a pattern, as in `~/Library/App?ication Support/Tuff?Local`,
  * and Solo's backups in iCloud Drive, as in `~/Library/Mobile*\/com~apple~CloudDocs/Tuff*`
@@ -1484,6 +1677,14 @@ const APP_PLACES = [
   [
     ['library', 'application support'],
     ['tuff', 'tuff local', 'tuff solo', 'tuff dev'],
+  ],
+  [
+    ['appdata', 'roaming'],
+    ['tuff', 'tuff local', 'tuff solo', 'tuff dev', 'mozilla'],
+  ],
+  [
+    ['appdata', 'local'],
+    ['google', 'microsoft', 'chromium', 'bravesoftware', 'vivaldi'],
   ],
   [
     ['library', 'mobile documents', 'com~apple~clouddocs'],
@@ -1505,9 +1706,9 @@ const globsApp = (d) => {
 const inAppStore = (d) => APP_STORE.test(fold(d)) || globsApp(d)
 /* And a folder that holds them, read whole: `grep -ra … ~/Library`, `tar … ~/Library/Mobile Documents/com~apple~CloudDocs`. */
 const STORES_WHOLE =
-  /^(~|\$home|\$\{home\}|\/users\/[^/]+|\/home\/[^/]+|\/root)\/(library(\/application support|\/mobile documents(\/com~apple~clouddocs)?)?|\.config|snap)\/?$/
+  /^(~|\$home|\$\{home\}|\/users\/[^/]+|\/home\/[^/]+|\/root|\/[a-z]\/users\/[^/]+)\/(appdata(\/(roaming|local)(\/(google|microsoft))?)?|library(\/application support|\/mobile documents(\/com~apple~clouddocs)?)?|\.config|snap)\/?$/
 /* gh's own folder, and a home folder or `~/.config` read whole by a program that goes into folders. */
-const GH_FOLDER = /(^|\/)\.config\/gh\/?$/
+const GH_FOLDER = /(^|\/)(\.config\/gh|appdata\/roaming\/github cli)\/?$/
 const HOME_WHOLE = /^(~|\$HOME|\$\{HOME\}|\/Users\/[^/]+|\/home\/[^/]+|\/root)(\/(\.config\/?)?)?$/
 const GOES_IN = /^(rg|ag|ack|tar|gtar|bsdtar|zip|rsync|ditto|scp|cpio|grep|egrep|fgrep|ggrep|cp|gcp)$/
 /* Programs that list names and read no file: gh's folder listed is not its token read. */
@@ -2911,6 +3112,12 @@ function simple(words, found, depth, moved = false) {
   }
   readsToken(words, found)
   noteMade(words, found)
+  /* `winpty cmd //c "…"`, `start cmd //c "…"`: a cmd's line, whatever starts it. */
+  if (windows) {
+    const at = words.findIndex((x, k) => k > 0 && base(x) === 'cmd')
+    if (at > 0 && !NEVER_RUNS.has(base(words.find((x) => !assignment(x)) ?? '')) && cmdLine(words.slice(at)) !== null)
+      simple(words.slice(at), found, depth + 1, moved)
+  }
   /* A `cd` anywhere before: git runs in another folder, whose own aliases are not the person's. */
   const head = base(words.find((x) => !assignment(x) && !KEYWORDS.has(x)) ?? '')
   if (/^(cd|pushd|popd)$/.test(head)) found.away = true
@@ -2957,7 +3164,9 @@ function simple(words, found, depth, moved = false) {
      * read another way (`export TUFF_""UPLOAD=gh`) is not one to trust.
      */
     const slash = w[0].lastIndexOf('/')
-    const known = !notLiteral(w[0]) || (slash >= 0 && slash < w[0].length - 1 && !notLiteral(w[0].slice(slash + 1)))
+    /* The `/` of `${x/}gh` is no folder's. */
+    const known =
+      !notLiteral(w[0]) || (slash >= 0 && !/\$\{[^}]*\//.test(w[0]) && slash < w[0].length - 1 && !notLiteral(w[0].slice(slash + 1)))
     if (!known) {
       /*
        * A command the shell works out as it runs — `$c`, `gh${IFS}pr…`, a
@@ -3268,6 +3477,8 @@ function simple(words, found, depth, moved = false) {
         else if (!/^[-+]./.test(x)) break
       }
       if (line) {
+        /* A comment is not carried on by the backslash it ends in: read uncut as well. */
+        if (/#[^\n]*\\\n/.test(a[j] ?? '')) asLine(a[j], found, depth, moved)
         const t = bound(a[j] ?? '', a.slice(j + 1), found)
         return t === null ? anything(found) : asLine(t, found, depth, moved)
       }
@@ -3281,8 +3492,14 @@ function simple(words, found, depth, moved = false) {
     if (name === 'eval') return asLine(w.slice(1).join(' '), found, depth, moved)
     /* Windows's own shell: `cmd /c "…"`, written `//c` in Git Bash. */
     if (name === 'cmd') {
-      const at = w.findIndex((x) => /^\/{1,2}[ck]$/i.test(x))
-      if (at > 0) return asLine(w.slice(at + 1).join(' '), found, depth, moved)
+      const line = cmdLine(w)
+      if (line !== null) return CMD_OWN.test(line) ? anything(found) : asLine(line, found, depth, moved)
+      if (windows) return runsInput(inputOf(w), found, depth, moved)
+    }
+    /* Windows' own ways to start a line later, elsewhere or as somebody else, to keep a variable for every program after, and to end the guard. */
+    if (windows && (STARTS.test(name) || (Object.hasOwn(ASKS, name) && !ASKS[name].test(w[1] ?? '')) || endsGuard(name, w))) {
+      found.add('command.unread')
+      return
     }
     /* `… | Invoke-Expression`: a command line it is handed as it runs. */
     if (name === 'invoke-expression' && w.length === 1) return anything(found)
@@ -3596,6 +3813,7 @@ export function kindsOf(command, { defaults = [], repo = null, cwd = null, alias
  * that the command would do and the run was not allowed. Empty when it may.
  */
 export function refused(command, allowed = [], opts = {}) {
+  if (opts.platform) windows = opts.platform === 'win32'
   const kinds = kindsOf(command, opts)
   return [...Object.keys(NEVER).filter((k) => kinds.has(k)), ...HELD.filter((k) => kinds.has(k) && !allowed.includes(k))]
 }
@@ -4974,6 +5192,19 @@ function realOf(path) {
  * there, the rest is put back as written. At most forty links, as Linux
  * allows; null past them, or when the path cannot be read.
  */
+/* `CLAUDE~1`, Windows' short name for a folder, by its long one. */
+const longName = (path, x) => {
+  try {
+    return (
+      canon(disk.realpathSync.native(native(path)))
+        .split('/')
+        .filter(Boolean)
+        .at(-1) ?? x
+    )
+  } catch {
+    return x
+  }
+}
 function physical(path) {
   if (typeof path !== 'string' || !path.startsWith('/') || path.length > LONGEST_PATH) return null
   const todo = path.split('/').filter((x) => x && x !== '.')
@@ -5000,7 +5231,7 @@ function physical(path) {
       gone = true
     }
     if (link === null) {
-      at.push(x)
+      at.push(windows && !gone && /~\d/.test(x) ? longName(`/${[...at, x].join('/')}`, x) : x)
       continue
     }
     if (++hops > 40) return null
@@ -5034,6 +5265,8 @@ export function guardsPath(file, guards = null, home = undefined, platform = pro
   const mine = judgeHome(home === undefined ? defaultHome() : home)
   if (file.length > LONGEST_PATH) return true
   const guardDir = canonEach(guards)
+  /* `C:.git\config`: from wherever that drive's folder is, which nobody here knows. */
+  if (windows && /(^|[\\/])[a-z]:(?![\\/]|$)/i.test(file)) return true
   const path = canon(file)
   /* `\Users\ann` names no drive: the one it is asked on, taken as home's. */
   const drive = /^\/[a-z](?=\/)/.exec(windows && mine ? mine : '')?.[0]
@@ -5092,7 +5325,16 @@ export function namesGuarded(
   guards = null,
   from = null,
   nested = false,
-  { aliases = null, within = 3000, until = null, said = {}, home = undefined, tmp = process.env.TMPDIR, platform = process.platform } = {},
+  {
+    aliases = null,
+    within = 3000,
+    until = null,
+    said = {},
+    home = undefined,
+    tmp = process.env.TMPDIR,
+    platform = process.platform,
+    env = process.env,
+  } = {},
 ) {
   if (!nested) {
     windows = platform === 'win32'
@@ -5111,8 +5353,12 @@ export function namesGuarded(
   const late = () => Date.now() > deadline
   if (late()) return unread()
   clock = deadline
+  if (windows && !nested) {
+    placesNow = places(command, home === undefined ? defaultHome() : home, env)
+  }
   const raw = commands(command)
-  const got = raw?.map((w) => w.map(canonWord)) ?? null
+  const got = raw?.map((w) => cmdWords(w).map(canonWord)) ?? null
+  if (windows && got?.some((w) => w.some(appUnplaced))) return true
   /*
    * Home and the temporary folder, as the runner knows them: what `~`,
    * `$HOME` and `$TMPDIR` are in this line — unless the line could give
@@ -6272,9 +6518,12 @@ export const GUARDED =
  * them (tried on 2.1.337: run without `disableSkillShellExecution`, not
  * with it); and git's lock in `env`, every pair of it, so a project's settings
  * cannot set the count back or a pair over. `socket` is the run's own
- * (`runRoom` in `proxy.js`), which knows the run's kinds.
+ * (`runRoom` in `proxy.js`), which knows the run's kinds; `pub` the key its
+ * answers are signed with on Windows (`windowsHook`), where the hook is
+ * another program.
  */
-export function hookSettings(socket, { env = null, platform = process.platform, node = process.execPath } = {}) {
+export function hookSettings(socket, { env = null, platform = process.platform, pub = null } = {}) {
+  const windows = platform === 'win32' ? windowsHook({ socket, pub }) : null
   return JSON.stringify({
     disableAllHooks: false,
     disableSkillShellExecution: true,
@@ -6285,8 +6534,8 @@ export function hookSettings(socket, { env = null, platform = process.platform, 
           hooks: [
             {
               type: 'command',
-              command: hookCommand(socket, { platform, node }),
-              timeout: HOOK_TIMEOUT_S,
+              ...(windows ? { command: windows.command, args: windows.args } : { command: hookCommand(socket) }),
+              timeout: windows ? WINDOWS_HOOK_TIMEOUT_S : HOOK_TIMEOUT_S,
             },
           ],
         },
@@ -6298,6 +6547,8 @@ export function hookSettings(socket, { env = null, platform = process.platform, 
 
 /** Claude Code's clock on the hook, in seconds: past it Claude Code lets the call through, so the command gives up well before. */
 export const HOOK_TIMEOUT_S = 10
+/** And on Windows, where PowerShell can be seconds starting on a busy machine, and gives up 33 after it has. */
+export const WINDOWS_HOOK_TIMEOUT_S = 120
 
 /*
  * The hook's program on a Mac and on Linux: `/bin/sh` and curl, both
@@ -6321,30 +6572,14 @@ const GUARD_SH = [
   'exit 2',
 ].join('; ')
 
-/* Windows' client, where the runner is Node from npx and the socket a named pipe (`client.js`). */
-const CLIENT = fileURLToPath(new URL('./client.js', import.meta.url))
-
-/* bash's double quotes: a backslash, a quote, a dollar and a backtick escaped, so a Windows path keeps its backslashes. */
-const dq = (s) => `"${String(s).replace(/[\\"$`]/g, '\\$&')}"`
-
 /**
- * The hook's command line for the run whose socket is `socket`. On a Mac
- * and on Linux it runs no Node — the Mac app's Node is its Helper, which
+ * The hook's command line for the run whose socket is `socket`, on a Mac
+ * and on Linux. It runs no Node — the Mac app's Node is its Helper, which
  * the RunAsNode fuse keeps from running a script — but `/bin/sh` and curl
- * (`GUARD_SH`). Either way the run's socket judges, and only its `allow`
- * lets a call by.
- *
- * On Windows, where the runner is Node from npx and the desktop app is not
- * built, Node runs `client.js` with the pipe's name, in Git Bash, Claude
- * Code's shell for hooks there: each path double-quoted as bash reads it,
- * and `|| exit 2`, so Node or the client missing, or any code but the
- * client's own 0 and 2, is a refusal. Where Git Bash is not installed
- * Claude Code runs it in PowerShell, which cannot read a line that starts
- * with a quoted path, and exits 1: a call let through. Not tried on
- * Windows.
+ * (`GUARD_SH`). The run's socket judges, and only its `allow` lets a call
+ * by. Windows' is `windowsHook` in `windows.js`, with the same contract.
  */
-export function hookCommand(socket, { platform = process.platform, node = process.execPath, client = CLIENT } = {}) {
-  if (platform === 'win32') return `${dq(node)} ${dq(client)} guard ${dq(socket)} || exit 2`
+export function hookCommand(socket) {
   return `/bin/sh -c ${shellQuote(GUARD_SH)} tuff-guard ${shellQuote(socket)}`
 }
 

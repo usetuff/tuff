@@ -4,7 +4,8 @@ Tuff speaks English, French and Brazilian Portuguese. This adds nine, in the web
 Spanish, Italian, Russian, Ukrainian, Turkish, Indonesian, Korean and
 Chinese, simplified and traditional; and Armenian (`hy`), a thirteenth,
 added after them; and Polish (`pl`), Hindi (`hi`) and Japanese (`ja`),
-written side by side after that, which make sixteen. The Apple and Android apps stay in English; Arabic and
+written side by side after that, which make sixteen. The Android app speaks the same sixteen since
+31 December 2026; the Apple apps stay in English; Arabic and
 Farsi, which run right to left, are a task of their own,
 because a layout that mirrors is a different job from words.
 
@@ -209,7 +210,7 @@ Plainly, so nobody looks for it:
   name, a list's name. A notification's own line is written in its
   reader's language when it is stored, and stays in that one if they
   choose another later.
-- **The Apple and Android apps**, and the desktop app's window, which is
+- **The Apple apps**, and the desktop app's window, which is
   the web page and speaks the person's choice.
 
 ## The server's errors

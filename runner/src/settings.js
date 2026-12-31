@@ -17,6 +17,7 @@ import { homedir } from 'node:os'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { DEFAULT_SERVER, isLocalHost } from './basics.js'
+import { ownPlace, windowsEnv } from './windows.js'
 
 export { DEFAULT_SERVER }
 
@@ -85,11 +86,13 @@ export function readFile(path) {
 export const settingsFile = ({ values = {}, home = homedir(), cwd = process.cwd() } = {}) =>
   values.config ? resolve(cwd, expand(values.config, home)) : configPath(home)
 
+const homeIn = (env) => (process.platform === 'win32' ? windowsEnv(env).HOME : env.HOME || homedir())
+
 /**
  * The settings a run uses, checked. `values` are the parsed flags; `cwd`
  * is where a folder that is not given defaults to.
  */
-export function load({ values = {}, env = process.env, home = env.HOME || homedir(), cwd = process.cwd() } = {}) {
+export function load({ values = {}, env = process.env, home = homeIn(env), cwd = process.cwd() } = {}) {
   const file = settingsFile({ values, home, cwd })
   const f = readFile(file)
 
@@ -177,7 +180,8 @@ export function load({ values = {}, env = process.env, home = env.HOME || homedi
       continue
     }
     for (const q of new Set([s[k], dirname(s[k]), real, dirname(real)])) {
-      if (openToAll(q)) throw new SettingsError(`${k}: ${q} can be changed by any user on this machine. Use a copy only you can write to.`)
+      if (process.platform === 'win32' ? !ownPlace(q) : openToAll(q))
+        throw new SettingsError(`${k}: ${q} can be changed by any user on this machine. Use a copy only you can write to.`)
     }
   }
   return s
@@ -185,8 +189,9 @@ export function load({ values = {}, env = process.env, home = env.HOME || homedi
 
 /* A folder every user on the machine may write to: anybody could put in it
    what the agent then reads as its own — the same test the CLI's own path
-   is held to (`cli.js`). */
-const openToAll = (p) => (statSync(p).mode & 0o002) !== 0
+   is held to (`cli.js`). Not asked on Windows, where a folder on a second
+   drive is open to every account by the system's own default. */
+const openToAll = (p) => process.platform !== 'win32' && (statSync(p).mode & 0o002) !== 0
 
 /**
  * The more folders an agent may work in, as the Mac app hands them over:

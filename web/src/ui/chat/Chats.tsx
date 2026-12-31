@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SAYS } from '../../data/words.js'
 import { api } from '../../data/api.js'
 import { CHATS as W } from '../../words/chats.js'
@@ -33,6 +33,7 @@ export function Chats({
   rooms,
   left,
   loaded,
+  settled,
   onOpen,
   onNear,
   onNew,
@@ -43,6 +44,8 @@ export function Chats({
   /** The direct conversations with people who left. */
   left: Room[]
   loaded: boolean
+  /** The server has answered: until then the rooms are the ones this device kept. */
+  settled: boolean
   onOpen: (id: string) => void
   /** The pointer on a row: its room read ahead, as the column's are. */
   onNear?: ((id: string) => void) | undefined
@@ -69,6 +72,7 @@ export function Chats({
   })
   const kept = useRef(new Set<string>())
   const hovering = useRef(false)
+  const decided = useRef(settled)
   const [, setLeft] = useState(0)
   const setOnly = (to: boolean) => {
     kept.current = new Set()
@@ -88,8 +92,19 @@ export function Chats({
   const [cleared, setCleared] = useState(new Map<string, string>())
   const countKey = (r: Room) => `${r.unread ?? 0}|${r.mentions ?? 0}`
   const unread = (r: Room) => Number(r.unread ?? 0) > 0 && cleared.get(r.id) !== countKey(r)
+  /* What the device kept can hold a room read since on another one: the first answer decides again. */
+  if (settled && !decided.current) {
+    decided.current = true
+    /* Not the ones just marked read here: those rows stay where they are. */
+    if (!hovering.current) kept.current = new Set([...kept.current].filter((id) => cleared.has(id)))
+  }
   if (only && !hovering.current) for (const r of rooms) if (unread(r)) kept.current.add(r.id)
   const shown = only ? rooms.filter((r) => kept.current.has(r.id)) : rooms
+  /* Once the server has a room at nothing it is forgotten here, or the next message, bringing the same count, would be drawn as nothing too. */
+  useEffect(() => {
+    const over = new Set(rooms.filter((r) => Number(r.unread ?? 0) === 0).map((r) => r.id))
+    setCleared((had) => ([...had.keys()].some((id) => over.has(id)) ? new Map([...had].filter(([id]) => !over.has(id))) : had))
+  }, [rooms])
   const waiting = rooms.filter(unread)
   const readAll = () => {
     if (waiting.length === 0) return

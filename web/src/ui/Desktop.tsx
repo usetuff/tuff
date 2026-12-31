@@ -560,7 +560,8 @@ export function RunHere({
   const [busy, setBusy] = useState(false)
   const [said, setSaid] = useState<string | null>(null)
   const b = mac()
-  if (!b) return null
+  /* Where the app runs none, the terminal's steps stand alone, as in a browser. */
+  if (!b || b.runners.canRun === false) return null
   /* The token is in this window, so whoever holds it manages the agent: the
      card picks its AI here, the step after adding it. */
   if (all?.some((r) => r.agentId === agentId))
@@ -891,9 +892,9 @@ export function Folders({ agentId }: { agentId: string }) {
  */
 export function MacLook() {
   const [on, setOn] = useState(macGlass)
-  /* Only where the app can draw the material: a Mac's, not Linux's. */
+  /* Only where the app can draw the material: a Mac's, not Linux's or Windows'. */
   const b = mac()
-  if (!b || b.platform === 'linux') return null
+  if (!b || b.platform === 'linux' || b.platform === 'win32') return null
   return (
     <section className="mt-9 flex flex-col gap-3">
       <SectionHead>{W.lookHead}</SectionHead>

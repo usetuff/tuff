@@ -13,6 +13,7 @@ import { flat, isUuid, TRIAL_CLIS } from './fields.js'
 import { modelLists } from './models.js'
 import { chooseCli, startRun, sweepStale } from './run.js'
 import { TOO_OLD } from './stream.js'
+import { windowsEnv } from './windows.js'
 
 export const TIMINGS = {
   helloIdle: 30000,
@@ -88,7 +89,7 @@ export function createRunner(settings, deps = {}) {
   const {
     version = '0.0.0',
     log = (line) => console.log(line),
-    env = process.env,
+    env: given = process.env,
     fetch = globalThis.fetch,
     timings: t = {},
     shell = shellCache(),
@@ -99,6 +100,7 @@ export function createRunner(settings, deps = {}) {
        app's card draws from it (`desktop/src/runner-entry.js`). */
     onProbe = () => {},
   } = deps
+  const env = process.platform === 'win32' ? windowsEnv(given) : given
   const timings = { ...TIMINGS, ...t }
   const call = client({ server: settings.server, token: settings.token, version, fetch })
   const machine = deps.machine ?? machineName()
@@ -325,7 +327,7 @@ export function createRunner(settings, deps = {}) {
         log(
           usable()
             ? 'On air. Waiting for work.'
-            : 'On air, but not taking work until Claude Code, Codex, Grok Build, Cursor or OpenCode is ready.',
+            : `On air, but not taking work until ${process.platform === 'win32' ? 'Claude Code' : 'Claude Code, Codex, Grok Build, Cursor or OpenCode'} is ready.`,
         )
       }
       if (!older) for (const r of runs.values()) r.told?.(took)

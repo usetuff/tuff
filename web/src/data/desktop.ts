@@ -38,9 +38,11 @@ export type MacProvider = 'google' | 'apple' | 'github' | 'oidc'
 
 type Bridge = {
   version: string
-  /** `darwin` or `linux`. Absent in an app built before it, which was a Mac's. */
+  /** `darwin`, `linux` or `win32`. Absent in an app built before it, which was a Mac's. */
   platform?: string
   runners: {
+    /** False where the app runs no agents: Windows' beta. Absent in an app built before it, which runs them. */
+    canRun?: boolean
     list(): Promise<RunnerHere[]>
     /** `busy` while another add is on the Mac's screen; `invalid` for a token the server says is not this agent's runner's. */
     add(a: {
@@ -197,7 +199,10 @@ export function startMac(app: { open(path: string): void; newTask(): void; toggl
      on every start, which is the same row. */
   void api('/push', {
     method: 'POST',
-    body: JSON.stringify({ desktop: true, said: `Tuff for ${b.platform === 'linux' ? 'Linux' : 'Mac'} ${b.version}`.slice(0, 200) }),
+    body: JSON.stringify({
+      desktop: true,
+      said: `Tuff for ${{ linux: 'Linux', win32: 'Windows' }[b.platform ?? ''] ?? 'Mac'} ${b.version}`.slice(0, 200),
+    }),
   }).catch(() => {})
   void readRunners()
   return () => {

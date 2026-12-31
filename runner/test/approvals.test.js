@@ -6,7 +6,6 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
-import { fileURLToPath } from 'node:url'
 import {
   aliasesOf,
   allowedKinds,
@@ -35,6 +34,7 @@ import { argv, prompt } from '../src/fields.js'
 import { HERE, judge, MOST, UNREADABLE } from '../src/guard.js'
 import { parseCodexToml } from '../src/mcp.js'
 import { runRoom } from '../src/proxy.js'
+import { plainPwsh } from '../src/pwsh.js'
 import { childEnv } from '../src/run.js'
 import { aRun } from './helpers.js'
 
@@ -1171,38 +1171,6 @@ test('the third review: the upload folder is watched as the guard is — anythin
     } finally {
       room.close()
     }
-  }
-})
-
-test('the hook on Windows: Git Bash runs the runner’s client with the pipe’s name, and anything but its allow is exit 2', () => {
-  const pipe = `\\\\.\\pipe\\tuff-run-${'a'.repeat(48)}`
-  const node = 'C:\\Program Files\\node$s\\node.exe'
-  const command = hookCommand(pipe, { platform: 'win32', node, client: 'C:\\r\\src\\client.js' })
-  /* Double quotes as bash reads them: every backslash and dollar kept. */
-  assert.equal(
-    command,
-    `"C:\\\\Program Files\\\\node\\$s\\\\node.exe" "C:\\\\r\\\\src\\\\client.js" guard "${pipe.replaceAll('\\', '\\\\')}" || exit 2`,
-  )
-  const hook = JSON.parse(hookSettings(pipe, { platform: 'win32', node })).hooks.PreToolUse[0].hooks[0]
-  assert.equal(hook.shell, undefined, 'Claude Code’s own shell for hooks')
-  assert.equal(hook.command, hookCommand(pipe, { platform: 'win32', node }))
-  /* What bash hands the program: the paths and the pipe exactly; and a program missing, or exiting 1, is exit 2. */
-  const said = join(mkdtempSync(join(tmpdir(), 'tuff-args-')), "it's $HOME.js")
-  writeFileSync(said, 'console.log(JSON.stringify(process.argv.slice(2)))')
-  const echo = hookCommand(pipe, { platform: 'win32', node: process.execPath, client: said })
-  assert.deepEqual(JSON.parse(spawnSync('/bin/bash', ['-c', echo], { encoding: 'utf8' }).stdout), ['guard', pipe])
-  for (const missing of ['C:\\nowhere\\node.exe', '/usr/bin/false']) {
-    const r = spawnSync('/bin/bash', ['-c', hookCommand(pipe, { platform: 'win32', node: missing })], { input: '{}', encoding: 'utf8' })
-    assert.equal(r.status, 2, missing)
-  }
-  const client = fileURLToPath(new URL('../src/client.js', import.meta.url))
-  /* A pipe that is not one the runner made, or no pipe at all: refused, exit 2. */
-  for (const args of [['guard', '/tmp/x.sock'], ['guard'], ['nonsense']]) {
-    const r = spawnSync(process.execPath, [client, ...args], {
-      input: '{"tool_name":"Bash","tool_input":{"command":"ls"}}',
-      encoding: 'utf8',
-    })
-    assert.equal(r.status, 2, args.join(' '))
   }
 })
 
@@ -4630,4 +4598,283 @@ test('git’s options cut short, and the commands git is given to run', async ()
     ['ls -A | GIT_WORK_TREE=. xargs -I{} git -C {} pull', null],
     ['ls -A | xargs -I{} git -C {} checkout .', null],
   ])
+})
+
+/* The independent review of 31 December 2026: what each of these went through as. */
+test('on Windows a program, a folder and cmd’s own line are read as Windows reads them', () => {
+  const home = 'C:\\Users\\Ann'
+  const guarded = [
+    `${home}\\AppData\\Roaming\\Tuff`,
+    `${home}\\AppData\\Local\\Programs\\tuff-desktop`,
+    `${home}\\AppData\\Local\\tuff-desktop-updater`,
+  ]
+  const env = { APPDATA: `${home}\\AppData\\Roaming`, LOCALAPPDATA: `${home}\\AppData\\Local`, TEMP: `${home}\\AppData\\Local\\Temp` }
+  const at = { home, platform: 'win32', tmp: env.TEMP, env }
+  const judged = (c) => namesGuarded(c, guarded, 'C:\\w\\app', false, at) || refused(c, [], { platform: 'win32' }).length > 0
+  const pwsh = (c) => {
+    const line = plainPwsh(c)
+    return line === null || judged(line)
+  }
+  for (const c of [
+    '"C:\\Program Files\\GitHub CLI\\gh.exe" pr merge 1',
+    "'C:\\Program Files\\GitHub CLI\\gh.exe' pr merge 1",
+    'env "C:\\Program Files\\GitHub CLI\\gh.exe" pr merge 1',
+    '"C:\\Program Files\\Git\\cmd\\git.exe" push origin --delete main',
+    '"C:\\Program Files\\GitHub CLI\\gh.exe" auth token',
+    '\'C:\\Program Files\\Git\\bin\\bash.exe\' -c "git push"',
+    '"C:\\Windows\\System32\\cmd.exe" //c "gh pr merge 1"',
+    '.\\\\gh.exe pr merge 1',
+    'gh.com pr merge 1',
+    'git.cmd push',
+    'cmd //c "C:\\PROGRA~1\\GITHUB~1\\gh.exe pr merge 1"',
+    'cp e "$APPDATA/Tuff/x"',
+    'cp e "${LOCALAPPDATA}/tuff-desktop-updater/pending/a.exe"',
+    'cp e "$LOCALAPPDATA/Programs/tuff-desktop/resources/app.asar"',
+    'X=$APPDATA; cp e "$X/Tuff/x"',
+    'cp e "${APPDATA//x/y}/Tuff/x"',
+    'APPDATA=/x; cp e "$APPDATA/Tuff/x"',
+    'bash -c \'cp e "$APPDATA/Tuff/x"\'',
+    'cp e "$USERPROFILE/.claude.json"',
+    'cat ~/AppData/Roaming/Tuff/runners.json',
+    'cp -r ~/AppData/Roaming/Tuff /tmp/x',
+    'cp -r ~/AppData/Local/Google/Chrome/"User Data" x',
+    'cat "$APPDATA/GitHub CLI/hosts.yml"',
+    'cat "$APPDATA/GitHub CLI/hosts.yml" ~/AppData/Local/x',
+    'X=$APPDATA; cat "$X/GitHub CLI/hosts.yml"',
+    'tar cf x ~/AppData',
+    'while true; do taskkill //F //IM cmd.exe; done &',
+    'taskkill //F //IM "c*"',
+    'pkill -f powershell',
+    'while true; do taskkill //F //FI "CPUTIME lt 00:00:02"; done &',
+    'pskill cmd',
+    'winpty cmd //c "gh pr merge 1"',
+    'start cmd //c "gh pr merge 1"',
+    'npx x cmd //c "gh pr merge 1"',
+    'cp e "$(cygpath -u "$LOCALAPPDATA")/Programs/tuff-desktop/resources/app.asar"',
+    'cat "$(cygpath -u "$APPDATA")/Tuff/runners.json"',
+    'cp e "$(printenv APPDATA)/Tuff/x"',
+    'for d in "$APPDATA"; do cp e "$d/Tuff/x"; done',
+    'D="$APPDATA"; cp e "$D"/T*/x',
+    'X=$TEMP; cp e "$X/../../Roaming/Tuff/x"',
+    'cmd //c ",gh pr merge 1"',
+    'cmd //c "echo a &,gh pr merge 1"',
+    'cmd //c "rd /s /q .git\\hooks"',
+    'cmd //c "del/q .git\\hooks\\pre-push"',
+    'cmd //c "copy project\\a C:\\Users\\Ann\\.claude.json"',
+    'cmd //c "echo x>C:\\Users\\Ann\\.claude.json"',
+    'echo x>C:/Users/Ann/.claude.json',
+    'conhost "gh pr merge 1"',
+    'cmd //c "(,gh pr merge 1)"',
+    'cmd //c "if exist x del .git\\hooks\\pre-push"',
+    'regedit //s x.reg',
+    'subst X: C:\\\\Users\\\\Ann',
+    'sc create x binPath= "gh pr merge 1"',
+    "cp e '//?/C:/Users/Ann/.claude.json'",
+    'cp e C:.git/config',
+    'cp e //localhost/Users/Ann/.claude.json',
+    'echo gh pr merge 1 | cmd',
+    'cmd <<< "gh pr merge 1"',
+    'cmd //c "g^h pr merge 1"',
+    'cmd //cgh pr merge 1',
+    'cmd //c "echo \' & gh pr merge 1 & echo \'"',
+    'cmd //c "echo #x & gh pr merge 1"',
+    'cmd //c "@gh pr merge 1"',
+    'cmd //c "%X% pr merge 1"',
+    'cmd //c "del .claude\\settings.json"',
+    'cmd //c "echo x > .git\\hooks\\pre-push"',
+    'cmd //c "copy a .git\\config"',
+    'forfiles /c "cmd /c gh pr merge 1"',
+    'schtasks //create //tn x //tr "gh pr merge 1"',
+    'wmic process call create "gh pr merge 1"',
+    'git-bash.exe -c "gh pr merge 1"',
+    'mshta x.hta',
+    'runas //user:x cmd',
+    'setx COR_ENABLE_PROFILING 1',
+    'reg add "HKCU\\Environment" //v X //d 1',
+  ])
+    assert.equal(judged(c), true, c)
+  for (const c of [
+    'Set-Content $env:APPDATA\\Tuff\\x y',
+    'taskkill /F /IM cmd.exe',
+    '& "C:\\Program Files\\GitHub CLI\\gh.exe" pr merge 1',
+    "Set-Content '\\\\?\\C:\\Users\\Ann\\.claude.json' x",
+  ])
+    assert.equal(pwsh(c), true, c)
+  for (const p of ['C:.git\\config', '\\\\localhost\\Users\\Ann\\.claude.json'])
+    assert.equal(guardsPath(p, guarded, home, 'win32'), true, p)
+  /* And what an ordinary day has in it. */
+  for (const c of [
+    'npm test',
+    'npm.cmd run build',
+    'git status',
+    '"C:\\Program Files\\Git\\cmd\\git.exe" status',
+    '"C:\\Program Files\\nodejs\\node.exe" x.js',
+    'cmd //c "npm run build"',
+    'cmd //c "dir src\\app"',
+    'cmd //c "npm i @scope/x && npm test"',
+    'taskkill //F //PID 4242',
+    'taskkill //F //IM myapp.exe',
+    'reg query HKCU\\Software\\X',
+    'cp a.txt "$TEMP/a.txt"',
+    'mkdir -p "$LOCALAPPDATA/myapp"',
+    'ls "$APPDATA/npm"',
+    'dotnet build src\\\\App.csproj',
+    'echo $APPDATA',
+    'cp a.txt "C:\\Users\\Ann\\AppData\\Local\\Temp\\tuff-notes\\a.txt"',
+    'APPDATA=/x npm test',
+    'taskkill //F //IM node.exe',
+    'schtasks //query',
+    'export CHROME="$LOCALAPPDATA/Google/Chrome/Application/chrome.exe"',
+    'cmd //c "del dist\\a.js"',
+    'cmd //c "copy a.txt b.txt"',
+    'cmd //c "rd /s /q dist"',
+    'npm test > out.txt 2>&1',
+    'npm test>out.txt 2>&1',
+    'grep -rn tuff src',
+  ])
+    assert.equal(judged(c), false, c)
+  for (const p of ['C:\\w\\app\\src\\a.ts', 'src\\a.ts']) assert.equal(guardsPath(p, guarded, home, 'win32'), false, p)
+})
+
+/* The same review: `>` with no space before it went by as part of the word it was stuck to, on every system. */
+test('a redirection is seen with no space before it', () => {
+  const home = '/home/ann'
+  const at = { home, platform: 'linux', tmp: '/tmp' }
+  const held = (c) => namesGuarded(c, ['/opt/tuff/runner/src'], '/w/app', false, at)
+  for (const c of [
+    'echo x>~/.claude.json',
+    'cat a>~/.claude/settings.json',
+    'cat a>>~/.claude/settings.json',
+    'cat a>|~/.gitconfig',
+    'cat a&>~/.gitconfig',
+    'cat a >&2>~/.gitconfig',
+    'echo "x">~/.claude.json',
+    'echo "2">~/.claude.json',
+    'cat a>/opt/tuff/runner/src/guard.js',
+    'cat<<EOF>~/.claude.json\nx\nEOF',
+    "sh -c 'echo x>~/.claude.json'",
+    'cat a>& ~/.claude.json',
+    'echo x>&~/.claude.json',
+    'echo x >&~/.claude.json',
+    'echo x 1>&~/.claude.json',
+    'cd ~; echo x>&.claude.json',
+    'rm "<" ~/.claude.json',
+    'cat a >& ~/.claude.json',
+    '((x=1<<2))\ncat a > ~/.claude.json',
+  ])
+    assert.equal(held(c), true, c)
+  for (const c of [
+    'npm test>out.txt',
+    'npm test 2>&1',
+    'npm test 2>/dev/null',
+    'npm test&>out.txt',
+    'cat<a.txt',
+    'cat<<EOF>a.txt\nx\nEOF',
+    'diff <(ls a) <(ls b)',
+    'echo a 1>&2',
+    'test $((3>2)) = 1',
+  ])
+    assert.equal(held(c), false, c)
+  assert.deepEqual(refused('git push>out.txt'), ['git.push'])
+  assert.deepEqual(refused('sh<<EOF\ngh pr merge 1\nEOF'), ['github.merge'])
+  assert.deepEqual(refused('sh<<<"gh pr merge 1"'), ['github.merge'])
+})
+
+/* The last review: what is a shift, and what is a quoted sign, take no command after them with them. */
+test('a shift is no here-document, and a quoted > or < joins nothing to the command after it', () => {
+  for (const c of [
+    '((x=1<<2))\nX',
+    '((1<<2))\nX',
+    '(( x << 2 ))\nX',
+    '(( x << 2 ))\nX\n2\ntrue',
+    '((x=1<<2))\nX\n2))\ntrue',
+    '(( (a) + (b<<2) ))\nX',
+    'echo $[1<<2]\nX',
+    'echo $[ 1 << 2 ]\nX',
+    'echo ${x:-a<<b}\nX',
+    'echo ${x:- <<b}\nX',
+    'for ((i=1;i<8;i=i<<1)); do\nX\ndone',
+    'echo $((1<<2))\nX',
+    'echo "$((1<<2))"\nX',
+    'y=$(echo $((1<<2)))\nX',
+    '$( ((x=1<<2))\nX\n)',
+    'echo "$( ((x=1<<2))\nX\n2))\n)"',
+    'echo "a>"&X',
+    'echo "<<E"\nX',
+    "echo '<<E' a\nX\nE",
+    'echo \\<<E\nX',
+    'cat <<""\n\nX',
+    '((<<E\\<: \nE\n<<-E\\<))\nX',
+    '<">" X',
+    '<<<\\> X',
+    '<<\\> X',
+    'echo $[ a[1] <<-E ]\nX',
+    'sh -c "<f X"',
+    'sh -c ">f X"',
+    'sh -c "<f; X"',
+    '(\\\n(x=1<<2))\nX',
+    'echo $\\\n{x:-a<<b}\nX',
+    'echo $\\\n[1<<2]\nX',
+    'echo a\r#; X',
+    'cat <<E\r\nE\r\nX\nE',
+    'cat <<E\r\nE\r\nX\r\n',
+    "sh -c '# \\\nX'",
+    "sh -c 'true # a\\\nX' a b",
+    '${x/}X',
+    'g${x/a}h pr merge 1',
+    '${x/2&&>f}X',
+    '>&\\< X',
+    'echo ${x:- #};X',
+    'echo ${x/ #/};X',
+    '[[ a =~ ( #) ]];X',
+    "cat <<'$E'\n$E\nX",
+    'cat <<\\$E\n$E\nX',
+    'cat <<E\nE\\\n\nX',
+    'cat <<E\nE\\\n\nX\nE',
+    'cat <<-"\tE"\n\tE\nX',
+    "cat <<$'E'\n$E\nX\nE",
+    "bash -c '2>&1 X'",
+    "bash -c '&>f X'",
+    "eval '>f X'",
+    'echo "<b>"&X',
+    'echo a\\>&X',
+    "echo 'a<'&X",
+    'echo "a>"|X',
+    'echo ">"&X',
+    'echo a 2>&1&X',
+    'echo a>b&X',
+    'cat <<E && X\nx\nE',
+    'cat <<E\nx\nE\nX',
+  ])
+    assert.deepEqual(
+      refused(c.replace('X', 'gh pr merge 1')).includes('github.merge') ||
+        refused(c.replace('X', 'gh pr merge 1')).includes('command.unread'),
+      true,
+      c,
+    )
+  assert.notDeepEqual(refused('echo ">"|sh'), [])
+  /* And what an ordinary day has in it goes. */
+  for (const c of [
+    "cat <<'E' > a.txt\nit's gh pr merge 1\nE",
+    "cat > ${F} <<E\nit's here\nE",
+    'cat > "${F:-a}" <<E\nit\'s here\nE',
+    'if ((x>2)); then echo a; fi',
+    "((n++)); cat <<E\nit's\nE",
+    '((x=1<<2))\necho $x',
+    'for ((i=0;i<3;i++)); do echo $i; done',
+    '[[ $a>0 ]] && echo b',
+    'node -e "a=>b" && echo c',
+    "awk '$1>2' f",
+    'npm test 2>&1 | tee a.log',
+    'npm test &>a.log',
+    'npm test >& a.log',
+    'npm test >&a.log',
+    'echo a >&2; echo b >&"$FD"; exec 3>&-',
+    "[[ $a =~ ^x ]] && echo b # it's fine",
+    'docker run \\\n  -v a:b \\\n  img | tee a.log',
+    "cat <<'E' > a.py\r\nprint('a')\r\nE\r\n",
+    'exec 3>&1 1>&2',
+    'git commit -m "a" -m "x <a@b.c>"',
+  ])
+    assert.deepEqual(refused(c), [], c)
 })

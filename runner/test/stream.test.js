@@ -535,3 +535,37 @@ test('Codex: a command is a command; one file changed is named relative to the f
     ],
   )
 })
+
+/* What Windows' runs are ended on: */
+test('each tool that ran is told by its call, a command that failed too, and none that never started or is an old session’s', () => {
+  const ran = []
+  const r = reader('claude', { onTool: (id, name) => ran.push([id, name]) })
+  const use = (id, name, parent = null) =>
+    r.line(
+      JSON.stringify({ type: 'assistant', parent_tool_use_id: parent, message: { content: [{ type: 'tool_use', id, name, input: {} }] } }),
+    )
+  const result = (id, content, is_error, parent = null) =>
+    r.line(
+      JSON.stringify({
+        type: 'user',
+        parent_tool_use_id: parent,
+        message: { content: [{ type: 'tool_result', tool_use_id: id, content, is_error }] },
+      }),
+    )
+  use('a', 'Bash')
+  use('b', 'Bash')
+  use('c', 'Write')
+  result('b', 'Exit code 1\nno', true)
+  result('a', 'done')
+  result('c', '<tool_use_error>InputValidationError</tool_use_error>', true)
+  use('d', 'Bash')
+  result('d', 'PreToolUse:Bash hook error: Refused by the Tuff runner', true)
+  use('e', 'Bash', 'a')
+  result('e', 'done', false, 'a')
+  result('old', 'done')
+  assert.deepEqual(ran, [
+    ['b', 'Bash'],
+    ['a', 'Bash'],
+    ['e', 'Bash'],
+  ])
+})
