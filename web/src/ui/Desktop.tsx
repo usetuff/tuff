@@ -6,6 +6,7 @@ import { Line } from './account/line.jsx'
 import { AGENTS } from '../words/agents.js'
 import { runnerCli } from './AgentRunner.jsx'
 import { cliOffers, installHelp, offeredNames } from './agentCli.js'
+import { edition } from '../edition.jsx'
 import type { WebEdition } from '../editionShape.js'
 import { api, authHeaders, device, deviceKey } from '../data/api.js'
 import { DESKTOP as W } from '../words/desktop.js'
@@ -30,6 +31,12 @@ import {
  * draws nothing in a browser, where there is no bridge, except the way
  * back, which is the browser's by definition.
  */
+
+/**
+ * How to install an AI, in Help. A server of one's own has no Help of its
+ * own, and these pieces are drawn only in our app: there it is usetuff.com's.
+ */
+const helpFor = (cli?: string) => (edition.help ? installHelp(cli) : `https://usetuff.com${installHelp(cli)}`)
 
 /** The code the app says it shows, if it has the code's shape: Crockford's base32, `XXX-XXX`. */
 const appCode = (v: string | null): string | null => (v && /^[0-9A-HJKMNP-TV-Z]{3}-[0-9A-HJKMNP-TV-Z]{3}$/.test(v) ? v : null)
@@ -378,7 +385,7 @@ function NoneHere() {
   return (
     <span data-runner-here-none-said>
       {W.noCliHere(offeredNames())}{' '}
-      <a href={installHelp()} target="_blank" rel="noreferrer" data-runner-here-help className="text-ink-2 underline underline-offset-4">
+      <a href={helpFor()} target="_blank" rel="noreferrer" data-runner-here-help className="text-ink-2 underline underline-offset-4">
         {W.installOne}
       </a>
     </span>
@@ -492,7 +499,7 @@ function CliChoice({
                 {mark}
                 {name}
                 <a
-                  href={installHelp(o.id)}
+                  href={helpFor(o.id)}
                   target="_blank"
                   rel="noreferrer"
                   {...(o.broken ? { 'data-runner-here-fix': o.id } : { 'data-runner-here-install': o.id })}
