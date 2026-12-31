@@ -5272,7 +5272,7 @@ aside[data-moving] > [data-fluid] {
  * it solid. `data-mac-glass` is set only when the app's bridge is there
  * and the person has turned the see-through frame on in Account (off by
  * default, by decision)
- * (`main.tsx`, `cloud/data/desktop.ts` `macGlass`).
+ * (`main.tsx`, `data/desktop.ts` `macGlass`).
  *
  * Only where the page and the Mac agree about the theme: the material
  * follows the Mac, and the page's light ink on the Mac's light material is

@@ -469,6 +469,9 @@ app.post('/digest/off', async (c) => {
   return c.html(digestPage('You won’t get these emails any more. You can turn them back on under Notifications in your account.'))
 })
 
+/** The number of the desktop app's bridge the web client here was built for (`web/src/data/desktop.ts`); one that an older app cannot use is a new number. */
+const DESKTOP_BRIDGE = 1
+
 app.get('/health', async (c) => {
   /*
    * And, when asked, how far away the database is.
@@ -503,6 +506,11 @@ app.get('/health', async (c) => {
        not. Names, never credentials. */
     storage: whereBytesGo() ? 'bucket' : 'disk',
     links: whereLinksGo(),
+    /* What the desktop app asks before it connects to a server:
+       which bridge the web client here speaks,
+       and whether this is a server of one's own rather than the service. */
+    desktop: DESKTOP_BRIDGE,
+    own_server: edition.hosts === null,
   })
 })
 

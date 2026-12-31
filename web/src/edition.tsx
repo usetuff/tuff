@@ -1,4 +1,5 @@
 import type { WebEdition } from './editionShape.js'
+import { desktopApp } from './ui/Desktop.jsx'
 
 /*
  * Tuff on your own server.
@@ -29,8 +30,8 @@ export const edition: WebEdition = {
   admin: null,
   settingsReads: () => [],
   vendor: null,
-  /* The Mac app speaks to usetuff.com alone. */
-  desktop: null,
+  /* The desktop app connected to this server. */
+  desktop: desktopApp,
   help: false,
   legal: false,
   /* Once, in the sidebar, a week after this browser first opened the server. */

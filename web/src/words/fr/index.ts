@@ -23,6 +23,8 @@ import * as code from './code.js'
 import * as comments from './comments.js'
 import * as common from './common.js'
 import * as connect from './connect.js'
+import * as desktop from './desktop.js'
+import * as discordPosts from './discordPosts.js'
 import * as doc from './doc.js'
 import * as docTemplates from './docTemplates.js'
 import * as docs from './docs.js'
@@ -35,7 +37,6 @@ import * as fileDetail from './fileDetail.js'
 import * as firstProject from './firstProject.js'
 import * as forge from './forge.js'
 import * as forward from './forward.js'
-import * as quickActions from './quickActions.js'
 import * as github from './github.js'
 import * as groups from './groups.js'
 import * as hostJoin from './hostJoin.js'
@@ -54,6 +55,7 @@ import * as mailSettings from './mailSettings.js'
 import * as myTasks from './myTasks.js'
 import * as new_ from './new.js'
 import * as newWorkspace from './newWorkspace.js'
+import * as notifyServices from './notifyServices.js'
 import * as nowhere from './nowhere.js'
 import * as offlineBand from './offlineBand.js'
 import * as palette from './palette.js'
@@ -70,6 +72,7 @@ import * as publicBoard from './publicBoard.js'
 import * as publicDoc from './publicDoc.js'
 import * as push from './push.js'
 import * as pushOffer from './pushOffer.js'
+import * as quickActions from './quickActions.js'
 import * as remind from './remind.js'
 import * as repeat from './repeat.js'
 import * as reports from './reports.js'
@@ -87,8 +90,6 @@ import * as sidebar from './sidebar.js'
 import * as signUp from './signUp.js'
 import * as slack from './slack.js'
 import * as slackImport from './slackImport.js'
-import * as discordPosts from './discordPosts.js'
-import * as notifyServices from './notifyServices.js'
 import * as slackPosts from './slackPosts.js'
 import * as star from './star.js'
 import * as stats from './stats.js'
@@ -130,6 +131,8 @@ const words: Dictionary = {
   comments,
   common,
   connect,
+  desktop,
+  discordPosts,
   doc,
   docTemplates,
   docs,
@@ -142,7 +145,6 @@ const words: Dictionary = {
   firstProject,
   forge,
   forward,
-  quickActions,
   github,
   groups,
   hostJoin,
@@ -161,6 +163,7 @@ const words: Dictionary = {
   myTasks,
   new: new_,
   newWorkspace,
+  notifyServices,
   nowhere,
   offlineBand,
   palette,
@@ -177,6 +180,7 @@ const words: Dictionary = {
   publicDoc,
   push,
   pushOffer,
+  quickActions,
   remind,
   repeat,
   reports,
@@ -194,8 +198,6 @@ const words: Dictionary = {
   signUp,
   slack,
   slackImport,
-  discordPosts,
-  notifyServices,
   slackPosts,
   star,
   stats,

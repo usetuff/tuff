@@ -445,11 +445,14 @@ wait on the wire. `GET /health?db=1` adds `db_ms`, the best of three round
 trips from the server to its database.
 
 `GET /health` needs no session and answers `{ ok, api_version, version,
-commit, storage, links }`. `version` is the release, semver without a `v`
+commit, storage, links, desktop, own_server }`. `version` is the release, semver without a `v`
 (`"1.0.0"`; `"0.0.0"` before the first one), from `server/src/version.ts`;
 `commit` is the build's seven-character commit, or `"unknown"`.
 `api_version` is the contract's number, which moves far less often than
-the release does.
+the release does. `desktop` (a number, `1`) is the desktop app's bridge the
+web client on this server speaks; a server from before it has none, and the
+desktop app cannot be connected to it. `own_server` is `true` on a server of
+one's own and `false` on usetuff.com, whatever host it was reached by.
 
 ### The second factor
 

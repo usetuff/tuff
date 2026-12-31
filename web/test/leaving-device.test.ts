@@ -158,11 +158,11 @@ test('only the browser’s own settings are written past keepHere', () => {
   const BY_THEMSELVES = [
     'cloud/data/appsumo.ts',
     'cloud/data/board.ts',
-    'cloud/data/desktop.ts',
     'cloud/data/openInMac.ts',
     'cloud/data/plan.ts',
     'data/api.ts',
     'data/chime.ts',
+    'data/desktop.ts',
     'data/device.ts',
     'data/emoji.ts',
     'data/gifs.ts',

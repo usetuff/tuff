@@ -659,7 +659,7 @@ export function ProviderButtons({
 }: {
   invite?: string
   /** In the Mac app: the press goes to the app, which signs in through the person's own browser. */
-  onProvider?: (p: 'google' | 'apple' | 'github') => void
+  onProvider?: (p: 'google' | 'apple' | 'github' | 'oidc') => void
 } = {}) {
   const [on, setOn] = useState<Offered>(() => written() ?? NONE)
   useEffect(() => {
@@ -678,8 +678,8 @@ export function ProviderButtons({
      is joined from its own page afterwards, as after any provider's
      sign-in. */
   const toApp = !onProvider && Boolean(edition.desktop?.here())
-  const start = (p: 'google' | 'apple' | 'github') => (toApp ? '/signin' : `/auth/oauth/${p}/start${carried}`)
-  const via = (p: 'google' | 'apple' | 'github') =>
+  const start = (p: 'google' | 'apple' | 'github' | 'oidc') => (toApp ? '/signin' : `/auth/oauth/${p}/start${carried}`)
+  const via = (p: 'google' | 'apple' | 'github' | 'oidc') =>
     onProvider
       ? (e: React.MouseEvent) => {
           e.preventDefault()
@@ -726,7 +726,7 @@ export function ProviderButtons({
       )}
       {/* Last, as "Continue with SSO" is where the products people know put it. */}
       {on.oidc && (
-        <a href={`/auth/oauth/oidc/start${carried}`} data-testid="with-oidc" className={look} style={fieldLook}>
+        <a href={start('oidc')} data-testid="with-oidc" onClick={via('oidc')} className={look} style={fieldLook}>
           {KEY}
           {W.withOwn(on.oidc_name || 'SSO')}
         </a>

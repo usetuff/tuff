@@ -111,9 +111,10 @@ export type WebEdition = {
    */
   vendor: { support: string; mailDomain: string } | null
   /**
-   * The Mac app, which speaks to usetuff.com
-   * alone. Its pieces of the page: each does nothing, and draws nothing,
-   * where the page is not inside the app. Null on your own server.
+   * The desktop app, and connected to a server
+   * of one's own. Its pieces of the page: each
+   * does nothing, and draws nothing, where the page is not inside the app.
+   * Null for an edition the app does not open.
    */
   desktop: {
     /** Whether this page is inside the Mac app. */
@@ -123,7 +124,7 @@ export type WebEdition = {
     /** The number on the Dock icon. */
     badge(count: number): void
     /** A provider's sign-in, done in the person's own browser; the session the app traded, or why not. */
-    signIn(provider: 'google' | 'apple' | 'github'): Promise<{ ok: true; session: unknown } | { ok: false; reason: string }>
+    signIn(provider: 'google' | 'apple' | 'github' | 'oidc'): Promise<{ ok: true; session: unknown } | { ok: false; reason: string }>
     /** The second factor for the sign-in the app is holding. */
     signInCode(code: string): Promise<{ ok: true; session: unknown } | { ok: false; reason: string }>
     /** Waiting for the browser given up. */

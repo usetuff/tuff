@@ -5,7 +5,7 @@ import { site } from '../data/words.js'
 /**
  * Which CLI an agent reached by a runner starts.
  * The logic both pickers share: the Runtime tab's select and
- * the Mac app's card after *Run on this Mac* (`cloud/ui/Desktop.tsx`),
+ * the Mac app's card after *Run on this Mac* (`ui/Desktop.tsx`),
  * which lists the same CLIs as rows so a missing one can carry its link to
  * help. Kept out of `AgentSettings.tsx`, which reads the edition at load,
  * so the Mac app's pieces can import it without a cycle.

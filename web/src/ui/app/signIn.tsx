@@ -128,7 +128,7 @@ export function SignIn({ onDone }: { onDone: () => void }) {
     if (r.reason === 'busy') setError(app?.say.busy ?? null)
     else if (r.reason !== 'cancelled') setError(providerTrouble('failed'))
   }
-  function viaBrowser(p: 'google' | 'apple' | 'github') {
+  function viaBrowser(p: 'google' | 'apple' | 'github' | 'oidc') {
     if (!app) return
     setError(null)
     setWaiting(true)
