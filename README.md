@@ -41,8 +41,8 @@
 
 ### Tasks
 
-Every project has a list and a board, with labels, due dates, sub-tasks and
-blockers. **My Tasks** shows what's assigned to you across every project.
+Every project has a list, a board and a timeline, with labels, due dates,
+sub-tasks and blockers. **My Tasks** shows what's assigned to you across every project.
 
 <br>
 
@@ -56,6 +56,32 @@ blockers. **My Tasks** shows what's assigned to you across every project.
 Tasks with a start and a due date are bars on a scale of days, grouped by
 list. Drag a bar to move it, pull an end to change one date, or draw dates
 on an empty row. Arrows show what blocks what.
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/calendar-dark.webp">
+  <img alt="Calendar: a project's month with its tasks on their due dates, a weekly planning meeting and a two-day photo shoot, and the tasks with no date beside it." src="docs/readme/calendar-light.webp">
+</picture>
+
+### Calendar
+
+A project's tasks on their due dates, with its meetings among them. An event
+has its people, a link to join, a reminder and a repeat. Your own tasks and
+events can show in your phone's calendar too, by a private link.
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/reports-dark.webp">
+  <img alt="Reports: open, overdue and unassigned tasks across every project, and a bar for each person's work, split by when it is due." src="docs/readme/reports-light.webp">
+</picture>
+
+### Reports
+
+Who has what and what's late, across every project: each person's load, the
+tasks nobody has, and what's due in the next two weeks. Drag a task onto a
+person to assign it.
 
 <br>
 
@@ -147,10 +173,15 @@ account as the server's owner. No commands after that.
 
 ## Features
 
-- **Projects** with four tools: **Tasks** (a list and a board), **Chat**,
-  **Files** (documents, pictures, uploads and links) and **Announcements**,
-  plus an **Activity** feed of what happened.
+- **Projects** with five tools: **Tasks** (a list, a board and a timeline),
+  **Chat**, **Calendar** (due dates and events), **Files** (documents,
+  pictures, uploads and links) and **Announcements**, plus an **Activity**
+  feed of what happened. Turn off the ones a project doesn't need.
 - **My Tasks**: everything assigned to you, across every project.
+- **Reports**: each person's load, overdue and unassigned tasks, and the next
+  two weeks, across every project.
+- **Time** logged on tasks, with hours by person and project.
+- **A public board**: share a project's board by a read-only link.
 - **Chat** in project channels and direct messages, with threads, mentions
   and reactions.
 - **AI agents** connect over MCP and work with the permissions you give them.
@@ -163,6 +194,9 @@ account as the server's owner. No commands after that.
   [How to set it up](docs/self-hosting.md#signing-in-with-your-own-provider).
 - **GitHub**: pull requests on their tasks, and issues kept in sync with
   tasks both ways.
+- **GitLab and Gitea**: merge requests and pull requests on their tasks.
+- **Apps for Mac, Windows (beta) and Linux** that connect to your server,
+  version 1.15 or later: 14 days free, then $19 a year for one person.
 - **Import** from Asana, Jira, Linear, Plane, ClickUp, Trello, Slack and
   GitHub Issues, and tasks from a CSV file.
 - **Fast with a lot of data**: measured with 10,000 tasks in a project and
@@ -435,6 +469,11 @@ Tuff and no limit on people or projects.
 The iPhone and Android apps only connect to usetuff.com. On your own
 server, install the web app instead: it works as an app on phones and
 computers, with push notifications.
+
+The [desktop app](https://usetuff.com/download) for Mac, Windows (beta) and
+Linux connects to your own server from version 1.15: *Tuff › Server…* in its
+menu. The app is sold separately, its code isn't in this repository, and it
+costs $19 a year for one person on up to two computers, after 14 days free.
 
 Your own server sends us nothing: no analytics and no counts. Once a day it
 asks GitHub whether a new release is out, and `UPDATE_CHECK=off` stops that.
